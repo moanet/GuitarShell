@@ -106,7 +106,7 @@
 ## 4. 活跃待办
 
 当前进行中：
-- UI v1.2 第一批：Tab B + 调音器红色 4px 去光晕已在 `dev` 收口并完成真机复验；任务书见 [CURRENT_TASK.md](CURRENT_TASK.md)；未 bump 版本。
+- UI v1.2 第二批：调音器 Hz 20/600 + 单位 11 已收口并完成真机复验；任务书见 [CURRENT_TASK.md](CURRENT_TASK.md)；未 bump 版本。
 
 已排期（不需要再确认）：
 - 下一轮新改动先写 `CURRENT_TASK.md`，在 `dev` 累积；达到一定量或规划节点后再开稳定版，不预占版本号。

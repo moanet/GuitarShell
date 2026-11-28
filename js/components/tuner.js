@@ -68,7 +68,8 @@ const tunerCSS = `
   .display-area { flex: 0 0 auto; height: clamp(150px, calc(50vh - 228px), 222px); min-height: 0; max-height: none; text-align: center; display: flex; flex-direction: column; justify-content: flex-start; }
   .note-name { margin-top: -20px; font-size: 72px; font-weight: bold; color: var(--heading); line-height: 1; transition: color 0.2s; text-shadow: var(--tuner-note-shadow); }
   .note-name.in-tune { color: var(--success); text-shadow: var(--tuner-note-shadow-in-tune); }
-  .freq-val { font-size: 14px; color: var(--muted); margin-top: 8px; letter-spacing: 2px; }
+  .freq-val { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 8px; color: var(--txt); font-size: 20px; font-weight: 600; line-height: 1; letter-spacing: 0.3px; font-variant-numeric: tabular-nums; }
+  .freq-unit { font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: 1px; }
   .status-text { width: 100%; text-align: center; font-size: 14px; color: var(--muted); margin: 8px 0 0; height: 19px; font-weight: 700; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* 仪表盘 */
@@ -261,7 +262,7 @@ const tunerHTML = `
 
     <div class="display-area">
       <div class="note-name" id="noteName">--</div>
-      <div class="freq-val" id="freqVal">0.0 Hz</div>
+      <div class="freq-val" id="freqVal"><span id="freqNum">0.0</span><span class="freq-unit">Hz</span></div>
       <div class="status-text" id="statusText"></div>
     </div>
 
@@ -1101,7 +1102,7 @@ class GuitarTuner extends HTMLElement {
     const btnToggle = root.getElementById('btnToggle');
     const statusText = root.getElementById('statusText');
     const noteName = root.getElementById('noteName');
-    const freqVal = root.getElementById('freqVal');
+    const freqNum = root.getElementById('freqNum');
     const needle = root.getElementById('needle');
 
     if (btnToggle) {
@@ -1116,7 +1117,7 @@ class GuitarTuner extends HTMLElement {
       noteName.textContent = '--';
       noteName.classList.remove('in-tune');
     }
-    if (freqVal) freqVal.textContent = '0.0 Hz';
+    if (freqNum) freqNum.textContent = '0.0';
     if (needle) {
       needle.style.transform = 'rotate(0deg)';
       needle.classList.remove('in-tune');
@@ -1127,7 +1128,7 @@ class GuitarTuner extends HTMLElement {
     const $ = (id) => this.shadowRoot.getElementById(id);
     const btnToggle = $('btnToggle');
     const noteName = $('noteName');
-    const freqVal = $('freqVal');
+    const freqNum = $('freqNum');
     const statusText = $('statusText');
     const needle = $('needle');
     const stringsRow = $('stringsRow');
@@ -1296,7 +1297,7 @@ class GuitarTuner extends HTMLElement {
 
         if (this.frequencyHistory.length === 0) {
           noteName.textContent = '--';
-          freqVal.textContent = '0.0 Hz';
+          freqNum.textContent = '0.0';
           statusText.textContent = '拨动琴弦...';
           needle.style.transform = `rotate(0deg)`;
           needle.classList.remove('in-tune');
@@ -1335,7 +1336,7 @@ class GuitarTuner extends HTMLElement {
       }
 
       noteName.textContent = target.label;
-      freqVal.textContent = freq.toFixed(1) + ' Hz';
+      freqNum.textContent = freq.toFixed(1);
 
       // 计算音分差异 (100 cents = 半音)
       const cents = 1200 * Math.log2(freq / target.frequency);
