@@ -135,7 +135,7 @@ TEST = r"""
     check('版本胶囊视觉 23–25', rect(version).height >= 23 && rect(version).height <= 25 && cs(version).fontSize === '11px', `${rect(version).width.toFixed(1)}×${rect(version).height.toFixed(1)} / ${cs(version).fontSize}`);
     check('版本胶囊热区 44', cs(version, '::after').content !== 'none' && hit(version, 0, -8), `${cs(version, '::after').content}`);
     check('设置按钮视觉 27 / 热区 44', Math.abs(rect(settingsBtn).width - 27) <= 1 && Math.abs(rect(settingsBtn).height - 27) <= 1 && cs(settingsBtn, '::after').content !== 'none' && hit(settingsBtn, 0, -6), `${rect(settingsBtn).width.toFixed(1)}/${cs(settingsBtn, '::after').content}`);
-    check('Tab 16 / 可见 37 / 热区 44', tabs.length === 4 && tabs.every((el) => cs(el).fontSize === '16px' && Math.abs(rect(el).height - 37) <= 2 && cs(el, '::after').content !== 'none' && hit(el, 0, rect(el).height / 2 + 2)), tabs.map((el) => `${cs(el).fontSize}/${rect(el).height.toFixed(1)}`).join(','));
+    check('Tab 14 / 可见 37 / 热区 44', tabs.length === 4 && tabs.every((el) => cs(el).fontSize === '14px' && Math.abs(rect(el).height - 37) <= 2 && cs(el, '::after').content !== 'none' && hit(el, 0, rect(el).height / 2 + 2)) && tabs.every((el) => cs(el).fontWeight === (el.classList.contains('active') ? '700' : '600')), tabs.map((el) => `${cs(el).fontSize}/${rect(el).height.toFixed(1)}/${cs(el).fontWeight}`).join(','));
     check('320 下 Tab 单行不溢出', tabs.every((el) => el.scrollWidth <= el.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);
     check('Tab 文案固定', tabs.map((el) => el.textContent.trim()).join('/') === '乐谱/节拍器/调音器/记录', tabs.map((el) => el.textContent.trim()).join('/'));
     const toastSvc = await import('/js/services/toast.js');

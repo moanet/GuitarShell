@@ -61,35 +61,35 @@ const tunerCSS = `
   input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
   button, label, input, select { outline: none !important; -webkit-tap-highlight-color: transparent !important; }
   :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: linear-gradient(180deg, var(--bg2), var(--bg0)); color: var(--txt); overflow: hidden; font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif; align-items: center; justify-content: flex-start; }
-  
+
   .container { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 500px; padding: 16px 20px; gap: 20px; box-sizing: border-box; }
-  
+
   /* 提示与音符显示 */
   .display-area { flex: 0 0 auto; height: clamp(150px, calc(50vh - 228px), 222px); min-height: 0; max-height: none; text-align: center; display: flex; flex-direction: column; justify-content: flex-start; }
-  .note-name { margin-top: -20px; font-size: 72px; font-weight: bold; color: var(--heading); line-height: 1; transition: color 0.2s; text-shadow: 0 8px 28px rgba(var(--shadow-rgb),.35); }
-  .note-name.in-tune { color: var(--success); text-shadow: 0 0 24px rgba(var(--success-rgb), 0.48); }
+  .note-name { margin-top: -20px; font-size: 72px; font-weight: bold; color: var(--heading); line-height: 1; transition: color 0.2s; text-shadow: var(--tuner-note-shadow); }
+  .note-name.in-tune { color: var(--success); text-shadow: var(--tuner-note-shadow-in-tune); }
   .freq-val { font-size: 14px; color: var(--muted); margin-top: 8px; letter-spacing: 2px; }
   .status-text { width: 100%; text-align: center; font-size: 14px; color: var(--muted); margin: 8px 0 0; height: 19px; font-weight: 700; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* 仪表盘 */
   .meter-wrap { position: relative; width: 100%; height: 80px; background: linear-gradient(180deg, var(--bg1), var(--surface-deep)); border-radius: 18px; border: 1px solid var(--line); overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: inset 0 1px 0 rgba(var(--secondary-rgb),.04); }
-  
+
   /* 刻度线 */
   .ticks { position: absolute; inset: 0; display: flex; justify-content: space-between; padding: 0 20px; align-items: center; pointer-events: none; }
   .tick { width: 2px; height: 20px; background: var(--line-strong); border-radius: 2px; }
-  .tick.center { height: 40px; background: var(--success); box-shadow: 0 0 12px rgba(var(--success-rgb),.55); width: 3px; }
+  .tick.center { height: 40px; background: var(--success); box-shadow: var(--tuner-tick-glow); width: 3px; }
   .tick.half { height: 30px; background: var(--muted); }
 
   /* 指针 */
-  .needle { position: absolute; width: 4px; height: 60px; background: var(--danger); border-radius: 4px; transition: transform 0.1s cubic-bezier(0.1, 0.7, 1, 0.1), background 0.2s; box-shadow: 0 0 10px rgba(var(--danger-rgb), 0.5); transform-origin: bottom center; left: calc(50% - 2px); bottom: 10px; z-index: 10; }
-  .needle.in-tune { background: var(--success); box-shadow: 0 0 16px rgba(var(--success-rgb), 0.7); }
+  .needle { position: absolute; width: var(--tuner-needle-width); height: 60px; background: var(--tuner-needle); border-radius: 4px; transition: transform 0.1s cubic-bezier(0.1, 0.7, 1, 0.1), background 0.2s; box-shadow: var(--tuner-needle-shadow); transform-origin: bottom center; left: var(--tuner-needle-left); bottom: 10px; z-index: 10; }
+  .needle.in-tune { background: var(--success); box-shadow: var(--tuner-needle-shadow-in-tune); }
 
   /* 目标弦选择 */
   .strings-row { display: flex; gap: 10px; width: 100%; justify-content: center; }
   .string-btn { flex: 1; max-width: 60px; min-height: 44px; box-sizing: border-box; padding: 12px 0; border-radius: 14px; background: var(--surface-raised); border: 1px solid var(--line-strong); color: var(--muted); font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.2s; outline: none; -webkit-tap-highlight-color: transparent; }
   .string-btn:hover { background: var(--surface-hover); color: var(--heading); }
-  .string-btn.active { background: rgba(var(--primary-rgb), 0.18); border-color: var(--primary); color: var(--heading); box-shadow: 0 0 12px rgba(var(--primary-rgb),0.18); }
-  
+  .string-btn.active { background: rgba(var(--primary-rgb), 0.18); border-color: var(--primary); color: var(--heading); box-shadow: var(--tuner-string-glow); }
+
   .string-btn.auto { max-width: 80px; font-size: 14px; }
 
   /* 音分曲线 */
@@ -418,7 +418,7 @@ class GuitarTuner extends HTMLElement {
     this.analyserHandle = null;
     this.stream = null;
     this.rafId = null;
-    
+
     // 数据平滑
     this.frequencyHistory = [];
     this.targetSlot = 'auto'; // 'auto' 或弦位 slot 0–5
@@ -1303,7 +1303,7 @@ class GuitarTuner extends HTMLElement {
           noteName.classList.remove('in-tune');
         }
       }
-      
+
       this.rafId = requestAnimationFrame(updatePitch);
     };
 
@@ -1339,13 +1339,13 @@ class GuitarTuner extends HTMLElement {
 
       // 计算音分差异 (100 cents = 半音)
       const cents = 1200 * Math.log2(freq / target.frequency);
-      
+
       // 限制指针范围 (-50 到 +50 音分)
       let clampedCents = Math.max(-50, Math.min(50, cents));
-      
+
       // 映射到角度 (-45度 到 45度)
       let angle = (clampedCents / 50) * 45;
-      
+
       // 指针过渡逻辑：低音准往左，高音准往右
       needle.style.transform = `rotate(${angle}deg)`;
 
@@ -1385,8 +1385,8 @@ class GuitarTuner extends HTMLElement {
         try {
           btnToggle.textContent = '正在启动...';
           const epoch = ++this.stopEpoch;
-          this.stream = await navigator.mediaDevices.getUserMedia({ 
-            audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false } 
+          this.stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, autoGainControl: false, noiseSuppression: false }
           });
 
           if (epoch !== this.stopEpoch) {
@@ -1394,12 +1394,12 @@ class GuitarTuner extends HTMLElement {
             this.stream = null;
             return;
           }
-          
+
           // 复用全局上下文，不再为调音器新开一个（也不再 close）
           this.analyserHandle = audioEngine.openAnalyser(this.stream);
           this.analyser = this.analyserHandle.analyser;
           audioEngine.preloadChime();
-          
+
           this.isListening = true;
           wakeLock.acquire('tuner');
           btnToggle.innerHTML = `${icon('stop', 18)} 停止调音`;
@@ -1413,7 +1413,7 @@ class GuitarTuner extends HTMLElement {
           this.wasInTune = false;
           this.centsHistory = [];
           this.resetCentsChart();
-          
+
           updatePitch();
         } catch (err) {
           console.error(err);
