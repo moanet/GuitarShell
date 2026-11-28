@@ -85,4 +85,4 @@
 
 ## 9. 后续任务
 
-后续按 [docs/UI_UNIFICATION_PLAN.md](docs/UI_UNIFICATION_PLAN.md) 的固定顺序执行：U1 调音器主体（本页）→ U2 乐谱书架 → U3 练习记录 → U4 阅读器 → U5 全局外壳。每页单独任务书、单独审计，不并行改多页；U1–U5 完成后统一跑全站回归并发布新版本。
+后续按 [UI_UNIFICATION_PLAN.md](UI_UNIFICATION_PLAN.md) 的固定顺序执行：U1 调音器主体（本页）→ U2 乐谱书架 → U3 练习记录 → U4 阅读器 → U5 全局外壳。每页单独任务书、单独审计，不并行改多页；U1–U5 完成后统一跑全站回归并发布新版本。

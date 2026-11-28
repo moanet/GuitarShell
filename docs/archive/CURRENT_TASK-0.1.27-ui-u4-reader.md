@@ -71,4 +71,4 @@
 
 ## 8. 后续任务
 
-按 [docs/UI_UNIFICATION_PLAN.md](docs/UI_UNIFICATION_PLAN.md)：U1 调音器主体（已完成）→ U2 乐谱书架（已完成）→ U3 练习记录（已完成）→ U4 阅读器（本页）→ U5 全局外壳。U1–U5 完成后统一跑全站回归并构建 0.1.28 测试包；发布等待用户真机测试通过。
+按 [UI_UNIFICATION_PLAN.md](UI_UNIFICATION_PLAN.md)：U1 调音器主体（已完成）→ U2 乐谱书架（已完成）→ U3 练习记录（已完成）→ U4 阅读器（本页）→ U5 全局外壳。U1–U5 完成后统一跑全站回归并构建 0.1.28 测试包；发布等待用户真机测试通过。
