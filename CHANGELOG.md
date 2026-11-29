@@ -7,38 +7,44 @@
 
 ## [Unreleased]
 
-> `0.1.28` 之后的 dev 累积；未 bump 版本、未 tag、未 Release。
+> `0.1.29` 之后的 dev 累积；未 bump 版本、未 tag、未 Release。
+
+## [0.1.29] — 2026-11-29
+
+> 版本号 `0.1.29` / `versionCode 139`。以 `0.1.28` 后的 dev 累积为内容；UI v1.2 三项、记录页收口、分享卡 D2 与预览修复、PDF 导入兜底均已完成真机验证。
 
 **新增**
 
 - 练习记录页时间范围筛选：`全部 / 近7天 / 近30天`，应用内暖色浮层替代原生 `select`；只影响列表，累计统计与趋势仍按全部记录；筛选状态写入 `localStorage`。
 - 练习记录页顺序调整：`练习趋势`置顶，`记录练习`与`练习列表`两个独立块相邻排列。
 
+**修复**
+
+- 分享卡预览框去掉 1px 深色描边与 `#241B15` 深色打底，画布由 `object-fit: contain` 改为 `fill`；修复浅色背景预览边缘露黑边/暗缝，裁切页黑底保留。
+- PDF 导入格式识别兜底：文件名 / MIME 都无法识别时读取文件前 1KB 查找 `%PDF-`，修复 Android 超长文件名后缀被截断、MIME 为 `application/octet-stream` 时部分 PDF 无法导入；空文件名回退为“未命名乐谱”。
+
 **变更**
 
 - 分享卡片字号提升（D2）：顶部 logo 64、品牌 40、日期 38；正文标签 50、今日大数字 200、统计值 72 / 后缀 36、主练名 74、题记 40；统计块左移到 x=650 并重排基线，题记最大宽放宽到 860。
-- 分享卡预览框去掉 1px 深色描边与 `#241B15` 深色打底，画布由 `object-fit: contain` 改为 `fill`；修复浅色背景预览边缘露黑边/暗缝，裁切页黑底保留。
 - 移除练习记录页卡片内联编辑与 `dbService.updateLog`；卡片正文不可点，单条记录只保留删除，删除沿用现有确认弹窗。
 - UI v1.2 Tab 胶囊：字号 14/600，选中 14/700 + `--primary` 实心 + `--on-primary` 文字；去掉渐变与阴影，320 档 `padding: 9px 10px`。
 - 调音器指针：红色 4px，`--tuner-needle` 取 `--danger`，调准转 `--success`；指针、中心刻度、调准音名、弦位选中光晕全部移除；仪表 80、频差条 52 不变。
 - 调音器 Hz 读数：20/600 + 单位 11/400，`--txt` / `--muted`，tabular-nums；音分标签保持 10。
 - 设计决策关闭：14/16 圆角不合并；调音器弦位试听 pulse 继续保留；节拍器 BPM 键盘 `adjustPan` 不修。
 - Android 手机端固定竖屏：`MainActivity` 增加 `android:screenOrientation="portrait"`；不跟随系统自动旋转，平板/分屏不强制。
-
-**修复**
-
-- PDF 导入格式识别兜底：文件名 / MIME 都无法识别时读取文件前 1KB 查找 `%PDF-`，修复 Android 超长文件名后缀被截断、MIME 为 `application/octet-stream` 时部分 PDF 无法导入；空文件名回退为“未命名乐谱”。
+- 新增 `docs/SHARE_CARD_SPEC.md`：把 9:16 画布、D2 版式、六套预设与两套自定义背景、预览容器、保存 / 分享写成长期契约；UI 规范与 BRAND 互相链接。
 
 **验收**
 
 - `npm run check` 通过；`gs_030.py` 360/320 deep 通过；`gs_026.py` 360/320、deep/light 四组合通过。
 - `gs_023.py` 单组 `360×900 / deep` 160/160 通过：分享卡尺寸、预览框无深色描边、画布铺满、D2 字号下的格言 26px / 860 宽、6 套背景、自定义背景、保存 / 分享 mock 全覆盖。
-- D2 分享卡字号 dev 包 `GuitarShell-dev-20261129-1409-3bde4ba-dirty.apk`，`4,485,796` 字节，SHA-256 `29BE54D8F13A5A907E5ECD5E9DAF5DEB8AB7366DA5FE2F12D4172D55F299D2FC`；真机 `ca14b16` 复核顶部 / 正文 / 曲名开关观感通过，未发布。
-- 预览黑边修复 dev 包 `GuitarShell-dev-20261129-1421-b7b196e-dirty.apk`，`4,485,809` 字节，SHA-256 `B71B3C7AFE35715DC3EC896BB122E077BC94B68BBFFB7D42ED48F098FB989424`；真机 `ca14b16` 逐套查看 6 套背景，浅橡木 / 亚麻纸 / 墨绿台呢 / 炭黑黄铜 / 午夜蓝均无黑边或暗缝，深胡桃木保持一致；未发布。
 - `gs_028.py` 单组 `360×900 / deep` 通过（47 项）：趋势置顶与两独立块相邻、无原生 `select`、自定义浮层 14 圆角 / 44 行高 / 不溢出、筛选计数与持久化、点外部 / Escape 关闭、卡片正文不进入编辑也不写库、删除后筛选保持、趋势展开。
-- UI v1.2 最终 dev 包 `GuitarShell-dev-20261129-0041-da26230-dirty.apk`，`4,484,413` 字节，SHA-256 `B2C73F46DE843EFDB95F97E4F5736A0A474881169030EAB9617270DF2AA749C4`；真机 360/320、浅/深复验通过，未发布。
-- 本批最终 dev 包 `GuitarShell-dev-20261129-1321-53251e6-dirty.apk`，`4,485,803` 字节，SHA-256 `F819BA8A25027184118BE04377F4462DBA74CFDD30488A3692152EB2FD8F1354`；Gradle 构建通过，`gs_028.py` 单组通过，真机 `ca14b16` 顺序 / 筛选浮层 / 无编辑 / 删除 / 趋势关键路径通过；未 bump、未 tag、未 Release。
-- PDF 导入兜底 dev 包 `GuitarShell-dev-20261129-1449-71e319b-dirty.apk`，`4,486,473` 字节，SHA-256 `A4CBFF32564EE8E7B8783438F20B50EA86B83869B55172608631C23D2258A565`；`gs_022.py` 单组 `360×900 / deep` 通过（253 字符无 `.pdf` 后缀、`application/octet-stream` 的 PDF 按文件头导入为 `PDF · 3 页`）；真机 `ca14b16` 长名 PDF 导入正常，70–80 MB / 400–600 页 PDF 加载与渲染正常；未 bump、未 tag、未 Release。
+- `gs_022.py` 单组 `360×900 / deep` 通过；253 字符、无 `.pdf` 后缀、`application/octet-stream` 的 PDF 按文件头导入为 `PDF · 3 页`。
+- UI v1.2 最终 dev 包 `GuitarShell-dev-20261129-0041-da26230-dirty.apk`，`4,484,413` 字节，SHA-256 `B2C73F46DE843EFDB95F97E4F5736A0A474881169030EAB9617270DF2AA749C4`；真机 360/320、浅/深复验通过。
+- 本批记录页 dev 包 `GuitarShell-dev-20261129-1321-53251e6-dirty.apk`，`4,485,803` 字节，SHA-256 `F819BA8A25027184118BE04377F4462DBA74CFDD30488A3692152EB2FD8F1354`；真机 `ca14b16` 顺序 / 筛选浮层 / 无编辑 / 删除 / 趋势关键路径通过。
+- D2 分享卡 dev 包 `GuitarShell-dev-20261129-1409-3bde4ba-dirty.apk`，`4,485,796` 字节，SHA-256 `29BE54D8F13A5A907E5ECD5E9DAF5DEB8AB7366DA5FE2F12D4172D55F299D2FC`；真机复核顶部 / 正文 / 曲名开关观感通过。
+- 预览黑边修复 dev 包 `GuitarShell-dev-20261129-1421-b7b196e-dirty.apk`，`4,485,809` 字节，SHA-256 `B71B3C7AFE35715DC3EC896BB122E077BC94B68BBFFB7D42ED48F098FB989424`；真机逐套查看 6 套背景，浅橡木 / 亚麻纸 / 墨绿台呢 / 炭黑黄铜 / 午夜蓝均无黑边或暗缝。
+- PDF 导入兜底 dev 包 `GuitarShell-dev-20261129-1449-71e319b-dirty.apk`，`4,486,473` 字节，SHA-256 `A4CBFF32564EE8E7B8783438F20B50EA86B83869B55172608631C23D2258A565`；真机 `ca14b16` 长名 PDF 导入正常，70–80 MB / 400–600 页 PDF 加载与渲染正常。
 
 ## [0.1.28] — 2026-11-28
 
