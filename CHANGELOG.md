@@ -46,6 +46,7 @@
 - 预览黑边修复 dev 包 `GuitarShell-dev-20261129-1421-b7b196e-dirty.apk`，`4,485,809` 字节，SHA-256 `B71B3C7AFE35715DC3EC896BB122E077BC94B68BBFFB7D42ED48F098FB989424`；真机逐套查看 6 套背景，浅橡木 / 亚麻纸 / 墨绿台呢 / 炭黑黄铜 / 午夜蓝均无黑边或暗缝。
 - PDF 导入兜底 dev 包 `GuitarShell-dev-20261129-1449-71e319b-dirty.apk`，`4,486,473` 字节，SHA-256 `A4CBFF32564EE8E7B8783438F20B50EA86B83869B55172608631C23D2258A565`；真机 `ca14b16` 长名 PDF 导入正常，70–80 MB / 400–600 页 PDF 加载与渲染正常。
 - 正式版 `dist/GuitarShell-0.1.29.apk`，`4,486,457` 字节，SHA-256 `D7B4278AF017E3DEA65037A7B75A43922AA50C7C74B5A7B7EFD86925DB05FE70`；`aapt` 校验 `com.guitarshell` / `0.1.29` / `139`，`apksigner` v1 / v2 校验通过；真机 `ca14b16` 安装后顶栏显示 `v0.1.29`，用户确认“没有问题”。
+- GitHub Release [`v0.1.29`](https://github.com/moanet/GuitarShell/releases/tag/v0.1.29) 已发布，ID `462142196`；asset `GuitarShell-0.1.29.apk`，asset ID `807468527`，`4,486,457` 字节，digest `sha256:d7b4278af017e3dea65037a7b75a43922aa50c7c74b5a7b7efd86925db05fe70`。
 
 ## [0.1.28] — 2026-11-28
 
