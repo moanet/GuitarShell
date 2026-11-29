@@ -127,6 +127,7 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 - 打开 ChordPro 文本谱：标题、段落、和弦 token、纯和弦行渲染正确；文本模式隐藏书签与拆分，末行不溢出。
 - 滚动到 58% 后当前行高亮切换；保存进度、返回、重开后点进度条恢复到约 58%。
 - 导入 PDF 后等待封面生成：卡片有封面、图片解码完成、宽 320，meta 为 `PDF · 3 页`。
+- 超长文件名（253 字符）+ 无 `.pdf` 后缀 + `application/octet-stream` 的 PDF，靠 `%PDF-` 文件头识别并导入为 `PDF · 3 页`。
 - 禅定锁屏：遮罩背景透明且 `pointer-events:none`，工具栏 `display:none`、不再占位，缩放 / mini 节拍器 / 相邻谱翻页热区隐藏；`viewer` 为 `overflow:hidden` / `touch-action:none`；初始解锁条不显示，轻点阅读区后浮出。
 - 禅定下派发 `wheel` 事件，`scrollTop` 前后不变；解锁条短按 1 秒仍锁，长按 1.7 秒解锁；返回键被层级栈吞掉。
 - 桌面键盘：PageDown 滚动、`+` 缩放、`F` 全屏、Esc 先退全屏、Space 切节拍器、`L` 短按锁屏；锁定时 `PageDown` / `+` / `Space` / `Esc` 被拦截，长按 `L` 1.2 秒仍锁、1.7 秒解锁。

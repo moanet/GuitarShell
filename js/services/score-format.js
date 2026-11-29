@@ -30,6 +30,26 @@ export function isTextMime(mime = '') {
 }
 
 /**
+ * 文件名 / MIME 都不可靠时，用 PDF 文件头兜底。
+ * Android 文件选择器对超长文件名可能截断后缀，MIME 又常是 octet-stream。
+ * @param {Blob} blob
+ * @returns {Promise<boolean>}
+ */
+export async function isPdfBlob(blob) {
+  if (!blob || typeof blob.slice !== 'function') return false;
+  try {
+    const head = new Uint8Array(await blob.slice(0, 1024).arrayBuffer());
+    const magic = [0x25, 0x50, 0x44, 0x46, 0x2d]; // %PDF-
+    for (let i = 0; i <= head.length - magic.length; i++) {
+      if (magic.every((byte, offset) => head[i + offset] === byte)) return true;
+    }
+  } catch (err) {
+    console.warn('[格式识别] 读取文件头失败:', err.message);
+  }
+  return false;
+}
+
+/**
  * @param {string} name 文件名
  * @param {string} mime Blob / File 的 type
  * @param {string} storedFormat 记录里已有的 format

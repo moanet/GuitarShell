@@ -11,7 +11,7 @@ import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectT
 import { splitPdfPages } from '../services/pdf-split.js';
 import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/gallery-picker.js';
 import { ensureCoverForScore } from '../services/cover-cache.js';
-import { detectScoreFormat, formatDisplay, formatIcon, SCORE_FORMAT } from '../services/score-format.js';
+import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT } from '../services/score-format.js';
 import { parseTextScore, readTextBlob } from '../services/text-score.js';
 import { icon } from '../services/icons.js';
 
@@ -2778,15 +2778,19 @@ class SheetReader extends HTMLElement {
       try {
         const existingScores = await dbService.getAllScores();
         for (const file of filesArray) {
-          const format = detectScoreFormat(file.name, file.type);
+          const importName = (file.name || '').trim() || '未命名乐谱';
+          let format = detectScoreFormat(importName, file.type);
+          // Android 文件选择器遇到超长文件名时可能截断 .pdf 后缀，
+          // 且部分来源的 MIME 是 application/octet-stream；此时用文件头兜底。
+          if (!format && await isPdfBlob(file)) format = SCORE_FORMAT.PDF;
           if (format) {
             let fileHash = '';
             try {
-              loading.textContent = `正在校验 ${file.name}...`;
+              loading.textContent = `正在校验 ${importName}...`;
               fileHash = await hashBlob(file);
             } catch (hashErr) {
               // 哈希失败不阻断导入，退回名称 + 大小判重
-              console.warn('[导入] 计算文件哈希失败:', file.name, hashErr.message);
+              console.warn('[导入] 计算文件哈希失败:', importName, hashErr.message);
             }
 
             const duplicate = await findDuplicateScore(existingScores, file, fileHash);
@@ -2796,11 +2800,11 @@ class SheetReader extends HTMLElement {
             }
             
             try {
-              const id = await dbService.addScore(file.name, file, { fileHash, format });
-              existingScores.push({ id, name: file.name, fileBlob: file, fileHash, format });
+              const id = await dbService.addScore(importName, file, { fileHash, format });
+              existingScores.push({ id, name: importName, fileBlob: file, fileHash, format });
               addedCount++;
             } catch (err) {
-              console.error('保存文件失败:', file.name, err);
+              console.error('保存文件失败:', importName, err);
               failCount++;
             }
           } else {

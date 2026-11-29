@@ -25,6 +25,10 @@
 - 设计决策关闭：14/16 圆角不合并；调音器弦位试听 pulse 继续保留；节拍器 BPM 键盘 `adjustPan` 不修。
 - Android 手机端固定竖屏：`MainActivity` 增加 `android:screenOrientation="portrait"`；不跟随系统自动旋转，平板/分屏不强制。
 
+**修复**
+
+- PDF 导入格式识别兜底：文件名 / MIME 都无法识别时读取文件前 1KB 查找 `%PDF-`，修复 Android 超长文件名后缀被截断、MIME 为 `application/octet-stream` 时部分 PDF 无法导入；空文件名回退为“未命名乐谱”。
+
 **验收**
 
 - `npm run check` 通过；`gs_030.py` 360/320 deep 通过；`gs_026.py` 360/320、deep/light 四组合通过。
@@ -34,6 +38,7 @@
 - `gs_028.py` 单组 `360×900 / deep` 通过（47 项）：趋势置顶与两独立块相邻、无原生 `select`、自定义浮层 14 圆角 / 44 行高 / 不溢出、筛选计数与持久化、点外部 / Escape 关闭、卡片正文不进入编辑也不写库、删除后筛选保持、趋势展开。
 - UI v1.2 最终 dev 包 `GuitarShell-dev-20261129-0041-da26230-dirty.apk`，`4,484,413` 字节，SHA-256 `B2C73F46DE843EFDB95F97E4F5736A0A474881169030EAB9617270DF2AA749C4`；真机 360/320、浅/深复验通过，未发布。
 - 本批最终 dev 包 `GuitarShell-dev-20261129-1321-53251e6-dirty.apk`，`4,485,803` 字节，SHA-256 `F819BA8A25027184118BE04377F4462DBA74CFDD30488A3692152EB2FD8F1354`；Gradle 构建通过，`gs_028.py` 单组通过，真机 `ca14b16` 顺序 / 筛选浮层 / 无编辑 / 删除 / 趋势关键路径通过；未 bump、未 tag、未 Release。
+- PDF 导入兜底 dev 包 `GuitarShell-dev-20261129-1449-71e319b-dirty.apk`，`4,486,473` 字节，SHA-256 `A4CBFF32564EE8E7B8783438F20B50EA86B83869B55172608631C23D2258A565`；`gs_022.py` 单组 `360×900 / deep` 通过（253 字符无 `.pdf` 后缀、`application/octet-stream` 的 PDF 按文件头导入为 `PDF · 3 页`）；真机 `ca14b16` 长名 PDF 导入正常，70–80 MB / 400–600 页 PDF 加载与渲染正常；未 bump、未 tag、未 Release。
 
 ## [0.1.28] — 2026-11-28
 

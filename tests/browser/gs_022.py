@@ -339,6 +339,21 @@ def main():
     meta: pdfCard.querySelector('.score-meta')?.textContent || ''
   };
 
+  // 超长文件名 + 后缀被截断 + octet-stream：必须靠 PDF 文件头识别
+  const longName = '超长文件名'.repeat(50) + '无后缀';
+  const longBytes = new Uint8Array(await pdfBlob.arrayBuffer());
+  const longPdf = new File([longBytes, '\n% gs-long-name'], longName, { type: 'application/octet-stream' });
+  $('inputSingleFile').onchange({ target: { id: 'inputSingleFile', files: [longPdf], value: '' } });
+  await waitFor(() => Array.from(reader.shadowRoot.querySelectorAll('.score-name')).some((el) => el.textContent === longName), 15000);
+  const longCard = Array.from(reader.shadowRoot.querySelectorAll('.score-card'))
+    .find((card) => card.querySelector('.score-name')?.textContent === longName);
+  const longScore = longCard ? await db.dbService.getScore(Number(longCard.dataset.scoreId)) : null;
+  out.longPdf = {
+    imported: !!longCard,
+    format: longScore?.format || '',
+    meta: longCard?.querySelector('.score-meta')?.textContent || ''
+  };
+
   // 禅定模式：透明阅读锁
   pdfCard.click();
   await waitFor(() => reader.classList.contains('reading'));
@@ -526,6 +541,9 @@ def main():
         assert out["cover"]["width"] >= 200, out
         assert out["cover"]["asset"]["dims"] == [320, 427], out
         assert "3 页" in out["cover"]["meta"], out
+        assert out["longPdf"]["imported"] is True, out
+        assert out["longPdf"]["format"] == "pdf", out
+        assert out["longPdf"]["meta"].startswith("PDF"), out
         assert out["zen"]["locked"] is True and out["zen"]["mask"] is True, out
         assert out["zen"]["zenActive"] is True, out
         assert out["zen"]["background"] in ("rgba(0, 0, 0, 0)", "transparent"), out
