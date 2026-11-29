@@ -58,7 +58,7 @@ GuitarShell/
 ├─ www/                          构建产物（Git 忽略）
 ├─ dist/                         APK 构建产物（Git 忽略）
 ├─ proxy/
-│  ├─ proxy.js                    Node WebDAV 本地代理
+│  ├─ proxy.js                   Node WebDAV 本地代理
 │  └─ cloudflare-worker.js       Cloudflare Worker 代理参考
 ├─ samples/
 │  └─ trial-scores/              试用谱例：TXT / ChordPro / Markdown
@@ -76,4 +76,4 @@ GuitarShell/
 ├─ CHANGELOG.md                  逐版本交付、测试与决策记录
 ├─ CURRENT_TASK.md               当前迭代目标、范围与验收
 ├─ TASK.md                       长期工程维护手册：基线、路线、待办、风险、门禁与避坑
-└─ 项目目录结构.txt               本文件
+└─ 项目目录结构.txt              本文件

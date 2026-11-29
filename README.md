@@ -164,23 +164,6 @@ Guitar Shell
 └─ package.json · capacitor.config.json
 ```
 
-### 构建路径
-
-```mermaid
-flowchart LR
-  A["HTML / CSS<br/>Web Components"] --> B["www/"]
-  B --> C["PWA / GitHub Pages"]
-  B --> D["Capacitor Android"]
-  D --> E["Release APK"]
-  B --> F["IndexedDB"]
-  F --> G["本地备份 JSON"]
-  F --> H["坚果云 WebDAV<br/>可选"]
-```
-
-## 本地运行与构建
-
-开发与构建见 [TASK.md §7「构建与发布速查」](TASK.md#7-构建与发布速查)。
-
 ## 数据与隐私
 
 - 默认只把乐谱、阅读进度和练习记录保存在本机 IndexedDB。
