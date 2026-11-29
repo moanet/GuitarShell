@@ -39,19 +39,40 @@ const logCSS = `
   .list-count { font-size: 11px; font-weight: 400; color: var(--muted); white-space: nowrap; }
   .log-filter-wrap { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; }
   .log-filter {
-    box-sizing: border-box; height: 30px; min-height: 30px; max-width: 96px;
+    position: relative; box-sizing: border-box; height: 30px; min-height: 30px; max-width: 96px;
     padding: 0 22px 0 9px; border: 1px solid var(--line); border-radius: 8px;
     background: var(--surface-raised); color: var(--txt); font-family: inherit;
     font-size: 11px; font-weight: 600; cursor: pointer;
-    -webkit-appearance: none; appearance: none;
+    display: inline-flex; align-items: center; gap: 2px;
   }
-  .log-filter:focus { border-color: var(--primary); }
-  .log-filter-chevron { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 10px; pointer-events: none; }
+  .log-filter::after { content: ''; position: absolute; inset: -7px -2px; }
+  .log-filter[aria-expanded="true"] { border-color: var(--primary); }
+  .log-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .log-filter-chevron { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 10px; pointer-events: none; transition: transform .2s; }
+  .log-filter[aria-expanded="true"] .log-filter-chevron { transform: translateY(-50%) rotate(180deg); }
+  .log-filter-menu {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
+    box-sizing: border-box; width: 132px; padding: 4px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface-raised); box-shadow: 0 10px 30px var(--shadow-color);
+    display: none;
+  }
+  .log-filter-menu.open { display: block; }
+  .log-filter-option {
+    box-sizing: border-box; width: 100%; min-height: 44px; padding: 0 10px;
+    border: 0; border-radius: 10px; background: transparent; color: var(--txt);
+    font-family: inherit; font-size: 14px; text-align: left;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    cursor: pointer;
+  }
+  .log-filter-option:active { background: rgba(var(--primary-rgb), .08); }
+  .log-filter-option[aria-selected="true"] { color: var(--accent-text); font-weight: 700; background: rgba(var(--accent-rgb), .10); }
+  .log-filter-check { display: inline-flex; color: var(--primary); opacity: 0; }
+  .log-filter-option[aria-selected="true"] .log-filter-check { opacity: 1; }
+  .log-filter-check svg { display: block; }
   .log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   .log-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
-  .log-card.editing { display: block; padding: 12px; }
-  .log-info { flex: 1; min-width: 0; cursor: pointer; border-radius: 8px; }
-  .log-info:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .log-info { flex: 1; min-width: 0; }
   .log-title { font-size: 14px; font-weight: 700; color: var(--heading); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .auto-badge { display:inline-block; margin-left:6px; padding:1px 5px; border-radius:8px; background:rgba(var(--accent-rgb),.16); color:var(--accent-text); font-size:10px; font-weight:700; vertical-align:2px; }
   .log-detail { font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; line-height: 1.45; }
@@ -61,17 +82,6 @@ const logCSS = `
     .log-detail span { gap: 3px; }
   }
   .btn-del { min-height: 44px; background: rgba(var(--danger-rgb), 0.12); color: var(--danger); border: none; border-radius: 14px; padding: 0 12px; font-size: 14px; cursor: pointer; margin-left: 12px; display: inline-flex; align-items: center; }
-  .log-edit { display: flex; flex-direction: column; gap: 8px; }
-  .log-edit-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-  .log-edit-field > span { padding-left: 2px; color: var(--muted); font-size: 11px; line-height: 1.2; }
-  .log-edit-field .inp { width: 100%; }
-  .log-edit-row { display: flex; gap: 8px; align-items: stretch; }
-  .log-edit-readonly { flex: 1; min-width: 0; box-sizing: border-box; min-height: 44px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-deep); color: var(--muted); font-size: 11px; display: flex; flex-direction: column; justify-content: center; gap: 1px; }
-  .log-edit-readonly b { color: var(--accent-text); font-size: 12px; }
-  .log-edit-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
-  .btn-edit-cancel, .btn-edit-save { min-height: 44px; padding: 0 16px; border-radius: 12px; font-family: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-  .btn-edit-cancel { border: 1px solid var(--line); background: var(--bg2); color: var(--txt); }
-  .btn-edit-save { border: 1px solid transparent; background: var(--primary); color: var(--on-primary); }
   .empty-tip { text-align: center; color: var(--muted); font-size: 14px; margin-top: 28px; }
   .toast { position: absolute; left: 50%; bottom: 30px; transform: translate(-50%, 10px); background: rgba(var(--accent-rgb), 0.92); color: var(--on-accent); padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -113,22 +123,6 @@ const logCSS = `
 `;
 
 const logHTML = `
-  <div class="form-box collapsed" id="formBox">
-    <button class="form-head" id="formToggle" type="button" aria-expanded="false" aria-controls="formBody">
-      <span class="form-title">${icon('pencil', 14)}记录练习</span>
-      <span class="form-peek" id="formPeek">今天还未打卡</span>
-      <span class="form-chevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
-    </button>
-    <div class="form-body" id="formBody">
-      <div class="form-hint">填写后点保存</div>
-      <div class="input-row"><input type="text" id="inpName" class="inp" placeholder="练习曲目 / 内容" maxlength="30"></div>
-      <div class="input-row">
-        <input type="number" id="inpTime" class="inp" placeholder="练习时长 (分钟)" min="1">
-        <input type="number" id="inpBpm" class="inp" placeholder="最高 BPM (选填)" min="30" max="250">
-      </div>
-      <button class="btn-submit" id="btnSubmit">${icon('check', 15)} 保存本次练习</button>
-    </div>
-  </div>
   <div class="trend-box collapsed" id="trendBox">
     <div class="trend-head">
       <button class="trend-toggle-row" id="trendToggle" type="button" aria-expanded="false">
@@ -155,19 +149,44 @@ const logHTML = `
       </div>
     </div>
   </div>
+  <div class="form-box collapsed" id="formBox">
+    <button class="form-head" id="formToggle" type="button" aria-expanded="false" aria-controls="formBody">
+      <span class="form-title">${icon('pencil', 14)}记录练习</span>
+      <span class="form-peek" id="formPeek">今天还未打卡</span>
+      <span class="form-chevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
+    </button>
+    <div class="form-body" id="formBody">
+      <div class="form-hint">填写后点保存</div>
+      <div class="input-row"><input type="text" id="inpName" class="inp" placeholder="练习曲目 / 内容" maxlength="30"></div>
+      <div class="input-row">
+        <input type="number" id="inpTime" class="inp" placeholder="练习时长 (分钟)" min="1">
+        <input type="number" id="inpBpm" class="inp" placeholder="最高 BPM (选填)" min="30" max="250">
+      </div>
+      <button class="btn-submit" id="btnSubmit">${icon('check', 15)} 保存本次练习</button>
+    </div>
+  </div>
   <div class="list-head">
     <span class="list-head-left">
       <span class="list-head-label">${icon('list', 14)}练习列表</span>
       <span class="list-count" id="listCount">0 条</span>
     </span>
-    <label class="log-filter-wrap">
-      <select class="log-filter" id="logFilter" aria-label="按时间范围筛选练习记录">
-        <option value="all">全部</option>
-        <option value="7">近7天</option>
-        <option value="30">近30天</option>
-      </select>
-      <span class="log-filter-chevron" aria-hidden="true">▾</span>
-    </label>
+    <div class="log-filter-wrap" id="logFilterWrap">
+      <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
+        <span class="log-filter-label" id="logFilterLabel">全部</span>
+        <span class="log-filter-chevron" aria-hidden="true">▾</span>
+      </button>
+      <div class="log-filter-menu" id="logFilterMenu" role="listbox" aria-label="时间范围">
+        <button class="log-filter-option" type="button" role="option" data-value="all" aria-selected="true">
+          <span>全部</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
+        </button>
+        <button class="log-filter-option" type="button" role="option" data-value="7" aria-selected="false">
+          <span>近7天</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
+        </button>
+        <button class="log-filter-option" type="button" role="option" data-value="30" aria-selected="false">
+          <span>近30天</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
+        </button>
+      </div>
+    </div>
   </div>
   <div class="log-list" id="logList"><div class="empty-tip">还没有打卡记录，开始你的第一次练习吧！</div></div>
   <div class="toast" id="toast"></div>
@@ -187,7 +206,7 @@ class GuitarPracticeLog extends HTMLElement {
   connectedCallback() {
     this.shadowRoot.innerHTML = `<style>${logCSS}</style>${logHTML}`;
     this.initLogic();
-    
+
     // 核心：监听来自其他组件（如看谱器）的更新广播
     window.addEventListener('log-updated', this.handleLogUpdate);
   }
@@ -195,6 +214,7 @@ class GuitarPracticeLog extends HTMLElement {
   disconnectedCallback() {
     // 组件卸载时，移除监听，防止内存泄漏
     window.removeEventListener('log-updated', this.handleLogUpdate);
+    if (this.filterCleanup) this.filterCleanup();
   }
 
   initLogic() {
@@ -203,7 +223,9 @@ class GuitarPracticeLog extends HTMLElement {
     const btnSubmit = $('btnSubmit'), logList = $('logList');
     const statCount = $('statCount'), statTime = $('statTime'), toastEl = $('toast');
     const listCount = $('listCount'), trendPeek = $('trendPeek');
-    const logFilter = $('logFilter');
+    const logFilterBtn = $('logFilterBtn'), logFilterLabel = $('logFilterLabel');
+    const logFilterMenu = $('logFilterMenu'), logFilterWrap = $('logFilterWrap');
+    const logFilterOptions = Array.from(logFilterMenu.querySelectorAll('.log-filter-option'));
     const formBox = $('formBox'), formToggle = $('formToggle'), formPeek = $('formPeek');
     const chartWrap = $('chartWrap'), topList = $('topList'), trendSummary = $('trendSummary');
     const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle'), trendChevron = $('trendChevron');
@@ -243,9 +265,9 @@ class GuitarPracticeLog extends HTMLElement {
     // ==================== 列表时间范围筛选 ====================
     const FILTER_KEY = 'gs_log_filter';
     const FILTERS = new Set(['all', '7', '30']);
+    const FILTER_LABELS = { all: '全部', 7: '近7天', 30: '近30天' };
     const savedFilter = localStorage.getItem(FILTER_KEY);
     this.filterMode = FILTERS.has(savedFilter) ? savedFilter : 'all';
-    logFilter.value = this.filterMode;
     const filterCutoff = () => {
       if (this.filterMode === 'all') return 0;
       const days = this.filterMode === '30' ? 30 : 7;
@@ -255,12 +277,55 @@ class GuitarPracticeLog extends HTMLElement {
       const cutoff = filterCutoff();
       return cutoff ? logs.filter(log => Number(log.createdAt) >= cutoff) : logs;
     };
-    logFilter.onchange = () => {
-      this.filterMode = FILTERS.has(logFilter.value) ? logFilter.value : 'all';
-      localStorage.setItem(FILTER_KEY, this.filterMode);
-      this.editingId = null;
-      this.renderLogList(this.currentLogs || []);
+    const updateFilterUI = () => {
+      logFilterLabel.textContent = FILTER_LABELS[this.filterMode] || FILTER_LABELS.all;
+      logFilterOptions.forEach((option) => {
+        option.setAttribute('aria-selected', option.dataset.value === this.filterMode ? 'true' : 'false');
+      });
     };
+    let filterOpen = false;
+    const detachFilterListeners = () => {
+      document.removeEventListener('pointerdown', onFilterOutside, true);
+      document.removeEventListener('keydown', onFilterKey, true);
+    };
+    const onFilterOutside = (event) => {
+      if (!event.composedPath().includes(logFilterWrap)) setFilterOpen(false, false);
+    };
+    const onFilterKey = (event) => {
+      if (event.key !== 'Escape' || !filterOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setFilterOpen(false);
+    };
+    const setFilterOpen = (open, restoreFocus = true) => {
+      filterOpen = open;
+      logFilterMenu.classList.toggle('open', open);
+      logFilterBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        document.addEventListener('pointerdown', onFilterOutside, true);
+        document.addEventListener('keydown', onFilterKey, true);
+        const selected = logFilterOptions.find((option) => option.dataset.value === this.filterMode);
+        if (selected) selected.focus({ preventScroll: true });
+      } else {
+        detachFilterListeners();
+        if (restoreFocus && this.isConnected) logFilterBtn.focus({ preventScroll: true });
+      }
+    };
+    this.filterCleanup = detachFilterListeners;
+    updateFilterUI();
+    logFilterBtn.onclick = () => setFilterOpen(!filterOpen);
+    logFilterOptions.forEach((option) => {
+      option.onclick = () => {
+        const next = FILTERS.has(option.dataset.value) ? option.dataset.value : 'all';
+        if (next !== this.filterMode) {
+          this.filterMode = next;
+          localStorage.setItem(FILTER_KEY, this.filterMode);
+          updateFilterUI();
+          this.renderLogList(this.currentLogs || []);
+        }
+        setFilterOpen(false);
+      };
+    });
 
     const svgBars = (items) => {
       const W = 300, TOP = 16, BASE = 104, H = 128;
@@ -373,85 +438,6 @@ class GuitarPracticeLog extends HTMLElement {
       this.toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
     };
 
-    const renderEditCard = (card, log) => {
-      card.classList.add('editing');
-      const bpmValue = log.bpm === null || log.bpm === undefined ? '' : String(log.bpm);
-      const autoBpm = bpmRange(log);
-      card.innerHTML = `
-        <div class="log-edit">
-          <label class="log-edit-field">
-            <span>练习内容</span>
-            <input type="text" class="inp log-edit-name" value="${escapeHtml(log.name)}" maxlength="30" placeholder="练习曲目 / 内容">
-          </label>
-          <div class="log-edit-row">
-            <label class="log-edit-field">
-              <span>时长（分钟）</span>
-              <input type="number" class="inp log-edit-time" value="${Math.max(1, Math.round(logMinutes(log)))}" min="1" step="1" placeholder="分钟">
-            </label>
-            ${log.auto
-              ? `<div class="log-edit-field"><span>BPM（自动只读）</span><div class="log-edit-readonly"><b>${escapeHtml(autoBpm || '未记录')}</b></div></div>`
-              : `<label class="log-edit-field"><span>BPM（选填）</span><input type="number" class="inp log-edit-bpm" value="${escapeHtml(bpmValue)}" min="30" max="250" step="1" placeholder="BPM"></label>`}
-          </div>
-          <div class="log-edit-actions">
-            <button class="btn-edit-cancel" type="button">取消</button>
-            <button class="btn-edit-save" type="button">保存</button>
-          </div>
-        </div>`;
-      const nameEl = card.querySelector('.log-edit-name');
-      const timeEl = card.querySelector('.log-edit-time');
-      const bpmEl = card.querySelector('.log-edit-bpm');
-      const rerender = () => {
-        const top = logList.scrollTop;
-        this.renderLogList(this.currentLogs || []);
-        logList.scrollTop = top;
-      };
-      card.querySelector('.btn-edit-cancel').onclick = (e) => {
-        e.stopPropagation();
-        this.editingId = null;
-        rerender();
-      };
-      card.querySelector('.btn-edit-save').onclick = async (e) => {
-        e.stopPropagation();
-        const name = nameEl.value.trim();
-        const minutes = Number(timeEl.value.trim());
-        if (!name) return showToast('请输入练习内容');
-        if (!Number.isInteger(minutes) || minutes < 1) return showToast('请输入正确的练习时长');
-        let bpm = null;
-        if (!log.auto) {
-          const raw = bpmEl.value.trim();
-          if (raw) {
-            bpm = Number(raw);
-            if (!Number.isInteger(bpm) || bpm < 30 || bpm > 250) return showToast('BPM 请输入 30–250');
-          }
-        }
-        const oldMinutes = Math.max(1, Math.round(logMinutes(log)));
-        const patch = { name };
-        if (minutes !== oldMinutes) {
-          patch.minutes = minutes;
-          if (Object.prototype.hasOwnProperty.call(log, 'durationSec')) patch.durationSec = minutes * 60;
-        }
-        if (!log.auto) patch.bpm = bpm;
-        try {
-          await dbService.updateLog(log.id, patch);
-          this.editingId = null;
-          showToast('已保存');
-          await this.loadLogs();
-        } catch (err) {
-          console.error('[练习记录] 保存编辑失败:', err);
-          showToast('保存失败，请重试');
-        }
-      };
-      nameEl.focus();
-      nameEl.setSelectionRange(nameEl.value.length, nameEl.value.length);
-    };
-
-    const enterEdit = (log) => {
-      this.editingId = log.id;
-      const top = logList.scrollTop;
-      this.renderLogList(this.currentLogs || []);
-      logList.scrollTop = top;
-    };
-
     this.renderLogList = (logs) => {
       const filtered = filterLogs(logs);
       const total = logs.length;
@@ -471,11 +457,6 @@ class GuitarPracticeLog extends HTMLElement {
         const card = document.createElement('div');
         card.className = 'log-card';
         card.dataset.id = String(log.id);
-        if (String(this.editingId) === String(log.id)) {
-          renderEditCard(card, log);
-          logList.appendChild(card);
-          return;
-        }
         const d = new Date(log.createdAt);
         const timeStr = `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         const bpmText = bpmRange(log);
@@ -486,17 +467,6 @@ class GuitarPracticeLog extends HTMLElement {
           </div>
           <button class="btn-del" data-id="${log.id}">删除</button>
         `;
-        const info = card.querySelector('.log-info');
-        info.setAttribute('role', 'button');
-        info.setAttribute('tabindex', '0');
-        info.setAttribute('aria-label', `编辑记录：${log.name || '未命名练习'}`);
-        info.onclick = () => enterEdit(log);
-        info.onkeydown = (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            enterEdit(log);
-          }
-        };
         card.querySelector('.btn-del').onclick = async (e) => {
           e.stopPropagation();
           const ok = await showConfirm({
@@ -530,13 +500,13 @@ class GuitarPracticeLog extends HTMLElement {
       const name = inpName.value.trim(), minutes = inpTime.value.trim(), bpm = inpBpm.value.trim();
       if (!name) return showToast('请输入练习内容');
       if (!minutes || isNaN(minutes) || minutes <= 0) return showToast('请输入正确的练习时长');
-      
+
       await dbService.addLog({ name, minutes: parseInt(minutes, 10), bpm: bpm ? parseInt(bpm, 10) : null });
-      
+
       showToast('打卡成功！');
       inpName.value = ''; inpTime.value = ''; inpBpm.value = '';
       setFormOpen(false);
-      
+
       this.loadLogs();
       // 这里也广播一下，万一未来其他页面需要知道数据变了呢
       window.dispatchEvent(new CustomEvent('log-updated'));
@@ -558,7 +528,7 @@ class GuitarPracticeLog extends HTMLElement {
         showToast('练习卡片加载失败');
       }
     };
-    
+
     this.loadLogs();
   }
 }

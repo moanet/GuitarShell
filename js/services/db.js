@@ -277,26 +277,6 @@ export const dbService = {
     });
   },
 
-  // 更新单条练习记录；id / createdAt 不允许被 patch 覆盖
-  async updateLog(id, patch) {
-    const db = await openDB();
-    return new Promise((resolve, reject) => {
-      const tx = db.transaction(LOG_STORE_NAME, 'readwrite');
-      const store = tx.objectStore(LOG_STORE_NAME);
-      const getReq = store.get(id);
-      getReq.onsuccess = () => {
-        const data = getReq.result;
-        if (!data) return reject(new Error('找不到该练习记录'));
-        const { id: _id, createdAt: _createdAt, ...rest } = patch || {};
-        Object.assign(data, rest);
-        const putReq = store.put(data);
-        putReq.onsuccess = () => resolve();
-        putReq.onerror = () => reject(putReq.error);
-      };
-      getReq.onerror = () => reject(getReq.error);
-    });
-  },
-
   async deleteLog(id) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
