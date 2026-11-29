@@ -140,6 +140,7 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 - 写入两条今日练习（25 + 10 分钟、96 / 120 BPM），记录页点「分享卡片」：卡片 1080×1920（9:16）、默认无曲名、今日分钟 35；60 条格言全部参与抽取、同日稳定，且都能在 26px / 860 宽下单行放下；页脚题记常驻且句尾不带 `。`/`.`，曲名开关只改变曲名区域、不改页脚；全程 `fetch` 计数为 0。
 - 6 套背景：默认 `walnut`；色板 6 个、直径 28px；逐套点击后 `dataset.background` 正确且画面 hash 互异；切到 `felt` 写入 `localStorage gs_share_bg`，关闭再打开仍为 `felt`；6 套主文字 / 弱化文字 / 强调色对比度均在阈值以上。
 - 分享卡字号 D2：顶部 logo 64、品牌 40、日期 38；正文标签 50、统计值 72、主练名 74、题记 40；统计块 x=650，题记最大宽 860。
+- 预览框无深色描边与深色打底，画布 `object-fit: fill` 且与预览框等宽高；浅色背景边缘不得露黑边或暗缝。
 - 底栏：没有取消按钮；网页保存按钮「保存图片」、原生「保存到相册」，主次按钮 `flex 2:1`；网页分享按钮按 `navigator.canShare({ files })` 显隐；点保存触发下载，成功后预览不关闭、toast「图片已下载」、按钮恢复可点。
 - 原生 UI：mock `Capacitor.Plugins.ShareCard` 后重开预览，确认保存/分享按钮可见；保存中「正在保存…」、分享中「正在打开…」，两按钮与曲名开关互斥；保存成功 toast「已保存到相册」、失败 toast「保存失败：…」且预览保持打开可重试；分享成功 toast「已打开系统分享」，预览均不自动关闭。
 - 原生服务分支：确认 `saveShareCard` 走 `saveToGallery` 且收到 PNG dataUrl，`shareShareCard` 走 `share`。

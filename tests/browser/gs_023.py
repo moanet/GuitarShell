@@ -449,7 +449,12 @@ TEST_JS = r"""
   const sheetBox = preview.shadowRoot.querySelector('.sheet');
   const previewRect = previewBox.getBoundingClientRect();
   const sheetRect = sheetBox.getBoundingClientRect();
+  const previewStyle = getComputedStyle(previewBox);
+  const canvasStyle = getComputedStyle(canvas);
+  const canvasRect = canvas.getBoundingClientRect();
   check('卡片尺寸 1080×1920', canvas.width === 1080 && canvas.height === 1920, `${canvas.width}×${canvas.height}`);
+  check('预览框无深色描边', previewStyle.borderTopWidth === '0px' && previewStyle.borderRightWidth === '0px' && previewStyle.backgroundColor === 'rgba(0, 0, 0, 0)', `${previewStyle.borderTopWidth}/${previewStyle.backgroundColor}`);
+  check('预览画布铺满无暗缝', canvasStyle.objectFit === 'fill' && Math.abs(canvasRect.width - previewRect.width) <= 0.6 && Math.abs(canvasRect.height - previewRect.height) <= 0.6, `${canvasRect.width.toFixed(2)}×${canvasRect.height.toFixed(2)}/${previewRect.width.toFixed(2)}×${previewRect.height.toFixed(2)}`);
   check('预览高度 420–430', previewRect.height >= 420 && previewRect.height <= 431, previewRect.height.toFixed(1));
   check('分享弹窗一屏显示', sheetRect.top >= 0 && sheetRect.bottom <= innerHeight + 1 && previewRect.height < innerHeight - 200, `${sheetRect.top.toFixed(1)}–${sheetRect.bottom.toFixed(1)}/${innerHeight}`);
   check('默认背景为深胡桃木', canvas.dataset.background === 'walnut', canvas.dataset.background);
