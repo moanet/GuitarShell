@@ -1,6 +1,6 @@
 # CURRENT_TASK — 0.1.28 dev：竖屏锁定 + 练习记录筛选/编辑
 
-> 状态：已确认，2026-11-29 锁定默认方案；2026-11-30 开工。当前只写任务书，尚未改代码。
+> 状态：真机验收通过（2026-11-29）：竖屏锁定 + 记录页筛选/编辑已实现；浏览器四组合、dev 构建与真机关键路径通过；已提交 `dev`，未 bump、未 tag、未 Release。
 > 起点：`0.1.28` / `versionCode 138`；分支：`dev`；本轮不 bump、不 tag、不 Release。
 > 前序任务书：[docs/archive/CURRENT_TASK-0.1.28-dev-tuner-hz.md](docs/archive/CURRENT_TASK-0.1.28-dev-tuner-hz.md)。
 > 契约：[docs/UI_DESIGN_SPEC.md](docs/UI_DESIGN_SPEC.md)；记录页沿用 U3 的 v1.1 规格。
@@ -117,6 +117,7 @@
 ### 4.3 真机
 
 - 构建 dev APK，真机验证旋转锁定、筛选、编辑、删除。
+- 2026-11-29 真机 `ca14b16` 通过：系统 90° / 180° / 270° 下 App 始终竖屏，Activity 未重建；冷启动、后台横屏回前台仍竖屏；筛选计数与冷启动持久化、编辑保存 / 取消、自动记录 BPM 只读、BPM 数字键盘避让、删除确认与删除后筛选保持均通过。
 - 测试前告知开始，结束后恢复设备方向设置并交还。
 - 通过后提交 `dev`；不 bump、不 tag、不 Release。
 
@@ -151,10 +152,19 @@
 
 合计约半天，属于小切片；主要工作量在记录页编辑，不在竖屏锁定。
 
-## 8. 明天开工顺序
+## 8. 开工顺序（已执行）
 
-1. 先改 `AndroidManifest.xml` 的竖屏锁定，构建 dev 包，真机旋转验证；此步独立，不牵动记录页。
+1. 先改 `AndroidManifest.xml` 的竖屏锁定，构建 dev 包；真机旋转验证等设备连接后补。此步独立，不牵动记录页。
 2. 再做记录页筛选器 + 列表过滤，更新 `gs_028.py` 的筛选断言和首屏断言。
 3. 最后做 `dbService.updateLog` + 卡片内联编辑，补编辑/取消/删除回归。
 4. 跑 360/320、深/浅四组 `gs_028.py`；同步 `CHANGELOG.md` 的 `[Unreleased]`，再跑 `npm run check`。
 5. 构建最终 dev APK，真机复验竖屏、筛选、编辑、删除；通过后提交 `dev`，不 bump、不 tag、不 Release。
+
+## 9. 执行记录
+
+- 2026-11-29：竖屏锁定完成，`MainActivity` 增加 `android:screenOrientation="portrait"`；`npm run check` 与 dev 构建通过。
+- 2026-11-29：记录页筛选器、`dbService.updateLog`、卡片内联编辑完成；`gs_028.py` 360/320 × deep/light 四组合通过，新增筛选持久化、编辑保存/取消、自动 BPM 只读、`durationSec` 同步、来源 / 页码字段保留、删除后筛选保持等断言。
+- 最终 dev 包 `GuitarShell-dev-20261129-1139-290fed8-dirty.apk`，`4,486,238` 字节，SHA-256 `A9B8A1780CE9D8D85FAD5B20FC7F1166A72E9C006F7F8FA2B17B66ADD7A3AAD0`；随本批提交 `dev`，未 push、未 tag、未 Release。
+- 2026-11-29 真机验收（`23049RAD8C` / `ca14b16`）：竖屏 90° / 180° / 270°、冷启动、后台横屏回前台均保持竖屏且 Activity 未重建；记录页 `全部 / 近7天 / 近30天` 计数正确，冷启动后筛选保留；内联编辑保存 / 取消、自动记录 BPM 只读、BPM 键盘避让、删除确认与删除后筛选保持均通过。
+- 真机测试用一次性记录 `TESTDEL` 验证删除后已清除，16 条真实记录完整保留；设备已恢复 `accelerometer_rotation=1`、`user_rotation=0`、`svc power stayon false`，记录页筛选还原为“全部”。
+- 真机非阻塞观察：原生 `select` 弹层为系统白色主题，与 App 暖色主题不一致；自动记录位于列表底部时进入内联编辑，“取消 / 保存”初始会被视口底边裁切，上滑后完整。两项均不影响本批验收。

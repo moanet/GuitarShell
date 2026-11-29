@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ==========================================
 # tests/browser/gs_028.py
-# 0.1.26 练习记录页折叠回归：表单摘要行、展开/收起、保存自动折叠、列表首屏
+# 0.1.28 dev 练习记录页回归：折叠摘要、时间范围筛选、单条编辑/删除、列表首屏
 #
 # 依赖：
 #   pip install websocket-client
@@ -192,7 +192,7 @@ TEST = r"""
     check('列表标题文字与上方标题左对齐', Math.abs(textLeft(listLabel) - textLeft(formTitleSafe)) <= 1 && Math.abs(textLeft(listLabel) - textLeft(trendTitleSafe)) <= 1, `${textLeft(listLabel).toFixed(1)}/${textLeft(formTitleSafe).toFixed(1)}/${textLeft(trendTitleSafe).toFixed(1)}`);
     check('三处标题图标同色', getComputedStyle(listIcon).color === getComputedStyle(formTitleSafe).color && getComputedStyle(listIcon).color === getComputedStyle(trendTitleSafe.querySelector('svg')).color, `${getComputedStyle(listIcon).color}/${getComputedStyle(formTitleSafe).color}`);
     check('列表标题到列表保留 12px 安全区', (listRect.top - listLabel.getBoundingClientRect().bottom) >= 10 && Math.abs(parseFloat(getComputedStyle(listHead).paddingBottom) - 12) <= 1, `${(listRect.top - listLabel.getBoundingClientRect().bottom).toFixed(1)}/${getComputedStyle(listHead).paddingBottom}`);
-    check('首条记录明显上移', firstCard && firstCard.top <= 245, firstCard ? firstCard.top.toFixed(1) : 'none');
+    check('首条记录明显上移', firstCard && firstCard.top <= 250, firstCard ? firstCard.top.toFixed(1) : 'none');
     check('首屏至少 4 条完整记录', fullyVisible >= 4, `${fullyVisible}/${cards.length}, list=${listRect.top.toFixed(0)}–${listRect.bottom.toFixed(0)}`);
     check('记录数量 6', $('listCount').textContent.trim() === '6 条', $('listCount').textContent.trim());
     check('页面无横向溢出', document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);
@@ -286,6 +286,176 @@ TEST = r"""
     check('主题切换摘要颜色跟随', deepColor !== lightColor, `${beforeTheme}:${deepColor} → ${nextTheme}:${lightColor}`);
     check('对比主题表单背景跟随变量', lightBg !== 'rgba(0, 0, 0, 0)', lightBg);
 
+    // ==================== 时间范围筛选 + 单条编辑 ====================
+    const dayMs = 86400000;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const todayStart = today.getTime();
+    const setCreatedAt = (id, ts) => new Promise((resolve, reject) => {
+      const req = indexedDB.open('GuitarShellDB');
+      req.onerror = () => reject(req.error);
+      req.onsuccess = () => {
+        const idb = req.result;
+        const tx = idb.transaction('logs', 'readwrite');
+        const store = tx.objectStore('logs');
+        const getReq = store.get(id);
+        getReq.onsuccess = () => {
+          const value = getReq.result;
+          if (!value) return reject(new Error('找不到测试记录'));
+          value.createdAt = ts;
+          store.put(value);
+        };
+        getReq.onerror = () => reject(getReq.error);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      };
+    });
+    const cardByName = (name) => Array.from(r.querySelectorAll('.log-card'))
+      .find((card) => (card.querySelector('.log-title')?.textContent || '').includes(name));
+
+    await db.dbService.clearAllData();
+    const seedIds = [];
+    seedIds.push(await db.dbService.addLog({ name: '今天 A', minutes: 10, bpm: 90 }));
+    seedIds.push(await db.dbService.addLog({ name: '今天 B', minutes: 20, bpm: 100, scoreId: 'score-b', page: 3, pageRatio: 0.5, totalPages: 10 }));
+    seedIds.push(await db.dbService.addLog({ name: '今天 C', minutes: 30, bpm: 110 }));
+    seedIds.push(await db.dbService.addLog({ name: '十天前 A', minutes: 40, bpm: 120 }));
+    seedIds.push(await db.dbService.addLog({ name: '十天前 B', minutes: 50, bpm: 130 }));
+    seedIds.push(await db.dbService.addLog({ name: '四十天前', minutes: 60, bpm: 140 }));
+    await setCreatedAt(seedIds[3], todayStart - 10 * dayMs + 3600000);
+    await setCreatedAt(seedIds[4], todayStart - 10 * dayMs + 7200000);
+    await setCreatedAt(seedIds[5], todayStart - 40 * dayMs + 3600000);
+    window.dispatchEvent(new Event('log-updated'));
+    await sleep(600);
+
+    const logFilter = $('logFilter');
+    logFilter.value = 'all';
+    logFilter.dispatchEvent(new Event('change'));
+    await sleep(150);
+    check('筛选器为 30px 三段选项', logFilter.getBoundingClientRect().height === 30 && Array.from(logFilter.options).map((o) => o.textContent).join('/') === '全部/近7天/近30天', `${logFilter.getBoundingClientRect().height}/${Array.from(logFilter.options).map((o) => o.textContent).join('/')}`);
+    check('筛选默认全部', logFilter.value === 'all' && $('listCount').textContent.trim() === '6 条' && r.querySelectorAll('.log-card').length === 6, `${logFilter.value}/${$('listCount').textContent.trim()}`);
+
+    logFilter.value = '7';
+    logFilter.dispatchEvent(new Event('change'));
+    await sleep(150);
+    const sevenNames = Array.from(r.querySelectorAll('.log-card .log-title')).map((el) => el.textContent.trim());
+    check('近7天只显示范围内记录', r.querySelectorAll('.log-card').length === 3 && sevenNames.every((name) => name.startsWith('今天')), sevenNames.join('/'));
+    check('近7天计数为范围内/全部', $('listCount').textContent.trim() === '3 / 6 条', $('listCount').textContent.trim());
+    check('筛选状态写入 localStorage', localStorage.getItem('gs_log_filter') === '7', String(localStorage.getItem('gs_log_filter')));
+    const freshLog = document.createElement('guitar-practice-log');
+    freshLog.style.display = 'none';
+    document.body.appendChild(freshLog);
+    await sleep(400);
+    check('重新挂载后筛选状态保留', freshLog.shadowRoot.getElementById('logFilter').value === '7' && freshLog.shadowRoot.getElementById('listCount').textContent.trim() === '3 / 6 条', `${freshLog.shadowRoot.getElementById('logFilter').value}/${freshLog.shadowRoot.getElementById('listCount').textContent.trim()}`);
+    freshLog.remove();
+    check('筛选不影响累计统计', $('statCount').textContent.trim() === '6' && $('statTime').textContent.trim() === '210', `${$('statCount').textContent.trim()}/${$('statTime').textContent.trim()}`);
+
+    logFilter.value = '30';
+    logFilter.dispatchEvent(new Event('change'));
+    await sleep(150);
+    check('近30天计数为范围内/全部', $('listCount').textContent.trim() === '5 / 6 条' && r.querySelectorAll('.log-card').length === 5, `${$('listCount').textContent.trim()}/${r.querySelectorAll('.log-card').length}`);
+
+    logFilter.value = 'all';
+    logFilter.dispatchEvent(new Event('change'));
+    await sleep(150);
+    check('切回全部恢复 6 条', $('listCount').textContent.trim() === '6 条' && r.querySelectorAll('.log-card').length === 6, `${$('listCount').textContent.trim()}/${r.querySelectorAll('.log-card').length}`);
+
+    const manualCard = cardByName('今天 B');
+    const manualId = Number(manualCard.dataset.id);
+    const manualBefore = (await db.dbService.getAllLogs()).find((item) => item.id === manualId);
+    manualCard.querySelector('.log-info').click();
+    await sleep(150);
+    const manualEdit = Array.from(r.querySelectorAll('.log-card')).find((card) => card.classList.contains('editing'));
+    check('点卡片正文进入内联编辑', !!manualEdit && manualEdit.dataset.id === String(manualId), manualEdit ? manualEdit.dataset.id : 'none');
+    const manualName = manualEdit?.querySelector('.log-edit-name');
+    const manualTime = manualEdit?.querySelector('.log-edit-time');
+    const manualBpm = manualEdit?.querySelector('.log-edit-bpm');
+    check('手动记录编辑字段完整', manualName?.value === '今天 B' && manualTime?.value === '20' && manualBpm?.value === '100', `${manualName?.value}/${manualTime?.value}/${manualBpm?.value}`);
+    manualName.value = '今天 B 改';
+    manualTime.value = '25';
+    manualBpm.value = '105';
+    manualEdit.querySelector('.btn-edit-save').click();
+    await sleep(600);
+    const manualAfter = (await db.dbService.getAllLogs()).find((item) => item.id === manualId);
+    check('手动记录保存名称/时长/BPM', manualAfter.name === '今天 B 改' && manualAfter.minutes === 25 && manualAfter.bpm === 105 && manualAfter.createdAt === manualBefore.createdAt, JSON.stringify(manualAfter));
+    check('编辑保留来源与页码字段', manualAfter.scoreId === 'score-b' && manualAfter.page === 3 && manualAfter.pageRatio === 0.5 && manualAfter.totalPages === 10, JSON.stringify(manualAfter));
+    check('编辑后列表与统计同步', !!cardByName('今天 B 改') && $('statTime').textContent.trim() === '215', `${!!cardByName('今天 B 改')}/${$('statTime').textContent.trim()}`);
+
+    const cancelCard = cardByName('今天 A');
+    cancelCard.querySelector('.log-info').click();
+    await sleep(150);
+    const cancelEdit = Array.from(r.querySelectorAll('.log-card')).find((card) => card.classList.contains('editing'));
+    cancelEdit.querySelector('.log-edit-name').value = '不应保存';
+    cancelEdit.querySelector('.btn-edit-cancel').click();
+    await sleep(250);
+    check('取消编辑不写库', !(await db.dbService.getAllLogs()).some((item) => item.name === '不应保存') && !!cardByName('今天 A'), '');
+
+    const autoId = await db.dbService.addLog({ name: '自动 90 秒', minutes: 2, durationSec: 90, bpm: 100, bpmStart: 80, bpmEnd: 100, auto: true });
+    window.dispatchEvent(new Event('log-updated'));
+    await sleep(600);
+    const autoBefore = (await db.dbService.getAllLogs()).find((item) => item.id === autoId);
+    const autoCard = cardByName('自动 90 秒');
+    check('自动记录带自动标记', !!autoCard?.querySelector('.auto-badge'), autoCard ? 'auto-badge' : 'none');
+    autoCard.querySelector('.log-info').click();
+    await sleep(150);
+    const autoEdit = Array.from(r.querySelectorAll('.log-card')).find((card) => card.classList.contains('editing'));
+    check('自动记录 BPM 区间只读', !!autoEdit?.querySelector('.log-edit-readonly') && !autoEdit?.querySelector('.log-edit-bpm'), autoEdit ? autoEdit.innerHTML.slice(0, 80) : 'none');
+    check('自动记录时长按分钟显示', autoEdit?.querySelector('.log-edit-time')?.value === '2', autoEdit?.querySelector('.log-edit-time')?.value);
+    autoEdit.querySelector('.log-edit-name').value = '自动 90 秒 改';
+    autoEdit.querySelector('.btn-edit-save').click();
+    await sleep(600);
+    const autoAfterName = (await db.dbService.getAllLogs()).find((item) => item.id === autoId);
+    check('只改名保留秒级时长与 BPM 区间', autoAfterName.name === '自动 90 秒 改' && autoAfterName.durationSec === 90 && autoAfterName.minutes === 2 && autoAfterName.bpmStart === 80 && autoAfterName.bpmEnd === 100 && autoAfterName.auto === true && autoAfterName.createdAt === autoBefore.createdAt, JSON.stringify(autoAfterName));
+
+    cardByName('自动 90 秒 改').querySelector('.log-info').click();
+    await sleep(150);
+    const autoEditTime = Array.from(r.querySelectorAll('.log-card')).find((card) => card.classList.contains('editing'));
+    autoEditTime.querySelector('.log-edit-time').value = '3';
+    autoEditTime.querySelector('.btn-edit-save').click();
+    await sleep(600);
+    const autoAfterTime = (await db.dbService.getAllLogs()).find((item) => item.id === autoId);
+    check('自动记录改时长同步 durationSec', autoAfterTime.durationSec === 180 && autoAfterTime.minutes === 3 && autoAfterTime.bpmStart === 80 && autoAfterTime.bpmEnd === 100, JSON.stringify(autoAfterTime));
+    check('自动记录时长显示 03:00', (cardByName('自动 90 秒 改')?.textContent || '').includes('03:00'), cardByName('自动 90 秒 改')?.textContent || '');
+
+    cardByName('今天 B 改').querySelector('.log-info').click();
+    await sleep(150);
+    const clearBpmEdit = Array.from(r.querySelectorAll('.log-card')).find((card) => card.classList.contains('editing'));
+    clearBpmEdit.querySelector('.log-edit-bpm').value = '';
+    clearBpmEdit.querySelector('.btn-edit-save').click();
+    await sleep(600);
+    const bpmCleared = (await db.dbService.getAllLogs()).find((item) => item.id === manualId);
+    check('手动记录 BPM 可清空', bpmCleared.bpm === null && !(cardByName('今天 B 改')?.textContent || '').includes('BPM'), JSON.stringify(bpmCleared));
+
+    logFilter.value = '7';
+    logFilter.dispatchEvent(new Event('change'));
+    await sleep(150);
+    const todayA = (await db.dbService.getAllLogs()).find((item) => item.name === '今天 A');
+    await db.dbService.deleteLog(todayA.id);
+    window.dispatchEvent(new Event('log-updated'));
+    await sleep(600);
+    check('删除后筛选状态保持', logFilter.value === '7' && localStorage.getItem('gs_log_filter') === '7', `${logFilter.value}/${localStorage.getItem('gs_log_filter')}`);
+    check('删除后筛选计数同步', $('listCount').textContent.trim() === '3 / 6 条', $('listCount').textContent.trim());
+
+    for (const name of ['今天 B 改', '今天 C', '自动 90 秒 改']) {
+      const item = (await db.dbService.getAllLogs()).find((logItem) => logItem.name === name);
+      if (item) await db.dbService.deleteLog(item.id);
+    }
+    window.dispatchEvent(new Event('log-updated'));
+    await sleep(600);
+    check('筛选空态文案', ($('logList').querySelector('.empty-tip')?.textContent || '').includes('这个范围内没有记录'), $('logList').textContent.trim());
+    check('筛选空态计数', $('listCount').textContent.trim() === '0 / 3 条', $('listCount').textContent.trim());
+
+    // 留一个编辑态给外层截图，顺便检查编辑表单不横向溢出
+    await db.dbService.addLog({ name: '编辑中的手动记录', minutes: 20, bpm: 100 });
+    await db.dbService.addLog({ name: '编辑中的自动记录', minutes: 2, durationSec: 90, bpm: 100, bpmStart: 80, bpmEnd: 100, auto: true });
+    window.dispatchEvent(new Event('log-updated'));
+    await sleep(600);
+    logFilter.value = 'all';
+    logFilter.dispatchEvent(new Event('change'));
+    await sleep(150);
+    cardByName('编辑中的手动记录').querySelector('.log-info').click();
+    await sleep(200);
+    const shotEdit = Array.from(r.querySelectorAll('.log-card')).find((card) => card.classList.contains('editing'));
+    check('编辑表单无横向溢出', shotEdit && shotEdit.scrollWidth <= shotEdit.clientWidth + 1, shotEdit ? `${shotEdit.scrollWidth}/${shotEdit.clientWidth}` : 'none');
+
     check('运行期无异常', !window.__gsErrs028.length, JSON.stringify(window.__gsErrs028));
     return { checks, errors: window.__gsErrs028, meta: { width: innerWidth, theme: document.documentElement.dataset.theme } };
   } catch (err) {
@@ -348,6 +518,9 @@ window.addEventListener('unhandledrejection', e => window.__gsErrs028.push(Strin
                 failed += 1
 
         print("截图：")
+        print(" ", cdp.shot("edit"))
+        cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.querySelector('.btn-edit-cancel')?.click(); true")
+        time.sleep(0.2)
         cdp.ev("""
 const log = document.querySelector('guitar-practice-log');
 const r = log.shadowRoot;

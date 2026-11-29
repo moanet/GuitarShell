@@ -11,7 +11,8 @@
 
 **新增**
 
-- 无新增功能；本段为 UI v1.2 视觉收口与文档决策，未开新功能。
+- 练习记录页时间范围筛选：`全部 / 近7天 / 近30天`，只影响列表，累计统计与趋势仍按全部记录；筛选状态写入 `localStorage`。
+- 练习记录页单条内联编辑：点卡片正文可改练习内容、时长、BPM；自动记录的 BPM 区间只读，手动记录 BPM 可清空；删除沿用现有确认弹窗。
 
 **变更**
 
@@ -19,11 +20,14 @@
 - 调音器指针：红色 4px，`--tuner-needle` 取 `--danger`，调准转 `--success`；指针、中心刻度、调准音名、弦位选中光晕全部移除；仪表 80、频差条 52 不变。
 - 调音器 Hz 读数：20/600 + 单位 11/400，`--txt` / `--muted`，tabular-nums；音分标签保持 10。
 - 设计决策关闭：14/16 圆角不合并；调音器弦位试听 pulse 继续保留；节拍器 BPM 键盘 `adjustPan` 不修。
+- Android 手机端固定竖屏：`MainActivity` 增加 `android:screenOrientation="portrait"`；不跟随系统自动旋转，平板/分屏不强制。
 
 **验收**
 
 - `npm run check` 通过；`gs_030.py` 360/320 deep 通过；`gs_026.py` 360/320、deep/light 四组合通过。
-- 最终 dev 包 `GuitarShell-dev-20261129-0041-da26230-dirty.apk`，`4,484,413` 字节，SHA-256 `B2C73F46DE843EFDB95F97E4F5736A0A474881169030EAB9617270DF2AA749C4`；真机 360/320、浅/深复验通过，未发布。
+- `gs_028.py` 360/320、deep/light 四组合通过：筛选计数 / 持久化、编辑保存 / 取消、自动记录 BPM 只读与 `durationSec` 同步、来源 / 页码字段保留、删除后筛选保持、320/360 无横向溢出。
+- UI v1.2 最终 dev 包 `GuitarShell-dev-20261129-0041-da26230-dirty.apk`，`4,484,413` 字节，SHA-256 `B2C73F46DE843EFDB95F97E4F5736A0A474881169030EAB9617270DF2AA749C4`；真机 360/320、浅/深复验通过，未发布。
+- 本批最终 dev 包 `GuitarShell-dev-20261129-1139-290fed8-dirty.apk`，`4,486,238` 字节，SHA-256 `A9B8A1780CE9D8D85FAD5B20FC7F1166A72E9C006F7F8FA2B17B66ADD7A3AAD0`；Gradle 构建通过，`gs_028.py` 四组合通过，真机 `ca14b16` 竖屏 / 筛选 / 编辑 / 删除关键路径通过；未 bump、未 tag、未 Release。
 
 ## [0.1.28] — 2026-11-28
 
