@@ -612,15 +612,15 @@ TEST_JS = r"""
   const stripStop = (text) => String(text).replace(/[。.]+$/u, '').trimEnd();
   const quoteFits = quotes.QUOTES.every(q => {
     const text = stripStop(q.text);
-    let size = 26;
+    let size = 40;
     probe.font = `${q.lang === 'en' ? 'italic ' : ''}${size}px ${quoteFont}`;
-    while (size > 22 && probe.measureText(text).width > 888) {
+    while (size > 26 && probe.measureText(text).width > 860) {
       size -= 1;
       probe.font = `${q.lang === 'en' ? 'italic ' : ''}${size}px ${quoteFont}`;
     }
-    return probe.measureText(text).width <= 888;
+    return probe.measureText(text).width <= 860;
   });
-  check('60 条格言在 22px 下可单行放下', quoteFits, '');
+  check('60 条格言在 26px 下可单行放下', quoteFits, '');
   check('页脚格言不带句号', canvas.dataset.quoteText && !/[。.]$/.test(canvas.dataset.quoteText), canvas.dataset.quoteText);
 
   const regionHash = (c, y, h) => {

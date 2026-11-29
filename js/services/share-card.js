@@ -431,29 +431,29 @@ function drawCustomBackground(ctx, image, dimPercent) {
 
 function drawHeader(ctx, logo, date, p) {
   if (logo) {
-    ctx.drawImage(logo, 96, 96, 48, 48);
+    ctx.drawImage(logo, 92, 84, 64, 64);
   } else {
     ctx.fillStyle = p.tileFill;
-    roundRect(ctx, 96, 96, 48, 48, 12);
+    roundRect(ctx, 92, 84, 64, 64, 16);
     ctx.fill();
-    setFont(ctx, 20, 800);
+    setFont(ctx, 26, 800);
     ctx.fillStyle = p.strong;
     ctx.textAlign = 'center';
-    ctx.fillText('GS', 120, 128);
+    ctx.fillText('GS', 124, 127);
   }
 
   ctx.textAlign = 'left';
-  setFont(ctx, 26, 600, 0.5);
+  setFont(ctx, 40, 600, 0.5);
   ctx.fillStyle = p.strong;
-  ctx.fillText('Guitar Shell', 160, 128);
+  ctx.fillText('Guitar Shell', 172, 136);
 
   ctx.textAlign = 'right';
-  setFont(ctx, 24, 500, 0.6);
+  setFont(ctx, 38, 500, 0.6);
   ctx.fillStyle = p.muted;
   ctx.fillText(
     `${date.getFullYear()}.${String(date.getMonth() + 1).padStart(2, '0')}.${String(date.getDate()).padStart(2, '0')} · ${WEEKDAYS[date.getDay()]}`,
     984,
-    128
+    136
   );
 }
 
@@ -501,12 +501,12 @@ function drawFooterSnail(ctx, p, baseline) {
 
 function drawTodayBlock(ctx, summary, p) {
   ctx.textAlign = 'left';
-  setFont(ctx, 32, 500, 2);
+  setFont(ctx, 50, 500, 2);
   ctx.fillStyle = p.muted;
   ctx.fillText('今日练习时长', 96, 520);
 
   const text = String(summary.minutes);
-  let size = 190;
+  let size = 200;
   setFont(ctx, size, 800);
   while (ctx.measureText(text).width > 470 && size > 92) {
     size -= 10;
@@ -518,7 +518,7 @@ function drawTodayBlock(ctx, summary, p) {
 
   setFont(ctx, size, 800);
   const bigWidth = ctx.measureText(text).width;
-  setFont(ctx, 40, 600);
+  setFont(ctx, 52, 600);
   ctx.fillStyle = p.accent;
   ctx.fillText('分钟', 96 + bigWidth + 24, baseline - Math.round(size * 0.35));
 }
@@ -526,16 +526,16 @@ function drawTodayBlock(ctx, summary, p) {
 /** 右侧上下两行统计：标签与数值分开，数值用强调色后缀 */
 function drawStatBlock(ctx, x, labelBaseline, label, value, suffix, p) {
   ctx.textAlign = 'left';
-  setFont(ctx, 32, 500, 3);
+  setFont(ctx, 50, 500, 3);
   ctx.fillStyle = p.muted;
   ctx.fillText(label, x, labelBaseline);
   const labelWidth = ctx.measureText(label).width;
   const tx = x + labelWidth + 14;
 
   const valueText = String(value);
-  let valueSize = 48;
+  let valueSize = 72;
   setFont(ctx, valueSize, 800);
-  const suffixSize = 24;
+  const suffixSize = 36;
   const suffixWidth = (() => {
     const current = ctx.font;
     setFont(ctx, suffixSize, 500);
@@ -551,29 +551,29 @@ function drawStatBlock(ctx, x, labelBaseline, label, value, suffix, p) {
   }
 
   ctx.fillStyle = p.strong;
-  ctx.fillText(valueText, tx, labelBaseline + 56);
+  ctx.fillText(valueText, tx, labelBaseline + 84);
   const valueWidth = ctx.measureText(valueText).width;
 
   setFont(ctx, suffixSize, 500);
   ctx.fillStyle = p.accent;
-  ctx.fillText(suffix, tx + valueWidth + 8, labelBaseline + 50);
+  ctx.fillText(suffix, tx + valueWidth + 8, labelBaseline + 78);
 }
 
 function drawStatsBlock(ctx, summary, p) {
-  drawStatBlock(ctx, 750, 700, '今日打卡', summary.count || 0, '次', p);
-  drawStatBlock(ctx, 750, 880, '连续打卡', summary.streak || 0, '天', p);
+  drawStatBlock(ctx, 650, 660, '今日打卡', summary.count || 0, '次', p);
+  drawStatBlock(ctx, 650, 940, '连续打卡', summary.streak || 0, '天', p);
 }
 
 function drawName(ctx, summary, showName, p) {
   if (!showName || !summary.topName) return;
 
   ctx.textAlign = 'left';
-  setFont(ctx, 32, 500, 2);
+  setFont(ctx, 50, 500, 2);
   ctx.fillStyle = p.muted;
-  ctx.fillText('今日主练', 96, 1240);
+  ctx.fillText('今日主练', 96, 1210);
 
   let name = summary.topName;
-  setFont(ctx, 50, 700);
+  setFont(ctx, 74, 700);
   while (name.length > 1 && ctx.measureText(`${name}…`).width > 888) {
     name = name.slice(0, -1);
   }
@@ -601,10 +601,10 @@ function drawFooter(ctx, quote, p) {
 
   const lang = quote.lang === 'en' ? 'en' : 'zh';
   const isEnglish = lang === 'en';
-  const maxWidth = 640;
-  let size = 26;
+  const maxWidth = 860;
+  let size = 40;
   setQuoteFont(ctx, size, lang);
-  while (size > 20 && ctx.measureText(text).width > maxWidth) {
+  while (size > 26 && ctx.measureText(text).width > maxWidth) {
     size -= 1;
     setQuoteFont(ctx, size, lang);
   }
