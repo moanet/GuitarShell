@@ -15,6 +15,7 @@
 - 真机关键路径通过：入口 → 播放 → 50% 降速 10 秒（等效 42 BPM）→ 手动滚动 → 返回 App；系统返回键也可回到书架。
 - M6 第二样本《暮色分解练习》：8 小节、92 BPM、前四小节反复，Em–C–G–D / Am–C–G–D，全曲分解单音；不改播放器代码，验证反复、跨反复循环禁用与第一首回归。
 - M8 文本六线谱导入：`editor.html` 顶部新增“导入文本”，支持完整 `.gtm` 原样通过，或六行 `e|`…`E|`（可带和弦行和 `L:` 歌词）补头后直接预览；暂不接 ChordPro / Guitar Pro / MusicXML / 曲库。
+- M8 测试样谱：`lab/gp-lite/samples/test-4bars.gtm`、`test-8bars-lyrics.gtm`、`test-8bars-arpeggio.gtm` 已保存，覆盖 4 小节、8 小节带歌词、8 小节高密度分解；三份均解析 0 issue，入口与预期见同目录 `README.md`。
 
 ## [0.1.30] — 2026-11-30
 

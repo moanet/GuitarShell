@@ -1,6 +1,6 @@
 # CURRENT_TASK — 0.1.30 dev：M8 文本六线谱导入
 
-> 状态：实现完成，浏览器 390 / 900 检查通过；待用户复核。M7 已由用户确认并归档。本轮在桌面编辑页增加最小导入入口，不改播放器、解析器语法或 App。
+> 状态：用户已验收（2026-11-30），浏览器 390 / 900 检查通过；三个测试样谱已保存。M7 已由用户确认并归档。本轮在桌面编辑页增加最小导入入口，不改播放器、解析器语法或 App。
 > 起点：`0.1.30` / `versionCode 140`；开发分支：`dev`；稳定分支：`main` 保持不变。
 > 版本规则：[docs/VERSIONING.md](docs/VERSIONING.md)；发布清单：[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
 > 上游实验计划：`docs/Sheet Music Engine/lab/gp-lite-plan.md`（本地实验区，gitignored）。
@@ -102,10 +102,12 @@ E|...
 - `docs/Sheet Music Engine/lab/editor.html`：导入按钮、弹窗、转换函数（本地实验页，gitignored）；
 - 浏览器探针：文本导入、完整 `.gtm` 通过、错误提示、取消、恢复样本回归；
 - 截图：`m8-import-dialog-390.png`、`m8-import-preview-390.png`、`m8-import-dialog-900.png`、`m8-import-preview-900.png`（`docs/Sheet Music Engine/lab/shots/`，gitignored）；
+- 测试样谱：`lab/gp-lite/samples/test-4bars.gtm`、`test-8bars-lyrics.gtm`、`test-8bars-arpeggio.gtm`，入口与预期见 `lab/gp-lite/samples/README.md`；三份均解析 0 issue；
 - `CHANGELOG.md` 的 Dev 实验段补一条导入入口说明。
 
 ## 7. 下一步
 
-- 用户复核导入入口；
-- 通过后再评估 ChordPro / 弹唱谱视图；
+- 用户已复核并确认导入入口可用；
+- 三个测试样谱已保存，后续回归直接复用；
+- 下一轮再评估 ChordPro / 弹唱谱视图，不自动扩大本轮边界；
 - 本轮不升版本号，不碰正式入口。
