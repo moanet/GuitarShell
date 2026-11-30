@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ==========================================
 # tests/browser/gs_028.py
-# 0.1.28 dev 练习记录页回归：趋势置顶、折叠摘要、应用内时间筛选、删除、列表首屏
+# 0.1.29 dev 练习记录页回归：趋势置顶、趋势 / 日历双视图、日期下钻、时间筛选、删除、列表首屏
 #
 # 依赖：
 #   pip install websocket-client
@@ -204,6 +204,8 @@ TEST = r"""
     check('记录练习与列表是两个独立块', formBox !== listHead && !formBox.contains(listHead) && !listHead.contains(formBox), '');
     check('趋势默认收起', trendBox.classList.contains('collapsed') && trendToggle.getAttribute('aria-expanded') === 'false', '');
     check('记录表单默认收起', formBox.classList.contains('collapsed') && getComputedStyle(formBody).display === 'none', getComputedStyle(formBody).display);
+    const arrowEls = [r.querySelector('.trend-chevron'), r.querySelector('.form-chevron'), r.querySelector('.log-filter-chevron')];
+    check('三处箭头均为线性 SVG', arrowEls.every((el) => el && el.querySelector('svg') && !el.textContent.trim()), arrowEls.map((el) => el ? el.innerHTML.slice(0, 24) : 'missing').join(' / '));
     check('默认全部计数 6 条', $('listCount').textContent.trim() === '6 条', $('listCount').textContent.trim());
     check('首屏至少 3 条完整记录', fullyVisible >= 3, `${fullyVisible}/${cards.length}, list=${listRect.top.toFixed(0)}–${listRect.bottom.toFixed(0)}`);
     check('页面无横向溢出', document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);
@@ -284,6 +286,54 @@ TEST = r"""
     await sleep(150);
     check('趋势独立展开', !trendBox.classList.contains('collapsed') && formBox.classList.contains('collapsed'), `${trendBox.className}/${formBox.className}`);
     check('趋势图表仍渲染', !!r.querySelector('#chartWrap svg'), `${r.querySelectorAll('#chartWrap svg').length}`);
+    const viewButtons = Array.from($('viewSeg').querySelectorAll('.seg-btn'));
+    check('双视图默认趋势', !trendBox.classList.contains('calendar-view') && viewButtons.find((el) => el.dataset.view === 'trend').getAttribute('aria-pressed') === 'true', `${trendBox.className}/${viewButtons.map((el) => el.getAttribute('aria-pressed')).join('/')}`);
+    check('趋势视图不显示日历', getComputedStyle($('heatWrap')).display === 'none', getComputedStyle($('heatWrap')).display);
+    viewButtons.find((el) => el.dataset.view === 'calendar').click();
+    await sleep(150);
+    check('切到日历隐藏趋势图', trendBox.classList.contains('calendar-view') && getComputedStyle($('chartWrap')).display === 'none' && getComputedStyle($('heatWrap')).display !== 'none', `${trendBox.className}/${getComputedStyle($('chartWrap')).display}/${getComputedStyle($('heatWrap')).display}`);
+    const heatCells = r.querySelectorAll('#heatWrap .heat-cell');
+    const heatGrid = r.querySelector('#heatWrap .heat-grid');
+    const heatCols = heatGrid ? getComputedStyle(heatGrid).gridTemplateColumns.split(' ').length : 0;
+    const heatRect = r.querySelector('#heatWrap').getBoundingClientRect();
+    check('日历 5 周 × 7 天', heatCells.length === 35 && heatCols === 8, `${heatCells.length}/${heatCols}`);
+    check('日历不横向溢出', heatRect.right <= innerWidth, `${heatRect.right.toFixed(1)}/${innerWidth}`);
+    check('日历今天描边', r.querySelectorAll('#heatWrap .heat-cell.today').length === 1, `${r.querySelectorAll('#heatWrap .heat-cell.today').length}`);
+    check('日历顶部一三五', Array.from(r.querySelectorAll('#heatWrap .heat-dow')).map((el) => el.textContent.trim()).filter(Boolean).join('') === '一三五', Array.from(r.querySelectorAll('#heatWrap .heat-dow')).map((el) => el.textContent.trim()).join('/'));
+    const dowEls = Array.from(r.querySelectorAll('#heatWrap .heat-dow')).filter((el) => el.textContent.trim());
+    const firstWeekCells = Array.from(r.querySelectorAll('#heatWrap .heat-cell')).slice(0, 7);
+    const centerX = (el) => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2;
+    check('日历顶部标签对齐', dowEls.every((el, i) => Math.abs(centerX(el) - centerX(firstWeekCells[i * 2])) <= 1.5), dowEls.map((el, i) => `${centerX(el).toFixed(1)}/${centerX(firstWeekCells[i * 2]).toFixed(1)}`).join(' '));
+    check('日历左侧月份', Array.from(r.querySelectorAll('#heatWrap .heat-month')).filter((el) => el.textContent.trim()).length >= 1, `${r.querySelectorAll('#heatWrap .heat-month').length}`);
+    check('日历格可点尺寸', Math.round(r.querySelector('#heatWrap .heat-cell').getBoundingClientRect().width) >= 33, r.querySelector('#heatWrap .heat-cell').getBoundingClientRect().width.toFixed(1));
+    check('日历标题近 5 周', r.querySelector('#heatWrap .heat-title').textContent.trim() === '近 5 周', r.querySelector('#heatWrap .heat-title').textContent.trim());
+    check('日历图例五档', r.querySelectorAll('#heatWrap .heat-key').length === 5, `${r.querySelectorAll('#heatWrap .heat-key').length}`);
+    check('折叠摘要同步日历', $('trendPeek').textContent.startsWith('近 5 周 · '), $('trendPeek').textContent.trim());
+    const todayCell = r.querySelector('#heatWrap .heat-cell.today[data-day]');
+    check('热力图今天可下钻', !!todayCell, todayCell ? todayCell.dataset.day : 'none');
+    todayCell.click();
+    await sleep(150);
+    const dayNames = Array.from(r.querySelectorAll('.log-card .log-title')).map((el) => el.textContent.trim());
+    check('点今天只显示当天记录', $('listCount').textContent.trim() === '3 / 6 条' && dayNames.length === 3 && dayNames.every((name) => name.startsWith('今天')), `${$('listCount').textContent.trim()}/${dayNames.join('/')}`);
+    check('日期 chip 显示', !$('dayChip').hidden && /^\d+月\d+日$/.test($('dayChipLabel').textContent.trim()), `${$('dayChip').hidden}/${$('dayChipLabel').textContent.trim()}`);
+    check('选中格 aria-pressed', r.querySelector('#heatWrap .heat-cell[aria-pressed="true"]')?.dataset.day === todayCell.dataset.day, r.querySelector('#heatWrap .heat-cell[aria-pressed="true"]')?.dataset.day || 'none');
+    r.querySelector('#heatWrap .heat-cell.today[data-day]').click();
+    await sleep(150);
+    check('再点同日取消下钻', $('dayChip').hidden && $('listCount').textContent.trim() === '6 条' && r.querySelectorAll('.log-card').length === 6, `${$('dayChip').hidden}/${$('listCount').textContent.trim()}/${r.querySelectorAll('.log-card').length}`);
+    r.querySelector('#heatWrap .heat-cell.today[data-day]').click();
+    await sleep(150);
+    $('logFilterBtn').click();
+    await sleep(100);
+    filterOptions.find((el) => el.dataset.value === '7').click();
+    await sleep(150);
+    check('切时间范围清除日期', $('dayChip').hidden && $('listCount').textContent.trim() === '3 / 6 条' && filterLabel.textContent.trim() === '近7天', `${$('dayChip').hidden}/${$('listCount').textContent.trim()}/${filterLabel.textContent.trim()}`);
+    $('logFilterBtn').click();
+    await sleep(100);
+    filterOptions.find((el) => el.dataset.value === 'all').click();
+    await sleep(150);
+    viewButtons.find((el) => el.dataset.view === 'trend').click();
+    await sleep(150);
+    check('切回趋势恢复图表', !trendBox.classList.contains('calendar-view') && getComputedStyle($('chartWrap')).display !== 'none' && getComputedStyle($('heatWrap')).display === 'none', `${trendBox.className}/${getComputedStyle($('chartWrap')).display}/${getComputedStyle($('heatWrap')).display}`);
     r.querySelector('.seg-btn[data-range="month"]').click();
     await sleep(150);
     check('近 12 月切换仍生效', r.querySelector('.seg-btn[data-range="month"]').classList.contains('active') && localStorage.getItem('gs_trend_range') === 'month', `${localStorage.getItem('gs_trend_range')}`);
@@ -402,6 +452,14 @@ window.addEventListener('unhandledrejection', e => window.__gsErrs028.push(Strin
 """)
         time.sleep(0.35)
         print(" ", cdp.shot("trend"))
+        cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.querySelector('#viewSeg [data-view=\"calendar\"]').click(); true")
+        time.sleep(0.3)
+        print(" ", cdp.shot("calendar"))
+        cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.querySelector('#heatWrap .heat-cell.today[data-day]').click(); true")
+        time.sleep(0.3)
+        print(" ", cdp.shot("calendar-drilldown"))
+        cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.getElementById('dayChip').click(); true")
+        time.sleep(0.2)
         cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.getElementById('trendToggle').click(); true")
         time.sleep(0.2)
 

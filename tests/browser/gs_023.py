@@ -465,16 +465,24 @@ TEST_JS = r"""
   check('自定义入口占 28px', Math.round(swatches.querySelector('[data-bg="custom"]').getBoundingClientRect().width) === 28 && Math.round(swatches.querySelector('[data-bg="custom2"]').getBoundingClientRect().width) === 28, '');
   check('背景预设 id 无重复', new Set(bgLib.SHARE_BACKGROUNDS.map(b => b.id)).size === 6, '');
   check('浅色预设为 2 套', bgLib.SHARE_BACKGROUNDS.filter(b => b.light).length === 2, '');
+  const snailBg = bgLib.SHARE_BACKGROUNDS.find(b => b.id === 'brass');
+  check('第 5 套为蜗牛图片背景', snailBg && snailBg.name === '蜗牛爬吉他' && snailBg.photo === './share-bg-snail-guitar.jpg' && snailBg.light === false, snailBg ? `${snailBg.name}/${snailBg.photo}` : 'missing');
   const walnutSwatch = swatches.querySelector('[data-bg="walnut"]');
   check('默认选中深胡桃木', walnutSwatch.classList.contains('selected'), '');
   const swatchRect = walnutSwatch.getBoundingClientRect();
   check('色板直径 28px', Math.round(swatchRect.width) === 28 && Math.round(swatchRect.height) === 28, `${swatchRect.width}×${swatchRect.height}`);
+  const swatchesRect = swatches.getBoundingClientRect();
+  check('选中描边不被色板裁切', swatchRect.left - swatchesRect.left >= 3 && swatchRect.top - swatchesRect.top >= 3 && swatchesRect.bottom - swatchRect.bottom >= 3, `l${(swatchRect.left - swatchesRect.left).toFixed(1)}/t${(swatchRect.top - swatchesRect.top).toFixed(1)}/b${(swatchesRect.bottom - swatchRect.bottom).toFixed(1)}`);
 
   const bgHashes = {};
   for (const bg of bgLib.SHARE_BACKGROUNDS) {
     swatches.querySelector(`[data-bg="${bg.id}"]`).click();
     await waitFor(() => canvas.dataset.background === bg.id, 8000);
     await sleep(120);
+    if (bg.photo) {
+      check('蜗牛背景图片已加载', canvas.dataset.photoBg === '1', canvas.dataset.photoBg || '0');
+    }
+    check(`页脚蜗牛规则 ${bg.id}`, canvas.dataset.footerSnail === (bg.photo ? '0' : '1'), canvas.dataset.footerSnail);
     bgHashes[bg.id] = cardHash(canvas);
   }
   check('6 套背景都能渲染', Object.keys(bgHashes).length === 6, Object.keys(bgHashes).join(','));
@@ -527,6 +535,7 @@ TEST_JS = r"""
   const customSwatch = swatches.querySelector('.swatch.custom');
   const dimRange = preview.shadowRoot.getElementById('dimRange');
   check('确认后卡片使用自定义背景', canvas.dataset.background === 'custom', canvas.dataset.background);
+  check('自定义背景不画页脚蜗牛', canvas.dataset.footerSnail === '0', canvas.dataset.footerSnail);
   check('自定义工具行出现', customTools.hidden === false, `${customTools.hidden}`);
   check('自定义色板显示缩略图', customSwatch.classList.contains('has-image') && customSwatch.classList.contains('selected'), customSwatch.className);
   check('默认压暗 30%', canvas.dataset.customDim === '30' && dimRange.value === '30', `${canvas.dataset.customDim}/${dimRange.value}`);
@@ -565,6 +574,7 @@ TEST_JS = r"""
   await waitFor(() => canvas.dataset.background === 'walnut' && bgStore.getActiveBackgroundAssetId() === null, 8000);
   await sleep(180);
   check('移除后回退深胡桃木', canvas.dataset.background === 'walnut' && customTools.hidden === true, `${canvas.dataset.background}/${customTools.hidden}`);
+  check('回退预设恢复页脚蜗牛', canvas.dataset.footerSnail === '1', canvas.dataset.footerSnail);
   check('移除后自定义色板恢复加号', !customSwatch.classList.contains('has-image'), customSwatch.className);
 
   // 0.1.15：第二套自定义背景，独立图片与独立压暗
@@ -581,6 +591,7 @@ TEST_JS = r"""
   await sleep(280);
   await waitFor(() => canvas.dataset.background === 'custom2', 8000);
   check('第二套自定义卡片生效', canvas.dataset.background === 'custom2' && localStorage.getItem('gs_share_bg') === 'custom2', `${canvas.dataset.background}/${localStorage.getItem('gs_share_bg')}`);
+  check('第二套自定义不画页脚蜗牛', canvas.dataset.footerSnail === '0', canvas.dataset.footerSnail);
   check('第二套自定义色板有缩略图并选中', custom2Swatch.classList.contains('has-image') && custom2Swatch.classList.contains('selected'), custom2Swatch.className);
   check('第二套自定义压暗默认 30%', canvas.dataset.customDim === '30' && dimRange.value === '30', `${canvas.dataset.customDim}/${dimRange.value}`);
   dimRange.value = '0';

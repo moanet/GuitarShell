@@ -48,8 +48,9 @@ const logCSS = `
   .log-filter::after { content: ''; position: absolute; inset: -7px -2px; }
   .log-filter[aria-expanded="true"] { border-color: var(--primary); }
   .log-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .log-filter-chevron { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 10px; pointer-events: none; transition: transform .2s; }
-  .log-filter[aria-expanded="true"] .log-filter-chevron { transform: translateY(-50%) rotate(180deg); }
+  .log-filter-chevron { position: absolute; right: 7px; top: 50%; width: 14px; height: 14px; display: grid; place-items: center; color: var(--muted); pointer-events: none; transform: translateY(-50%) rotate(90deg); transition: transform .2s; }
+  .log-filter-chevron svg { display: block; }
+  .log-filter[aria-expanded="true"] .log-filter-chevron { transform: translateY(-50%) rotate(-90deg); }
   .log-filter-menu {
     position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
     box-sizing: border-box; width: 132px; padding: 4px;
@@ -70,6 +71,19 @@ const logCSS = `
   .log-filter-check { display: inline-flex; color: var(--primary); opacity: 0; }
   .log-filter-option[aria-selected="true"] .log-filter-check { opacity: 1; }
   .log-filter-check svg { display: block; }
+  .day-chip {
+    box-sizing: border-box; height: 30px; max-width: 96px; padding: 0 7px;
+    border: 1px solid rgba(var(--primary-rgb), .42); border-radius: 8px;
+    background: rgba(var(--primary-rgb), .12); color: var(--accent-text);
+    font-family: inherit; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px;
+    white-space: nowrap; cursor: pointer; flex: 0 0 auto;
+  }
+  .day-chip[hidden] { display: none; }
+  .day-chip span { overflow: hidden; text-overflow: ellipsis; }
+  .day-chip svg { display: block; flex: none; }
+  .day-chip::after { content: ''; position: absolute; inset: -7px -2px; }
+  .day-chip { position: relative; }
   .log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   .log-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
   .log-info { flex: 1; min-width: 0; }
@@ -101,19 +115,49 @@ const logCSS = `
   .trend-title { font-size: 14px; font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--heading); }
   .trend-title svg { display: block; color: currentColor; }
   .trend-peek { flex: 1; min-width: 0; font-size: 11px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .trend-chevron { font-size: 14px; color: var(--muted); flex-shrink: 0; }
+  .trend-chevron { width: 16px; height: 16px; display: grid; place-items: center; color: var(--muted); flex-shrink: 0; transition: transform .2s; }
+  .trend-chevron svg { display: block; }
+  .trend-box:not(.collapsed) .trend-chevron { transform: rotate(90deg); }
   .trend-box:not(.collapsed) .trend-peek { display: none; }
   .seg { display: flex; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; padding: 2px; box-sizing: border-box; }
   .seg-btn { box-sizing: border-box; height: 30px; min-height: 30px; border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 0 9px; border-radius: 6px; cursor: pointer; }
   .seg-btn.active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
   .trend-body { max-height: 56vh; overflow-y: auto; padding: 0 12px 12px; }
   .trend-box.collapsed .trend-body { display: none; }
-  .trend-controls { display: flex; justify-content: flex-end; padding: 0 4px 8px; }
+  .trend-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 8px; }
+  .trend-controls .seg { flex: 0 0 auto; }
+  .trend-box.calendar-view .chart-wrap,
+  .trend-box.calendar-view #segBtns,
+  .trend-box.calendar-view #trendSummary,
+  .trend-box.calendar-view .top-list { display: none; }
+  .trend-box:not(.calendar-view) .heat-wrap { display: none; }
   .trend-sub { font-size: 11px; color: var(--muted); padding: 0 4px 6px; }
   .chart-wrap svg { display: block; width: 100%; height: auto; }
   .chart-wrap .bar { fill: var(--chart-bar); }
   .chart-wrap .bar.current { fill: var(--chart-current); }
   .chart-wrap .axis-label { fill: var(--muted); }
+  .heat-wrap { padding: 0 4px; }
+  .heat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 0 8px; }
+  .heat-title { font-size: 11px; font-weight: 600; color: var(--txt-soft); }
+  .heat-total { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .heat-grid { display: grid; grid-template-columns: 22px repeat(7, minmax(0, 1fr)); gap: 3px; align-items: stretch; }
+  .heat-dow { font-size: 10px; line-height: 14px; text-align: center; color: var(--muted); }
+  .heat-month { font-size: 10px; line-height: 14px; color: var(--muted); display: flex; align-items: center; white-space: nowrap; }
+  .heat-cell { box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 8px; background: var(--bg1); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--muted); }
+  .heat-cell[type="button"] { padding: 0; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .heat-cell[type="button"]:active { transform: scale(.96); }
+  .heat-cell[type="button"]:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+  .heat-cell.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .heat-cell.l1, .heat-key.l1 { background: rgba(var(--primary-rgb), .22); border-color: transparent; color: var(--txt); }
+  .heat-cell.l2, .heat-key.l2 { background: rgba(var(--primary-rgb), .40); border-color: transparent; color: var(--txt); }
+  .heat-cell.l3, .heat-key.l3 { background: rgba(var(--primary-rgb), .62); border-color: transparent; color: var(--on-primary); }
+  .heat-cell.l4, .heat-key.l4 { background: rgba(var(--primary-rgb), .86); border-color: transparent; color: var(--on-primary); }
+  .heat-cell.today { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .heat-cell.today.selected { outline-width: 2px; }
+  .heat-cell.future { visibility: hidden; }
+  .heat-legend { display: flex; align-items: center; gap: 4px; padding: 8px 0 0; font-size: 10px; color: var(--muted); }
+  .heat-key { box-sizing: border-box; width: 10px; height: 10px; border-radius: 2px; background: var(--bg1); border: 1px solid var(--line); }
+  .heat-legend .heat-key { display: inline-block; }
   .top-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .top-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
   .top-name { width: 96px; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
@@ -128,12 +172,16 @@ const logHTML = `
       <button class="trend-toggle-row" id="trendToggle" type="button" aria-expanded="false">
         <span class="trend-title">${icon('chart', 14)}练习趋势</span>
         <span class="trend-peek" id="trendPeek">近 7 天 · 0 分钟</span>
-        <span class="trend-chevron" id="trendChevron">▸</span>
+        <span class="trend-chevron" id="trendChevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
       </button>
       <button class="share-btn" id="btnShare" type="button">${icon('share', 12)} 分享卡片</button>
     </div>
     <div class="trend-body">
       <div class="trend-controls">
+        <div class="seg" id="viewSeg" role="group" aria-label="趋势视图">
+          <button class="seg-btn active" type="button" data-view="trend" aria-pressed="true">趋势</button>
+          <button class="seg-btn" type="button" data-view="calendar" aria-pressed="false">日历</button>
+        </div>
         <div class="seg" id="segBtns">
           <button class="seg-btn active" data-range="week">近 7 天</button>
           <button class="seg-btn" data-range="month">近 12 月</button>
@@ -141,6 +189,7 @@ const logHTML = `
       </div>
       <div class="trend-sub" id="trendSummary"></div>
       <div class="chart-wrap" id="chartWrap"></div>
+      <div class="heat-wrap" id="heatWrap"></div>
       <div class="top-list" id="topList"></div>
       <div class="stats-line">
         <span>累计打卡</span><span class="stat-val" id="statCount">0</span><span>次</span>
@@ -169,11 +218,14 @@ const logHTML = `
     <span class="list-head-left">
       <span class="list-head-label">${icon('list', 14)}练习列表</span>
       <span class="list-count" id="listCount">0 条</span>
+      <button class="day-chip" id="dayChip" type="button" hidden>
+        <span id="dayChipLabel"></span>${icon('close', 12)}
+      </button>
     </span>
     <div class="log-filter-wrap" id="logFilterWrap">
       <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
         <span class="log-filter-label" id="logFilterLabel">全部</span>
-        <span class="log-filter-chevron" aria-hidden="true">▾</span>
+        <span class="log-filter-chevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
       </button>
       <div class="log-filter-menu" id="logFilterMenu" role="listbox" aria-label="时间范围">
         <button class="log-filter-option" type="button" role="option" data-value="all" aria-selected="true">
@@ -223,12 +275,15 @@ class GuitarPracticeLog extends HTMLElement {
     const btnSubmit = $('btnSubmit'), logList = $('logList');
     const statCount = $('statCount'), statTime = $('statTime'), toastEl = $('toast');
     const listCount = $('listCount'), trendPeek = $('trendPeek');
+    const dayChip = $('dayChip'), dayChipLabel = $('dayChipLabel');
     const logFilterBtn = $('logFilterBtn'), logFilterLabel = $('logFilterLabel');
     const logFilterMenu = $('logFilterMenu'), logFilterWrap = $('logFilterWrap');
     const logFilterOptions = Array.from(logFilterMenu.querySelectorAll('.log-filter-option'));
     const formBox = $('formBox'), formToggle = $('formToggle'), formPeek = $('formPeek');
     const chartWrap = $('chartWrap'), topList = $('topList'), trendSummary = $('trendSummary');
-    const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle'), trendChevron = $('trendChevron');
+    const heatWrap = $('heatWrap');
+    const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle');
+    const viewSeg = $('viewSeg');
     const btnShare = $('btnShare');
 
     // ==================== 练习趋势（手写 SVG，不引库） ====================
@@ -268,12 +323,21 @@ class GuitarPracticeLog extends HTMLElement {
     const FILTER_LABELS = { all: '全部', 7: '近7天', 30: '近30天' };
     const savedFilter = localStorage.getItem(FILTER_KEY);
     this.filterMode = FILTERS.has(savedFilter) ? savedFilter : 'all';
+    this.dayFilter = null;
     const filterCutoff = () => {
       if (this.filterMode === 'all') return 0;
       const days = this.filterMode === '30' ? 30 : 7;
       return startOfDay(Date.now()) - (days - 1) * DAY;
     };
     const filterLogs = (logs) => {
+      if (this.dayFilter) {
+        const start = this.dayFilter;
+        const end = start + DAY;
+        return logs.filter(log => {
+          const ts = Number(log && log.createdAt);
+          return Number.isFinite(ts) && ts >= start && ts < end;
+        });
+      }
       const cutoff = filterCutoff();
       return cutoff ? logs.filter(log => Number(log.createdAt) >= cutoff) : logs;
     };
@@ -282,6 +346,18 @@ class GuitarPracticeLog extends HTMLElement {
       logFilterOptions.forEach((option) => {
         option.setAttribute('aria-selected', option.dataset.value === this.filterMode ? 'true' : 'false');
       });
+    };
+    const updateDayChip = () => {
+      if (!this.dayFilter) {
+        dayChip.hidden = true;
+        dayChipLabel.textContent = '';
+        return;
+      }
+      const d = new Date(this.dayFilter);
+      const text = `${d.getMonth() + 1}月${d.getDate()}日`;
+      dayChipLabel.textContent = text;
+      dayChip.setAttribute('aria-label', `清除 ${text} 筛选`);
+      dayChip.hidden = false;
     };
     let filterOpen = false;
     const detachFilterListeners = () => {
@@ -317,15 +393,24 @@ class GuitarPracticeLog extends HTMLElement {
     logFilterOptions.forEach((option) => {
       option.onclick = () => {
         const next = FILTERS.has(option.dataset.value) ? option.dataset.value : 'all';
-        if (next !== this.filterMode) {
+        const hadDay = !!this.dayFilter;
+        this.dayFilter = null;
+        if (next !== this.filterMode || hadDay) {
           this.filterMode = next;
           localStorage.setItem(FILTER_KEY, this.filterMode);
           updateFilterUI();
+          if (hadDay) this.renderTrend(this.currentLogs || []);
           this.renderLogList(this.currentLogs || []);
         }
         setFilterOpen(false);
       };
     });
+    dayChip.onclick = () => {
+      if (!this.dayFilter) return;
+      this.dayFilter = null;
+      this.renderTrend(this.currentLogs || []);
+      this.renderLogList(this.currentLogs || []);
+    };
 
     const svgBars = (items) => {
       const W = 300, TOP = 16, BASE = 104, H = 128;
@@ -348,11 +433,99 @@ class GuitarPracticeLog extends HTMLElement {
       return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="练习时长柱状图">${body}</svg>`;
     };
 
+    const renderCalendar = (logs) => {
+      if (!heatWrap) return { activeDays: 0, total: 0 };
+      const WEEKS = 5;
+      const today0 = startOfDay(Date.now());
+      const todayDow = (new Date(today0).getDay() + 6) % 7;
+      const thisMonday = today0 - todayDow * DAY;
+      const start = thisMonday - (WEEKS - 1) * 7 * DAY;
+      const byDay = new Map();
+      logs.forEach((log) => {
+        const ts = Number(log && log.createdAt);
+        if (!Number.isFinite(ts) || ts <= 0) return;
+        const day = startOfDay(ts);
+        byDay.set(day, (byDay.get(day) || 0) + logMinutes(log));
+      });
+
+      let activeDays = 0;
+      let total = 0;
+      let cells = '<span class="heat-dow" aria-hidden="true"></span>';
+      cells += ['一', '', '三', '', '五', '', '']
+        .map((label) => `<span class="heat-dow" aria-hidden="true">${label}</span>`)
+        .join('');
+
+      let lastMonth = '';
+      for (let week = 0; week < WEEKS; week++) {
+        const weekStart = start + week * 7 * DAY;
+        const weekDate = new Date(weekStart);
+        const monthKey = `${weekDate.getFullYear()}-${weekDate.getMonth()}`;
+        const showMonth = monthKey !== lastMonth;
+        cells += `<span class="heat-month" aria-hidden="true">${showMonth ? `${weekDate.getMonth() + 1}月` : ''}</span>`;
+        lastMonth = monthKey;
+
+        for (let dow = 0; dow < 7; dow++) {
+          const ts = weekStart + dow * DAY;
+          const value = byDay.get(ts) || 0;
+          if (value > 0) {
+            activeDays += 1;
+            total += value;
+          }
+          if (ts > today0) {
+            cells += '<span class="heat-cell future" aria-hidden="true"></span>';
+            continue;
+          }
+          const d = new Date(ts);
+          const level = value <= 0 ? 0 : value < 20 ? 1 : value < 40 ? 2 : value < 60 ? 3 : 4;
+          const label = `${d.getMonth() + 1}月${d.getDate()}日`;
+          const desc = value > 0 ? `${label} · ${formatMinutes(value)} 分钟` : `${label} · 没有记录`;
+          const selected = this.dayFilter === ts;
+          const cls = `heat-cell l${level}${ts === today0 ? ' today' : ''}${selected ? ' selected' : ''}`;
+          if (value > 0) {
+            cells += `<button type="button" class="${cls}" data-day="${ts}" aria-pressed="${selected}" aria-label="${desc}，点按筛选当天记录" title="${desc}">${d.getDate()}</button>`;
+          } else {
+            cells += `<span class="${cls}" aria-hidden="true" title="${desc}">${d.getDate()}</span>`;
+          }
+        }
+      }
+
+      heatWrap.innerHTML = `
+        <div class="heat-head">
+          <span class="heat-title">近 5 周</span>
+          <span class="heat-total">${activeDays ? `${activeDays} 天 · ${formatMinutes(total)} 分钟` : '暂无记录'}</span>
+        </div>
+        <div class="heat-grid" role="group" aria-label="近 5 周练习日历${activeDays ? `，${activeDays} 天有记录，共 ${formatMinutes(total)} 分钟` : '，暂无记录'}">${cells}</div>
+        <div class="heat-legend" aria-hidden="true"><span>少</span><i class="heat-key l0"></i><i class="heat-key l1"></i><i class="heat-key l2"></i><i class="heat-key l3"></i><i class="heat-key l4"></i><span>多</span></div>
+      `;
+      return { activeDays, total };
+    };
+
+    heatWrap.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-day]');
+      if (!btn || !heatWrap.contains(btn)) return;
+      const day = Number(btn.dataset.day);
+      if (!Number.isFinite(day)) return;
+      this.dayFilter = this.dayFilter === day ? null : day;
+      this.renderTrend(this.currentLogs || []);
+      this.renderLogList(this.currentLogs || []);
+    });
+
     this.rangeMode = localStorage.getItem('gs_trend_range') === 'month' ? 'month' : 'week';
+    this.trendView = 'trend';
+    const setTrendView = (view) => {
+      this.trendView = view === 'calendar' ? 'calendar' : 'trend';
+      const isCalendar = this.trendView === 'calendar';
+      trendBox.classList.toggle('calendar-view', isCalendar);
+      viewSeg.querySelectorAll('.seg-btn').forEach((btn) => {
+        const active = btn.dataset.view === this.trendView;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      });
+    };
+    setTrendView(this.trendView);
     const setTrendOpen = (open) => {
       trendBox.classList.toggle('collapsed', !open);
       trendToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      trendChevron.textContent = open ? '▾' : '▸';
     };
     // 默认收起：先看记录，需要看曲线时再展开
     setTrendOpen(false);
@@ -367,6 +540,12 @@ class GuitarPracticeLog extends HTMLElement {
     };
     formToggle.onclick = () => setFormOpen(formBox.classList.contains('collapsed'));
 
+    viewSeg.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.onclick = () => {
+        setTrendView(btn.dataset.view);
+        if (this.currentLogs) this.renderTrend(this.currentLogs);
+      };
+    });
     segBtns.querySelectorAll('.seg-btn').forEach(btn => {
       btn.onclick = () => {
         this.rangeMode = btn.dataset.range;
@@ -377,6 +556,7 @@ class GuitarPracticeLog extends HTMLElement {
     trendToggle.onclick = () => setTrendOpen(trendBox.classList.contains('collapsed'));
 
     this.renderTrend = (logs) => {
+      setTrendView(this.trendView);
       segBtns.querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.range === this.rangeMode));
       const items = [];
 
@@ -411,6 +591,10 @@ class GuitarPracticeLog extends HTMLElement {
       chartWrap.innerHTML = logs.length
         ? svgBars(items)
         : `<div class="empty-tip" style="margin:14px 0 4px">还没有练习记录，打一次卡就有曲线了</div>`;
+      const calendar = renderCalendar(logs);
+      if (this.trendView === 'calendar') {
+        trendPeek.textContent = `近 5 周 · ${formatMinutes(calendar.total)} 分钟`;
+      }
 
       // 按曲目聚合（全部记录，取累计时长前 5）
       const agg = new Map();
@@ -441,7 +625,8 @@ class GuitarPracticeLog extends HTMLElement {
     this.renderLogList = (logs) => {
       const filtered = filterLogs(logs);
       const total = logs.length;
-      listCount.textContent = (this.filterMode === 'all' || !total)
+      updateDayChip();
+      listCount.textContent = (!total || (this.filterMode === 'all' && !this.dayFilter))
         ? `${total} 条`
         : `${filtered.length} / ${total} 条`;
       logList.innerHTML = '';

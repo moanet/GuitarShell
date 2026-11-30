@@ -176,7 +176,7 @@ const readerCSS = `
   .select-mark {
     position: absolute; top: 7px; left: 7px; z-index: 4; width: 20px; height: 20px;
     border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface-raised);
-    color: var(--on-primary); font-size: 12px; font-weight: 800; display: none;
+    color: var(--on-primary); font-size: 12px; font-weight: 700; display: none;
     align-items: center; justify-content: center;
   }
   .shelf-view.managing .tag-badge, .shelf-view.managing .card-edit-btn { display: none; }
@@ -277,7 +277,7 @@ const readerCSS = `
   .text-tag { padding: 2px 8px; border-radius: 8px; border: 1px solid rgba(var(--primary-rgb), .3); background: rgba(var(--primary-rgb), .1); color: var(--accent-text); font-size: calc(var(--text-scale, 1) * 11px); line-height: 1.5; }
   .text-block { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1px 8px; margin: 0 -8px; border-left: 2px solid transparent; border-radius: 4px; }
   .text-block.empty { min-height: 1em; }
-  .text-block.section { margin-top: 18px; margin-bottom: 7px; padding: 3px 10px; border-left: 3px solid var(--primary); background: rgba(var(--primary-rgb), .08); color: var(--accent-text); font-weight: 800; letter-spacing: .3px; }
+  .text-block.section { margin-top: 18px; margin-bottom: 7px; padding: 3px 10px; border-left: 3px solid var(--primary); background: rgba(var(--primary-rgb), .08); color: var(--accent-text); font-weight: 700; letter-spacing: .3px; }
   .text-block.chord { color: var(--accent-text); font-weight: 700; letter-spacing: .3px; }
   .text-block.note { color: var(--muted); font-style: italic; }
   .text-block.divider { height: 1px; min-height: 1px; margin: 16px 0; padding: 0; background: var(--line-warm); }
@@ -378,7 +378,7 @@ const readerCSS = `
     background: var(--surface-deep); color: var(--txt-soft); font-family: inherit; font-size: 11px;
     cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .quick-tag small { color: var(--muted); font-size: 9px; margin-left: 3px; }
+  .quick-tag small { color: var(--muted); font-size: 10px; margin-left: 3px; }
   .quick-tag.active { border-color: var(--primary); background: rgba(var(--primary-rgb), .18); color: var(--accent-text); }
   .quick-tag.empty-hint { border-style: dashed; color: var(--muted); cursor: default; }
   .tag-mode-row { display: flex; gap: 8px; }

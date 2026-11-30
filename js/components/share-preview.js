@@ -87,7 +87,7 @@ const previewCSS = `
   .bg-row { display: flex; align-items: center; gap: 10px; padding-top: 2px; }
   .bg-label { flex: 0 0 auto; font-size: 12px; color: var(--txt-soft); }
   .swatches {
-    display: flex; align-items: center; gap: 8px; min-width: 0; padding: 4px 2px;
+    display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px;
     overflow-x: auto; scrollbar-width: none;
   }
   .swatches::-webkit-scrollbar { display: none; }
@@ -261,6 +261,11 @@ class GuitarSharePreview extends HTMLElement {
       btn.title = bg.name;
       btn.setAttribute('aria-label', bg.name);
       btn.style.background = `linear-gradient(135deg, ${bg.top}, ${bg.bottom})`;
+      if (bg.photo) {
+        btn.style.backgroundImage = `url("${bg.photo}")`;
+        btn.style.backgroundSize = 'cover';
+        btn.style.backgroundPosition = 'center';
+      }
       btn.onclick = () => this.selectBackground(bg.id);
       box.appendChild(btn);
     });

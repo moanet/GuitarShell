@@ -68,6 +68,10 @@ for (const rel of jsFiles) {
     fail(`${rel} 仍直接调用原生 confirm() / alert()`);
   }
 
+  if (/font-size:\s*(?:9|10\.5|11\.5)px|font-weight:\s*800\b/.test(src)) {
+    fail(`${rel} 仍有非规范字号 9/10.5/11.5px 或 800 字重`);
+  }
+
   const swPath = `'./${rel}'`;
   if (!sw.includes(swPath)) fail(`sw.js 缓存清单缺少 ${rel}`);
 }
