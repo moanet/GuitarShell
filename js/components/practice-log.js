@@ -71,6 +71,19 @@ const logCSS = `
   .log-filter-check { display: inline-flex; color: var(--primary); opacity: 0; }
   .log-filter-option[aria-selected="true"] .log-filter-check { opacity: 1; }
   .log-filter-check svg { display: block; }
+  .day-chip {
+    box-sizing: border-box; height: 30px; max-width: 96px; padding: 0 7px;
+    border: 1px solid rgba(var(--primary-rgb), .42); border-radius: 8px;
+    background: rgba(var(--primary-rgb), .12); color: var(--accent-text);
+    font-family: inherit; font-size: 11px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 4px;
+    white-space: nowrap; cursor: pointer; flex: 0 0 auto;
+  }
+  .day-chip[hidden] { display: none; }
+  .day-chip span { overflow: hidden; text-overflow: ellipsis; }
+  .day-chip svg { display: block; flex: none; }
+  .day-chip::after { content: ''; position: absolute; inset: -7px -2px; }
+  .day-chip { position: relative; }
   .log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   .log-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
   .log-info { flex: 1; min-width: 0; }
@@ -128,11 +141,16 @@ const logCSS = `
   .heat-month { position: absolute; top: 0; font-size: 10px; line-height: 14px; color: var(--muted); white-space: nowrap; }
   .heat-grid { display: grid; grid-template-columns: repeat(16, 12px); grid-template-rows: repeat(7, 12px); gap: 3px; width: max-content; }
   .heat-cell { box-sizing: border-box; width: 12px; height: 12px; border-radius: 3px; background: var(--bg1); border: 1px solid var(--line); }
+  .heat-cell[type="button"] { padding: 0; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+  .heat-cell[type="button"]:active { transform: scale(.92); }
+  .heat-cell[type="button"]:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+  .heat-cell.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
   .heat-cell.l1, .heat-key.l1 { background: rgba(var(--primary-rgb), .22); border-color: transparent; }
   .heat-cell.l2, .heat-key.l2 { background: rgba(var(--primary-rgb), .40); border-color: transparent; }
   .heat-cell.l3, .heat-key.l3 { background: rgba(var(--primary-rgb), .62); border-color: transparent; }
   .heat-cell.l4, .heat-key.l4 { background: rgba(var(--primary-rgb), .86); border-color: transparent; }
   .heat-cell.today { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .heat-cell.today.selected { outline-width: 2px; }
   .heat-cell.future { visibility: hidden; }
   .heat-legend { display: flex; align-items: center; gap: 4px; padding: 7px 4px 0; font-size: 10px; color: var(--muted); }
   .heat-key { box-sizing: border-box; width: 10px; height: 10px; border-radius: 2px; background: var(--bg1); border: 1px solid var(--line); }
@@ -193,6 +211,9 @@ const logHTML = `
     <span class="list-head-left">
       <span class="list-head-label">${icon('list', 14)}练习列表</span>
       <span class="list-count" id="listCount">0 条</span>
+      <button class="day-chip" id="dayChip" type="button" hidden>
+        <span id="dayChipLabel"></span>${icon('close', 12)}
+      </button>
     </span>
     <div class="log-filter-wrap" id="logFilterWrap">
       <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
@@ -247,6 +268,7 @@ class GuitarPracticeLog extends HTMLElement {
     const btnSubmit = $('btnSubmit'), logList = $('logList');
     const statCount = $('statCount'), statTime = $('statTime'), toastEl = $('toast');
     const listCount = $('listCount'), trendPeek = $('trendPeek');
+    const dayChip = $('dayChip'), dayChipLabel = $('dayChipLabel');
     const logFilterBtn = $('logFilterBtn'), logFilterLabel = $('logFilterLabel');
     const logFilterMenu = $('logFilterMenu'), logFilterWrap = $('logFilterWrap');
     const logFilterOptions = Array.from(logFilterMenu.querySelectorAll('.log-filter-option'));
@@ -293,12 +315,21 @@ class GuitarPracticeLog extends HTMLElement {
     const FILTER_LABELS = { all: '全部', 7: '近7天', 30: '近30天' };
     const savedFilter = localStorage.getItem(FILTER_KEY);
     this.filterMode = FILTERS.has(savedFilter) ? savedFilter : 'all';
+    this.dayFilter = null;
     const filterCutoff = () => {
       if (this.filterMode === 'all') return 0;
       const days = this.filterMode === '30' ? 30 : 7;
       return startOfDay(Date.now()) - (days - 1) * DAY;
     };
     const filterLogs = (logs) => {
+      if (this.dayFilter) {
+        const start = this.dayFilter;
+        const end = start + DAY;
+        return logs.filter(log => {
+          const ts = Number(log && log.createdAt);
+          return Number.isFinite(ts) && ts >= start && ts < end;
+        });
+      }
       const cutoff = filterCutoff();
       return cutoff ? logs.filter(log => Number(log.createdAt) >= cutoff) : logs;
     };
@@ -307,6 +338,18 @@ class GuitarPracticeLog extends HTMLElement {
       logFilterOptions.forEach((option) => {
         option.setAttribute('aria-selected', option.dataset.value === this.filterMode ? 'true' : 'false');
       });
+    };
+    const updateDayChip = () => {
+      if (!this.dayFilter) {
+        dayChip.hidden = true;
+        dayChipLabel.textContent = '';
+        return;
+      }
+      const d = new Date(this.dayFilter);
+      const text = `${d.getMonth() + 1}月${d.getDate()}日`;
+      dayChipLabel.textContent = text;
+      dayChip.setAttribute('aria-label', `清除 ${text} 筛选`);
+      dayChip.hidden = false;
     };
     let filterOpen = false;
     const detachFilterListeners = () => {
@@ -342,15 +385,24 @@ class GuitarPracticeLog extends HTMLElement {
     logFilterOptions.forEach((option) => {
       option.onclick = () => {
         const next = FILTERS.has(option.dataset.value) ? option.dataset.value : 'all';
-        if (next !== this.filterMode) {
+        const hadDay = !!this.dayFilter;
+        this.dayFilter = null;
+        if (next !== this.filterMode || hadDay) {
           this.filterMode = next;
           localStorage.setItem(FILTER_KEY, this.filterMode);
           updateFilterUI();
+          if (hadDay) this.renderTrend(this.currentLogs || []);
           this.renderLogList(this.currentLogs || []);
         }
         setFilterOpen(false);
       };
     });
+    dayChip.onclick = () => {
+      if (!this.dayFilter) return;
+      this.dayFilter = null;
+      this.renderTrend(this.currentLogs || []);
+      this.renderLogList(this.currentLogs || []);
+    };
 
     const svgBars = (items) => {
       const W = 300, TOP = 16, BASE = 104, H = 128;
@@ -407,7 +459,13 @@ class GuitarPracticeLog extends HTMLElement {
           const level = value <= 0 ? 0 : value < 20 ? 1 : value < 40 ? 2 : value < 60 ? 3 : 4;
           const label = `${d.getMonth() + 1}月${d.getDate()}日`;
           const desc = value > 0 ? `${label} · ${formatMinutes(value)} 分钟` : `${label} · 没有记录`;
-          cells += `<span class="heat-cell l${level}${ts === today0 ? ' today' : ''}" role="img" aria-label="${desc}" title="${desc}"></span>`;
+          const selected = this.dayFilter === ts;
+          const cls = `heat-cell l${level}${ts === today0 ? ' today' : ''}${selected ? ' selected' : ''}`;
+          if (value > 0) {
+            cells += `<button type="button" class="${cls}" data-day="${ts}" aria-pressed="${selected}" aria-label="${desc}，点按筛选当天记录" title="${desc}"></button>`;
+          } else {
+            cells += `<span class="${cls}" aria-hidden="true" title="${desc}"></span>`;
+          }
         }
       }
 
@@ -432,12 +490,22 @@ class GuitarPracticeLog extends HTMLElement {
           <div class="heat-weekdays" aria-hidden="true"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span></div>
           <div class="heat-main">
             <div class="heat-months" aria-hidden="true">${monthLabels.join('')}</div>
-            <div class="heat-grid" role="img" aria-label="最近 16 周练习热力图${activeDays ? `，${activeDays} 天有记录，共 ${formatMinutes(total)} 分钟` : '，暂无记录'}">${cells}</div>
+            <div class="heat-grid" role="group" aria-label="最近 16 周练习热力图${activeDays ? `，${activeDays} 天有记录，共 ${formatMinutes(total)} 分钟` : '，暂无记录'}">${cells}</div>
           </div>
         </div>
         <div class="heat-legend" aria-hidden="true"><span>少</span><i class="heat-key l0"></i><i class="heat-key l1"></i><i class="heat-key l2"></i><i class="heat-key l3"></i><i class="heat-key l4"></i><span>多</span></div>
       `;
     };
+
+    heatWrap.addEventListener('click', (event) => {
+      const btn = event.target.closest('button[data-day]');
+      if (!btn || !heatWrap.contains(btn)) return;
+      const day = Number(btn.dataset.day);
+      if (!Number.isFinite(day)) return;
+      this.dayFilter = this.dayFilter === day ? null : day;
+      this.renderTrend(this.currentLogs || []);
+      this.renderLogList(this.currentLogs || []);
+    });
 
     this.rangeMode = localStorage.getItem('gs_trend_range') === 'month' ? 'month' : 'week';
     const setTrendOpen = (open) => {
@@ -532,7 +600,8 @@ class GuitarPracticeLog extends HTMLElement {
     this.renderLogList = (logs) => {
       const filtered = filterLogs(logs);
       const total = logs.length;
-      listCount.textContent = (this.filterMode === 'all' || !total)
+      updateDayChip();
+      listCount.textContent = (!total || (this.filterMode === 'all' && !this.dayFilter))
         ? `${total} 条`
         : `${filtered.length} / ${total} 条`;
       logList.innerHTML = '';

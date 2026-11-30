@@ -295,6 +295,28 @@ TEST = r"""
     check('热力图今天描边', r.querySelectorAll('#heatWrap .heat-cell.today').length === 1, `${r.querySelectorAll('#heatWrap .heat-cell.today').length}`);
     check('热力图月份标签', r.querySelectorAll('#heatWrap .heat-month').length >= 3, `${r.querySelectorAll('#heatWrap .heat-month').length}`);
     check('热力图图例五档', r.querySelectorAll('#heatWrap .heat-key').length === 5, `${r.querySelectorAll('#heatWrap .heat-key').length}`);
+    const todayCell = r.querySelector('#heatWrap .heat-cell.today[data-day]');
+    check('热力图今天可下钻', !!todayCell, todayCell ? todayCell.dataset.day : 'none');
+    todayCell.click();
+    await sleep(150);
+    const dayNames = Array.from(r.querySelectorAll('.log-card .log-title')).map((el) => el.textContent.trim());
+    check('点今天只显示当天记录', $('listCount').textContent.trim() === '3 / 6 条' && dayNames.length === 3 && dayNames.every((name) => name.startsWith('今天')), `${$('listCount').textContent.trim()}/${dayNames.join('/')}`);
+    check('日期 chip 显示', !$('dayChip').hidden && /^\d+月\d+日$/.test($('dayChipLabel').textContent.trim()), `${$('dayChip').hidden}/${$('dayChipLabel').textContent.trim()}`);
+    check('选中格 aria-pressed', r.querySelector('#heatWrap .heat-cell[aria-pressed="true"]')?.dataset.day === todayCell.dataset.day, r.querySelector('#heatWrap .heat-cell[aria-pressed="true"]')?.dataset.day || 'none');
+    r.querySelector('#heatWrap .heat-cell.today[data-day]').click();
+    await sleep(150);
+    check('再点同日取消下钻', $('dayChip').hidden && $('listCount').textContent.trim() === '6 条' && r.querySelectorAll('.log-card').length === 6, `${$('dayChip').hidden}/${$('listCount').textContent.trim()}/${r.querySelectorAll('.log-card').length}`);
+    r.querySelector('#heatWrap .heat-cell.today[data-day]').click();
+    await sleep(150);
+    $('logFilterBtn').click();
+    await sleep(100);
+    filterOptions.find((el) => el.dataset.value === '7').click();
+    await sleep(150);
+    check('切时间范围清除日期', $('dayChip').hidden && $('listCount').textContent.trim() === '3 / 6 条' && filterLabel.textContent.trim() === '近7天', `${$('dayChip').hidden}/${$('listCount').textContent.trim()}/${filterLabel.textContent.trim()}`);
+    $('logFilterBtn').click();
+    await sleep(100);
+    filterOptions.find((el) => el.dataset.value === 'all').click();
+    await sleep(150);
     r.querySelector('.seg-btn[data-range="month"]').click();
     await sleep(150);
     check('近 12 月切换仍生效', r.querySelector('.seg-btn[data-range="month"]').classList.contains('active') && localStorage.getItem('gs_trend_range') === 'month', `${localStorage.getItem('gs_trend_range')}`);
@@ -413,6 +435,11 @@ window.addEventListener('unhandledrejection', e => window.__gsErrs028.push(Strin
 """)
         time.sleep(0.35)
         print(" ", cdp.shot("trend"))
+        cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.querySelector('#heatWrap .heat-cell.today[data-day]').click(); true")
+        time.sleep(0.3)
+        print(" ", cdp.shot("drilldown"))
+        cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.getElementById('dayChip').click(); true")
+        time.sleep(0.2)
         cdp.ev("document.querySelector('guitar-practice-log').shadowRoot.getElementById('trendToggle').click(); true")
         time.sleep(0.2)
 
