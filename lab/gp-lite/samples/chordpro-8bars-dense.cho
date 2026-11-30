@@ -1,0 +1,19 @@
+{title: 八小节高密度和弦}
+{tempo: 92}
+{key: Am}
+{comment: 测试 Am7 / Fmaj7 / G/B 与纯和弦行}
+{start_of_verse}
+[Am7]灯影在[Fmaj7]水面晃
+[C]我把[C/B]旧歌唱
+[Dm7]风从[Em7]桥下过
+[F]带走[G]一半月光
+{end_of_verse}
+{start_of_chorus}
+[Am7]再唱[Fmaj7]一遍
+[C]让[C/B]和弦落下来
+[Dm7]别让[Em7]这一晚
+[F]停在[G]最后一拍
+{end_of_chorus}
+{comment: 纯和弦行}
+Am7  Fmaj7  C  G/B
+这一行没有和弦，只显示歌词。
