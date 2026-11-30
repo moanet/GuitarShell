@@ -22,6 +22,7 @@
 - GP-lite v2 计划合并：`M0–M9` 冻结为历史里程碑，`V1.0` / `V1.1` 标注已完成，V1 仅剩 7.6 桌面稳定性；V2 从 `V2-01` 多段文本六线谱起，依次接编辑器、播放器、和弦光标，`ChordPro 转 .gtm` 放独立任务。
 - V1 收口 7.6 通过：390×900、循环 1–8、连续 300 秒、30 次采样、13 次回绕、0 崩溃、0 未捕获错误；切后台模拟自动暂停且位置不重置，旋转 900×390 ↔ 390×900 当前小节连续；V1 正式关闭，V2-01 未开始。
 - V2-00 模板归位：M8 导入 CSS / 弹窗 / `buildImportText` / 事件与 `window.__editor` 接口回填 `editor.template.html`；从模板重建的 `editor.html` 与修复前字节一致（SHA-256 `65DBFCFE…367F94`）；三个 M8 样谱通过真实导入弹窗，4 / 8 / 8 小节，0 Error、0 控制台错误；parser 未改。
+- V2-01 多段文本六线谱：`buildImportText` 改为按出现顺序收集多段六行块，逐段校验 e/B/G/D/A/E，合并为一份 `.gtm`；新增 `test-multiblock-8bars.gtm`（两段各 4 小节），导入后 8 小节 / 2 段、2 条和弦行、2 组六线；缺弦 / 重复弦 / 12 行粘连 / 悬空和弦均显式报错；三份 M8 样谱回归 0 issue、0 控制台错误。
 - 实验区文档收口：`task_lab.md` 冻结为引擎原型历史台账，新增 `lab-backlog.md` 承接未完成引擎 / 实验项；`CURRENT_TASK.md` 明确为当前活台账。
 - 实验区文档收口（二）：`worklog.md` 冻结为 `P3-a → M4` 历史实验流水，不再追加；未完成细项补入 `lab-backlog.md`，`CURRENT_TASK.md` 文档分工同步。
 - 实验区文档路径整理：历史台账与流水归入 `lab/tasks/`，`CURRENT_TASK.md`、`lab-backlog.md`、`task_lab.md`、`worklog.md`、`stage-summary.md` 的相对链接同步；主文档四件套不变。
