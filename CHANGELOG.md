@@ -29,6 +29,7 @@
 - V2-04 拍号 / 和弦时长 / 和弦起点高亮：ChordPro 新增全局 `{time: N/D}`，默认 4/4，支持 3/4 与 6/8，一小节 `1920 × N / D` ticks；中途变拍号或非法值给 Warning，不混排；行内和弦按出现顺序均分小节，新增 `chordpro-3-4.cho`；播放页 meta 显示实际拍号，3/4 预备拍 3 click、6/8 每小节 6 个 eighth click，仍只发 click；当前和弦 token 加背景高亮，随播放跳转，暂停保留，不画区间横线 / 边界竖线 / 音符级光标；纯和弦行保留原分隔符；960 / 390 宽通过，`probe-v2-04` 与 V2-03 / V2-02 / V2-00 / V2-01 / M3 / V2-01A / 7.6 回归通过，0 控制台错误。未升版本号、未构建 APK。
 - V2-05 关闭：决定不做「ChordPro 转 `.gtm`」；ChordPro 已能直接播放 / 滚动 / 高亮，固定节奏骨架只是半成品，且会丢段落 / 歌词位置 / 拍号语义，移出主线。
 - GP-lite 源码迁移：当前 V2 源码、模板、构建脚本、测试与 V2 探针从 `docs/Sheet Music Engine/lab/` 复制到 `lab/gp-lite/`；`docs/Sheet Music Engine/` 冻结为历史归档。新增 `npm run build:gp-lite`，dev 构建先重建 `player.html` / `editor.html` 再复制到 `www/lab/gp-lite/`；生成物不入 Git。V2-04 / V2-03 / V2-02 / V2-01 / V2-01A / V2-00 探针在新路径通过，`npm run check` 通过，未升版本号、未构建 APK。
+- GP-lite V3 产品化规划：V2 收在 V2-04，不再新增引擎功能；V3-01 ChordPro 编辑 / 保存 `.cho`、V3-02 App 真机收口、V3-03 一项练习增强、V3-04 发布收口。V3-01 至 V3-03 仍保持 `0.1.30` dev；V3-04 验收后进入 `0.2.0`，之后更新在 `v0.2.x`。GP-lite 规划书到 V3-04 为止。
 - 实验区文档收口：`task_lab.md` 冻结为引擎原型历史台账，新增 `lab-backlog.md` 承接未完成引擎 / 实验项；`CURRENT_TASK.md` 明确为当前活台账。
 - 实验区文档收口（二）：`worklog.md` 冻结为 `P3-a → M4` 历史实验流水，不再追加；未完成细项补入 `lab-backlog.md`，`CURRENT_TASK.md` 文档分工同步。
 - 实验区文档路径整理：历史台账与流水归入 `lab/tasks/`，`CURRENT_TASK.md`、`lab-backlog.md`、`task_lab.md`、`worklog.md`、`stage-summary.md` 的相对链接同步；主文档四件套不变。
