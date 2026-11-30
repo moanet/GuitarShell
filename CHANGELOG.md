@@ -24,6 +24,7 @@
 - V2-00 模板归位：M8 导入 CSS / 弹窗 / `buildImportText` / 事件与 `window.__editor` 接口回填 `editor.template.html`；从模板重建的 `editor.html` 与修复前字节一致（SHA-256 `65DBFCFE…367F94`）；三个 M8 样谱通过真实导入弹窗，4 / 8 / 8 小节，0 Error、0 控制台错误；parser 未改。
 - V2-01 多段文本六线谱：`buildImportText` 改为按出现顺序收集多段六行块，逐段校验 e/B/G/D/A/E，合并为一份 `.gtm`；新增 `test-multiblock-8bars.gtm`（两段各 4 小节），导入后 8 小节 / 2 段、2 条和弦行、2 组六线；缺弦 / 重复弦 / 12 行粘连 / 悬空和弦均显式报错；三份 M8 样谱回归 0 issue、0 控制台错误。
 - V2-01A 播放线接口：`player.html` 增加 `playheadMode`（`tick` / `chord`），默认 `tick`；定位拆为 `locateTickPlayhead` / `locateChordPlayhead` / `locatePlayhead`，绘制拆为 `drawTickPlayhead` / `drawPlayhead`；`chord` 暂不绘制，只留 V2-03 入口；`tick` 竖线坐标、暂停 / 播放 / 旋转行为不变；390 宽切换、播放中切换与 30 秒循环回归均 0 控制台错误。
+- V2-02 ChordPro 只读预览：编辑器新增「打开 .cho」，「导入文本」可识别 ChordPro；源码只读，右侧复用 `chordpro-core.js` 渲染和弦 / 歌词 / 段落，问题行可跳源码；保存 `.gtm` 与试听禁用，不转 `.gtm`；8 小节样谱 8 行 / 16 个和弦 / 2 段通过，960 与 390 宽正常，M8 / V2-01 / M3 回归通过。
 - 实验区文档收口：`task_lab.md` 冻结为引擎原型历史台账，新增 `lab-backlog.md` 承接未完成引擎 / 实验项；`CURRENT_TASK.md` 明确为当前活台账。
 - 实验区文档收口（二）：`worklog.md` 冻结为 `P3-a → M4` 历史实验流水，不再追加；未完成细项补入 `lab-backlog.md`，`CURRENT_TASK.md` 文档分工同步。
 - 实验区文档路径整理：历史台账与流水归入 `lab/tasks/`，`CURRENT_TASK.md`、`lab-backlog.md`、`task_lab.md`、`worklog.md`、`stage-summary.md` 的相对链接同步；主文档四件套不变。
