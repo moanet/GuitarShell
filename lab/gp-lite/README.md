@@ -53,4 +53,8 @@ node "lab/gp-lite/bench/probe-v2-00.mjs"
 
 `npm run apk:dev` / `npm run www` 在 dev 构建时会先构建 GP-lite，再把 `player.html` 和 `editor.html` 复制到 `www/lab/gp-lite/`。
 
-入口仍是 `./lab/gp-lite/player.html`。
+App 入口：
+
+- 设置 →「乐谱引擎（实验）」→ `lab/gp-lite/player.html?app=1`（仅 dev 构建可见）；
+- 书架打开 `.cho` 后进入旧 ChordPro 阅读器，点工具栏「GP-lite」→ `player.html?draft=1&app=1`；
+- 保存只在桌面 / dev 编辑页，手机 App 不提供保存入口。
