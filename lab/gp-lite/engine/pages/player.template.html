@@ -1602,11 +1602,14 @@ function buildChordPro(text, name = '', { resetSpeed = true } = {}) {
   return parsed;
 }
 
-function loadSource(text, name = '') {
+function loadSource(text, name = '', format = '') {
   stopVoiceDemo();
   stopPlayback('');
   currentSource = text;
   currentName = name || currentName;
+  const forced = String(format || '').toLowerCase();
+  if (forced === 'cho' || forced === 'chordpro') return buildChordPro(text, currentName);
+  if (forced === 'gtm' || forced === 'tab') return buildTab(text, currentName);
   if (isChordProFile(currentName) || (!hasTabLines(text) && looksLikeChordProText(text))) {
     return buildChordPro(text, currentName);
   }
@@ -1909,8 +1912,8 @@ window.__m1 = {
   renderVoice: (id, midi = 64) => renderVoicePeak(id, midi),
   playheadMode: () => getPlayheadMode(),
   setPlayheadMode: (mode) => setPlayheadMode(mode),
-  load: (text, name = 'probe.gtm') => loadSource(text, name),
-  loadChordPro: (text, name = 'probe.cho') => loadSource(text, name)
+  load: (text, name = 'probe.gtm', format = '') => loadSource(text, name, format),
+  loadChordPro: (text, name = 'probe.cho') => loadSource(text, name, 'cho')
 };
 
 // 默认直接进播放页：不经过模式选择，也不先显示编辑器。
@@ -1920,17 +1923,20 @@ fillVoiceOptions();
 loadVoicePref();
 let bootSource = EMBEDDED_SONG;
 let bootName = currentName;
+let bootFormat = '';
 try {
   if (!APP_MODE && new URLSearchParams(location.search).get('draft') === '1') {
     const draft = localStorage.getItem('gs-gp-lite-source');
     const draftName = localStorage.getItem('gs-gp-lite-name');
+    const draftFormat = localStorage.getItem('gs-gp-lite-format');
     if (draft && draft.trim()) {
       bootSource = draft;
       bootName = draftName || '编辑草稿.gtm';
+      bootFormat = draftFormat || '';
     }
   }
 } catch { /* file:// 下 localStorage 不可用时退回内置样本 */ }
-loadSource(bootSource, bootName);
+loadSource(bootSource, bootName, bootFormat);
 </script>
 </body>
 </html>

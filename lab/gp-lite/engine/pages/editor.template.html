@@ -380,6 +380,7 @@ const tryBtn = $('try');
 
 const STORAGE_SOURCE = 'gs-gp-lite-source';
 const STORAGE_NAME = 'gs-gp-lite-name';
+const STORAGE_FORMAT = 'gs-gp-lite-format';
 let currentScore = null;
 let currentLayout = null;
 let currentIssues = [];
@@ -912,6 +913,7 @@ function saveDownload() {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
   writeStored(STORAGE_SOURCE, text);
   writeStored(STORAGE_NAME, name);
+  writeStored(STORAGE_FORMAT, isChordPro ? 'cho' : 'gtm');
   if (isChordPro) {
     chordProDirty = false;
     currentSourceName = name;
@@ -930,6 +932,7 @@ function openDraftPlayer() {
   }
   writeStored(STORAGE_SOURCE, sourceEl.value);
   writeStored(STORAGE_NAME, currentSourceName);
+  writeStored(STORAGE_FORMAT, editorMode === 'chordpro' ? 'cho' : 'gtm');
   location.href = 'player.html?draft=1';
 }
 
@@ -987,7 +990,7 @@ choFileEl.addEventListener('change', async () => {
 $('save').addEventListener('click', saveDownload);
 $('try').addEventListener('click', openDraftPlayer);
 $('reset').addEventListener('click', () => {
-  try { localStorage.removeItem(STORAGE_SOURCE); localStorage.removeItem(STORAGE_NAME); } catch { /* ignore */ }
+  try { localStorage.removeItem(STORAGE_SOURCE); localStorage.removeItem(STORAGE_NAME); localStorage.removeItem(STORAGE_FORMAT); } catch { /* ignore */ }
   openText(EMBEDDED_SONG, 'first-study.gtm');
 });
 
@@ -1012,6 +1015,7 @@ window.__editor = {
     sourceLength: sourceEl.value.length,
     fileName: currentSourceName,
     dirty: chordProDirty,
+    format: editorMode === 'chordpro' ? 'cho' : 'gtm',
     revision,
     previewHeight: currentLayout?.height ?? 0,
     previewWidth: currentLayout?.width ?? 0,
