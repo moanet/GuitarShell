@@ -196,7 +196,7 @@ async function main() {
     }))()`);
     expect('编辑器 .cho 可进入播放', choEditor.state.mode === 'chordpro' && choEditor.state.fileName.endsWith('.cho'),
       JSON.stringify({ mode: choEditor.state.mode, name: choEditor.state.fileName }));
-    expect('编辑器“播放”已启用，保存仍禁用', choEditor.tryDisabled === false && choEditor.tryText === '播放' && choEditor.state.saveDisabled === true,
+    expect('编辑器“播放”已启用，保存也启用', choEditor.tryDisabled === false && choEditor.tryText === '播放' && choEditor.state.saveDisabled === false,
       JSON.stringify({ tryDisabled: choEditor.tryDisabled, tryText: choEditor.tryText, saveDisabled: choEditor.state.saveDisabled }));
 
     await evaluate(cdp, `document.getElementById('try').click()`);

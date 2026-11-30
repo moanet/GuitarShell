@@ -216,7 +216,7 @@
     white-space: pre-wrap;
     overflow-wrap: anywhere;
   }
-  .chordpro-mode #source { cursor: default; }
+  .chordpro-mode #source { cursor: text; }
   .chordpro-mode .issues { background: #fffaf0; }
   .hint {
     flex: none;
@@ -325,12 +325,12 @@
   </section>
 </main>
 
-<div class="hint">改一个品位或和弦，右侧会实时重排；点问题行跳到对应源码行。保存会下载 `.gtm`，再用“打开 .gtm”即可重新载入。点“试听 / 播放”会把当前源码带到播放页：`.gtm` 走原播放线，`.cho` 走 ChordPro 弹唱谱滚动。打开 `.cho` 或粘贴 ChordPro 时只做只读预览，不转 `.gtm`、不保存。</div>
+<div class="hint">改一个品位或和弦，右侧会实时重排；点问题行跳到对应源码行。保存会下载当前文件：`.gtm` 保存为 `.gtm`，`.cho` 保存为 `.cho`，互不转换。点“试听 / 播放”会把当前源码带到播放页：`.gtm` 走原播放线，`.cho` 走 ChordPro 弹唱谱滚动。打开 `.cho` 或粘贴 ChordPro 后可直接编辑、保存，不转 `.gtm`。</div>
 
 <dialog id="import-dialog" aria-labelledby="import-heading">
   <div class="import-head">
     <strong id="import-heading">导入文本</strong>
-    <span>六线谱可编辑；ChordPro 只读预览，不转 .gtm</span>
+    <span>六线谱可编辑；ChordPro 可编辑，保存为 .cho，不转 .gtm</span>
   </div>
   <div class="import-body">
     <div class="import-fields">
@@ -384,6 +384,7 @@ let currentScore = null;
 let currentLayout = null;
 let currentIssues = [];
 let currentChordPro = null;
+let chordProDirty = false;
 let editorMode = 'tab';
 let currentSourceName = 'first-study.gtm';
 let revision = 0;
@@ -406,12 +407,13 @@ function setEditorMode(mode) {
   document.body.classList.toggle('chordpro-mode', isChordPro);
   previewEl.classList.toggle('chordpro-preview', isChordPro);
   sourceHeadingEl.textContent = isChordPro ? 'ChordPro 源码' : '源码';
-  sourceEl.readOnly = isChordPro;
-  sourceEl.setAttribute('aria-label', isChordPro ? 'ChordPro 源码，只读' : 'GTM 源码');
-  saveBtn.disabled = isChordPro;
+  sourceEl.readOnly = false;
+  sourceEl.setAttribute('aria-label', isChordPro ? 'ChordPro 源码，可编辑' : 'GTM 源码');
+  saveBtn.disabled = false;
+  saveBtn.textContent = isChordPro ? '保存 .cho' : '保存 .gtm';
   tryBtn.disabled = false;
   tryBtn.textContent = isChordPro ? '播放' : '试听';
-  saveBtn.title = isChordPro ? 'ChordPro 只读，本轮不转 .gtm' : '';
+  saveBtn.title = isChordPro ? '保存当前 .cho，不转 .gtm' : '';
   tryBtn.title = isChordPro ? '把当前 ChordPro 带到播放页' : '';
 }
 
@@ -576,7 +578,10 @@ function refresh() {
 
 function scheduleRefresh() {
   clearTimeout(refreshTimer);
-  refreshTimer = setTimeout(refresh, 220);
+  refreshTimer = setTimeout(() => {
+    if (editorMode === 'chordpro') refreshChordPro();
+    else refresh();
+  }, 220);
 }
 
 function chordProMetaText(parsed) {
@@ -638,26 +643,29 @@ function refreshChordPro() {
     previewEl.scrollTop = scrollTop;
     previewMetaEl.textContent = chordProMetaText(parsed);
     titleEl.textContent = title;
-    metaEl.textContent = `ChordPro 只读 · ${text.length} 字符 / ${text ? text.split('\n').length : 0} 行`;
+    metaEl.textContent = `ChordPro${chordProDirty ? ' · 未保存' : ' · 已保存'} · ${text.length} 字符 / ${text ? text.split('\n').length : 0} 行`;
     renderIssues(parsed.issues.map((issue) => ({ ...issue, code: issue.code || 'chordpro' })));
     const errors = parsed.issues.filter((issue) => issue.level === 'Error').length;
     const lines = parsed.blocks.filter((block) => block.type === 'line' || block.type === 'chords').length;
-    document.title = `${title} · ChordPro 只读`;
-    sourceMetaEl.textContent = `只读 · ${currentSourceName}`;
-    setStatus(errors ? `只读 · ${errors} 个错误` : `只读 · 已同步 ${lines} 行`);
+    document.title = `${title} · ChordPro`;
+    sourceMetaEl.textContent = `${chordProDirty ? '未保存 · ' : ''}${currentSourceName}`;
+    setStatus(errors
+      ? `${chordProDirty ? '未保存 · ' : ''}${errors} 个错误`
+      : `${chordProDirty ? '未保存 · ' : '已保存 · '}已同步 ${lines} 行`);
   } catch (err) {
     currentChordPro = null;
     titleEl.textContent = '预览失败';
     previewMetaEl.textContent = '';
     previewEl.innerHTML = `<div class="preview-empty">${escapeHtml(err.message || 'ChordPro 解析失败')}</div>`;
     renderIssues([{ level: 'Error', code: 'chordpro', message: err.message || 'ChordPro 解析失败' }]);
-    setStatus('ChordPro 解析失败');
+    setStatus(`${chordProDirty ? '未保存 · ' : ''}ChordPro 解析失败`);
   }
 }
 
 function openText(text, name) {
   setEditorMode('tab');
   currentChordPro = null;
+  chordProDirty = false;
   sourceEl.value = text;
   currentSourceName = name || '未命名.gtm';
   sourceMetaEl.textContent = currentSourceName;
@@ -669,11 +677,12 @@ function openText(text, name) {
 function openChordPro(text, name) {
   setEditorMode('chordpro');
   currentChordPro = null;
+  chordProDirty = false;
   currentScore = null;
   currentLayout = null;
   sourceEl.value = String(text || '').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
   currentSourceName = name || '未命名.cho';
-  sourceMetaEl.textContent = `只读 · ${currentSourceName}`;
+  sourceMetaEl.textContent = currentSourceName;
   updateLineNumbers();
   refreshChordPro();
 }
@@ -843,7 +852,7 @@ function applyImport(raw, title, tempo) {
   if (result.kind === 'chordpro') {
     openChordPro(result.text, chordProFileName(finalTitle));
     const errors = result.issues.filter((issue) => issue.level === 'Error').length;
-    setStatus(errors ? `已导入 ChordPro · 只读 · ${errors} 个错误` : '已导入 ChordPro · 只读 · 无问题');
+    setStatus(errors ? `已导入 ChordPro · ${errors} 个错误` : '已导入 ChordPro · 无问题');
     return result;
   }
   openText(result.text, importFileName(finalTitle));
@@ -882,14 +891,17 @@ function confirmImport() {
 }
 
 function saveDownload() {
-  if (editorMode === 'chordpro') {
-    setStatus('ChordPro 只读，本轮不转 .gtm');
-    return null;
-  }
-  const name = currentSourceName && /\.(gtm|txt)$/i.test(currentSourceName)
-    ? currentSourceName
+  const isChordPro = editorMode === 'chordpro';
+  const fallbackName = isChordPro
+    ? chordProFileName(currentChordPro?.meta?.title || '未命名')
     : 'first-study.gtm';
-  const blob = new Blob([sourceEl.value], { type: 'text/plain;charset=utf-8' });
+  const name = currentSourceName && (isChordPro
+    ? /\.(cho|chordpro|pro)$/i.test(currentSourceName)
+    : /\.(gtm|txt)$/i.test(currentSourceName))
+    ? currentSourceName
+    : fallbackName;
+  const text = sourceEl.value;
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -898,9 +910,17 @@ function saveDownload() {
   anchor.click();
   anchor.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1500);
-  writeStored(STORAGE_SOURCE, sourceEl.value);
+  writeStored(STORAGE_SOURCE, text);
   writeStored(STORAGE_NAME, name);
-  setStatus(`已保存 ${name}`);
+  if (isChordPro) {
+    chordProDirty = false;
+    currentSourceName = name;
+    refreshChordPro();
+    setStatus(`已保存 ${name}`);
+  } else {
+    setStatus(`已保存 ${name}`);
+  }
+  return { name, text };
 }
 
 function openDraftPlayer() {
@@ -915,7 +935,13 @@ function openDraftPlayer() {
 
 sourceEl.addEventListener('input', () => {
   updateLineNumbers();
-  setStatus('编辑中…');
+  if (editorMode === 'chordpro') {
+    chordProDirty = true;
+    sourceMetaEl.textContent = `未保存 · ${currentSourceName}`;
+    setStatus('未保存 · 编辑中…');
+  } else {
+    setStatus('编辑中…');
+  }
   scheduleRefresh();
 });
 sourceEl.addEventListener('scroll', () => {
@@ -985,6 +1011,7 @@ window.__editor = {
     notes: firstMeasureNotes(),
     sourceLength: sourceEl.value.length,
     fileName: currentSourceName,
+    dirty: chordProDirty,
     revision,
     previewHeight: currentLayout?.height ?? 0,
     previewWidth: currentLayout?.width ?? 0,

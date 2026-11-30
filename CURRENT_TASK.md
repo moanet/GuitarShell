@@ -1,6 +1,6 @@
 # CURRENT_TASK — 0.1.30 dev：GP-lite V3 产品化（V3-01 → V3-04）
 
-> 状态：V1 已关闭；V2-00 至 V2-04 已完成，V2-05「ChordPro 转 `.gtm`」已关闭。GP-lite 源码、模板、构建、测试和探针已迁入 `lab/gp-lite/`，`docs/Sheet Music Engine/` 冻结为历史归档。下一阶段为 V3 产品化，当前只做 V3-01。
+> 状态：V1 已关闭；V2-00 至 V2-04 已完成，V2-05「ChordPro 转 `.gtm`」已关闭。GP-lite 源码、模板、构建、测试和探针已迁入 `lab/gp-lite/`，`docs/Sheet Music Engine/` 冻结为历史归档。V3-01 已完成，下一项 V3-02。
 > 起点：`0.1.30` / `versionCode 140`；开发分支：`dev`；稳定分支：`main` 保持不变。
 > 版本边界：V3-01 至 V3-03 仍保持 `0.1.30`，只出 dev 构建；V3-04 验收通过后统一进入 `0.2.0`。`0.2.0` 之后的所有更新在 `v0.2.x` 版本号下开发。
 > 版本规则：[docs/VERSIONING.md](docs/VERSIONING.md)。
@@ -31,7 +31,7 @@ GP-lite 作为“单轨六线谱 / 弹唱练习引擎”已经基本够用，不
 - `0.2.0` 之后的新需求全部在 `v0.2.x` 下开发，不再回填 V2 / V3 编号；
 - GP-lite 规划书到 V3-04 为止，V3-04 完成后冻结。
 
-## 3. V3-01：ChordPro 可编辑 + 保存 `.cho`（当前，未开工）
+## 3. V3-01：ChordPro 可编辑 + 保存 `.cho`（已完成）
 
 ### 目标
 
@@ -62,6 +62,15 @@ GP-lite 作为“单轨六线谱 / 弹唱练习引擎”已经基本够用，不
 - 编辑后直接播放，播放页使用新内容；
 - 390 / 960 宽正常，0 控制台错误；
 - `probe-v2-02` / `probe-v2-03` / `probe-v2-04` 回归通过。
+
+### 完成情况
+
+- `lab/gp-lite/engine/pages/editor.template.html`：ChordPro 源码改为可编辑；保存按钮切为「保存 .cho」；新增 `chordProDirty`，输入后状态栏 / 文件名显示「未保存」；保存后清除；`scheduleRefresh()` 在 ChordPro 下改为调用 `refreshChordPro()`；`saveDownload()` 支持 `.cho` 下载并返回 `{ name, text }`；`.gtm` 保存逻辑不变。
+- `lab/gp-lite/bench/probe-v3-01.mjs`：17 项通过。覆盖打开后非只读、改标题 / 速度 / 调 / 和弦 / 歌词、未保存标记、保存 `.cho`、重开一致、`.gtm` 不污染、编辑后直接播放、390 截图、0 控制台错误。
+- 回归：`probe-v2-02`、`probe-v2-03`、`probe-v2-04`、`probe-v2-01a`、`probe-v2-01`、`probe-v2-00` 全部通过；`npm run check` 通过（`v0.1.30`，42 个 JS 文件）。
+- 旧 `probe-v2-02` / `probe-v2-03` 中「ChordPro 只读 / 保存禁用」断言已按 V3-01 新口径更新为「可编辑 / 保存启用」。
+- dev `www/lab/gp-lite/` 同时生成 `player.html` 与 `editor.html`。
+- 截图：`lab/gp-lite/bench/v3-01-chordpro-edited-960.png`、`lab/gp-lite/bench/v3-01-chordpro-player-390.png`。
 
 ## 4. V3-02：App 真机收口（未开工）
 

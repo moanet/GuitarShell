@@ -1,4 +1,4 @@
-// V2-02 ChordPro 接回编辑器验收：打开 / 导入 .cho、只读源码、右侧只读预览，不转 .gtm。
+// V2-02 ChordPro 接回编辑器验收：打开 / 导入 .cho、可编辑源码、右侧预览，保存为 .cho，不转 .gtm。
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -135,6 +135,7 @@ async function domState(cdp) {
       previewText: preview.textContent || '',
       svgCount: preview.querySelectorAll('svg').length,
       saveDisabled: document.getElementById('save').disabled,
+      saveText: document.getElementById('save').textContent,
       tryDisabled: document.getElementById('try').disabled,
       tryText: document.getElementById('try').textContent,
       status: document.getElementById('status').textContent
@@ -177,7 +178,8 @@ async function main() {
     await sleep(700);
     const opened = await domState(cdp);
     expect('“打开 .cho”进入 ChordPro 模式', opened.state.mode === 'chordpro', opened.state.mode);
-    expect('ChordPro 源码只读', opened.readOnly === true && opened.state.readonly === true);
+    expect('ChordPro 源码可编辑', opened.readOnly === false && opened.state.readonly === false,
+      JSON.stringify({ dom: opened.readOnly, state: opened.state.readonly }));
     expect('文件名保留 .cho', /chordpro-8bars\.cho$/.test(opened.state.fileName), opened.state.fileName);
     expect('标题来自 {title}', opened.state.title === '八小节弹唱骨架', opened.state.title);
     expect('识别 8 行正文 / 16 个和弦', opened.state.chordpro?.lines === 8 && opened.state.chordpro?.chordCount === 16,
@@ -191,9 +193,9 @@ async function main() {
     expect('预览显示和弦与歌词', opened.chords.includes('F') && opened.previewText.includes('走过熟悉'),
       JSON.stringify(opened.chords.slice(0, 6)));
     expect('预览不渲染六线谱 SVG', opened.svgCount === 0, String(opened.svgCount));
-    expect('ChordPro 保存禁用，播放入口启用', opened.saveDisabled === true && opened.tryDisabled === false && opened.tryText === '播放',
-      JSON.stringify({ save: opened.saveDisabled, try: opened.tryDisabled, text: opened.tryText }));
-    expect('源码面板标明只读', opened.sourceHeading === 'ChordPro 源码' && opened.sourceMeta.startsWith('只读 · '),
+    expect('ChordPro 保存启用，播放入口启用', opened.saveDisabled === false && opened.saveText === '保存 .cho' && opened.tryDisabled === false && opened.tryText === '播放',
+      JSON.stringify({ save: opened.saveDisabled, saveText: opened.saveText, try: opened.tryDisabled, text: opened.tryText }));
+    expect('源码面板标明可编辑', opened.sourceHeading === 'ChordPro 源码' && !opened.sourceMeta.startsWith('只读 · '),
       `${opened.sourceHeading} / ${opened.sourceMeta}`);
     expect('源码内容与 .cho 一致', opened.source === choText, `${opened.source.length} / ${choText.length}`);
     await snapshot(cdp, 'v2-02-chordpro-960.png');
@@ -202,8 +204,8 @@ async function main() {
       const result = window.__editor.save();
       return { result, state: window.__editor.state(), status: document.getElementById('status').textContent };
     })()`);
-    expect('保存被挡住，不生成 .gtm', saved.result === null && saved.state.mode === 'chordpro' && saved.status.includes('不转 .gtm'),
-      JSON.stringify({ result: saved.result, status: saved.status }));
+    expect('保存为 .cho，不生成 .gtm', /\.cho$/.test(saved.result?.name || '') && saved.result?.text === choText && saved.status.includes('已保存') && saved.state.dirty === false,
+      JSON.stringify({ result: saved.result?.name, status: saved.status, dirty: saved.state.dirty }));
 
     const gtm = readFileSync(GTM, 'utf8');
     await evaluate(cdp, `window.__editor.load(${JSON.stringify(gtm)}, 'first-study.gtm')`);
@@ -211,8 +213,8 @@ async function main() {
     const backToTab = await domState(cdp);
     expect('打开 .gtm 回到可编辑模式', backToTab.state.mode === 'tab' && backToTab.readOnly === false && backToTab.svgCount > 0,
       JSON.stringify({ mode: backToTab.state.mode, readonly: backToTab.readOnly, svg: backToTab.svgCount }));
-    expect('回到 GTM 后恢复保存 / 试听', backToTab.saveDisabled === false && backToTab.tryDisabled === false && backToTab.tryText === '试听',
-      JSON.stringify({ save: backToTab.saveDisabled, try: backToTab.tryDisabled, text: backToTab.tryText }));
+    expect('回到 GTM 后恢复保存 / 试听', backToTab.saveDisabled === false && backToTab.saveText === '保存 .gtm' && backToTab.tryDisabled === false && backToTab.tryText === '试听',
+      JSON.stringify({ save: backToTab.saveDisabled, saveText: backToTab.saveText, try: backToTab.tryDisabled, text: backToTab.tryText }));
 
     const imported = await evaluate(cdp, `(() => {
       window.__editor.openImport();
@@ -231,7 +233,7 @@ async function main() {
       JSON.stringify({ mode: imported.state.mode, dialogOpen: imported.dialogOpen }));
     expect('导入用 {title}，不用弹窗标题 / 速度', imported.title === '八小节弹唱骨架' && imported.state.chordpro?.tempo === 76,
       JSON.stringify({ title: imported.title, tempo: imported.state.chordpro?.tempo }));
-    expect('导入状态标明只读', imported.status.includes('ChordPro') && imported.status.includes('只读'), imported.status);
+    expect('导入状态标明可编辑', imported.status.includes('ChordPro') && !imported.status.includes('只读'), imported.status);
     expect('导入文件名自动为 .cho', /八小节弹唱骨架\.cho$/.test(imported.state.fileName), imported.state.fileName);
 
     await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -245,8 +247,8 @@ async function main() {
     await evaluate(cdp, `window.scrollTo(0, 0)`);
     await sleep(200);
     const mobile = await domState(cdp);
-    expect('390 宽仍保持 ChordPro 只读预览', mobile.state.mode === 'chordpro' && mobile.lineCount === 8,
-      JSON.stringify({ mode: mobile.state.mode, lines: mobile.lineCount }));
+    expect('390 宽仍保持 ChordPro 可编辑预览', mobile.state.mode === 'chordpro' && mobile.state.readonly === false && mobile.lineCount === 8,
+      JSON.stringify({ mode: mobile.state.mode, readonly: mobile.state.readonly, lines: mobile.lineCount }));
     await snapshot(cdp, 'v2-02-chordpro-390.png');
     await evaluate(cdp, `document.getElementById('preview').scrollIntoView({ block: 'start' })`);
     await sleep(200);
@@ -285,7 +287,7 @@ async function main() {
     expect('全程 0 个控制台 / 运行时错误', errors.length === 0, JSON.stringify(errors.map((item) => item.method)));
 
     cdp.close();
-    console.log('\nV2-02 通过：.cho 只读预览已接回编辑器，导入、切回 GTM、错误定位均正常。');
+    console.log('\nV2-02 通过：.cho 可编辑预览已接回编辑器，导入、保存、切回 GTM、错误定位均正常。');
   } finally {
     edge.kill();
     await sleep(300);

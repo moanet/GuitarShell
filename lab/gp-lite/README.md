@@ -12,7 +12,7 @@ lab/gp-lite/
 │  ├─ pages/               # 播放器 / 编辑器模板（唯一源）
 │  ├─ proto/               # 解析、布局、渲染、和弦、播放调度
 │  └─ tests/               # 引擎单元 / 快照测试
-├─ bench/                  # V2 验收探针
+├─ bench/                  # V2 / V3 验收探针
 ├─ samples/                # .cho / 文本六线谱样谱
 ├─ songs/                  # first-study 等测试曲
 ├─ player.html             # 生成物，不提交
@@ -38,6 +38,7 @@ npm run build:gp-lite
 ## 探针
 
 ```text
+node "lab/gp-lite/bench/probe-v3-01.mjs"
 node "lab/gp-lite/bench/probe-v2-04.mjs"
 node "lab/gp-lite/bench/probe-v2-03.mjs"
 node "lab/gp-lite/bench/probe-v2-02.mjs"
