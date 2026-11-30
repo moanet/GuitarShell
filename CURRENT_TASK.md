@@ -1,6 +1,6 @@
-# CURRENT_TASK — 0.1.29 dev：字体、趋势日历与分享卡描边
+# CURRENT_TASK — 0.1.30：字体、趋势日历与分享卡描边
 
-> 状态：0.1.29 已发布。dev 累积已完成 A–E；真机验收按 C / D / E 三个包覆盖：C 包验分享卡、箭头、A、B，D 包验趋势 / 日历双视图，E 包验色板描边。仍为 dev，不 bump、不转正式版。
+> 状态：0.1.30 版本收口（versionCode 140）。dev 累积 A–E 已按 C / D / E 三个包完成真机验证；本版进入稳定快照构建与发布，发布后归档。
 > 起点：`0.1.29` / `versionCode 139`；开发分支：`dev`；稳定分支：`main`。
 > 版本规则：[docs/VERSIONING.md](docs/VERSIONING.md)；发布清单：[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
 > 上一轮任务书：[docs/archive/CURRENT_TASK-0.1.29.md](docs/archive/CURRENT_TASK-0.1.29.md)。
