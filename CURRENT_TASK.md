@@ -1,6 +1,6 @@
 # CURRENT_TASK — 0.1.30 dev：乐谱引擎实验入口（M5 只读冒烟）
 
-> 状态：已实现，助手真机关键路径冒烟通过；待用户确认与提交收尾。基于 `0.1.30` 稳定快照，直接在 `dev` 累积；不升正式版本号，不打 tag，不发 Release。
+> 状态：已实现并完成助手真机关键路径冒烟；用户已于 2026-11-30 验收。基于 `0.1.30` 稳定快照，直接在 `dev` 累积；不升正式版本号，不打 tag，不发 Release。
 > 起点：`0.1.30` / `versionCode 140`；开发分支：`dev`；稳定分支：`main` 保持不变。
 > 版本规则：[docs/VERSIONING.md](docs/VERSIONING.md)；发布清单：[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
 > 上游实验计划：`docs/Sheet Music Engine/lab/gp-lite-plan.md`（本地实验区，gitignored；M1–M4 已通过，M5 本轮真机冒烟）。
