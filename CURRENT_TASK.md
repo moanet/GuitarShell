@@ -126,6 +126,7 @@ GP-lite 作为“单轨六线谱 / 弹唱练习引擎”已经基本够用，不
 - 设置 →「乐谱引擎（实验）」可见，进入播放页正常。
 - 内置《晨光练习曲》加载为 84 BPM / 4/4 / 8 小节，播放、暂停、预备拍、播放线随动正常；截图状态「播放中 1.1 / 22.9 s」。
 - 「返回 App」回到书架正常；未出现 `FATAL EXCEPTION` / ANR。
+- 控制台未直采：WebView devtools socket 未开，无法接 CDP；本项以 logcat 无 FATAL / ANR 为准，未做逐条 console 断言。
 - **发现：** App 模式 CSS 隐藏了 `#open`（`body.app-mode #open { display:none }`），App 内没有「打开 .gtm / .cho」入口，`.cho` 文件选择无法在本次冒烟中完成。
 - **发现：** 书架里的 `.cho` 仍进入旧 ChordPro 阅读器，不进入 GP-lite 播放页；App 内也没有 editor 入口。
 - 结论：V3-02a 的“能加载、能播”以 `.gtm` 为准通过；`.cho` 文件入口和书架分流转 V3-02b 首项。
