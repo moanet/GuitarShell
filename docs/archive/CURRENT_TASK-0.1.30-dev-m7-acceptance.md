@@ -1,6 +1,6 @@
 # CURRENT_TASK — 0.1.30 dev：M7 验收与决策
 
-> 状态：验收表已跑完，结论为“继续做、下一优先导入”；待用户确认方向。M6 第二样本已由用户于 2026-11-30 验收并归档。本轮只做验收汇总和下一阶段决策，不改引擎、播放器或 App 代码。
+> 状态：用户已确认 M7 结论，本轮归档。验收表结论为“继续做、下一优先导入”；M6 第二样本已由用户于 2026-11-30 验收并归档。本轮只做验收汇总和下一阶段决策，不改引擎、播放器或 App 代码。
 > 起点：`0.1.30` / `versionCode 140`；开发分支：`dev`；稳定分支：`main` 保持不变。
 > 版本规则：[docs/VERSIONING.md](docs/VERSIONING.md)；发布清单：[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
 > 上游实验计划：`docs/Sheet Music Engine/lab/gp-lite-plan.md`（本地实验区，gitignored）。
