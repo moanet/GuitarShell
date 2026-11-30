@@ -16,6 +16,7 @@
 - M6 第二样本《暮色分解练习》：8 小节、92 BPM、前四小节反复，Em–C–G–D / Am–C–G–D，全曲分解单音；不改播放器代码，验证反复、跨反复循环禁用与第一首回归。
 - M8 文本六线谱导入：`editor.html` 顶部新增“导入文本”，支持完整 `.gtm` 原样通过，或六行 `e|`…`E|`（可带和弦行和 `L:` 歌词）补头后直接预览；暂不接 ChordPro / Guitar Pro / MusicXML / 曲库。
 - M8 测试样谱：`lab/gp-lite/samples/test-4bars.gtm`、`test-8bars-lyrics.gtm`、`test-8bars-arpeggio.gtm` 已保存，覆盖 4 小节、8 小节带歌词、8 小节高密度分解；三份均解析 0 issue，入口与预期见同目录 `README.md`。
+- M9 ChordPro 只读弹唱谱：新增 `lab/gp-lite/chordpro.html`，支持最小 ChordPro 子集（`{title}` / `{tempo}` / `{key}` / `{capo}` / 段落 / 注释、行内 `[C]` 和弦），渲染和弦在上、歌词在下的只读预览；不接播放器、编辑器和正式 App。
 
 ## [0.1.30] — 2026-11-30
 
