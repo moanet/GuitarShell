@@ -286,6 +286,15 @@ TEST = r"""
     await sleep(150);
     check('趋势独立展开', !trendBox.classList.contains('collapsed') && formBox.classList.contains('collapsed'), `${trendBox.className}/${formBox.className}`);
     check('趋势图表仍渲染', !!r.querySelector('#chartWrap svg'), `${r.querySelectorAll('#chartWrap svg').length}`);
+    const heatCells = r.querySelectorAll('#heatWrap .heat-cell');
+    const heatGrid = r.querySelector('#heatWrap .heat-grid');
+    const heatCols = heatGrid ? getComputedStyle(heatGrid).gridTemplateColumns.split(' ').length : 0;
+    const heatRect = r.querySelector('#heatWrap').getBoundingClientRect();
+    check('热力图 16 周 × 7 天', heatCells.length === 112 && heatCols === 16, `${heatCells.length}/${heatCols}`);
+    check('热力图不横向溢出', heatRect.right <= innerWidth, `${heatRect.right.toFixed(1)}/${innerWidth}`);
+    check('热力图今天描边', r.querySelectorAll('#heatWrap .heat-cell.today').length === 1, `${r.querySelectorAll('#heatWrap .heat-cell.today').length}`);
+    check('热力图月份标签', r.querySelectorAll('#heatWrap .heat-month').length >= 3, `${r.querySelectorAll('#heatWrap .heat-month').length}`);
+    check('热力图图例五档', r.querySelectorAll('#heatWrap .heat-key').length === 5, `${r.querySelectorAll('#heatWrap .heat-key').length}`);
     r.querySelector('.seg-btn[data-range="month"]').click();
     await sleep(150);
     check('近 12 月切换仍生效', r.querySelector('.seg-btn[data-range="month"]').classList.contains('active') && localStorage.getItem('gs_trend_range') === 'month', `${localStorage.getItem('gs_trend_range')}`);

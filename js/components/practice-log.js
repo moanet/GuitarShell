@@ -117,6 +117,26 @@ const logCSS = `
   .chart-wrap .bar { fill: var(--chart-bar); }
   .chart-wrap .bar.current { fill: var(--chart-current); }
   .chart-wrap .axis-label { fill: var(--muted); }
+  .heat-wrap { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+  .heat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px 6px; }
+  .heat-title { font-size: 11px; font-weight: 600; color: var(--txt-soft); }
+  .heat-total { font-size: 11px; color: var(--muted); white-space: nowrap; }
+  .heat-layout { display: flex; gap: 6px; padding: 0 4px; }
+  .heat-weekdays { flex: 0 0 12px; display: grid; grid-template-rows: repeat(7, 12px); gap: 3px; font-size: 10px; line-height: 12px; color: var(--muted); }
+  .heat-main { min-width: 0; }
+  .heat-months { position: relative; width: 237px; height: 14px; }
+  .heat-month { position: absolute; top: 0; font-size: 10px; line-height: 14px; color: var(--muted); white-space: nowrap; }
+  .heat-grid { display: grid; grid-template-columns: repeat(16, 12px); grid-template-rows: repeat(7, 12px); gap: 3px; width: max-content; }
+  .heat-cell { box-sizing: border-box; width: 12px; height: 12px; border-radius: 3px; background: var(--bg1); border: 1px solid var(--line); }
+  .heat-cell.l1, .heat-key.l1 { background: rgba(var(--primary-rgb), .22); border-color: transparent; }
+  .heat-cell.l2, .heat-key.l2 { background: rgba(var(--primary-rgb), .40); border-color: transparent; }
+  .heat-cell.l3, .heat-key.l3 { background: rgba(var(--primary-rgb), .62); border-color: transparent; }
+  .heat-cell.l4, .heat-key.l4 { background: rgba(var(--primary-rgb), .86); border-color: transparent; }
+  .heat-cell.today { outline: 1px solid var(--accent); outline-offset: 1px; }
+  .heat-cell.future { visibility: hidden; }
+  .heat-legend { display: flex; align-items: center; gap: 4px; padding: 7px 4px 0; font-size: 10px; color: var(--muted); }
+  .heat-key { box-sizing: border-box; width: 10px; height: 10px; border-radius: 2px; background: var(--bg1); border: 1px solid var(--line); }
+  .heat-legend .heat-key { display: inline-block; }
   .top-list { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
   .top-row { display: flex; align-items: center; gap: 8px; font-size: 11px; }
   .top-name { width: 96px; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
@@ -144,6 +164,7 @@ const logHTML = `
       </div>
       <div class="trend-sub" id="trendSummary"></div>
       <div class="chart-wrap" id="chartWrap"></div>
+      <div class="heat-wrap" id="heatWrap"></div>
       <div class="top-list" id="topList"></div>
       <div class="stats-line">
         <span>累计打卡</span><span class="stat-val" id="statCount">0</span><span>次</span>
@@ -231,6 +252,7 @@ class GuitarPracticeLog extends HTMLElement {
     const logFilterOptions = Array.from(logFilterMenu.querySelectorAll('.log-filter-option'));
     const formBox = $('formBox'), formToggle = $('formToggle'), formPeek = $('formPeek');
     const chartWrap = $('chartWrap'), topList = $('topList'), trendSummary = $('trendSummary');
+    const heatWrap = $('heatWrap');
     const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle');
     const btnShare = $('btnShare');
 
@@ -351,6 +373,72 @@ class GuitarPracticeLog extends HTMLElement {
       return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="练习时长柱状图">${body}</svg>`;
     };
 
+    const renderHeatmap = (logs) => {
+      if (!heatWrap) return;
+      const WEEKS = 16;
+      const today0 = startOfDay(Date.now());
+      const todayDow = (new Date(today0).getDay() + 6) % 7;
+      const thisMonday = today0 - todayDow * DAY;
+      const start = thisMonday - (WEEKS - 1) * 7 * DAY;
+      const byDay = new Map();
+      logs.forEach((log) => {
+        const ts = Number(log && log.createdAt);
+        if (!Number.isFinite(ts) || ts <= 0) return;
+        const day = startOfDay(ts);
+        byDay.set(day, (byDay.get(day) || 0) + logMinutes(log));
+      });
+
+      let activeDays = 0;
+      let total = 0;
+      let cells = '';
+      for (let dow = 0; dow < 7; dow++) {
+        for (let week = 0; week < WEEKS; week++) {
+          const ts = start + week * 7 * DAY + dow * DAY;
+          const value = byDay.get(ts) || 0;
+          if (value > 0) {
+            activeDays += 1;
+            total += value;
+          }
+          if (ts > today0) {
+            cells += '<span class="heat-cell future" aria-hidden="true"></span>';
+            continue;
+          }
+          const d = new Date(ts);
+          const level = value <= 0 ? 0 : value < 20 ? 1 : value < 40 ? 2 : value < 60 ? 3 : 4;
+          const label = `${d.getMonth() + 1}月${d.getDate()}日`;
+          const desc = value > 0 ? `${label} · ${formatMinutes(value)} 分钟` : `${label} · 没有记录`;
+          cells += `<span class="heat-cell l${level}${ts === today0 ? ' today' : ''}" role="img" aria-label="${desc}" title="${desc}"></span>`;
+        }
+      }
+
+      const monthLabels = [];
+      let lastMonth = '';
+      for (let week = 0; week < WEEKS; week++) {
+        const d = new Date(start + week * 7 * DAY);
+        const key = `${d.getFullYear()}-${d.getMonth()}`;
+        if (key !== lastMonth) {
+          const left = Math.min(week * 15, 237 - 24);
+          monthLabels.push(`<span class="heat-month" style="left:${left}px">${d.getMonth() + 1}月</span>`);
+          lastMonth = key;
+        }
+      }
+
+      heatWrap.innerHTML = `
+        <div class="heat-head">
+          <span class="heat-title">最近 16 周</span>
+          <span class="heat-total">${activeDays ? `${activeDays} 天 · ${formatMinutes(total)} 分钟` : '暂无记录'}</span>
+        </div>
+        <div class="heat-layout">
+          <div class="heat-weekdays" aria-hidden="true"><span>一</span><span></span><span>三</span><span></span><span>五</span><span></span><span></span></div>
+          <div class="heat-main">
+            <div class="heat-months" aria-hidden="true">${monthLabels.join('')}</div>
+            <div class="heat-grid" role="img" aria-label="最近 16 周练习热力图${activeDays ? `，${activeDays} 天有记录，共 ${formatMinutes(total)} 分钟` : '，暂无记录'}">${cells}</div>
+          </div>
+        </div>
+        <div class="heat-legend" aria-hidden="true"><span>少</span><i class="heat-key l0"></i><i class="heat-key l1"></i><i class="heat-key l2"></i><i class="heat-key l3"></i><i class="heat-key l4"></i><span>多</span></div>
+      `;
+    };
+
     this.rangeMode = localStorage.getItem('gs_trend_range') === 'month' ? 'month' : 'week';
     const setTrendOpen = (open) => {
       trendBox.classList.toggle('collapsed', !open);
@@ -413,6 +501,7 @@ class GuitarPracticeLog extends HTMLElement {
       chartWrap.innerHTML = logs.length
         ? svgBars(items)
         : `<div class="empty-tip" style="margin:14px 0 4px">还没有练习记录，打一次卡就有曲线了</div>`;
+      renderHeatmap(logs);
 
       // 按曲目聚合（全部记录，取累计时长前 5）
       const agg = new Map();
