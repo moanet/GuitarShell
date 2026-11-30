@@ -50,6 +50,20 @@
     return { key, value };
   }
 
+  function parseTimeSignature(value) {
+    const match = String(value || '').trim().match(/^(\d{1,2})\s*\/\s*(\d{1,2})$/);
+    if (!match) return null;
+    const numerator = Number(match[1]);
+    const denominator = Number(match[2]);
+    if (!Number.isInteger(numerator) || numerator < 1 || numerator > 32) return null;
+    if (![2, 4, 8, 16].includes(denominator)) return null;
+    return { numerator, denominator };
+  }
+
+  function sameTime(a, b) {
+    return Boolean(a && b && a.numerator === b.numerator && a.denominator === b.denominator);
+  }
+
   function parseInlineLine(text, lineNo, issues) {
     const segments = [];
     let chord = '';
@@ -97,9 +111,10 @@
     const text = normalize(raw);
     const issues = [];
     const blocks = [];
-    const meta = { title: '', tempo: 84, key: '', capo: '' };
+    const meta = { title: '', tempo: 84, key: '', capo: '', time: { numerator: 4, denominator: 4 } };
     const chords = [];
     let chordCount = 0;
+    let timeLocked = false;
 
     const lines = text.split('\n');
     lines.forEach((rawLine, index) => {
@@ -132,6 +147,18 @@
         }
         if (key === 'key') { meta.key = value; return; }
         if (key === 'capo') { meta.capo = value; return; }
+        if (key === 'time') {
+          const time = parseTimeSignature(value);
+          if (!time) {
+            issues.push({ level: 'Warning', line: lineNo, message: `拍号 “${value}” 无法识别，按 4/4 处理` });
+          } else if (!timeLocked) {
+            meta.time = time;
+            timeLocked = true;
+          } else if (!sameTime(meta.time, time)) {
+            issues.push({ level: 'Warning', line: lineNo, message: `暂不支持中途变拍号，按 ${meta.time.numerator}/${meta.time.denominator} 处理` });
+          }
+          return;
+        }
         if (key === 'comment' || key === 'c' || key === 'note') {
           if (value) blocks.push({ type: 'comment', line: lineNo, text: value });
           return;
@@ -185,5 +212,5 @@
     return { meta, blocks, issues, chords, chordCount };
   }
 
-  return { parseChordPro, isChordName, looksLikeChordLine };
+  return { parseChordPro, isChordName, looksLikeChordLine, parseTimeSignature };
 });
