@@ -471,6 +471,8 @@ TEST_JS = r"""
   check('默认选中深胡桃木', walnutSwatch.classList.contains('selected'), '');
   const swatchRect = walnutSwatch.getBoundingClientRect();
   check('色板直径 28px', Math.round(swatchRect.width) === 28 && Math.round(swatchRect.height) === 28, `${swatchRect.width}×${swatchRect.height}`);
+  const swatchesRect = swatches.getBoundingClientRect();
+  check('选中描边不被色板裁切', swatchRect.left - swatchesRect.left >= 3 && swatchRect.top - swatchesRect.top >= 3 && swatchesRect.bottom - swatchRect.bottom >= 3, `l${(swatchRect.left - swatchesRect.left).toFixed(1)}/t${(swatchRect.top - swatchesRect.top).toFixed(1)}/b${(swatchesRect.bottom - swatchRect.bottom).toFixed(1)}`);
 
   const bgHashes = {};
   for (const bg of bgLib.SHARE_BACKGROUNDS) {
