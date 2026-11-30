@@ -46,6 +46,6 @@
 - `CURRENT_TASK.md`：当前迭代 / 活台账；只写现在要做什么。
 - `gp-lite-plan.md`：v1 / v2 总规划与完成度。
 - `task_lab.md`：[引擎原型历史台账](docs/Sheet%20Music%20Engine/lab/task_lab.md)，已冻结，不再更新 GP-lite 状态。
-- `lab-backlog.md`：[未完成实验项](docs/Sheet%20Music%20Engine/lab/lab-backlog.md)。
-- `worklog.md`：按时间追加的流水账。
+- `lab-backlog.md`：[未完成实验项](docs/Sheet%20Music%20Engine/lab/lab-backlog.md)，从 `task_lab` 与冻结前 `worklog` 抽出。
+- `worklog.md`：[历史实验流水](docs/Sheet%20Music%20Engine/lab/worklog.md)，记录 `P3-a → M4`，已冻结，不再追加。
 

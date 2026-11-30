@@ -21,6 +21,7 @@
 - M9 已由用户浏览器复核通过并归档到 [docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md](docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md)；下一轮评估多段连续六线谱与 ChordPro 转 `.gtm`，未动代码。
 - GP-lite v2 计划合并：`M0–M9` 冻结为历史里程碑，`V1.0` / `V1.1` 标注已完成，V1 仅剩 7.6 桌面稳定性；V2 从 `V2-01` 多段文本六线谱起，依次接编辑器、播放器、和弦光标，`ChordPro 转 .gtm` 放独立任务。
 - 实验区文档收口：`task_lab.md` 冻结为引擎原型历史台账，新增 `lab-backlog.md` 承接未完成引擎 / 实验项；`CURRENT_TASK.md` 明确为当前活台账。
+- 实验区文档收口（二）：`worklog.md` 冻结为 `P3-a → M4` 历史实验流水，不再追加；未完成细项补入 `lab-backlog.md`，`CURRENT_TASK.md` 文档分工同步。
 
 ## [0.1.30] — 2026-11-30
 
