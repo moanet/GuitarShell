@@ -391,6 +391,18 @@
     <select class="select loop-select tab-only" id="loop-end" aria-label="循环结束小节" disabled></select>
     <span class="status" id="status">就绪</span>
     <span class="tool-break" aria-hidden="true"></span>
+    <label class="control tab-only">变调夹
+      <select class="select" id="capo" aria-label="变调夹品位" title="只移播放音高，不改谱面和弦名">
+        <option value="0" selected>关</option>
+        <option value="1">1 品</option>
+        <option value="2">2 品</option>
+        <option value="3">3 品</option>
+        <option value="4">4 品</option>
+        <option value="5">5 品</option>
+        <option value="6">6 品</option>
+        <option value="7">7 品</option>
+      </select>
+    </label>
     <label class="control tab-only">音色
       <select class="select voice-select" id="voice" aria-label="音色候选"></select>
     </label>
@@ -404,7 +416,7 @@
       <div id="cp-sheet" class="cp-sheet" hidden></div>
     </div>
   </div>
-  <div class="hint">点开即读谱；播放线走，页面跟随。手动滚动会暂时接管，点“回到播放位置”恢复。预备拍只在新开始或重播时数，继续不重数。循环只支持不含反复的连续小节，跨入反复段会禁用。音色可选后点“试听”做 AB。打开 `.cho` 进入 ChordPro 弹唱谱：一行按一小节、按 `{time: N/D}`（默认 4/4）计算，滚动 + 节拍器 / 预备拍；当前和弦起点高亮，不画区间横线 / 边界竖线 / 音符级光标，也不自动伴奏。</div>
+  <div class="hint">点开即读谱；播放线走，页面跟随。手动滚动会暂时接管，点“回到播放位置”恢复。预备拍只在新开始或重播时数，继续不重数。循环只支持不含反复的连续小节，跨入反复段会禁用。音色可选后点“试听”做 AB。变调夹只移播放音高，谱面和弦名不变。打开 `.cho` 进入 ChordPro 弹唱谱：一行按一小节、按 `{time: N/D}`（默认 4/4）计算，滚动 + 节拍器 / 预备拍；当前和弦起点高亮，不画区间横线 / 边界竖线 / 音符级光标，也不自动伴奏。</div>
 </div>
 
 <script>
@@ -438,6 +450,7 @@ const metronomeBox = $('metronome');
 const voiceSelect = $('voice');
 const voiceDemoBtn = $('voice-demo');
 const speedSelect = $('speed');
+const capoSelect = $('capo');
 const countInOn = $('countin-on');
 const countInSelect = $('countin');
 const loopBox = $('loop');
@@ -505,6 +518,9 @@ let countInSources = [];
 let demoSources = [];
 let demoTimer = 0;
 let currentVoice = DEFAULT_TONE_VOICE;
+let currentCapo = 0;
+let lastNoteMidi = null;
+let firstNoteMidi = null;
 let tempoFactor = 1;
 let followPaused = false;
 let lastAutoScrollAt = 0;
@@ -575,6 +591,7 @@ function setPlayMode(mode) {
   soundBox.disabled = chordpro;
   voiceSelect.disabled = chordpro;
   voiceDemoBtn.disabled = chordpro;
+  capoSelect.disabled = chordpro;
   loopBox.checked = chordpro ? false : loopBox.checked;
   loopBox.disabled = chordpro;
   if (chordpro) {
@@ -857,8 +874,10 @@ function makeClick(at, event) {
 
 // M4 P3-tone-min：音色只由 tone-voices.js 决定，调度器仍然只认 createNote。
 function makeNote(at, event) {
-  const midi = Number(event.midi);
-  if (!Number.isFinite(midi)) return null;
+  const midi = capoMidi(event.midi);
+  if (midi == null) return null;
+  if (firstNoteMidi == null) firstNoteMidi = midi;
+  lastNoteMidi = midi;
   const seconds = Math.min(0.5, Math.max(0.08, Number(event.durationSeconds) || 0.18));
   return createToneNote(audioCtx, currentVoice, {
     at,
@@ -899,6 +918,51 @@ function loadVoicePref() {
     // 读不到就用已冻结的默认音色（C · 锯齿+三角）。
   }
   voiceSelect.value = currentVoice;
+}
+
+const CAPO_PREF_KEY = 'gs-player-capo';
+const CAPO_MAX = 7;
+
+function capoMidi(midi) {
+  const value = Number(midi);
+  if (!Number.isFinite(value)) return null;
+  return Math.max(0, Math.min(127, value + currentCapo));
+}
+
+function capoText() {
+  return currentCapo ? `${currentCapo} 品` : '关';
+}
+
+function saveCapoPref() {
+  try {
+    localStorage.setItem(CAPO_PREF_KEY, String(currentCapo));
+  } catch (_) {
+    // file:// 或隐私模式下 localStorage 可能不可用，不影响本次播放。
+  }
+}
+
+function loadCapoPref() {
+  try {
+    const saved = Number(localStorage.getItem(CAPO_PREF_KEY));
+    if (Number.isFinite(saved)) currentCapo = Math.max(0, Math.min(CAPO_MAX, saved));
+  } catch (_) {
+    // 读不到就回到原调。
+  }
+  capoSelect.value = String(currentCapo);
+}
+
+function selectCapo(value) {
+  const next = Math.max(0, Math.min(CAPO_MAX, Number(value) || 0));
+  if (next === currentCapo) {
+    capoSelect.value = String(currentCapo);
+    return;
+  }
+  if (playState) pausePlayback('变调夹已变化，已暂停');
+  currentCapo = next;
+  capoSelect.value = String(next);
+  saveCapoPref();
+  const pitch = currentCapo ? `播放 +${currentCapo} 半音` : '播放原调';
+  setStatus(`变调夹 ${capoText()} · ${pitch} · ${paused ? '点继续' : '就绪'}`);
 }
 
 function stopVoiceDemo() {
@@ -995,6 +1059,8 @@ async function renderVoicePeak(id, midi = 64) {
 
 function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   clearScheduler();
+  lastNoteMidi = null;
+  firstNoteMidi = null;
   if (playMode === 'chordpro') {
     startChordProScheduler(fromTick, atTime, tempo);
     return;
@@ -1718,6 +1784,7 @@ metronomeBox.addEventListener('change', () => {
 
 voiceSelect.addEventListener('change', () => selectVoice(voiceSelect.value));
 voiceDemoBtn.addEventListener('click', () => { playVoiceDemo(); });
+capoSelect.addEventListener('change', () => selectCapo(capoSelect.value));
 
 speedSelect.addEventListener('change', () => {
   const next = Number(speedSelect.value) || 1;
@@ -1896,6 +1963,10 @@ window.__m1 = {
     metronome: metronomeBox.checked,
     voice: currentVoice,
     voiceName: voiceLabel(),
+    capo: currentCapo,
+    capoLabel: capoText(),
+    lastNoteMidi,
+    firstNoteMidi,
     demoSources: demoSources.length,
     events: { ...lastEventStats },
     loopEnabled: loopBox.checked,
@@ -1941,6 +2012,11 @@ window.__m1 = {
     selectVoice(id);
     return currentVoice;
   },
+  setCapo: (value) => {
+    selectCapo(value);
+    return currentCapo;
+  },
+  capoMidi: (midi) => capoMidi(midi),
   voiceDemo: () => playVoiceDemo(),
   renderVoice: (id, midi = 64) => renderVoicePeak(id, midi),
   playheadMode: () => getPlayheadMode(),
@@ -1954,6 +2030,7 @@ window.__m1 = {
 loadCountInPref();
 fillVoiceOptions();
 loadVoicePref();
+loadCapoPref();
 let bootSource = EMBEDDED_SONG;
 let bootName = currentName;
 let bootFormat = '';
