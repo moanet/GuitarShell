@@ -204,6 +204,8 @@ TEST = r"""
     check('记录练习与列表是两个独立块', formBox !== listHead && !formBox.contains(listHead) && !listHead.contains(formBox), '');
     check('趋势默认收起', trendBox.classList.contains('collapsed') && trendToggle.getAttribute('aria-expanded') === 'false', '');
     check('记录表单默认收起', formBox.classList.contains('collapsed') && getComputedStyle(formBody).display === 'none', getComputedStyle(formBody).display);
+    const arrowEls = [r.querySelector('.trend-chevron'), r.querySelector('.form-chevron'), r.querySelector('.log-filter-chevron')];
+    check('三处箭头均为线性 SVG', arrowEls.every((el) => el && el.querySelector('svg') && !el.textContent.trim()), arrowEls.map((el) => el ? el.innerHTML.slice(0, 24) : 'missing').join(' / '));
     check('默认全部计数 6 条', $('listCount').textContent.trim() === '6 条', $('listCount').textContent.trim());
     check('首屏至少 3 条完整记录', fullyVisible >= 3, `${fullyVisible}/${cards.length}, list=${listRect.top.toFixed(0)}–${listRect.bottom.toFixed(0)}`);
     check('页面无横向溢出', document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);

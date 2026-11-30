@@ -56,7 +56,8 @@ const ASSETS_TO_CACHE = [
   './icon-gShell-512.png',
   './icon-gShell-light-32.png',
   './icon-gShell-light-192.png',
-  './icon-gShell-light-512.png'
+  './icon-gShell-light-512.png',
+  './share-bg-snail-guitar.jpg'
 ];
 
 // 1. 安装 Service Worker 并缓存文件

@@ -111,8 +111,9 @@ const settingsCSS = `
   }
   .fold-note { margin: 4px 2px 0; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
   .fold-body { margin-top: 10px; }
-  .chev { width: 16px; text-align: center; color: var(--muted); font-size: 10px; flex: 0 0 auto; transition: transform .2s; }
-  .fold-card.open .chev { transform: rotate(180deg); }
+  .chev { width: 16px; height: 16px; display: grid; place-items: center; color: var(--muted); flex: 0 0 auto; transform: rotate(90deg); transition: transform .2s; }
+  .chev svg { display: block; }
+  .fold-card.open .chev { transform: rotate(-90deg); }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .act {
     position: relative;
@@ -252,7 +253,7 @@ const settingsHTML = `
           <button class="fold-head" id="btnToggleAppearance" type="button" aria-expanded="false" aria-controls="appearanceBody">
             <span class="ico">${icon('sun', 16)}</span><h3>外观</h3>
             <span class="fold-value" id="themeSummary">深夜琴房</span>
-            <span class="chev" aria-hidden="true">▾</span>
+            <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
           </button>
           <p class="fold-note" id="themeNote">暖纸日光可选，点按即切换</p>
           <div class="fold-body" id="appearanceBody" hidden>
@@ -264,7 +265,7 @@ const settingsHTML = `
           <button class="fold-head" id="btnToggleData" type="button" aria-expanded="false" aria-controls="dataBody">
             <span class="ico">${icon('database', 16)}</span><h3>数据与备份</h3>
             <span class="fold-value metrics"><span class="metric"><b id="scoreCount">—</b> 份乐谱<span class="sep">·</span></span><span class="metric"><b id="logCount">—</b> 条练习</span></span>
-            <span class="chev" aria-hidden="true">▾</span>
+            <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
           </button>
           <p class="fold-note">备份含进度、书签与练习记录</p>
           <div class="fold-body" id="dataBody" hidden>
@@ -282,7 +283,7 @@ const settingsHTML = `
           <button class="fold-head" id="btnToggleCloud" type="button" aria-expanded="false" aria-controls="cloudBody">
             <span class="ico">${icon('cloud', 16)}</span><h3>云同步</h3>
             <span class="cloud-summary"><i class="cloud-dot" id="cloudDot" aria-hidden="true"></i><span id="cloudStatusText">正在读取…</span></span>
-            <span class="chev" aria-hidden="true">▾</span>
+            <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
           </button>
           <p class="fold-note" id="cloudDetail">正在读取本机同步记录</p>
           <div class="fold-body" id="cloudBody" hidden>
@@ -327,7 +328,7 @@ const settingsHTML = `
           <button class="fold-head" id="btnToggleStorage" type="button" aria-expanded="false" aria-controls="storageBody">
             <span class="ico">${icon('archive', 16)}</span><h3>存储与缓存</h3>
             <span class="fold-value"><b id="totalUsage">—</b></span>
-            <span class="chev" aria-hidden="true">▾</span>
+            <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
           </button>
           <div class="fold-body" id="storageBody" hidden>
             <div class="storage-line"><span>曲谱 <b id="scoreUsage">—</b></span><span>图片缓存 <b id="coverUsage">—</b></span></div>

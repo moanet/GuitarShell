@@ -261,6 +261,11 @@ class GuitarSharePreview extends HTMLElement {
       btn.title = bg.name;
       btn.setAttribute('aria-label', bg.name);
       btn.style.background = `linear-gradient(135deg, ${bg.top}, ${bg.bottom})`;
+      if (bg.photo) {
+        btn.style.backgroundImage = `url("${bg.photo}")`;
+        btn.style.backgroundSize = 'cover';
+        btn.style.backgroundPosition = 'center';
+      }
       btn.onclick = () => this.selectBackground(bg.id);
       box.appendChild(btn);
     });

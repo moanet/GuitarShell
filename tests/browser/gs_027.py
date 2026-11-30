@@ -167,6 +167,8 @@ TEST = r"""
     const storageChev = sRoot.getElementById('btnToggleStorage').querySelector('.chev').getBoundingClientRect();
     const github = sRoot.querySelector('.about .dev-link').getBoundingClientRect();
     check('存储箭头与关于 GitHub 右边缘对齐', Math.abs(storageChev.right - github.right) < 1, `${Math.round(storageChev.right)} / ${Math.round(github.right)}`);
+    const chevEls = ['appearanceCard', 'dataCard', 'cloudCard', 'storageCard'].map((id) => sRoot.getElementById(id).querySelector('.chev'));
+    check('设置折叠箭头均为线性 SVG', chevEls.every((el) => el && el.querySelector('svg') && !el.textContent.trim()), chevEls.map((el) => el ? el.innerHTML.slice(0, 24) : 'missing').join(' / '));
 
     const appearanceSummary = sRoot.getElementById('themeSummary');
     const appearanceNote = sRoot.getElementById('themeNote');

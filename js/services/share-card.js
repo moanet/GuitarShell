@@ -59,9 +59,13 @@ export const SHARE_BACKGROUNDS = [
     palette: makePalette('#F0E8D7', '#A8B5A5', '#C99A5E')
   },
   {
-    id: 'brass', name: '炭黑黄铜', light: false, texture: 'metal',
+    id: 'brass', name: '蜗牛爬吉他', light: false, texture: 'photo',
+    photo: './share-bg-snail-guitar.jpg', photoDim: 0.42,
     top: '#1D1B18', bottom: '#090807', vignette: 'rgba(0,0,0,0.40)',
-    palette: makePalette('#F2E8D5', '#B9AC96', '#D2A451')
+    palette: {
+      ...makePalette('#FFF7EB', '#D9C9B7', '#F2B36B'),
+      quote: 'rgba(255,247,235,0.74)'
+    }
   },
   {
     id: 'midnight', name: '午夜蓝', light: false, texture: 'grain',
@@ -94,6 +98,20 @@ export const CUSTOM_SHARE_BG_2 = {
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
 
 let logoPromise = null;
+const photoPromises = new Map();
+
+function loadPresetPhoto(src) {
+  if (!src) return Promise.resolve(null);
+  if (photoPromises.has(src)) return photoPromises.get(src);
+  const promise = new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+  photoPromises.set(src, promise);
+  return promise;
+}
 
 function loadLogo() {
   if (logoPromise) return logoPromise;
@@ -363,7 +381,36 @@ function drawGrainTexture(ctx, preset) {
   ctx.restore();
 }
 
-function drawBackground(ctx, preset) {
+function drawBackground(ctx, preset, photo) {
+  if (preset.photo && photo) {
+    const iw = Number(photo.naturalWidth) || Number(photo.width) || 0;
+    const ih = Number(photo.naturalHeight) || Number(photo.height) || 0;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    if (iw > 0 && ih > 0) {
+      const scale = Math.max(CARD_W / iw, CARD_H / ih);
+      const dw = iw * scale;
+      const dh = ih * scale;
+      ctx.drawImage(photo, (CARD_W - dw) / 2, (CARD_H - dh) / 2, dw, dh);
+    } else {
+      ctx.drawImage(photo, 0, 0, CARD_W, CARD_H);
+    }
+    const dim = Number.isFinite(Number(preset.photoDim)) ? Number(preset.photoDim) : 0.42;
+    ctx.fillStyle = `rgba(0,0,0,${dim})`;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+
+    // 统计值落在琴头/琴颈上时，局部再压一层，避免白色数字被琴弦切碎
+    const statShade = ctx.createRadialGradient(820, 820, 70, 820, 820, 520);
+    statShade.addColorStop(0, 'rgba(0,0,0,0.20)');
+    statShade.addColorStop(0.65, 'rgba(0,0,0,0.10)');
+    statShade.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = statShade;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    return;
+  }
+
   const grad = ctx.createLinearGradient(0, 0, CARD_W, CARD_H);
   grad.addColorStop(0, preset.top);
   grad.addColorStop(1, preset.bottom);
@@ -586,7 +633,7 @@ function stripTrailingStop(text) {
   return String(text || '').replace(/[。.]+$/u, '').trimEnd();
 }
 
-function drawFooter(ctx, quote, p) {
+function drawFooter(ctx, quote, p, showSnail = true) {
   ctx.strokeStyle = p.lineSoft;
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -594,7 +641,7 @@ function drawFooter(ctx, quote, p) {
   ctx.lineTo(984, FOOTER_LINE_Y);
   ctx.stroke();
 
-  drawFooterSnail(ctx, p, FOOTER_LINE_Y);
+  if (showSnail) drawFooterSnail(ctx, p, FOOTER_LINE_Y);
 
   const text = stripTrailingStop(quote && quote.text);
   if (!text) return;
@@ -634,17 +681,21 @@ export async function drawShareCard(canvas, summary, options = {}) {
   canvas.height = CARD_H;
   const ctx = canvas.getContext('2d');
   const logo = await loadLogo();
+  const presetPhoto = preset.photo ? await loadPresetPhoto(preset.photo) : null;
+  const showFooterSnail = !useCustom && !preset.photo;
 
   if (useCustom) drawCustomBackground(ctx, customImage, dimPercent);
-  else drawBackground(ctx, preset);
+  else drawBackground(ctx, preset, presetPhoto);
   drawHeader(ctx, logo, summary.date, p);
   drawTodayBlock(ctx, summary, p);
   drawStatsBlock(ctx, summary, p);
   drawName(ctx, summary, showName, p);
-  drawFooter(ctx, quote, p);
+  drawFooter(ctx, quote, p, showFooterSnail);
 
   canvas.dataset.rendered = '1';
   canvas.dataset.background = useCustom ? requested : preset.id;
+  canvas.dataset.photoBg = !useCustom && preset.photo ? '1' : '';
+  canvas.dataset.footerSnail = showFooterSnail ? '1' : '0';
   canvas.dataset.customDim = useCustom ? String(dimPercent) : '';
   canvas.dataset.showName = showName ? '1' : '0';
   canvas.dataset.minutes = String(summary.minutes);

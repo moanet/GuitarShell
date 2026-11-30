@@ -48,8 +48,9 @@ const logCSS = `
   .log-filter::after { content: ''; position: absolute; inset: -7px -2px; }
   .log-filter[aria-expanded="true"] { border-color: var(--primary); }
   .log-filter-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .log-filter-chevron { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 10px; pointer-events: none; transition: transform .2s; }
-  .log-filter[aria-expanded="true"] .log-filter-chevron { transform: translateY(-50%) rotate(180deg); }
+  .log-filter-chevron { position: absolute; right: 7px; top: 50%; width: 14px; height: 14px; display: grid; place-items: center; color: var(--muted); pointer-events: none; transform: translateY(-50%) rotate(90deg); transition: transform .2s; }
+  .log-filter-chevron svg { display: block; }
+  .log-filter[aria-expanded="true"] .log-filter-chevron { transform: translateY(-50%) rotate(-90deg); }
   .log-filter-menu {
     position: absolute; top: calc(100% + 6px); right: 0; z-index: 30;
     box-sizing: border-box; width: 132px; padding: 4px;
@@ -101,7 +102,9 @@ const logCSS = `
   .trend-title { font-size: 14px; font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--heading); }
   .trend-title svg { display: block; color: currentColor; }
   .trend-peek { flex: 1; min-width: 0; font-size: 11px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .trend-chevron { font-size: 14px; color: var(--muted); flex-shrink: 0; }
+  .trend-chevron { width: 16px; height: 16px; display: grid; place-items: center; color: var(--muted); flex-shrink: 0; transition: transform .2s; }
+  .trend-chevron svg { display: block; }
+  .trend-box:not(.collapsed) .trend-chevron { transform: rotate(90deg); }
   .trend-box:not(.collapsed) .trend-peek { display: none; }
   .seg { display: flex; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; padding: 2px; box-sizing: border-box; }
   .seg-btn { box-sizing: border-box; height: 30px; min-height: 30px; border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 0 9px; border-radius: 6px; cursor: pointer; }
@@ -128,7 +131,7 @@ const logHTML = `
       <button class="trend-toggle-row" id="trendToggle" type="button" aria-expanded="false">
         <span class="trend-title">${icon('chart', 14)}练习趋势</span>
         <span class="trend-peek" id="trendPeek">近 7 天 · 0 分钟</span>
-        <span class="trend-chevron" id="trendChevron">▸</span>
+        <span class="trend-chevron" id="trendChevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
       </button>
       <button class="share-btn" id="btnShare" type="button">${icon('share', 12)} 分享卡片</button>
     </div>
@@ -173,7 +176,7 @@ const logHTML = `
     <div class="log-filter-wrap" id="logFilterWrap">
       <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
         <span class="log-filter-label" id="logFilterLabel">全部</span>
-        <span class="log-filter-chevron" aria-hidden="true">▾</span>
+        <span class="log-filter-chevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
       </button>
       <div class="log-filter-menu" id="logFilterMenu" role="listbox" aria-label="时间范围">
         <button class="log-filter-option" type="button" role="option" data-value="all" aria-selected="true">
@@ -228,7 +231,7 @@ class GuitarPracticeLog extends HTMLElement {
     const logFilterOptions = Array.from(logFilterMenu.querySelectorAll('.log-filter-option'));
     const formBox = $('formBox'), formToggle = $('formToggle'), formPeek = $('formPeek');
     const chartWrap = $('chartWrap'), topList = $('topList'), trendSummary = $('trendSummary');
-    const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle'), trendChevron = $('trendChevron');
+    const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle');
     const btnShare = $('btnShare');
 
     // ==================== 练习趋势（手写 SVG，不引库） ====================
@@ -352,7 +355,6 @@ class GuitarPracticeLog extends HTMLElement {
     const setTrendOpen = (open) => {
       trendBox.classList.toggle('collapsed', !open);
       trendToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      trendChevron.textContent = open ? '▾' : '▸';
     };
     // 默认收起：先看记录，需要看曲线时再展开
     setTrendOpen(false);
