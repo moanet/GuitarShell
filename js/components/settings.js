@@ -89,7 +89,7 @@ const settingsCSS = `
   h3 { margin: 0; font-size: 13px; font-weight: 700; color: var(--heading); letter-spacing: .4px; white-space: nowrap; flex-shrink: 0; }
   .fold-value {
     margin-left: auto; min-width: 0; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: 11.5px; font-weight: 600; line-height: 1.4; color: var(--txt-soft); font-variant-numeric: tabular-nums;
+    font-size: 11px; font-weight: 600; line-height: 1.4; color: var(--txt-soft); font-variant-numeric: tabular-nums;
   }
   .fold-value b { color: var(--accent-text); font-weight: 700; }
   .fold-value .sep { margin: 0 5px; color: var(--muted-soft); font-weight: 400; }
@@ -109,7 +109,7 @@ const settingsCSS = `
     }
     #btnToggleData .chev { grid-column: 3; grid-row: 1 / 3; }
   }
-  .fold-note { margin: 4px 2px 0; font-size: 10.5px; line-height: 1.5; color: var(--muted); }
+  .fold-note { margin: 4px 2px 0; font-size: 11px; line-height: 1.5; color: var(--muted); }
   .fold-body { margin-top: 10px; }
   .chev { width: 16px; height: 16px; display: grid; place-items: center; color: var(--muted); flex: 0 0 auto; transform: rotate(90deg); transition: transform .2s; }
   .chev svg { display: block; }
@@ -132,19 +132,19 @@ const settingsCSS = `
   }
   .danger::after { content: ''; position: absolute; inset: -2px 0; border-radius: inherit; }
   .danger:active { background: rgba(var(--danger-rgb), .2); }
-  .hint { margin: 8px 2px 0; font-size: 10.5px; line-height: 1.55; color: var(--muted); }
+  .hint { margin: 8px 2px 0; font-size: 11px; line-height: 1.55; color: var(--muted); }
   .hint b { color: var(--txt-soft); font-weight: 600; }
-  .status { min-height: 15px; margin-top: 6px; font-size: 10.5px; color: var(--accent-text); line-height: 1.5; word-break: break-all; }
+  .status { min-height: 15px; margin-top: 6px; font-size: 11px; color: var(--accent-text); line-height: 1.5; word-break: break-all; }
   .status:empty { display: none; }
   /* 云同步：摘要行 + 展开表单 */
   .cloud-summary { display: flex; align-items: center; gap: 6px; margin-left: auto; min-width: 0; }
-  .cloud-summary span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; font-weight: 600; color: var(--txt-soft); }
+  .cloud-summary span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--txt-soft); }
   .cloud-dot { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: var(--muted); }
   .cloud-dot.pending { background: var(--accent); }
   .cloud-dot.success { background: var(--success-text); }
   .cloud-dot.unknown { background: var(--danger-text); }
   .cloud-field { margin-top: 9px; }
-  .cloud-field label { display: block; margin: 0 2px 4px; font-size: 10.5px; font-weight: 600; color: var(--muted); }
+  .cloud-field label { display: block; margin: 0 2px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
   .cloud-field input {
     width: 100%; height: 44px; padding: 0 10px; border-radius: 10px;
     border: 1px solid var(--line-strong); background: var(--surface-raised);
@@ -157,17 +157,17 @@ const settingsCSS = `
   .cloud-remember input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
   .cloud-remember button {
     margin-left: auto; padding: 2px 0; border: 0; background: transparent;
-    color: var(--accent-text); font: inherit; font-size: 10.5px; font-weight: 600; cursor: pointer;
+    color: var(--accent-text); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
   }
   .cloud-state {
     min-height: 32px; margin-top: 8px; padding: 7px 9px; border-radius: 9px;
     background: rgba(var(--bg1-rgb), .4); border: 1px solid var(--line);
-    font-size: 10.5px; line-height: 1.5; color: var(--muted);
+    font-size: 11px; line-height: 1.5; color: var(--muted);
   }
   .cloud-links { display: flex; justify-content: flex-end; gap: 14px; margin-top: 6px; }
   .cloud-links button {
     padding: 2px 0; border: 0; background: transparent; font: inherit;
-    font-size: 10.5px; font-weight: 600; color: var(--accent-text); cursor: pointer;
+    font-size: 11px; font-weight: 600; color: var(--accent-text); cursor: pointer;
   }
   .cloud-links button[hidden] { display: none; }
   .cloud-links button:disabled { opacity: .5; cursor: default; }
@@ -177,7 +177,7 @@ const settingsCSS = `
   .danger-link {
     width: 100%; min-height: 30px; margin-top: 8px; padding: 6px 2px 0;
     border: 0; border-top: 1px solid var(--line); background: transparent;
-    color: var(--danger-text); font-size: 10.5px; font-weight: 600; font-family: inherit;
+    color: var(--danger-text); font-size: 11px; font-weight: 600; font-family: inherit;
     text-align: right; cursor: pointer;
   }
   .danger-link:active { color: var(--danger); }
@@ -211,7 +211,7 @@ const settingsCSS = `
   .theme-copy b { display: block; font-size: 12px; line-height: 1.4; color: var(--heading); text-align: center; }
 
   /* 存储：展开体 */
-  .storage-line { display: flex; flex-wrap: wrap; gap: 3px 9px; margin: 0 2px 8px; font-size: 10.5px; color: var(--muted); }
+  .storage-line { display: flex; flex-wrap: wrap; gap: 3px 9px; margin: 0 2px 8px; font-size: 11px; color: var(--muted); }
   .storage-line b { color: var(--txt-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
   .cap-hint { margin: 0 2px 9px; font-size: 10px; line-height: 1.5; color: var(--muted); }
 

@@ -40,6 +40,7 @@
 - 落点：`js/components/settings.js`、`js/components/sheet-reader.js`、`js/components/tuner.js`；同步更新 `docs/UI_DESIGN_SPEC.md` 第 7 节迁移表，把已清项标为关闭。
 - 验收：`rg` 在 `js/` 中不再出现 `9px`、`10.5px`、`11.5px`、`font-weight: 800`；`360×900 / deep` 与浅色下设置抽屉、阅读器、调音器无换行 / 截断 / 溢出；`npm run check` 通过；截图人工看一遍。
 - 非目标：不做全站 `12/13 → 14` 的批量替换；不改组件尺寸和间距。
+- 验收记录：2026-11-30，`js/` 中 9 / 10.5 / 11.5px 与 800 已清零；`scripts/check.mjs` 增加静态守卫；`npm run check` 通过；`gs_027.py` 50/50、`gs_028.py`、`gs_026.py`、`gs_029.py` 在 `360×900 / deep` 通过，`gs_026.py` / `gs_029.py` 浅色同组通过；设置抽屉、阅读器、调音器截图人工查看无换行 / 截断 / 溢出。未做真机。
 
 ### 0.1.29 dev B：练习日历热力图
 

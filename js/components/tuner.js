@@ -213,7 +213,7 @@ const tunerCSS = `
     .a4-line { gap: 6px; }
     .a4-value { min-width: 46px; font-size: 16px; }
     .a4-line .step-btn { width: 24px; height: 24px; }
-    .a4-line .mini-chip { padding: 4px 7px; font-size: 10.5px; }
+    .a4-line .mini-chip { padding: 4px 7px; font-size: 11px; }
   }
   .switch-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-raised); color: var(--txt); text-align: left; cursor: pointer; font-family: inherit; }
   .switch-row:disabled { opacity: 0.55; cursor: not-allowed; }
