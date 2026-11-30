@@ -20,6 +20,7 @@
 - M9 测试样谱：`lab/gp-lite/samples/chordpro-4bars.cho`、`chordpro-8bars.cho`、`chordpro-8bars-dense.cho`，覆盖 4 小节、8 小节主副歌、8 小节高密度和弦；三份解析 0 issue，入口与预期见同目录 `README.md`。浏览器探针通过 390 / 900 宽、打开文件、示例切换、清空、缺闭合与无和弦提示，控制台无未捕获错误。
 - M9 已由用户浏览器复核通过并归档到 [docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md](docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md)；下一轮评估多段连续六线谱与 ChordPro 转 `.gtm`，未动代码。
 - GP-lite v2 计划合并：`M0–M9` 冻结为历史里程碑，`V1.0` / `V1.1` 标注已完成，V1 仅剩 7.6 桌面稳定性；V2 从 `V2-01` 多段文本六线谱起，依次接编辑器、播放器、和弦光标，`ChordPro 转 .gtm` 放独立任务。
+- V1 收口 7.6 通过：390×900、循环 1–8、连续 300 秒、30 次采样、13 次回绕、0 崩溃、0 未捕获错误；切后台模拟自动暂停且位置不重置，旋转 900×390 ↔ 390×900 当前小节连续；V1 正式关闭，V2-01 未开始。
 - 实验区文档收口：`task_lab.md` 冻结为引擎原型历史台账，新增 `lab-backlog.md` 承接未完成引擎 / 实验项；`CURRENT_TASK.md` 明确为当前活台账。
 - 实验区文档收口（二）：`worklog.md` 冻结为 `P3-a → M4` 历史实验流水，不再追加；未完成细项补入 `lab-backlog.md`，`CURRENT_TASK.md` 文档分工同步。
 - 实验区文档路径整理：历史台账与流水归入 `lab/tasks/`，`CURRENT_TASK.md`、`lab-backlog.md`、`task_lab.md`、`worklog.md`、`stage-summary.md` 的相对链接同步；主文档四件套不变。
