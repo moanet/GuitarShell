@@ -264,11 +264,12 @@ if (badge) {
 }
 
 // 注册 PWA 离线缓存 (Service Worker)
-// APK / Capacitor 内资源已本地打包，SW 只会多一层缓存风险；壳内跳过，网页端保留
+// APK / Capacitor 内资源已本地打包，SW 只会多一层缓存风险；壳内跳过注册。
+// dev 构建（包括壳内）必须清掉旧 SW / cache，避免设置页和实验入口读到旧版本。
 const isNativeShell = () => Boolean(
   window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()
 );
-if ('serviceWorker' in navigator && !isNativeShell()) {
+if ('serviceWorker' in navigator) {
   if (isDev) {
     console.log('Guitar Shell 开发模式：跳过 SW 注册并清理本机缓存');
     navigator.serviceWorker.getRegistrations()
@@ -279,7 +280,7 @@ if ('serviceWorker' in navigator && !isNativeShell()) {
         .then(keys => Promise.all(keys.map(key => caches.delete(key))))
         .catch(err => console.warn('开发模式清理缓存失败:', err));
     }
-  } else {
+  } else if (!isNativeShell()) {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register(`${base}sw.js`)
         .then(reg => {

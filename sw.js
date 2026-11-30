@@ -96,6 +96,10 @@ self.addEventListener('activate', (e) => {
 // 3. 拦截网络请求，优先使用缓存（离线可用）
 self.addEventListener('fetch', (e) => {
   if (!e.request.url.startsWith('http')) return;
+  // 乐谱引擎实验页只随 dev 包本地加载；不要让 SW 缓存/拦截它。
+  try {
+    if (new URL(e.request.url).pathname.includes('/lab/')) return;
+  } catch { /* 非法 URL 交给默认处理 */ }
 
   e.respondWith(
     caches.match(e.request).then((response) => {

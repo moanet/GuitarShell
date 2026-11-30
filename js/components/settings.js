@@ -237,6 +237,12 @@ const settingsCSS = `
   .dev-link:active { transform: scale(.96); }
   .dev-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .dev-link svg { width: 17px; height: 17px; display: block; fill: currentColor; }
+  .lab-entry {
+    display: flex; align-items: center; justify-content: center;
+    margin-top: 10px; text-decoration: none;
+  }
+  .lab-entry[hidden], .lab-hint[hidden] { display: none !important; }
+  .lab-hint { margin-top: 6px; }
 `;
 
 const settingsHTML = `
@@ -249,6 +255,13 @@ const settingsHTML = `
         <button class="close" id="btnClose" type="button" aria-label="关闭设置">×</button>
       </div>
       <div class="body">
+        <section class="card lab-card" id="labCard" hidden>
+          <div class="card-head">
+            <span class="ico">${icon('music', 16)}</span><h3>乐谱引擎（实验）</h3>
+          </div>
+          <p class="hint lab-hint" id="labHint">只读内置样本《晨光练习曲》，仅 dev 构建可见。</p>
+          <button class="act lab-entry" id="btnLabPlayer" type="button">打开只读播放页</button>
+        </section>
         <section class="card fold-card" id="appearanceCard">
           <button class="fold-head" id="btnToggleAppearance" type="button" aria-expanded="false" aria-controls="appearanceBody">
             <span class="ico">${icon('sun', 16)}</span><h3>外观</h3>
@@ -382,6 +395,13 @@ class GuitarSettings extends HTMLElement {
     const appDev = this.$('appDev');
     appDev.hidden = !BUILD_STAMP;
     appDev.textContent = BUILD_STAMP ? `v${BUILD_STAMP}` : '';
+    const labEntry = this.$('btnLabPlayer');
+    const labCard = this.$('labCard');
+    labCard.hidden = !BUILD_STAMP;
+    if (BUILD_STAMP) {
+      labEntry.dataset.href = `./lab/gp-lite/player.html?app=1&v=${encodeURIComponent(BUILD_STAMP)}`;
+      labEntry.onclick = () => { window.location.href = labEntry.dataset.href; };
+    }
     this.bind();
     this.syncThemeUI();
     this.offTheme = onThemeChange(() => this.syncThemeUI());
