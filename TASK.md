@@ -67,7 +67,7 @@
 
 当前处于 **E 之后的小步维护阶段**：不再按大阶段推进，按具体想法做小版本；每批完成即停下验收，不预支下一阶段。
 
-### 2.1 近期版本索引（2026-11-26 讨论）
+### 2.1 近期版本索引（2026-11-30 更新）
 
 | 版本 | 方向 | 状态 |
 | --- | --- | --- |
@@ -88,7 +88,9 @@
 | `0.1.26` | 练习记录页排版：表单折叠、趋势与列表上移 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 | `0.1.27` | 设置底部弹层与防误触、阅读全屏返回、9:16 分享卡、全局文字禁选 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 | `0.1.28` | UI 规范 v1.1 全站推广（U1–U5）与两轮真机反馈收口 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
-| backlog | 记录页日历热力图与整体 UI 改善；横屏适配 | 仅记录，不排期；记录页趋势置顶、自定义筛选与移除内联编辑已完成并随 `0.1.29` 发布；分享卡 D2 与预览修复已随 `0.1.29` 发布；全局字体规格见 [UI 设计规范 v1.1](docs/UI_DESIGN_SPEC.md) |
+| `0.1.29` | 记录页筛选与顺序收口、分享卡 D2 与预览去黑边、PDF 导入兜底、Tab 胶囊、调音器指针与 Hz 读数、Android 竖屏锁定 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
+| `0.1.30` | 分享卡第 5 套「蜗牛爬吉他」与页脚去线稿蜗牛、箭头统一、全局字体收口、趋势 / 日历双视图与日期下钻、色板选中环修复 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
+| backlog | 横屏适配 | 仅记录，不排期；竖屏锁定已验证，横屏布局等有实际场景再做 |
 
 ## 3. 能力地图与已知缺口
 
@@ -234,7 +236,10 @@ npm run apk:release
 | [README.md](README.md) | 产品定位、功能、下载安装、WebDAV 使用、目录结构 | 用户可见行为或目录变化 |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版本改动、测试、验收、APK / Release 证据 | 每次版本收尾 |
 | [CURRENT_TASK.md](CURRENT_TASK.md) | 当前迭代目标、边界、代码落点、验收标准 | 每轮开发开始与收尾 |
+| [docs/UI_DESIGN_SPEC.md](docs/UI_DESIGN_SPEC.md) | 全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件、页面外壳、已验收例外与迁移规则 | UI token、组件默认值或页面视觉规则变化 |
 | [docs/SHARE_CARD_SPEC.md](docs/SHARE_CARD_SPEC.md) | 练习分享卡画布、版式、背景、预览与保存 / 分享契约 | 分享卡视觉或交互变化 |
+| [docs/VERSIONING.md](docs/VERSIONING.md) | 版本号、dev / 稳定快照、tag 与 GitHub Release 的唯一流程规则 | 版本或发布流程变化 |
+| [docs/BRAND.md](docs/BRAND.md) | 品牌定位、图标与名称使用、对外物料边界 | 品牌资产或对外物料变化 |
 | [docs/archive/UI_UNIFICATION_PLAN.md](docs/archive/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
 | [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
