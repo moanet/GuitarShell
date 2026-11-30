@@ -20,7 +20,7 @@
 | 构建形态 | 只做 `0.1.30-dev.<YYYYMMDD-HHmm>` dev APK；沿用同一套 keystore；`adb install -r` 覆盖安装 |
 | 分支 | 直接堆在 `dev` 累积；不切独立功能分支；`main` 不动；0.1.31 暂不安排 |
 | 入口 | 只在 dev 包的「设置 → 关于」出现；标签固定为「乐谱引擎（实验）」；正式 `0.1.30` 不显示入口 |
-| 页面 | 只打包一个约 205 KB 的单文件静态页 `www/lab/gp-lite/player.html`；`editor.html` 不打进 dev 包 |
+| 页面 | 只打包一个约 216 KiB 的单文件静态页 `www/lab/gp-lite/player.html`；`editor.html` 不打进 dev 包 |
 | 手机只读 | app 模式隐藏「编辑」和「打开 .gtm」；不提供源码编辑、导入、保存、导出或曲库写入 |
 | 数据 | 不写曲库 IndexedDB，不新增 `.gtm` 卡片；只允许播放页自己的 `localStorage` 偏好 |
 | 原生能力 | 不新增 Capacitor 配置、不新增权限、不写原生插件 |
@@ -42,15 +42,18 @@
 - 位置：全局设置抽屉 → 「关于」卡片。
 - 只在 `BUILD_STAMP` 非空时渲染；正式包 `BUILD_STAMP` 为空，因此不显示。
 - 入口样式沿用「关于」卡现有动作行 / dev link 语法，不新增第五个 Tab、不加入主页面书架。
-- 点击后打开 APK 本地的 `lab/gp-lite/player.html?app=1`；页面内提供固定「返回 App」，系统返回键也应力求回到进入前页面。
+- 点击后打开 APK 本地的 `lab/gp-lite/player.html?app=1&v=<BUILD_STAMP>`；页面内提供固定「返回 App」，这是硬要求。
+- 系统返回键作为附加验收：若受 Capacitor / BackGuard 限制直接退出或无响应，记录为已知限制，不作为 M5 失败项；若能在 5.2 内低成本修好，则一并修。
 - 不把「打开 .gtm」暴露给 dev 入口；M5 只播放内置样本。
 
 ### 3.3 只读播放页
 
-- `www/lab/gp-lite/player.html`，单文件、自包含，约 205 KB；不依赖远程字体、脚本或接口。
+- `www/lab/gp-lite/player.html`，单文件、自包含，约 216 KiB（当前源 221,407 字节，以实际构建产物为准）；不依赖远程字体、脚本或接口。
+- 当前 `player.html` 的 `src="`、`<link href=`、`url(`、`fetch(`、`import(` 均为 0；唯一的内部链接是 `editor.html`，app 模式必须隐藏。
 - 内置样本《晨光练习曲》：8 小节、4/4、84 BPM、C–G–Am–F 两遍；打开即显示，不弹出文件选择器。
 - 默认音色为 C（锯齿 + 三角）；音色选择只作为播放页偏好，不扩成 SoundFont 或多轨音频架构。
 - app 模式在任意宽度都隐藏「编辑」和「打开 .gtm」；dev APK 内不存在 `editor.html`。
+- app 模式显示 `dev <BUILD_STAMP>`（页脚或状态区），用于确认加载的是当前 dev 包，不是旧缓存页面。
 - 只读：不提供源码编辑、保存、导出、导入或曲库写入。
 
 ## 4. 播放页范围
@@ -71,7 +74,7 @@
 
 ### 5.1 静态页来源
 
-- 现有实验页在 `docs/Sheet Music Engine/lab/player.html`，当前约 205 KB；本轮把它落到可提交的单文件源 `lab/gp-lite/player.html`。
+- 现有实验页在 `docs/Sheet Music Engine/lab/player.html`，当前 221,407 字节（约 216 KiB）；本轮把它落到可提交的单文件源 `lab/gp-lite/player.html`。
 - `docs/Sheet Music Engine/` 是 gitignored 本地实验区，不能作为 APK 的提交源；可提交源统一放 `lab/gp-lite/`。
 - `www/` 是 `scripts/build-www.mjs` 生成的打包目录且被 gitignore，不能把 `www/` 当源文件直接改。
 - 只复制 `player.html` 一个文件到 `www/lab/gp-lite/player.html`；不复制 `editor.html`、`playground.html`、`bench/`、`songs/` 或测试文件。
@@ -79,11 +82,13 @@
 ### 5.2 构建门禁
 
 - `scripts/build-www.mjs`：仅当 `GS_BUILD_STAMP` 非空（dev 构建）时，把 `lab/gp-lite/player.html` 复制到 `www/lab/gp-lite/player.html`；正式构建不复制 `lab`，正式 APK 不包含该页面。
-- `js/components/settings.js`：用 `BUILD_STAMP` 控制「乐谱引擎（实验）」入口显隐；链接指向 `./lab/gp-lite/player.html?app=1`。
-- `lab/engine/pages/player.template.html`：增加 `?app=1` 模式；隐藏「编辑」「打开 .gtm」，提供「返回 App」；不改变桌面 lab 普通打开的行为。
+- `sw.js`：`fetch` 开头对 `/lab/` 路径直接 bypass，不 `respondWith`，避免 SW 拦截本地资源；正式版其他路径行为不变。
+- `js/main.js`：仅 dev + native shell 启动时注销旧 SW 并清 cache，避免 `index.html` / `settings.js` 命中旧缓存导致入口不出现；正式版不执行该清理。
+- `js/components/settings.js`：用 `BUILD_STAMP` 控制「乐谱引擎（实验）」入口显隐；链接指向 `./lab/gp-lite/player.html?app=1&v=${encodeURIComponent(BUILD_STAMP)}`。
+- `lab/engine/pages/player.template.html`：增加 `?app=1` 模式；隐藏「编辑」「打开 .gtm」，提供「返回 App」，显示 `dev <BUILD_STAMP>`；不改变桌面 lab 普通打开的行为。
 - 不改 `capacitor.config`、`AndroidManifest.xml`、权限、原生插件或启动 Activity。
-- 不修改 `package.json` / `js/services/version.js` / `sw.js` / `android/app/build.gradle` 的稳定版本字段。
-- 如 Service Worker 拦截该本地路径，dev 构建需绕过；验收以飞行模式下能打开页面为准。
+- 不修改 `package.json` / `js/services/version.js` / `android/app/build.gradle` 的稳定版本字段；`sw.js` 只加 `/lab/` bypass，不改 `APP_VERSION` / `CACHE_NAME`。
+- 验收必须在飞行模式下打开页面，并确认页面显示的是当前 `BUILD_STAMP`，不是旧缓存页面。
 
 ### 5.3 数据边界
 
@@ -105,17 +110,20 @@
 ### 6.2 入口与页面
 
 - [ ] dev 包「设置 → 关于」显示「乐谱引擎（实验）」；正式 `0.1.30` 包不显示该入口。
-- [ ] 点击入口能打开本地 `lab/gp-lite/player.html?app=1`，不白屏、不崩溃、不请求网络。
+- [ ] 点击入口能打开本地 `lab/gp-lite/player.html?app=1&v=<BUILD_STAMP>`，不白屏、不崩溃、不请求网络。
 - [ ] 首屏显示《晨光练习曲》8 小节，不出现文件选择器。
 - [ ] 手机竖屏下没有「编辑」和「打开 .gtm」；dev APK 内没有 `editor.html`。
-- [ ] 页面内「返回 App」可用；系统返回键应回到进入前页面，不直接退出 App。
+- [ ] 页面无外部脚本 / 样式 / 字体请求；唯一内部 `editor.html` 链接在 app 模式不可见。
+- [ ] 升级 dev 包后，播放页显示最新 `dev <BUILD_STAMP>`，与关于页 dev 标记一致；不是旧缓存页面。
+- [ ] 页面内「返回 App」可用（硬要求）；系统返回键若直接退出或无响应，记录为已知限制，不判失败。
 
 ### 6.3 播放与跟练
 
 - [ ] 播放、暂停、继续正常，播放线从头走到尾。
 - [ ] 滚动跟随正常；手动滚动后不被立即抢回，「回到播放位置」可用。
 - [ ] 循环能按现有选段规则工作；循环边界不吞音、不重复发声。
-- [ ] 降速后光标与音频同步，不出现明显变调或漂移。
+- [ ] 降速至 50% 连续播放 10 秒，tick 增量对应 42 BPM ±5%，调度事件无缺口。
+- [ ] 降速后音高不变；用户主观确认无明显漂移 / 变调，若发现按缺陷记录。
 - [ ] 预备拍可开启 / 关闭，关闭后不数拍；节拍器可独立开关。
 - [ ] 默认音色为 C（锯齿 + 三角），刷新后偏好保留；手机扬声器听感可接受。
 - [ ] 连续播放整首样本无未捕获控制台错误；切后台再回来不崩溃。
@@ -138,7 +146,10 @@
 - 以一台真机上的 dev APK 为准：能打开播放页、能播放、能滚动，且用户确认“这是同一个 App 里的只读实验入口”。
 - 真机测试开始前明确告知用户“开始真机测试，请先别动设备”；结束后说明“真机测试结束，设备还给你”。
 - 只有拿到用户对该 dev APK 的明确确认，才讨论 M6 第二样本或 `0.2.x` 产品化；本轮不自动进入下一阶段。
-- 实现完成后在 `CHANGELOG.md` 的 `[Unreleased]` 增加一条 dev-only 实验入口记录，注明不进入正式版；不切版本段、不打 tag、不发 Release。
+- 实现完成后在 `CHANGELOG.md` 的 `[Unreleased]` 下新增独立子段，不切版本段、不打 tag、不发 Release：
+  - `### Dev 实验（不进入正式版）`
+  - `- 乐谱引擎实验入口（M5 只读冒烟），仅 dev 构建可见。`
+  - 切稳定版时该子段不随版本移入正式条目；0.2.x 正式化时再改写。
 - 本次任务书与 `TASK.md` 的更新一并提交到 `dev`，作为本轮 dev 文档基线。
 
 ## 8. 不在本轮
@@ -159,4 +170,5 @@
 - 只验收手机竖屏；平板 / 横屏不作为验收项。
 - app 模式隐藏「编辑」「打开 .gtm」，只保留内置样本的只读播放。
 - 入口放「设置 → 关于」，仅 dev 构建显示；正式版不可见。
+- 任务书收口：`sw.js` 对 `/lab/` 明确 bypass；dev + native 启动清旧 SW / cache；页面「返回 App」为硬要求，硬件返回作为已知限制记录；降速验收改为 50% / 10 秒 / tick 增量对应 42 BPM ±5%；CHANGELOG 使用独立 dev 子段。
 - 本次 `CURRENT_TASK.md` 与 `TASK.md` 的更新提交到 `dev`。
