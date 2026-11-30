@@ -138,6 +138,8 @@ async function audit(cdp, width, name) {
   expect(`${width} 宽 返回 App 可见`, state.backVisible, JSON.stringify({ backVisible: state.backVisible }));
   expect(`${width} 宽 文件选择接收 .gtm / .cho`, /\.gtm/.test(state.accept) && /\.cho/.test(state.accept),
     JSON.stringify({ accept: state.accept }));
+  expect(`${width} 宽 文件选择允许 octet-stream`, /application\/octet-stream/.test(state.accept),
+    JSON.stringify({ accept: state.accept }));
   expect(`${width} 宽 页面不横向溢出`, state.scrollWidth <= state.innerWidth,
     JSON.stringify({ scrollWidth: state.scrollWidth, innerWidth: state.innerWidth }));
   await snapshot(cdp, name);
