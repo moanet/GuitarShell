@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>播放 · Sheet Music Engine</title>
+<script>
+  try {
+    const storedTheme = localStorage.getItem('gs_theme');
+    if (storedTheme === 'deep' || storedTheme === 'light') {
+      document.documentElement.dataset.theme = storedTheme;
+    }
+  } catch { /* file:// 或隐私模式下 localStorage 不可用，保持默认浅色 */ }
+</script>
 <style>
   :root {
     --bg: #f4f1ea;
@@ -14,6 +22,31 @@
     --accent: #c8562a;
     --accent-soft: #f3dfd4;
     --ok: #476b4d;
+    --on-accent: #fff;
+    --viewer: #fff;
+    --warn-bg: #fff8e8;
+    --warn-line: #b07a2a;
+    --warn-ink: #6d4b18;
+    --err: #9d2f20;
+    --playhead: #c8562a;
+  }
+  html[data-theme="deep"] {
+    color-scheme: dark;
+    --bg: #121110;
+    --panel: #1E1B18;
+    --ink: #EAE3D9;
+    --muted: #91867B;
+    --line: #3A2F26;
+    --accent: #D99E6A;
+    --accent-soft: #3A2A1C;
+    --ok: #9FB86A;
+    --on-accent: #1E1B18;
+    --viewer: #171411;
+    --warn-bg: #2A211A;
+    --warn-line: #8A6A2A;
+    --warn-ink: #D9B36A;
+    --err: #D98D86;
+    --playhead: #D99E6A;
   }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
@@ -51,6 +84,7 @@
     color: var(--muted);
     font-size: 12px;
     letter-spacing: .04em;
+    word-break: keep-all;
   }
   .app-stamp {
     margin-top: 5px;
@@ -97,7 +131,7 @@
     border-radius: 10px;
     padding: 9px 16px;
     background: var(--accent);
-    color: #fff;
+    color: var(--on-accent);
     font-weight: 600;
     cursor: pointer;
   }
@@ -152,14 +186,14 @@
   .issues {
     margin: 8px 2px 0;
     padding: 8px 10px;
-    border-left: 3px solid #b07a2a;
-    background: #fff8e8;
-    color: #6d4b18;
+    border-left: 3px solid var(--warn-line);
+    background: var(--warn-bg);
+    color: var(--warn-ink);
     font-size: 12px;
     line-height: 1.5;
     border-radius: 4px;
   }
-  .issues .err { color: #9d2f20; }
+  .issues .err { color: var(--err); }
   .stage-wrap {
     position: relative;
     flex: 1;
@@ -167,7 +201,7 @@
     margin-top: 10px;
     border: 1px solid var(--line);
     border-radius: 14px;
-    background: #fff;
+    background: var(--viewer);
     overflow: hidden;
   }
   #stage {
@@ -190,7 +224,7 @@
     width: 1px;
   }
   .playhead {
-    stroke: #c8562a;
+    stroke: var(--playhead);
     stroke-width: 1.5;
     stroke-opacity: .72;
     pointer-events: none;
@@ -728,12 +762,12 @@ function updateMeta() {
   if (playMode === 'chordpro') {
     if (!currentChordPro) return;
     const time = currentTimeSignature();
-    metaEl.textContent = `${currentChordPro.tempo} BPM · ${time.numerator}/${time.denominator} · ${currentChordPro.barCount} 小节 · 弹唱谱`;
+    metaEl.textContent = `${currentChordPro.tempo} BPM · ${time.numerator}/${time.denominator} · ${currentChordPro.barCount}\u00A0小节 · 弹唱谱`;
     return;
   }
   if (!currentTab) return;
   const time = currentTab.time || { numerator: 4, denominator: 4 };
-  metaEl.textContent = `${currentTab.tempo} BPM · 速度 ${Math.round(tempoFactor * 100)}% · ${time.numerator}/${time.denominator} · ${currentTab.measures} 小节 · 单轨`;
+  metaEl.textContent = `${currentTab.tempo} BPM · 速度 ${Math.round(tempoFactor * 100)}% · ${time.numerator}/${time.denominator} · ${currentTab.measures}\u00A0小节 · 单轨`;
 }
 
 function clearCountInSources() {
