@@ -173,6 +173,57 @@
   }
   .select:focus { outline: 2px solid var(--accent-soft); outline-offset: 1px; }
   .select:disabled { opacity: .45; cursor: not-allowed; }
+  .bpm-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 4px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: transparent;
+  }
+  .bpm-label { color: var(--muted); font-size: 11px; letter-spacing: .02em; }
+  .bpm-btn {
+    width: 24px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .bpm-btn:disabled { opacity: .35; cursor: default; }
+  .bpm-input {
+    width: 38px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .bpm-input::-webkit-outer-spin-button,
+  .bpm-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .bpm-input:focus { outline: 2px solid var(--accent-soft); outline-offset: 1px; border-radius: 4px; }
+  .bpm-reset {
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--accent);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .bpm-reset[hidden] { display: none; }
+  .bpm-break { display: none; }
   .loop-select { min-width: 42px; padding-left: 5px; padding-right: 5px; }
   .voice-select { max-width: 168px; }
   .tool-break { flex-basis: 100%; height: 0; }
@@ -342,6 +393,7 @@
     .toolbar { gap: 6px; padding: 8px; }
     .play-btn { min-width: 70px; padding: 9px 13px; }
     .status { width: 100%; margin-left: 0; padding-top: 1px; }
+    .bpm-break { display: block; flex-basis: 100%; height: 0; }
     .stage-wrap { margin-top: 8px; border-radius: 12px; }
     .hint { padding-top: 6px; }
     #edit { display: none; }
@@ -370,16 +422,14 @@
     <label class="check"><input id="follow" type="checkbox" checked> 跟随</label>
     <label class="check tab-only"><input id="sound" type="checkbox" checked> 声音</label>
     <label class="check"><input id="metronome" type="checkbox"> 节拍器</label>
-    <label class="control">速度
-      <select class="select" id="speed">
-        <option value="1" selected>100%</option>
-        <option value="0.9">90%</option>
-        <option value="0.8">80%</option>
-        <option value="0.7">70%</option>
-        <option value="0.6">60%</option>
-        <option value="0.5">50%</option>
-      </select>
-    </label>
+    <span class="tool-break bpm-break" aria-hidden="true"></span>
+    <div class="control bpm-control" role="group" aria-label="练习速度">
+      <span class="bpm-label">BPM</span>
+      <button class="bpm-btn" id="bpm-down" type="button" aria-label="降低 BPM" title="降低 1 BPM">−</button>
+      <input class="bpm-input" id="bpm" type="number" min="30" max="240" step="1" value="84" inputmode="numeric" aria-label="练习 BPM" title="输入 30–240 BPM">
+      <button class="bpm-btn" id="bpm-up" type="button" aria-label="提高 BPM" title="提高 1 BPM">+</button>
+      <button class="bpm-reset" id="bpm-reset" type="button" title="回到曲谱原速" hidden>原速</button>
+    </div>
     <label class="check"><input id="countin-on" type="checkbox" checked> 预备拍</label>
     <select class="select" id="countin" aria-label="预备拍长度">
       <option value="1" selected>1 小节</option>
@@ -449,7 +499,10 @@ const soundBox = $('sound');
 const metronomeBox = $('metronome');
 const voiceSelect = $('voice');
 const voiceDemoBtn = $('voice-demo');
-const speedSelect = $('speed');
+const bpmInput = $('bpm');
+const bpmDown = $('bpm-down');
+const bpmUp = $('bpm-up');
+const bpmReset = $('bpm-reset');
 const capoSelect = $('capo');
 const countInOn = $('countin-on');
 const countInSelect = $('countin');
@@ -522,6 +575,9 @@ let currentCapo = 0;
 let lastNoteMidi = null;
 let firstNoteMidi = null;
 let tempoFactor = 1;
+let currentBpm = 0;
+const BPM_MIN = 30;
+const BPM_MAX = 240;
 let followPaused = false;
 let lastAutoScrollAt = 0;
 let scrollRaf = 0;
@@ -612,8 +668,74 @@ function currentWidth() {
   return Math.max(280, Math.min(width - 2, 760));
 }
 
+function baseTempo() {
+  return Number(currentTab?.tempo || currentChordPro?.tempo || 90);
+}
+
 function currentTempo() {
-  return (currentTab?.tempo || currentChordPro?.tempo || 90) * tempoFactor;
+  return Number.isFinite(currentBpm) && currentBpm > 0 ? currentBpm : baseTempo();
+}
+
+function bpmText(value) {
+  const bpm = Number(value);
+  if (!Number.isFinite(bpm)) return '—';
+  const rounded = Math.round(bpm * 10) / 10;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+function clampBpm(value) {
+  const bpm = Number(value);
+  if (!Number.isFinite(bpm)) return currentTempo();
+  return Math.min(BPM_MAX, Math.max(BPM_MIN, bpm));
+}
+
+function bpmMetaText() {
+  const base = baseTempo();
+  const current = currentTempo();
+  return Math.abs(current - base) < 0.05
+    ? `${bpmText(base)} BPM`
+    : `${bpmText(current)} / ${bpmText(base)} BPM`;
+}
+
+function syncBpmControl() {
+  if (!bpmInput) return;
+  const base = baseTempo();
+  const current = currentTempo();
+  bpmInput.value = bpmText(current);
+  bpmInput.min = String(BPM_MIN);
+  bpmInput.max = String(BPM_MAX);
+  bpmDown.disabled = current <= BPM_MIN;
+  bpmUp.disabled = current >= BPM_MAX;
+  bpmReset.hidden = Math.abs(current - base) < 0.05;
+}
+
+function resetBpmToScore() {
+  currentBpm = baseTempo();
+  tempoFactor = 1;
+  syncBpmControl();
+}
+
+function setBpm(value) {
+  const base = baseTempo();
+  const next = clampBpm(value);
+  if (Math.abs(next - currentTempo()) < 0.05) {
+    syncBpmControl();
+    return currentTempo();
+  }
+
+  const tick = currentTick();
+  const wasPlaying = Boolean(playState);
+  if (wasPlaying) pausePlayback('BPM 已变化，已暂停');
+  currentBpm = next;
+  tempoFactor = base ? currentBpm / base : 1;
+  syncBpmControl();
+  updateMeta();
+  if (paused) pausedTick = tick;
+  const speedText = Math.abs(currentBpm - base) < 0.05
+    ? `BPM ${bpmText(currentBpm)}`
+    : `BPM ${bpmText(currentBpm)} · 原速 ${bpmText(base)}`;
+  setStatus(`${speedText} · ${paused ? '点继续' : '就绪'}`);
+  return currentBpm;
 }
 
 function currentTotalTicks() {
@@ -779,12 +901,12 @@ function updateMeta() {
   if (playMode === 'chordpro') {
     if (!currentChordPro) return;
     const time = currentTimeSignature();
-    metaEl.textContent = `${currentChordPro.tempo} BPM · ${time.numerator}/${time.denominator} · ${currentChordPro.barCount}\u00A0小节 · 弹唱谱`;
+    metaEl.textContent = `${bpmMetaText()} · ${time.numerator}/${time.denominator} · ${currentChordPro.barCount}\u00A0小节 · 弹唱谱`;
     return;
   }
   if (!currentTab) return;
   const time = currentTab.time || { numerator: 4, denominator: 4 };
-  metaEl.textContent = `${currentTab.tempo} BPM · 速度 ${Math.round(tempoFactor * 100)}% · ${time.numerator}/${time.denominator} · ${currentTab.measures}\u00A0小节 · 单轨`;
+  metaEl.textContent = `${bpmMetaText()} · ${time.numerator}/${time.denominator} · ${currentTab.measures}\u00A0小节 · 单轨`;
 }
 
 function clearCountInSources() {
@@ -1533,7 +1655,6 @@ function buildTab(text, name = '', { resetSpeed = true } = {}) {
   cpSheet.innerHTML = '';
   if (resetSpeed) {
     tempoFactor = 1;
-    speedSelect.value = '1';
   }
   currentTab = {
     score,
@@ -1545,6 +1666,7 @@ function buildTab(text, name = '', { resetSpeed = true } = {}) {
     measures: measures.length,
     total: plan.totalTicks
   };
+  if (resetSpeed) resetBpmToScore();
   syncLoopOptions(resetSpeed);
   lastWindow = null;
   playheadLine = null;
@@ -1680,7 +1802,7 @@ function buildChordPro(text, name = '', { resetSpeed = true } = {}) {
   };
   if (resetSpeed) {
     tempoFactor = 1;
-    speedSelect.value = '1';
+    resetBpmToScore();
   }
   lastWindow = null;
   playheadLine = null;
@@ -1786,17 +1908,31 @@ voiceSelect.addEventListener('change', () => selectVoice(voiceSelect.value));
 voiceDemoBtn.addEventListener('click', () => { playVoiceDemo(); });
 capoSelect.addEventListener('change', () => selectCapo(capoSelect.value));
 
-speedSelect.addEventListener('change', () => {
-  const next = Number(speedSelect.value) || 1;
-  if (next === tempoFactor) return;
-  const tick = currentTick();
-  const wasPlaying = Boolean(playState);
-  if (wasPlaying) pausePlayback('速度已变化，已暂停');
-  tempoFactor = next;
-  updateMeta();
-  if (paused) pausedTick = tick;
-  setStatus(`速度 ${Math.round(tempoFactor * 100)}% · ${paused ? '点继续' : '就绪'}`);
+function commitBpmInput() {
+  if (bpmInput.value.trim() === '') {
+    bpmInput.value = bpmText(currentTempo());
+    return;
+  }
+  const raw = Number(bpmInput.value);
+  if (!Number.isFinite(raw)) {
+    bpmInput.value = bpmText(currentTempo());
+    return;
+  }
+  setBpm(raw);
+}
+
+bpmDown.addEventListener('click', () => setBpm(currentTempo() - 1));
+bpmUp.addEventListener('click', () => setBpm(currentTempo() + 1));
+bpmReset.addEventListener('click', () => setBpm(baseTempo()));
+bpmInput.addEventListener('change', commitBpmInput);
+bpmInput.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    commitBpmInput();
+    bpmInput.blur();
+  }
 });
+bpmInput.addEventListener('focus', () => bpmInput.select());
 
 const COUNTIN_PREF_KEY = 'gs-player-countin';
 
@@ -1952,6 +2088,8 @@ window.__m1 = {
     audio: audioCtx?.state ?? null,
     scheduler: Boolean(scheduler),
     tempo: playState?.tempo ?? currentTempo(),
+    bpm: currentTempo(),
+    baseBpm: baseTempo(),
     speed: tempoFactor,
     countInBars: currentCountInBars(),
     countInOn: countInOn.checked,
@@ -2016,6 +2154,8 @@ window.__m1 = {
     selectCapo(value);
     return currentCapo;
   },
+  setBpm: (value) => setBpm(value),
+  bpm: () => currentTempo(),
   capoMidi: (midi) => capoMidi(midi),
   voiceDemo: () => playVoiceDemo(),
   renderVoice: (id, midi = 64) => renderVoicePeak(id, midi),
