@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="212" viewBox="0 0 720 212">
+<rect x="0" y="0" width="720" height="212" fill="#ffffff"/>
+<line x1="36" y1="86" x2="708" y2="86" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="102" x2="708" y2="102" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="118" x2="708" y2="118" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="134" x2="708" y2="134" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="150" x2="708" y2="150" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="166" x2="708" y2="166" stroke="#4b525c" stroke-width="1"/>
+<text x="32" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">e</text>
+<text x="32" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">B</text>
+<text x="32" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">G</text>
+<text x="32" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">D</text>
+<text x="32" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">A</text>
+<text x="32" y="166" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">E</text>
+<line x1="36" y1="86" x2="36" y2="166" stroke="#2b3037" stroke-width="1.5"/>
+<line x1="708" y1="86" x2="708" y2="166" stroke="#2b3037" stroke-width="1.5"/>
+<text x="38" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">1</text>
+<line class="strum-arrow" x1="52.6" y1="94" x2="52.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
+<path class="strum-head" d="M 52.6 82 L 47.1 94 L 58.1 94 Z" fill="#2b3037"/>
+<line class="strum-arrow" x1="210.6" y1="94" x2="210.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
+<path class="strum-head" d="M 210.6 170 L 205.1 158 L 216.1 158 Z" fill="#2b3037"/>
+<line class="strum-arrow" x1="368.6" y1="94" x2="368.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
+<path class="strum-head" d="M 368.6 82 L 363.1 94 L 374.1 94 Z" fill="#2b3037"/>
+<line class="strum-arrow" x1="526.6" y1="94" x2="526.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
+<path class="strum-head" d="M 526.6 170 L 521.1 158 L 532.1 158 Z" fill="#2b3037"/>
+<line class="rhythm-stem" x1="70" y1="170" x2="70" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="228" y1="170" x2="228" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="386" y1="170" x2="386" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="544" y1="170" x2="544" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<rect x="64.1" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="70" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="64.1" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="70" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="64.1" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="70" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="64.1" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="70" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="222.1" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="228" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="222.1" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="228" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="222.1" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="228" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="222.1" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="228" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="380.1" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="386" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="380.1" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="386" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="380.1" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="386" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="380.1" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="386" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="538.1" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="544" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="538.1" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="544" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="538.1" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="544" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="538.1" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="544" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+</svg>

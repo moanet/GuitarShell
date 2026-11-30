@@ -1,0 +1,336 @@
+// P3 音频：从 Score 生成 click / 单音 / 扫弦展开后的演奏事件，并按 AudioContext 时间窗口排程。
+// 纯逻辑（buildAudioEvents / AudioScheduler）不依赖 DOM；createClick / createNote 由页面注入。
+
+import { PPQ } from './model.js';
+import { tickToSeconds } from './tab-timeline.js';
+
+const EPSILON = 1e-6;
+const DEFAULT_TUNING = [64, 59, 55, 50, 45, 40]; // 1 弦到 6 弦，标准定弦
+const STRUM_STEP_SECONDS = 0.012; // P3-c 第一版：相邻弦固定 12 ms，不做速度/力度曲线
+
+// 每拍一个 click；第一拍重音。拍长按拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
+export function buildClickEvents(score) {
+  const measures = score?.tracks?.[0]?.measures || [];
+  const timeSignature = score?.metadata?.time_signature || { numerator: 4, denominator: 4 };
+  const denominator = Number(timeSignature.denominator) || 4;
+  const beatTicks = Math.max(1, Math.round((PPQ * 4) / denominator));
+  const events = [];
+
+  measures.forEach((measure) => {
+    const capacity = Number(measure.capacity) || 0;
+    const start = Number(measure.start_tick) || 0;
+    for (let beat = 0, tick = start; tick < start + capacity; beat += 1, tick += beatTicks) {
+      events.push({
+        tick,
+        beat,
+        measureIndex: measure.index,
+        accent: beat === 0,
+        role: 'click',
+        velocity: beat === 0 ? 1 : 0.7
+      });
+    }
+  });
+
+  return events;
+}
+
+// 弦号 + 品数 → MIDI。1 弦为高音 e，6 弦为低音 E；非法输入返回 null。
+export function midiForNote(stringNo, fretValue, tuning = DEFAULT_TUNING) {
+  const string = Number(stringNo);
+  if (fretValue == null || fretValue === '') return null;
+  const fret = Number(fretValue);
+  if (!Number.isInteger(string) || string < 1 || string > 6) return null;
+  if (!Number.isFinite(fret) || fret < 0 || fret > 24) return null;
+  const base = Number(tuning?.[string - 1]);
+  if (!Number.isFinite(base)) return null;
+  const midi = base + Math.round(fret);
+  return midi >= 0 && midi <= 127 ? midi : null;
+}
+
+// 只把有明确品数的 note / pluck 变成单音；x、闷音、泛音、裸拨弦先不发声。
+export function buildNoteEvents(score) {
+  const track = score?.tracks?.[0];
+  const measures = track?.measures || [];
+  const tuning = Array.isArray(track?.tuning?.strings) ? track.tuning.strings : DEFAULT_TUNING;
+  const tempo = Number(score?.metadata?.tempo_bpm) || 90;
+  const events = [];
+
+  measures.forEach((measure) => {
+    const start = Number(measure.start_tick) || 0;
+    (measure.items || []).forEach((item) => {
+      const kind = item?.kind;
+      if (!kind || typeof kind !== 'object') return;
+      const name = Object.keys(kind)[0];
+      if (name !== 'note' && name !== 'pluck') return;
+      const body = kind[name] || {};
+      const fret = numericFret(body.fret);
+      if (fret == null) return;
+      const stringNo = Number(body.string);
+      const midi = midiForNote(stringNo, fret, tuning);
+      if (midi == null) return;
+      const duration = Math.max(1, Number(item.duration) || 1);
+      events.push({
+        tick: start + (Number(item.tick) || 0),
+        duration,
+        durationSeconds: Math.min(0.5, Math.max(0.08, tickToSeconds(duration, tempo))),
+        midi,
+        string: stringNo,
+        fret,
+        role: 'note',
+        velocity: 0.8,
+        measureIndex: measure.index
+      });
+    });
+  });
+
+  return events;
+}
+
+function numericFret(fret) {
+  if (typeof fret === 'number' && Number.isFinite(fret)) {
+    return validFret(fret);
+  }
+  if (fret && typeof fret === 'object' && Number.isFinite(fret.fret)) {
+    return validFret(fret.fret);
+  }
+  return null;
+}
+
+function validFret(value) {
+  const fret = Math.round(Number(value));
+  return fret >= 0 && fret <= 24 ? fret : null;
+}
+
+// P3-c 第一版：把同一 tick 的 note/pluck 按扫弦方向串起来，相邻弦固定 12 ms。
+// 只改变起音顺序，不改变音色/力度；没有实际发声弦的 strum 不生成事件。
+export function buildStrumEvents(score) {
+  const base = buildNoteEvents(score);
+  return collectStrumEvents(score, base).events;
+}
+
+// P3-c 的演奏事件：普通单音 + 扫弦展开后的单音；被 strum 覆盖的原始 note 不再重复发声。
+export function buildPerformanceEvents(score) {
+  const base = buildNoteEvents(score);
+  const { events: strums, covered } = collectStrumEvents(score, base);
+  const notes = base.filter((event) => !covered.has(noteKey(event)));
+  return [...notes, ...strums].sort(compareNoteEvent);
+}
+
+function collectStrumEvents(score, baseEvents) {
+  const measures = score?.tracks?.[0]?.measures || [];
+  const byTick = new Map();
+  for (const event of baseEvents) {
+    if (!byTick.has(event.tick)) byTick.set(event.tick, []);
+    byTick.get(event.tick).push(event);
+  }
+
+  const events = [];
+  const covered = new Set();
+  const seenTicks = new Set();
+  measures.forEach((measure) => {
+    const start = Number(measure.start_tick) || 0;
+    (measure.items || []).forEach((item) => {
+      const kind = item?.kind;
+      if (!kind || typeof kind !== 'object') return;
+      const name = Object.keys(kind)[0];
+      if (name !== 'strum') return;
+      const tick = start + (Number(item.tick) || 0);
+      if (seenTicks.has(tick)) return;
+      seenTicks.add(tick);
+
+      const strum = kind.strum || {};
+      const range = strumRangeOf(strum.strings);
+      const candidates = (byTick.get(tick) || []).filter((event) => (
+        event.string >= range.min && event.string <= range.max
+      ));
+      if (!candidates.length) return;
+
+      const direction = strum.direction === 'Up' ? 1 : -1;
+      candidates.sort((a, b) => direction * (a.string - b.string));
+      candidates.forEach((event, index) => {
+        covered.add(noteKey(event));
+        events.push({
+          ...event,
+          strum: true,
+          offsetSeconds: index * STRUM_STEP_SECONDS,
+          velocity: 0.7
+        });
+      });
+    });
+  });
+  return { events, covered };
+}
+
+function strumRangeOf(strings) {
+  const from = Number(strings?.from);
+  const to = Number(strings?.to);
+  if (!Number.isInteger(from) || !Number.isInteger(to)) return { min: 1, max: 6 };
+  return { min: Math.min(from, to), max: Math.max(from, to) };
+}
+
+function noteKey(event) {
+  return `${event.tick}:${event.string}`;
+}
+
+function compareNoteEvent(a, b) {
+  return (
+    a.tick - b.tick ||
+    (Number(a.offsetSeconds) || 0) - (Number(b.offsetSeconds) || 0) ||
+    (a.string || 0) - (b.string || 0)
+  );
+}
+
+// P3 的统一事件表：click 与演奏事件按 tick 合并；同一 tick 先 click、再按扫弦/弦号排单音。
+export function buildAudioEvents(score, { click = true, notes = true, playPlan = null } = {}) {
+  const events = [];
+  if (click) events.push(...buildClickEvents(score));
+  if (notes) events.push(...buildPerformanceEvents(score));
+  const rank = (event) => (event.role === 'note' ? 1 : 0);
+  const ranked = events.sort((a, b) => (
+    a.tick - b.tick ||
+    rank(a) - rank(b) ||
+    (Number(a.offsetSeconds) || 0) - (Number(b.offsetSeconds) || 0) ||
+    (a.string || 0) - (b.string || 0)
+  ));
+  return playPlan?.steps?.length ? remapForPlayPlan(ranked, playPlan) : ranked;
+}
+
+function remapForPlayPlan(events, plan) {
+  const out = [];
+  plan.steps.forEach((step, stepIndex) => {
+    const measureStart = Number(step.measure.start_tick) || 0;
+    const scoreStart = measureStart + step.fromTick;
+    const scoreEnd = measureStart + step.toTick;
+    events.forEach((event) => {
+      if (event.tick < scoreStart || event.tick >= scoreEnd) return;
+      out.push({
+        ...event,
+        tick: step.playStartTick + (event.tick - scoreStart),
+        scoreTick: event.tick,
+        stepIndex,
+        pass: step.pass
+      });
+    });
+  });
+  return out.sort((a, b) => (
+    a.tick - b.tick ||
+    (a.role === 'note' ? 1 : 0) - (b.role === 'note' ? 1 : 0) ||
+    (Number(a.offsetSeconds) || 0) - (Number(b.offsetSeconds) || 0) ||
+    (a.string || 0) - (b.string || 0)
+  ));
+}
+
+// 从 index 起找第一个 tick >= target；事件按 tick 升序。
+export function firstEventAtOrAfter(events, targetTick) {
+  let low = 0;
+  let high = events.length;
+  while (low < high) {
+    const mid = (low + high) >> 1;
+    if (events[mid].tick < targetTick) low = mid + 1;
+    else high = mid;
+  }
+  return low;
+}
+
+// 按 currentTime 的窗口排程。页面每 25 ms 调一次 pump；这里不持有计时器。
+export class AudioScheduler {
+  constructor({ context, events, tempo, createClick, createNote, scheduleAheadMs = 100, loop = null }) {
+    this.context = context;
+    this.events = events || [];
+    this.tempo = Number(tempo) || 90;
+    this.createClick = createClick;
+    this.createNote = createNote;
+    this.scheduleAhead = Math.max(0, Number(scheduleAheadMs) || 0) / 1000;
+    this.loop = normalizeLoop(loop);
+    this.nextIndex = 0;
+    this.startedAt = 0;
+    this.running = false;
+    this.sources = new Set();
+    this.scheduled = [];
+  }
+
+  // atTime 是 fromTick 对应的 AudioContext 时刻（不是 tick=0 的时刻）。
+  startAt(fromTick, atTime = this.context.currentTime) {
+    let startTick = Number(fromTick) || 0;
+    if (this.loop && (startTick < this.loop.startTick || startTick >= this.loop.endTick)) {
+      startTick = this.loop.startTick;
+    }
+    const base = this.loop ? this.loop.startTick : 0;
+    this.startedAt = (Number(atTime) || 0) - tickToSeconds(Math.max(0, startTick - base), this.tempo);
+    this.nextIndex = firstEventAtOrAfter(this.events, startTick);
+    this.running = true;
+    this.pump(this.context.currentTime);
+  }
+
+  pump(now = this.context.currentTime) {
+    if (!this.running) return [];
+    const horizon = now + this.scheduleAhead;
+    const out = [];
+    const loopSeconds = this.loop ? tickToSeconds(this.loop.length, this.tempo) : 0;
+    const base = this.loop ? this.loop.startTick : 0;
+    let guard = 0;
+
+    while (guard < 16) {
+      guard += 1;
+      if (this.loop && now >= this.startedAt + loopSeconds) {
+        this.startedAt += loopSeconds;
+        this.nextIndex = 0;
+        continue;
+      }
+
+      while (this.nextIndex < this.events.length) {
+        const event = this.events[this.nextIndex];
+        const at = this.startedAt + tickToSeconds(event.tick - base, this.tempo) +
+          (Number(event.offsetSeconds) || 0);
+        if (at > horizon + EPSILON) break;
+        this.nextIndex += 1;
+        // 起播/恢复时，窗口内已经过去几十毫秒的拍点仍然补一声，但不补更早的。
+        if (at < now - 0.02) continue;
+        const when = Math.max(at, now + 0.003);
+        const create = event.role === 'note' ? this.createNote : this.createClick;
+        const source = create ? create(when, event) : null;
+        if (source) {
+          this.sources.add(source);
+          const release = () => this.sources.delete(source);
+          if (typeof source.addEventListener === 'function') source.addEventListener('ended', release, { once: true });
+        }
+        this.scheduled.push({
+          at: when,
+          tick: event.tick,
+          accent: event.accent,
+          role: event.role,
+          midi: event.midi,
+          offsetSeconds: event.offsetSeconds
+        });
+        out.push(event);
+      }
+
+      if (!this.loop) break;
+      const nextPassStart = this.startedAt + loopSeconds;
+      if (nextPassStart > horizon + EPSILON) break;
+      this.startedAt = nextPassStart;
+      this.nextIndex = 0;
+    }
+    return out;
+  }
+
+  stop() {
+    this.running = false;
+    this.sources.forEach((source) => {
+      try {
+        if (typeof source.fadeOut === 'function') source.fadeOut();
+        else source.stop();
+      } catch (_) {
+        try { source.stop(); } catch (_) { /* 已停止的 source 忽略 */ }
+      }
+    });
+    this.sources.clear();
+  }
+}
+
+function normalizeLoop(loop) {
+  const start = Number(loop?.startTick);
+  const end = Number(loop?.endTick);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return null;
+  return { startTick: Math.max(0, start), endTick: end, length: end - Math.max(0, start) };
+}

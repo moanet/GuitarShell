@@ -1,0 +1,1936 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>播放 · Sheet Music Engine</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --panel: #fffdf8;
+    --ink: #26231f;
+    --muted: #7b746a;
+    --line: #ded6c8;
+    --accent: #c8562a;
+    --accent-soft: #f3dfd4;
+    --ok: #476b4d;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  .shell {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 18px 16px 20px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 2px 2px 12px;
+  }
+  h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.25;
+    letter-spacing: .02em;
+  }
+  .meta {
+    margin-top: 5px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .04em;
+  }
+  .app-stamp {
+    margin-top: 5px;
+    color: var(--accent);
+    font-size: 11px;
+    line-height: 1.3;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  body.app-mode #edit,
+  body.app-mode #open { display: none !important; }
+  .open-btn {
+    flex: none;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 8px 13px;
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 9px 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    box-shadow: 0 1px 0 rgba(0,0,0,.02);
+  }
+  button {
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .play-btn {
+    min-width: 78px;
+    border: 0;
+    border-radius: 10px;
+    padding: 9px 16px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .play-btn:disabled { opacity: .55; cursor: default; }
+  .ghost-btn {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 8px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 12px;
+    user-select: none;
+  }
+  .check input { accent-color: var(--accent); }
+  .control {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .select {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    border-radius: 8px;
+    padding: 6px 7px;
+    font: inherit;
+    font-size: 12px;
+  }
+  .select:focus { outline: 2px solid var(--accent-soft); outline-offset: 1px; }
+  .select:disabled { opacity: .45; cursor: not-allowed; }
+  .loop-select { min-width: 42px; padding-left: 5px; padding-right: 5px; }
+  .voice-select { max-width: 168px; }
+  .tool-break { flex-basis: 100%; height: 0; }
+  .loop-dash { color: var(--muted); font-size: 12px; }
+  .status {
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .issues {
+    margin: 8px 2px 0;
+    padding: 8px 10px;
+    border-left: 3px solid #b07a2a;
+    background: #fff8e8;
+    color: #6d4b18;
+    font-size: 12px;
+    line-height: 1.5;
+    border-radius: 4px;
+  }
+  .issues .err { color: #9d2f20; }
+  .stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 300px;
+    margin-top: 10px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fff;
+    overflow: hidden;
+  }
+  #stage {
+    position: absolute;
+    inset: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 0 0 1px;
+  }
+  #spacer {
+    position: relative;
+    width: 1px;
+    min-height: 1px;
+  }
+  #window {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 1px;
+  }
+  .playhead {
+    stroke: #c8562a;
+    stroke-width: 1.5;
+    stroke-opacity: .72;
+    pointer-events: none;
+  }
+  .cp-sheet {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 18px 20px 64px;
+    color: var(--ink);
+  }
+  .cp-title {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: .01em;
+  }
+  .cp-meta {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .cp-chords {
+    margin-top: 10px;
+    color: var(--accent);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .cp-section {
+    margin: 24px 0 8px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .12em;
+  }
+  .cp-comment {
+    margin: 12px 0;
+    padding-left: 10px;
+    border-left: 2px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .cp-gap { height: 12px; }
+  .cp-line {
+    scroll-margin-top: 14px;
+    padding: 2px 0;
+  }
+  .cp-song-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    margin: 8px 0;
+  }
+  .cp-seg {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    white-space: pre-wrap;
+  }
+  .cp-chord {
+    min-height: 18px;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: .02em;
+    white-space: pre;
+  }
+  .cp-chord.is-current {
+    color: var(--accent);
+    background: var(--accent-soft);
+    border-radius: 3px;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .cp-lyric {
+    color: var(--ink);
+    font-size: 17px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .cp-chord-only {
+    margin: 10px 0;
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .cp-empty {
+    min-height: 320px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    line-height: 1.8;
+  }
+  body.chordpro-mode .tab-only { display: none !important; }
+  .hint {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+    padding: 8px 3px 0;
+  }
+  @media (max-width: 620px) {
+    .shell { padding: 12px 10px 14px; }
+    header { padding-bottom: 8px; }
+    h1 { font-size: 19px; }
+    .toolbar { gap: 6px; padding: 8px; }
+    .play-btn { min-width: 70px; padding: 9px 13px; }
+    .status { width: 100%; margin-left: 0; padding-top: 1px; }
+    .stage-wrap { margin-top: 8px; border-radius: 12px; }
+    .hint { padding-top: 6px; }
+    #edit { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div>
+      <h1 id="title">正在载入…</h1>
+      <div class="meta" id="meta"></div>
+      <div class="app-stamp" id="app-stamp" hidden></div>
+    </div>
+    <div class="head-actions">
+      <button class="open-btn app-back" id="app-back" type="button" hidden>← 返回 App</button>
+      <a class="open-btn" id="edit" href="editor.html">编辑</a>
+      <button class="open-btn" id="open" type="button">打开 .gtm / .cho</button>
+    </div>
+    <input id="file" type="file" accept=".gtm,.cho,.chordpro,.pro,.txt,text/plain" hidden>
+  </header>
+
+  <div class="toolbar">
+    <button class="play-btn" id="play" type="button">播放</button>
+    <button class="ghost-btn" id="back" type="button" hidden>回到播放位置</button>
+    <label class="check"><input id="follow" type="checkbox" checked> 跟随</label>
+    <label class="check tab-only"><input id="sound" type="checkbox" checked> 声音</label>
+    <label class="check"><input id="metronome" type="checkbox"> 节拍器</label>
+    <label class="control">速度
+      <select class="select" id="speed">
+        <option value="1" selected>100%</option>
+        <option value="0.9">90%</option>
+        <option value="0.8">80%</option>
+        <option value="0.7">70%</option>
+        <option value="0.6">60%</option>
+        <option value="0.5">50%</option>
+      </select>
+    </label>
+    <label class="check"><input id="countin-on" type="checkbox" checked> 预备拍</label>
+    <select class="select" id="countin" aria-label="预备拍长度">
+      <option value="1" selected>1 小节</option>
+      <option value="2">2 小节</option>
+    </select>
+    <label class="check tab-only"><input id="loop" type="checkbox"> 循环</label>
+    <select class="select loop-select tab-only" id="loop-start" aria-label="循环起始小节" disabled></select>
+    <span class="loop-dash tab-only">–</span>
+    <select class="select loop-select tab-only" id="loop-end" aria-label="循环结束小节" disabled></select>
+    <span class="status" id="status">就绪</span>
+    <span class="tool-break" aria-hidden="true"></span>
+    <label class="control tab-only">音色
+      <select class="select voice-select" id="voice" aria-label="音色候选"></select>
+    </label>
+    <button class="ghost-btn tab-only" id="voice-demo" type="button" title="用 C–G–Am–F 试听当前音色">试听</button>
+  </div>
+
+  <div class="issues" id="issues" hidden></div>
+  <div class="stage-wrap">
+    <div id="stage">
+      <div id="spacer"><div id="window"></div></div>
+      <div id="cp-sheet" class="cp-sheet" hidden></div>
+    </div>
+  </div>
+  <div class="hint">点开即读谱；播放线走，页面跟随。手动滚动会暂时接管，点“回到播放位置”恢复。预备拍只在新开始或重播时数，继续不重数。循环只支持不含反复的连续小节，跨入反复段会禁用。音色可选后点“试听”做 AB。打开 `.cho` 进入 ChordPro 弹唱谱：一行按一小节、按 `{time: N/D}`（默认 4/4）计算，滚动 + 节拍器 / 预备拍；当前和弦起点高亮，不画区间横线 / 边界竖线 / 音符级光标，也不自动伴奏。</div>
+</div>
+
+<script>
+const EMBEDDED_SONG = /*__SAMPLE__*/;
+/*__BUNDLE__*/
+/*__CHORDPRO_CORE__*/
+
+const { parse } = MODULES['parser.js'];
+const { buildPlayPlan } = MODULES['play-plan.js'];
+const { layoutTab } = MODULES['tab-layout.js'];
+const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
+const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
+const { buildAudioEvents, AudioScheduler } = MODULES['audio-scheduler.js'];
+const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
+const { renderTabSVG } = MODULES['tab-render-svg.js'];
+
+const $ = (id) => document.getElementById(id);
+const titleEl = $('title');
+const metaEl = $('meta');
+const statusEl = $('status');
+const issuesEl = $('issues');
+const stage = $('stage');
+const spacer = $('spacer');
+const windowEl = $('window');
+const cpSheet = $('cp-sheet');
+const playBtn = $('play');
+const backBtn = $('back');
+const followBox = $('follow');
+const soundBox = $('sound');
+const metronomeBox = $('metronome');
+const voiceSelect = $('voice');
+const voiceDemoBtn = $('voice-demo');
+const speedSelect = $('speed');
+const countInOn = $('countin-on');
+const countInSelect = $('countin');
+const loopBox = $('loop');
+const loopStartSelect = $('loop-start');
+const loopEndSelect = $('loop-end');
+const fileInput = $('file');
+const appBackBtn = $('app-back');
+const appStampEl = $('app-stamp');
+
+const APP_MODE = (() => {
+  try {
+    return new URLSearchParams(location.search).get('app') === '1';
+  } catch {
+    return false;
+  }
+})();
+const APP_STAMP = (() => {
+  try {
+    return new URLSearchParams(location.search).get('v') || '';
+  } catch {
+    return '';
+  }
+})();
+
+function goBackToApp() {
+  try {
+    if (history.length > 1) {
+      history.back();
+      return;
+    }
+  } catch { /* 无历史记录时回落到首页 */ }
+  location.href = new URL('../../index.html', location.href).href;
+}
+
+if (APP_MODE) {
+  document.body.classList.add('app-mode');
+  appBackBtn.hidden = false;
+  appStampEl.hidden = false;
+  appStampEl.textContent = APP_STAMP ? `dev ${APP_STAMP}` : 'dev 构建';
+  appBackBtn.addEventListener('click', goBackToApp);
+  // 独立播放页不加载 main.js；有浮层时 Android 会派发该事件，尽量回到 App。
+  window.addEventListener('gs-back-request', goBackToApp);
+}
+
+let currentTab = null;
+let currentChordPro = null;
+let playMode = 'tab';
+let currentSource = '';
+let currentName = 'first-study.gtm';
+let lastWindow = null;
+let playState = null;
+let paused = false;
+let pausedTick = 0;
+let lastTick = null;
+let lastPos = null;
+let playheadLine = null;
+let rafId = 0;
+let starting = false;
+let audioCtx = null;
+let masterLimiter = null;
+let scheduler = null;
+let schedulerTimer = 0;
+let lastEventStats = { total: 0, clicks: 0, notes: 0 };
+let countInSources = [];
+let demoSources = [];
+let demoTimer = 0;
+let currentVoice = DEFAULT_TONE_VOICE;
+let tempoFactor = 1;
+let followPaused = false;
+let lastAutoScrollAt = 0;
+let scrollRaf = 0;
+let resizeTimer = 0;
+
+// 播放线模式先只分两档：tick 画单音时刻的竖线；chord 留给 V2-03 的和弦级光标。
+// 当前只实现 tick，chord 只占位，保证后续不用再回头拆播放循环。
+const PLAYHEAD_MODE_TICK = 'tick';
+const PLAYHEAD_MODE_CHORD = 'chord';
+const PLAYHEAD_MODES = Object.freeze([PLAYHEAD_MODE_TICK, PLAYHEAD_MODE_CHORD]);
+let playheadMode = PLAYHEAD_MODE_TICK;
+
+// V2-03 的 ChordPro 临时时间轴：一行正文 = 一小节 = 4/4，每行和弦按顺序均分。
+// V2-04 接入拍号与和弦时长后，这里再替换成正式时间线。
+const CHORDPRO_TICKS_PER_QUARTER = 480;
+const CHORDPRO_DEFAULT_TIME = { numerator: 4, denominator: 4 };
+const CHORDPRO_TICKS_PER_BAR = CHORDPRO_TICKS_PER_QUARTER * 4;
+
+function setStatus(text) {
+  statusEl.textContent = text || '';
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+function showIssues(issues) {
+  if (!issues.length) {
+    issuesEl.hidden = true;
+    issuesEl.innerHTML = '';
+    return;
+  }
+  issuesEl.hidden = false;
+  issuesEl.innerHTML = issues
+    .map((i) => {
+      const code = i.code ? ` · ${escapeHtml(i.code)}` : '';
+      return `<div class="${i.level === 'Error' ? 'err' : ''}">${escapeHtml(i.level)}${code} · ${escapeHtml(i.message)}</div>`;
+    })
+    .join('');
+}
+
+function hasTabLines(text) {
+  return String(text || '').split('\n').some((line) => /^\s*[eBGDAE]\|/.test(line));
+}
+
+function looksLikeChordProText(text) {
+  const value = String(text || '');
+  if (hasTabLines(value)) return false;
+  if (/\[[A-G](?:#|b)?[^\]\n]*\]/.test(value)) return true;
+  if (/^\s*\{(?:title|t|tempo|time|key|capo|start_of_[a-z]+|soc|sov|sob|comment|section|verse|chorus|bridge)\b/im.test(value)) return true;
+  return Boolean(window.ChordProCore) && value.split('\n').some((line) => line.trim() && window.ChordProCore.looksLikeChordLine(line));
+}
+
+function isChordProFile(name) {
+  return /\.(cho|chordpro|pro)$/i.test(String(name || ''));
+}
+
+function setPlayMode(mode) {
+  playMode = mode === 'chordpro' ? 'chordpro' : 'tab';
+  const chordpro = playMode === 'chordpro';
+  document.body.classList.toggle('chordpro-mode', chordpro);
+  spacer.hidden = chordpro;
+  cpSheet.hidden = !chordpro;
+  soundBox.checked = chordpro ? false : true;
+  soundBox.disabled = chordpro;
+  voiceSelect.disabled = chordpro;
+  voiceDemoBtn.disabled = chordpro;
+  loopBox.checked = chordpro ? false : loopBox.checked;
+  loopBox.disabled = chordpro;
+  if (chordpro) {
+    clearChordCursor();
+    loopStartSelect.innerHTML = '';
+    loopEndSelect.innerHTML = '';
+    loopStartSelect.disabled = true;
+    loopEndSelect.disabled = true;
+    playheadMode = PLAYHEAD_MODE_CHORD;
+  } else {
+    updateLoopControls();
+    playheadMode = PLAYHEAD_MODE_TICK;
+  }
+}
+
+function currentWidth() {
+  const width = stage.clientWidth || window.innerWidth - 34 || 720;
+  return Math.max(280, Math.min(width - 2, 760));
+}
+
+function currentTempo() {
+  return (currentTab?.tempo || currentChordPro?.tempo || 90) * tempoFactor;
+}
+
+function currentTotalTicks() {
+  if (playMode === 'chordpro') return currentChordPro?.total || 0;
+  return currentTab?.total || 0;
+}
+
+function currentTimeSignature() {
+  if (playMode === 'chordpro') return currentChordPro?.time || CHORDPRO_DEFAULT_TIME;
+  return currentTab?.time || CHORDPRO_DEFAULT_TIME;
+}
+
+function chordProBarTicks(time = currentChordPro?.time || CHORDPRO_DEFAULT_TIME) {
+  const numerator = Math.max(1, Number(time?.numerator) || 4);
+  const denominator = Math.max(1, Number(time?.denominator) || 4);
+  return CHORDPRO_TICKS_PER_QUARTER * 4 * numerator / denominator;
+}
+
+function chordProBeatTicks(time = currentChordPro?.time || CHORDPRO_DEFAULT_TIME) {
+  const denominator = Math.max(1, Number(time?.denominator) || 4);
+  return CHORDPRO_TICKS_PER_QUARTER * 4 / denominator;
+}
+
+function chordProBarAtTick(tick) {
+  const count = currentChordPro?.barCount || 0;
+  if (!count) return 0;
+  const barTicks = currentChordPro?.barTicks || CHORDPRO_TICKS_PER_BAR;
+  return Math.max(0, Math.min(count - 1, Math.floor(Math.max(0, Number(tick) || 0) / barTicks)));
+}
+
+function chordProChordAtTick(tick) {
+  const spans = currentChordPro?.chordSpans || [];
+  if (!spans.length) return null;
+  const value = Math.max(0, Number(tick) || 0);
+  const found = spans.find((span) => value >= span.startTick && value < span.endTick);
+  if (found) return found;
+  return value >= spans[spans.length - 1].endTick ? spans[spans.length - 1] : null;
+}
+
+function currentCountInBars() {
+  if (!countInOn.checked) return 0;
+  return Math.max(1, Number(countInSelect.value) || 1);
+}
+
+function syncLoopOptions(reset = false) {
+  if (playMode === 'chordpro') {
+    loopStartSelect.innerHTML = '';
+    loopEndSelect.innerHTML = '';
+    loopStartSelect.disabled = true;
+    loopEndSelect.disabled = true;
+    return;
+  }
+  const measures = currentTab?.score?.tracks?.[0]?.measures || [];
+  const count = measures.length;
+  const previousStart = Number(loopStartSelect.value) || 1;
+  const previousEnd = Number(loopEndSelect.value) || Math.min(4, count || 1);
+  const fill = (select, selected) => {
+    select.innerHTML = '';
+    for (let i = 1; i <= count; i += 1) {
+      const option = document.createElement('option');
+      option.value = String(i);
+      option.textContent = String(i);
+      if (i === selected) option.selected = true;
+      select.appendChild(option);
+    }
+  };
+  let start = 1;
+  let end = Math.min(4, count || 1);
+  if (!reset && count) {
+    start = Math.max(1, Math.min(count, previousStart));
+    end = Math.max(start, Math.min(count, previousEnd));
+  }
+  fill(loopStartSelect, start);
+  fill(loopEndSelect, end);
+  if (reset) loopBox.checked = false;
+  loopStartSelect.disabled = !loopBox.checked || !count;
+  loopEndSelect.disabled = !loopBox.checked || !count;
+}
+
+function normalizeLoopRange(changed = 'toggle') {
+  const count = currentTab?.score?.tracks?.[0]?.measures?.length || 0;
+  if (!count) return;
+  let start = Math.max(1, Math.min(count, Number(loopStartSelect.value) || 1));
+  let end = Math.max(1, Math.min(count, Number(loopEndSelect.value) || start));
+  if (start > end) {
+    if (changed === 'end') start = end;
+    else end = start;
+  }
+  loopStartSelect.value = String(start);
+  loopEndSelect.value = String(end);
+}
+
+function selectedLoop() {
+  if (playMode === 'chordpro') return null;
+  if (!loopBox.checked || !currentTab) return null;
+  const measures = currentTab.score?.tracks?.[0]?.measures || [];
+  const count = measures.length;
+  if (!count) return { invalid: true, reason: '没有可循环的小节' };
+  const start = Math.max(1, Math.min(count, Number(loopStartSelect.value) || 1));
+  const end = Math.max(start, Math.min(count, Number(loopEndSelect.value) || start));
+  const selected = measures.slice(start - 1, end);
+  const steps = (currentTab.plan?.steps || []).filter((step) => (
+    step.measureIndex >= start - 1 && step.measureIndex <= end - 1
+  ));
+  const unique = new Set(steps.map((step) => step.measureIndex));
+  const hasRepeat = selected.some((measure) => measure.repeat_start || measure.repeat_end || measure.ending);
+  if (hasRepeat || steps.length !== selected.length || unique.size !== selected.length) {
+    return { invalid: true, reason: '含反复段落，第一版暂不支持循环' };
+  }
+  if (!steps.length) return { invalid: true, reason: '选段为空' };
+  const startTick = Math.min(...steps.map((step) => step.playStartTick));
+  const endTick = Math.max(...steps.map((step) => step.playEndTick));
+  if (!(endTick > startTick)) return { invalid: true, reason: '选段无效' };
+  return { start, end, startTick, endTick, length: endTick - startTick };
+}
+
+function updateLoopControls() {
+  const disabled = !loopBox.checked || !currentTab;
+  loopStartSelect.disabled = disabled;
+  loopEndSelect.disabled = disabled;
+}
+
+function handleLoopChange(changed = 'toggle') {
+  if (playMode === 'chordpro') return;
+  if (!currentTab) return;
+  normalizeLoopRange(changed);
+  const loop = selectedLoop();
+  if (loop?.invalid) {
+    loopBox.checked = false;
+    updateLoopControls();
+    if (playState) {
+      const tick = currentTick();
+      pausePlayback(loop.reason);
+      pausedTick = tick;
+    }
+    setStatus(loop.reason);
+    return;
+  }
+
+  let tick = currentTick();
+  if (playState) {
+    pausePlayback('循环设置变化，已暂停');
+    pausedTick = tick;
+  }
+  if (loop) {
+    if (paused || playState) {
+      if (pausedTick < loop.startTick || pausedTick >= loop.endTick) pausedTick = loop.startTick;
+      paused = true;
+      updatePlayhead(pausedTick);
+      playBtn.textContent = '继续';
+      setStatus(`循环 ${loop.start}–${loop.end} · 点继续`);
+    } else {
+      updatePlayhead(loop.startTick);
+      playBtn.textContent = '播放';
+      setStatus(`循环 ${loop.start}–${loop.end} · 就绪`);
+    }
+  } else {
+    setStatus(paused ? '循环关 · 点继续' : '循环关 · 就绪');
+  }
+}
+
+function updateMeta() {
+  if (playMode === 'chordpro') {
+    if (!currentChordPro) return;
+    const time = currentTimeSignature();
+    metaEl.textContent = `${currentChordPro.tempo} BPM · ${time.numerator}/${time.denominator} · ${currentChordPro.barCount} 小节 · 弹唱谱`;
+    return;
+  }
+  if (!currentTab) return;
+  const time = currentTab.time || { numerator: 4, denominator: 4 };
+  metaEl.textContent = `${currentTab.tempo} BPM · 速度 ${Math.round(tempoFactor * 100)}% · ${time.numerator}/${time.denominator} · ${currentTab.measures} 小节 · 单轨`;
+}
+
+function clearCountInSources() {
+  countInSources.forEach((source) => {
+    try {
+      if (typeof source.fadeOut === 'function') source.fadeOut();
+      else source.stop();
+    } catch (_) {
+      try { source.stop(); } catch (_) { /* 已结束 */ }
+    }
+  });
+  countInSources = [];
+}
+
+function scheduleCountIn(countIn) {
+  clearCountInSources();
+  const canClick = playMode === 'chordpro' ? countInOn.checked : soundBox.checked;
+  if (!audioCtx || !canClick) return;
+  const { startAt, beatSeconds, beats, numerator } = countIn;
+  for (let i = 0; i < beats; i += 1) {
+    const source = makeClick(startAt + i * beatSeconds, { accent: i % numerator === 0 });
+    if (source) countInSources.push(source);
+  }
+}
+
+function clearScheduler() {
+  if (schedulerTimer) {
+    clearInterval(schedulerTimer);
+    schedulerTimer = 0;
+  }
+  if (scheduler) {
+    scheduler.stop();
+    scheduler = null;
+  }
+}
+
+function suspendAudio() {
+  if (audioCtx && audioCtx.state === 'running') audioCtx.suspend().catch(() => {});
+}
+
+function getMasterLimiter() {
+  if (!audioCtx) return null;
+  if (!masterLimiter) {
+    if (typeof audioCtx.createDynamicsCompressor !== 'function') return audioCtx.destination;
+    masterLimiter = audioCtx.createDynamicsCompressor();
+    masterLimiter.threshold.value = -6;
+    masterLimiter.knee.value = 0;
+    masterLimiter.ratio.value = 12;
+    masterLimiter.attack.value = 0.002;
+    masterLimiter.release.value = 0.1;
+    masterLimiter.connect(audioCtx.destination);
+  }
+  return masterLimiter;
+}
+
+function attachFadeOut(osc, gain) {
+  osc.fadeOut = () => {
+    const now = audioCtx.currentTime;
+    const current = Math.max(0.0001, Number(gain.gain.value) || 0.0001);
+    try {
+      gain.gain.cancelScheduledValues(now);
+      gain.gain.setValueAtTime(current, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.012);
+      osc.stop(now + 0.016);
+    } catch (_) {
+      try { osc.stop(); } catch (_) { /* already stopped */ }
+    }
+  };
+}
+
+function makeClick(at, event) {
+  const accent = Boolean(event.accent);
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'square';
+  osc.frequency.setValueAtTime(accent ? 1900 : 1250, at);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.exponentialRampToValueAtTime(accent ? 0.28 : 0.16, at + 0.002);
+  gain.gain.exponentialRampToValueAtTime(0.0001, at + (accent ? 0.055 : 0.035));
+  osc.connect(gain);
+  gain.connect(getMasterLimiter());
+  osc.start(at);
+  osc.stop(at + (accent ? 0.065 : 0.045));
+  attachFadeOut(osc, gain);
+  return osc;
+}
+
+// M4 P3-tone-min：音色只由 tone-voices.js 决定，调度器仍然只认 createNote。
+function makeNote(at, event) {
+  const midi = Number(event.midi);
+  if (!Number.isFinite(midi)) return null;
+  const seconds = Math.min(0.5, Math.max(0.08, Number(event.durationSeconds) || 0.18));
+  return createToneNote(audioCtx, currentVoice, {
+    at,
+    midi,
+    seconds,
+    destination: getMasterLimiter()
+  });
+}
+
+function voiceLabel(id = currentVoice) {
+  return getToneVoice(id).name;
+}
+
+function fillVoiceOptions() {
+  voiceSelect.innerHTML = TONE_VOICES.map((voice) => {
+    if (voice.id === 'tri') return `<option value="${voice.id}" title="${voice.note}">原 · 旧三角波</option>`;
+    const suffix = voice.id === DEFAULT_TONE_VOICE ? '（默认）' : '';
+    return `<option value="${voice.id}" title="${voice.note}">${voice.short} · ${voice.name}${suffix}</option>`;
+  }).join('');
+  voiceSelect.value = currentVoice;
+}
+
+const VOICE_PREF_KEY = 'gs-player-voice';
+
+function saveVoicePref() {
+  try {
+    localStorage.setItem(VOICE_PREF_KEY, currentVoice);
+  } catch (_) {
+    // file:// 或隐私模式下 localStorage 可能不可用，不影响本次试听。
+  }
+}
+
+function loadVoicePref() {
+  try {
+    const saved = localStorage.getItem(VOICE_PREF_KEY);
+    if (saved && TONE_VOICES.some((voice) => voice.id === saved)) currentVoice = saved;
+  } catch (_) {
+    // 读不到就用已冻结的默认音色（C · 锯齿+三角）。
+  }
+  voiceSelect.value = currentVoice;
+}
+
+function stopVoiceDemo() {
+  clearTimeout(demoTimer);
+  demoTimer = 0;
+  demoSources.forEach((source) => {
+    try {
+      if (typeof source.fadeOut === 'function') source.fadeOut();
+      else source.stop();
+    } catch (_) {
+      try { source.stop(); } catch (_) { /* 已经结束 */ }
+    }
+  });
+  demoSources = [];
+}
+
+function selectVoice(id) {
+  const next = normalizeToneVoiceId(id);
+  if (playState) pausePlayback('音色已切换，已暂停');
+  stopVoiceDemo();
+  currentVoice = next;
+  voiceSelect.value = next;
+  saveVoicePref();
+  setStatus(`音色 ${voiceLabel(next)} · ${paused ? '点继续' : '就绪'}`);
+}
+
+async function playVoiceDemo() {
+  if (playState) pausePlayback('试听音色，已暂停');
+  stopVoiceDemo();
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') await audioCtx.resume();
+    const base = audioCtx.currentTime + 0.08;
+    const chords = [
+      [48, 52, 55, 60, 64],
+      [43, 47, 50, 55, 59],
+      [45, 48, 52, 57, 60],
+      [41, 45, 48, 53, 57]
+    ];
+    chords.forEach((notes, chordIndex) => {
+      const chordAt = base + chordIndex * 0.95;
+      notes.forEach((midi, noteIndex) => {
+        const source = createToneNote(audioCtx, currentVoice, {
+          at: chordAt + noteIndex * 0.012,
+          midi,
+          seconds: 0.72,
+          destination: getMasterLimiter()
+        });
+        if (source) demoSources.push(source);
+      });
+    });
+    const tail = createToneNote(audioCtx, currentVoice, {
+      at: base + 3.85,
+      midi: 64,
+      seconds: 0.7,
+      destination: getMasterLimiter()
+    });
+    if (tail) demoSources.push(tail);
+    demoTimer = setTimeout(() => {
+      stopVoiceDemo();
+      setStatus(`音色 ${voiceLabel()} · ${paused ? '点继续' : '就绪'}`);
+    }, 4800);
+    setStatus(`试听音色 · ${voiceLabel()}`);
+  } catch (err) {
+    setStatus(`试听失败：${err.message}`);
+  }
+}
+
+async function renderVoicePeak(id, midi = 64) {
+  const sampleRate = 44100;
+  const duration = 0.65;
+  const ctx = new OfflineAudioContext(1, Math.ceil(sampleRate * duration), sampleRate);
+  createToneNote(ctx, id, {
+    at: 0.01,
+    midi,
+    seconds: 0.5,
+    destination: ctx.destination
+  });
+  const buffer = await ctx.startRendering();
+  const data = buffer.getChannelData(0);
+  let peak = 0;
+  let sum = 0;
+  for (let i = 0; i < data.length; i += 1) {
+    const value = data[i];
+    peak = Math.max(peak, Math.abs(value));
+    sum += value * value;
+  }
+  return {
+    voice: normalizeToneVoiceId(id),
+    peak,
+    rms: Math.sqrt(sum / data.length)
+  };
+}
+
+function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
+  clearScheduler();
+  if (playMode === 'chordpro') {
+    startChordProScheduler(fromTick, atTime, tempo);
+    return;
+  }
+  lastEventStats = { total: 0, clicks: 0, notes: 0 };
+  if (!audioCtx || !currentTab) return;
+  if (!soundBox.checked && !metronomeBox.checked) return;
+  let events = buildAudioEvents(currentTab.score, {
+    click: metronomeBox.checked,
+    notes: soundBox.checked,
+    playPlan: currentTab.plan
+  });
+  if (loop) {
+    events = events.filter((event) => event.tick >= loop.startTick && event.tick < loop.endTick);
+  }
+  lastEventStats = events.reduce((stats, event) => {
+    stats.total += 1;
+    if (event.role === 'click') stats.clicks += 1;
+    if (event.role === 'note') stats.notes += 1;
+    return stats;
+  }, { total: 0, clicks: 0, notes: 0 });
+  if (!events.length) return;
+  scheduler = new AudioScheduler({
+    context: audioCtx,
+    events,
+    tempo,
+    loop,
+    createClick: makeClick,
+    createNote: makeNote
+  });
+  scheduler.startAt(fromTick, atTime);
+  schedulerTimer = setInterval(() => {
+    if (scheduler) scheduler.pump(audioCtx.currentTime);
+  }, 25);
+}
+
+// ChordPro 只发节拍器 click，不生成任何音符；一小节按拍号的 N 拍走。
+function startChordProScheduler(fromTick, atTime, tempo = currentTempo()) {
+  lastEventStats = { total: 0, clicks: 0, notes: 0 };
+  const count = currentChordPro?.barCount || 0;
+  if (!audioCtx || !count || !metronomeBox.checked) return;
+  const time = currentChordPro?.time || CHORDPRO_DEFAULT_TIME;
+  const beatsPerBar = Math.max(1, Number(time.numerator) || 4);
+  const beatTicks = chordProBeatTicks(time);
+  const barTicks = currentChordPro?.barTicks || CHORDPRO_TICKS_PER_BAR;
+  const events = [];
+  for (let bar = 0; bar < count; bar += 1) {
+    for (let beat = 0; beat < beatsPerBar; beat += 1) {
+      events.push({
+        tick: bar * barTicks + beat * beatTicks,
+        beat,
+        measureIndex: bar,
+        accent: beat === 0,
+        role: 'click',
+        velocity: beat === 0 ? 1 : 0.7
+      });
+    }
+  }
+  lastEventStats = { total: events.length, clicks: events.length, notes: 0 };
+  scheduler = new AudioScheduler({
+    context: audioCtx,
+    events,
+    tempo,
+    loop: null,
+    createClick: makeClick,
+    createNote: null
+  });
+  scheduler.startAt(fromTick, atTime);
+  schedulerTimer = setInterval(() => {
+    if (scheduler) scheduler.pump(audioCtx.currentTime);
+  }, 25);
+}
+
+function removePlayhead() {
+  if (playheadLine && playheadLine.parentNode) playheadLine.parentNode.removeChild(playheadLine);
+  playheadLine = null;
+}
+
+function getPlayheadMode() {
+  return playheadMode;
+}
+
+function setPlayheadMode(mode) {
+  if (!PLAYHEAD_MODES.includes(mode)) return false;
+  if (playMode === 'chordpro' && mode !== PLAYHEAD_MODE_CHORD) return false;
+  if (mode === playheadMode) return true;
+  const tick = lastTick;
+  playheadMode = mode;
+  removePlayhead();
+  clearChordCursor();
+  lastPos = null;
+  if (tick != null) updatePlayhead(tick);
+  return true;
+}
+
+// 定位：只负责给“这一刻该画在哪”，不碰 DOM。
+// tick 模式沿用原来的 locatePlayTick；chord 模式等 V2-03 拍板粒度后再补。
+function locateTickPlayhead(tick) {
+  const pos = locatePlayTick(currentTab.score, currentTab.layout, currentTab.plan, tick);
+  if (!pos) return null;
+  return {
+    mode: PLAYHEAD_MODE_TICK,
+    tick,
+    pos,
+    x: pos.x,
+    y1: pos.yTop,
+    y2: pos.yBottom
+  };
+}
+
+function locateChordPlayhead(tick) {
+  if (!currentChordPro) return null;
+  const bar = chordProBarAtTick(tick);
+  const chord = chordProChordAtTick(tick);
+  return {
+    mode: PLAYHEAD_MODE_CHORD,
+    tick,
+    bar,
+    chordIndex: chord ? chord.index : null,
+    chordName: chord ? chord.name : ''
+  };
+}
+
+function clearChordCursor() {
+  if (!cpSheet) return;
+  cpSheet.querySelectorAll('.cp-chord.is-current').forEach((el) => el.classList.remove('is-current'));
+}
+
+function drawChordPlayhead(playhead) {
+  clearChordCursor();
+  lastTick = playhead.tick;
+  lastPos = {
+    mode: 'chordpro',
+    bar: playhead.bar,
+    chordIndex: playhead.chordIndex,
+    chordName: playhead.chordName
+  };
+  if (playhead.chordIndex == null) return lastPos;
+  const target = cpSheet.querySelector(
+    `.cp-line[data-bar="${playhead.bar}"] .cp-chord[data-chord-index="${playhead.chordIndex}"]`
+  );
+  if (target) target.classList.add('is-current');
+  return lastPos;
+}
+
+function locatePlayhead(tick) {
+  return playheadMode === PLAYHEAD_MODE_CHORD
+    ? locateChordPlayhead(tick)
+    : locateTickPlayhead(tick);
+}
+
+function ensurePlayheadLine() {
+  const svg = windowEl.querySelector('svg');
+  if (!svg) return null;
+  if (playheadLine && playheadLine.parentNode && svg.contains(playheadLine)) return playheadLine;
+  playheadLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+  playheadLine.setAttribute('class', 'playhead');
+  playheadLine.setAttribute('data-role', 'playhead');
+  (svg.querySelector('g') || svg).appendChild(playheadLine);
+  return playheadLine;
+}
+
+function drawTickPlayhead(playhead) {
+  const line = ensurePlayheadLine();
+  if (!line) return null;
+  line.setAttribute('x1', playhead.x);
+  line.setAttribute('y1', playhead.y1);
+  line.setAttribute('x2', playhead.x);
+  line.setAttribute('y2', playhead.y2);
+  lastTick = playhead.tick;
+  lastPos = playhead.pos;
+  return playhead.pos;
+}
+
+// 绘制：模式不同、形状不同，都从这里分派；播放循环只认 updatePlayhead。
+function drawPlayhead(playhead) {
+  if (playhead.mode === PLAYHEAD_MODE_CHORD) {
+    return drawChordPlayhead(playhead);
+  }
+  return drawTickPlayhead(playhead);
+}
+
+function updatePlayhead(tick) {
+  if (playMode === 'chordpro') {
+    const playhead = locateChordPlayhead(tick);
+    if (!playhead) {
+      clearChordCursor();
+      lastPos = null;
+      return null;
+    }
+    return drawPlayhead(playhead);
+  }
+  if (!currentTab) return null;
+  const playhead = locatePlayhead(tick);
+  if (!playhead) {
+    lastPos = null;
+    return null;
+  }
+  return drawPlayhead(playhead);
+}
+
+function scrollChordProBar(bar) {
+  if (!currentChordPro || !cpSheet || cpSheet.hidden) return;
+  const target = cpSheet.querySelector(`.cp-line[data-bar="${bar}"]`);
+  if (!target) return;
+  const stageRect = stage.getBoundingClientRect();
+  const targetRect = target.getBoundingClientRect();
+  const section = target.previousElementSibling;
+  const context = 14 + (section?.classList.contains('cp-section') ? section.offsetHeight : 0);
+  const top = stage.scrollTop + targetRect.top - stageRect.top - context;
+  lastAutoScrollAt = performance.now();
+  stage.scrollTop = Math.max(0, top);
+}
+
+function updateFollow(pos) {
+  if (!followBox.checked || followPaused) return;
+  if (playMode === 'chordpro') {
+    if (!pos || !currentChordPro) return;
+    scrollChordProBar(pos.bar);
+    return;
+  }
+  if (!pos?.system || !currentTab) return;
+  const target = followScrollTop(currentTab.layout, pos.system, stage.scrollTop, stage.clientHeight);
+  if (target == null) return;
+  lastAutoScrollAt = performance.now();
+  stage.scrollTop = target;
+  renderWindow();
+}
+
+function renderWindow(force = false) {
+  if (playMode === 'chordpro' || !currentTab) return;
+  const viewportHeight = stage.clientHeight || 480;
+  const win = visibleSystemRange(currentTab.layout, stage.scrollTop, viewportHeight, 1);
+  if (!force && lastWindow && lastWindow.start === win.start && lastWindow.end === win.end) {
+    if (lastTick != null) updatePlayhead(lastTick);
+    return;
+  }
+  lastWindow = win;
+  spacer.style.width = `${currentTab.layout.width}px`;
+  spacer.style.height = `${currentTab.layout.height}px`;
+  windowEl.style.top = `${win.offsetY}px`;
+  windowEl.style.width = `${currentTab.layout.width}px`;
+  windowEl.innerHTML = renderTabSVG(currentTab.score, currentTab.layout, {
+    systems: win.systems,
+    offsetY: win.offsetY,
+    height: win.height
+  });
+  if (lastTick != null) updatePlayhead(lastTick);
+}
+
+function stopPlayback(message = '', { keepLine = false, suspend = true } = {}) {  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  clearScheduler();
+  clearCountInSources();
+  playState = null;
+  paused = false;
+  pausedTick = 0;
+  followPaused = false;
+  backBtn.hidden = true;
+  if (suspend) suspendAudio();
+  if (!keepLine) {
+    removePlayhead();
+    lastTick = null;
+    lastPos = null;
+  }
+  playBtn.textContent = '播放';
+  playBtn.disabled = false;
+  if (message) setStatus(message);
+}
+
+function progressLabel(tick, tempo, total = currentTotalTicks()) {
+  if (playMode === 'chordpro') {
+    const bars = currentChordPro?.barCount || 0;
+    return `${bars ? chordProBarAtTick(tick) + 1 : 0} / ${bars} 小节`;
+  }
+  return `${tickToSeconds(tick, tempo).toFixed(1)} / ${tickToSeconds(total, tempo).toFixed(1)} s`;
+}
+
+function pausePlayback(message = '已暂停') {
+  if (!playState) {
+    if (message) setStatus(message);
+    return;
+  }
+  const { ctx, startedAt, tempo, total } = playState;
+  const loop = playState.loop;
+  const tick = loop
+    ? loop.startTick + (Math.max(0, secondsToTick(Math.max(0, ctx.currentTime - startedAt), tempo)) % loop.length)
+    : Math.min(total, Math.max(0, secondsToTick(Math.max(0, ctx.currentTime - startedAt), tempo)));
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  clearScheduler();
+  clearCountInSources();
+  playState = null;
+  paused = true;
+  pausedTick = tick;
+  suspendAudio();
+  updatePlayhead(tick);
+  playBtn.textContent = '继续';
+  playBtn.disabled = false;
+  if (loop) {
+    setStatus(`${message} ${tickToSeconds(tick - loop.startTick, tempo).toFixed(1)} s · 循环 ${loop.start}–${loop.end}`);
+  } else {
+    setStatus(`${message} ${progressLabel(tick, tempo, total)}`);
+  }
+}
+
+function finishPlayback() {
+  const total = currentTotalTicks();
+  const tempo = currentTempo();
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = 0;
+  clearScheduler();
+  clearCountInSources();
+  playState = null;
+  paused = false;
+  pausedTick = 0;
+  suspendAudio();
+  updatePlayhead(total);
+  playBtn.textContent = '重播';
+  playBtn.disabled = false;
+  setStatus(`播放结束 · ${progressLabel(total, tempo, total)}`);
+}
+
+function currentTick() {
+  if (!playState) return paused ? pausedTick : (lastTick ?? 0);
+  const raw = Math.max(0, secondsToTick(
+    Math.max(0, playState.ctx.currentTime - playState.startedAt),
+    playState.tempo
+  ));
+  if (playState.loop) {
+    return playState.loop.startTick + (raw % playState.loop.length);
+  }
+  return Math.min(playState.total, raw);
+}
+
+function playbackFrame() {
+  if (!playState) return;
+  const { ctx, startedAt, tempo, total, loop } = playState;
+  const now = ctx.currentTime;
+  if (now < startedAt) {
+    updatePlayhead(loop ? loop.startTick : 0);
+    const count = playState.countIn;
+    if (count) {
+      const beat = Math.min(count.beats, Math.floor(Math.max(0, now - count.startAt) / count.beatSeconds) + 1);
+      setStatus(`预备拍 ${beat}/${count.beats}`);
+    } else {
+      setStatus('准备…');
+    }
+    rafId = requestAnimationFrame(playbackFrame);
+    return;
+  }
+  const raw = secondsToTick(Math.max(0, now - startedAt), tempo);
+  const tick = loop ? loop.startTick + (raw % loop.length) : raw;
+  if (!loop && tick >= total) {
+    finishPlayback();
+    return;
+  }
+  const pos = updatePlayhead(tick);
+  if (pos) updateFollow(pos);
+  if (loop) {
+    setStatus(`循环 ${loop.start}–${loop.end} · ${tickToSeconds(tick - loop.startTick, tempo).toFixed(1)} s`);
+  } else {
+    setStatus(`播放中 ${progressLabel(tick, tempo, total)}`);
+  }
+  rafId = requestAnimationFrame(playbackFrame);
+}
+
+async function startPlayback(fromTick = 0) {
+  if ((!currentTab && !currentChordPro) || starting) return;
+  stopVoiceDemo();
+  const total = currentTotalTicks();
+  if (!total) {
+    setStatus('没有可播放的小节');
+    return;
+  }
+  const loop = selectedLoop();
+  if (loop?.invalid) {
+    loopBox.checked = false;
+    updateLoopControls();
+    setStatus(loop.reason);
+    return;
+  }
+  const loopBase = loop ? loop.startTick : 0;
+  const resuming = paused;
+  let from = Math.min(Math.max(Number(fromTick) || 0, 0), total);
+  if (from >= total) from = 0;
+  if (loop && (from < loop.startTick || from >= loop.endTick)) from = loop.startTick;
+
+  stopPlayback('', { keepLine: true, suspend: false });
+  starting = true;
+  playBtn.disabled = true;
+  playBtn.textContent = '暂停';
+  setStatus('正在启动音频…');
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state !== 'running') await audioCtx.resume();
+    const tempo = currentTempo();
+    const now = audioCtx.currentTime;
+    const countInBars = currentCountInBars();
+    let countIn = null;
+    if (countInBars > 0 && from === loopBase && !resuming) {
+      const time = currentTimeSignature();
+      const numerator = Math.max(1, Number(time.numerator) || 4);
+      const denominator = Math.max(1, Number(time.denominator) || 4);
+      const beatTicks = 480 * 4 / denominator;
+      const beats = numerator * countInBars;
+      countIn = {
+        startAt: now + 0.08,
+        beatSeconds: tickToSeconds(beatTicks, tempo),
+        beats,
+        numerator
+      };
+    }
+    const startedAt = countIn
+      ? countIn.startAt + countIn.beats * countIn.beatSeconds
+      : now - tickToSeconds(from - loopBase, tempo);
+    playState = {
+      ctx: audioCtx,
+      startedAt,
+      tempo,
+      total,
+      countIn,
+      loop
+    };
+    paused = false;
+    pausedTick = 0;
+    followPaused = false;
+    backBtn.hidden = true;
+    if (countIn) scheduleCountIn(countIn);
+    const pos = updatePlayhead(from);
+    if (pos) updateFollow(pos);
+    startScheduler(from, countIn ? startedAt : now, tempo, loop);
+    rafId = requestAnimationFrame(playbackFrame);
+    if (countIn) {
+      setStatus(`预备拍 1/${countIn.beats} · ${tempo.toFixed(1)} BPM`);
+    } else if (loop) {
+      setStatus(`循环 ${loop.start}–${loop.end} · 0.0 s`);
+    } else {
+      setStatus(`播放中 ${progressLabel(from, tempo, total)}`);
+    }
+  } catch (err) {
+    playState = null;
+    playBtn.textContent = '播放';
+    setStatus(`无法启动播放：${err.message}`);
+  } finally {
+    starting = false;
+    playBtn.disabled = false;
+    if (!playState && !paused) playBtn.textContent = '播放';
+  }
+}
+
+function buildTab(text, name = '', { resetSpeed = true } = {}) {
+  const parsed = parse(text);
+  const score = parsed.score;
+  const measures = score.tracks[0]?.measures || [];
+  const width = currentWidth();
+  const layout = layoutTab(score, { width, showChordDiagrams: true });
+  const plan = buildPlayPlan(score);
+  const issues = [
+    ...parsed.issues,
+    ...(layout.issues || []),
+    ...(plan.issues || [])
+  ];
+  const title = score.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
+  const tempo = Number(score.metadata?.tempo_bpm) || 90;
+  const time = score.metadata?.time_signature || { numerator: 4, denominator: 4 };
+
+  setPlayMode('tab');
+  currentChordPro = null;
+  cpSheet.innerHTML = '';
+  if (resetSpeed) {
+    tempoFactor = 1;
+    speedSelect.value = '1';
+  }
+  currentTab = {
+    score,
+    layout,
+    plan,
+    width,
+    tempo,
+    time,
+    measures: measures.length,
+    total: plan.totalTicks
+  };
+  syncLoopOptions(resetSpeed);
+  lastWindow = null;
+  playheadLine = null;
+  lastTick = null;
+  lastPos = null;
+  paused = false;
+  pausedTick = 0;
+
+  titleEl.textContent = title;
+  updateMeta();
+  document.title = `${title} · 播放`;
+  showIssues(issues);
+
+  stage.scrollTop = 0;
+  renderWindow(true);
+  playBtn.textContent = '播放';
+  playBtn.disabled = !measures.length;
+  setStatus(measures.length ? '就绪 · 点击播放' : '没有可显示的小节');
+  return parsed;
+}
+
+function chordProMetaText(parsed) {
+  const meta = parsed.meta || {};
+  const time = meta.time || CHORDPRO_DEFAULT_TIME;
+  return [
+    `${meta.tempo || 84} BPM`,
+    `${time.numerator}/${time.denominator}`,
+    meta.key ? `Key ${meta.key}` : '',
+    meta.capo ? `Capo ${meta.capo}` : '',
+    `${parsed.chordCount || 0} 个和弦`
+  ].filter(Boolean).join(' · ');
+}
+
+function chordProBlockChords(block) {
+  if (block?.type === 'chords') return block.names || [];
+  return (block?.segments || []).filter((segment) => segment.chord).map((segment) => segment.chord);
+}
+
+// 一行 = 一小节；行内和弦按出现顺序均分。跨度只用于定位光标，不改歌词排版。
+function buildChordProSpans(bars, barTicks) {
+  const spans = [];
+  bars.forEach((block, barIndex) => {
+    const names = chordProBlockChords(block);
+    if (!names.length) return;
+    names.forEach((name, index) => {
+      const startTick = Math.round(barIndex * barTicks + (index * barTicks) / names.length);
+      const endTick = Math.round(barIndex * barTicks + ((index + 1) * barTicks) / names.length);
+      spans.push({ bar: barIndex, index, name, startTick, endTick });
+    });
+  });
+  return spans;
+}
+
+function renderChordOnly(block) {
+  const text = block.text || '';
+  const names = block.names || [];
+  let cursor = 0;
+  const parts = [];
+  names.forEach((name, index) => {
+    const at = text.indexOf(name, cursor);
+    if (at < 0) return;
+    parts.push(escapeHtml(text.slice(cursor, at)));
+    parts.push(`<span class="cp-chord" data-chord-index="${index}">${escapeHtml(name)}</span>`);
+    cursor = at + name.length;
+  });
+  parts.push(escapeHtml(text.slice(cursor)));
+  return `<div class="cp-chord-only">${parts.join('') || escapeHtml(text)}</div>`;
+}
+
+function renderChordProLine(block) {
+  if (block.type === 'chords') return renderChordOnly(block);
+  let chordIndex = 0;
+  const segments = (block.segments || []).map((segment) => {
+    if (segment.chord) {
+      const index = chordIndex;
+      chordIndex += 1;
+      return `<span class="cp-seg"><span class="cp-chord" data-chord-index="${index}">${escapeHtml(segment.chord)}</span><span class="cp-lyric">${escapeHtml(segment.lyric || '')}</span></span>`;
+    }
+    return `<span class="cp-seg"><span class="cp-chord"></span><span class="cp-lyric">${escapeHtml(segment.lyric || '')}</span></span>`;
+  }).join('');
+  return `<div class="cp-song-line">${segments}</div>`;
+}
+
+function renderChordProSheet() {
+  if (!currentChordPro) {
+    cpSheet.innerHTML = '<div class="cp-empty">没有可显示的 ChordPro 正文</div>';
+    return;
+  }
+  const { parsed, title } = currentChordPro;
+  const head = `<h2 class="cp-title">${escapeHtml(title)}</h2>
+    <div class="cp-meta">${escapeHtml(chordProMetaText(parsed))}</div>
+    ${parsed.chords?.length ? `<div class="cp-chords">和弦：${escapeHtml(parsed.chords.join(' · '))}</div>` : ''}`;
+  let bar = 0;
+  const body = parsed.blocks.map((block) => {
+    if (block.type === 'empty') return '<div class="cp-gap" aria-hidden="true"></div>';
+    if (block.type === 'section') return `<div class="cp-section">${escapeHtml(block.text)}</div>`;
+    if (block.type === 'comment') return `<div class="cp-comment">${escapeHtml(block.text)}</div>`;
+    if (block.type === 'line' || block.type === 'chords') {
+      const item = `<div class="cp-line" data-bar="${bar}">${renderChordProLine(block)}</div>`;
+      bar += 1;
+      return item;
+    }
+    return '';
+  }).join('');
+  cpSheet.innerHTML = `${head}${body || '<div class="cp-empty">没有可显示的歌词或和弦行</div>'}`;
+}
+
+function buildChordPro(text, name = '', { resetSpeed = true } = {}) {
+  if (!window.ChordProCore) {
+    setStatus('ChordPro 解析核心未载入');
+    return null;
+  }
+  const parsed = window.ChordProCore.parseChordPro(text);
+  const bars = parsed.blocks.filter((block) => block.type === 'line' || block.type === 'chords');
+  const title = parsed.meta.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名弹唱谱');
+  const tempo = Number(parsed.meta.tempo) || 84;
+  const time = parsed.meta.time || CHORDPRO_DEFAULT_TIME;
+  const barTicks = chordProBarTicks(time);
+  const chordSpans = buildChordProSpans(bars, barTicks);
+
+  setPlayMode('chordpro');
+  currentTab = null;
+  currentChordPro = {
+    parsed,
+    bars,
+    barCount: bars.length,
+    title,
+    tempo,
+    time,
+    barTicks,
+    chordSpans,
+    total: bars.length * barTicks
+  };
+  if (resetSpeed) {
+    tempoFactor = 1;
+    speedSelect.value = '1';
+  }
+  lastWindow = null;
+  playheadLine = null;
+  lastTick = null;
+  lastPos = null;
+  paused = false;
+  pausedTick = 0;
+
+  titleEl.textContent = title;
+  updateMeta();
+  document.title = `${title} · 弹唱谱播放`;
+  showIssues(parsed.issues || []);
+  stage.scrollTop = 0;
+  renderChordProSheet();
+  playBtn.textContent = '播放';
+  playBtn.disabled = !bars.length;
+  setStatus(bars.length ? '就绪 · 弹唱谱 · 点击播放' : '没有可播放的正文行');
+  return parsed;
+}
+
+function loadSource(text, name = '') {
+  stopVoiceDemo();
+  stopPlayback('');
+  currentSource = text;
+  currentName = name || currentName;
+  if (isChordProFile(currentName) || (!hasTabLines(text) && looksLikeChordProText(text))) {
+    return buildChordPro(text, currentName);
+  }
+  return buildTab(text, currentName);
+}
+
+function loadSong(text, name = '') {
+  return loadSource(text, name);
+}
+
+playBtn.addEventListener('click', () => {
+  if (playState) {
+    pausePlayback();
+  } else if (paused) {
+    startPlayback(pausedTick);
+  } else if (lastTick != null && lastTick >= currentTotalTicks()) {
+    startPlayback(0);
+  } else {
+    startPlayback(0);
+  }
+});
+
+backBtn.addEventListener('click', () => {
+  followBox.checked = true;
+  followPaused = false;
+  backBtn.hidden = true;
+  if (playMode === 'chordpro') {
+    if (lastPos && currentChordPro) scrollChordProBar(lastPos.bar);
+    if (playState) setStatus('已恢复跟随');
+    return;
+  }
+  if (lastPos?.system) {
+    lastAutoScrollAt = performance.now();
+    const target = followScrollTop(currentTab.layout, lastPos.system, stage.scrollTop, stage.clientHeight);
+    if (target != null) {
+      stage.scrollTop = target;
+      renderWindow();
+    }
+  }
+  if (playState) setStatus('已恢复跟随');
+});
+
+followBox.addEventListener('change', () => {
+  if (followBox.checked) {
+    followPaused = false;
+    backBtn.hidden = true;
+    if (playState && lastPos) updateFollow(lastPos);
+  } else {
+    followPaused = true;
+    backBtn.hidden = true;
+  }
+});
+
+soundBox.addEventListener('change', () => {
+  if (playState) {
+    const tick = currentTick();
+    pausePlayback('声音设置变化，已暂停');
+    pausedTick = tick;
+  } else {
+    setStatus(paused ? '声音已切换 · 点继续' : '声音已切换 · 就绪');
+  }
+});
+
+metronomeBox.addEventListener('change', () => {
+  if (playState) {
+    const tick = currentTick();
+    pausePlayback('节拍器设置变化，已暂停');
+    pausedTick = tick;
+  } else {
+    setStatus(metronomeBox.checked ? '节拍器开 · 就绪' : '节拍器关 · 就绪');
+  }
+});
+
+voiceSelect.addEventListener('change', () => selectVoice(voiceSelect.value));
+voiceDemoBtn.addEventListener('click', () => { playVoiceDemo(); });
+
+speedSelect.addEventListener('change', () => {
+  const next = Number(speedSelect.value) || 1;
+  if (next === tempoFactor) return;
+  const tick = currentTick();
+  const wasPlaying = Boolean(playState);
+  if (wasPlaying) pausePlayback('速度已变化，已暂停');
+  tempoFactor = next;
+  updateMeta();
+  if (paused) pausedTick = tick;
+  setStatus(`速度 ${Math.round(tempoFactor * 100)}% · ${paused ? '点继续' : '就绪'}`);
+});
+
+const COUNTIN_PREF_KEY = 'gs-player-countin';
+
+function saveCountInPref() {
+  try {
+    localStorage.setItem(COUNTIN_PREF_KEY, JSON.stringify({
+      on: countInOn.checked,
+      bars: Number(countInSelect.value) === 2 ? 2 : 1
+    }));
+  } catch (_) {
+    // file:// 或隐私模式下 localStorage 可能不可用，不影响本次设置。
+  }
+}
+
+function loadCountInPref() {
+  try {
+    const raw = localStorage.getItem(COUNTIN_PREF_KEY);
+    if (raw) {
+      const pref = JSON.parse(raw);
+      if (pref && typeof pref === 'object') {
+        countInOn.checked = pref.on !== false;
+        countInSelect.value = Number(pref.bars) === 2 ? '2' : '1';
+      }
+    }
+  } catch (_) {
+    // 读不到就用默认：开、1 小节。
+  }
+  countInSelect.disabled = !countInOn.checked;
+}
+
+function handleCountInChange() {
+  if (playState) {
+    const tick = currentTick();
+    pausePlayback('预备拍设置变化，已暂停');
+    pausedTick = tick;
+  }
+  countInSelect.disabled = !countInOn.checked;
+  saveCountInPref();
+  const bars = currentCountInBars();
+  setStatus(`预备拍${bars ? ` ${bars} 小节` : '关'} · ${paused ? '点继续' : '就绪'}`);
+}
+
+countInOn.addEventListener('change', handleCountInChange);
+countInSelect.addEventListener('change', handleCountInChange);
+
+loopBox.addEventListener('change', () => handleLoopChange('toggle'));
+loopStartSelect.addEventListener('change', () => handleLoopChange('start'));
+loopEndSelect.addEventListener('change', () => handleLoopChange('end'));
+
+stage.addEventListener('scroll', () => {
+  if (playState && performance.now() - lastAutoScrollAt > 150) {
+    followPaused = true;
+    backBtn.hidden = false;
+  }
+  if (scrollRaf) return;
+  scrollRaf = requestAnimationFrame(() => {
+    scrollRaf = 0;
+    if (playMode === 'tab') renderWindow();
+  });
+}, { passive: true });
+
+for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+  stage.addEventListener(type, () => {
+    if (playState) {
+      followPaused = true;
+      backBtn.hidden = false;
+    }
+  }, { passive: true });
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && playState) pausePlayback('页面已隐藏，已暂停');
+});
+
+$('open').addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', async () => {
+  const file = fileInput.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    loadSong(text, file.name);
+  } catch (err) {
+    setStatus(`打开失败：${err.message}`);
+  } finally {
+    fileInput.value = '';
+  }
+});
+
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (!currentTab && !currentChordPro) return;
+    const tick = currentTick();
+    const wasPlaying = Boolean(playState);
+    const wasPaused = paused;
+    // 先停调度器，但不 suspend 音频；旋转 / 拉窗口后按原 tick 续上，避免 WebAudio 挂起 / 恢复抖动。
+    if (wasPlaying) stopPlayback('', { keepLine: true, suspend: false });
+    if (playMode === 'chordpro') {
+      const total = currentChordPro.total;
+      buildChordPro(currentSource, currentName, { resetSpeed: false });
+      if (wasPlaying || wasPaused) {
+        updatePlayhead(tick);
+        if (lastPos) scrollChordProBar(lastPos.bar);
+      } else {
+        stage.scrollTop = 0;
+      }
+      if (wasPlaying && tick < total) {
+        paused = false;
+        pausedTick = 0;
+        startPlayback(tick);
+      } else if (wasPaused && tick > 0 && tick < total) {
+        paused = true;
+        pausedTick = tick;
+        playBtn.textContent = '继续';
+        setStatus(`窗口已调整，点继续 · ${progressLabel(tick, currentTempo(), total)}`);
+      }
+      return;
+    }
+    const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
+    buildTab(currentSource, currentName, { resetSpeed: false });
+    if (anchor) {
+      const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
+      stage.scrollTop = Math.min(max, scrollTopForAnchor(currentTab.layout, anchor, stage.clientHeight));
+      renderWindow(true);
+    }
+    if (wasPlaying && tick < currentTab.total) {
+      // 旋转 / 拉窗口不打断练习：按原 tick 直接续上，不重数预备拍。
+      paused = false;
+      pausedTick = 0;
+      startPlayback(tick);
+    } else if (wasPaused && tick > 0 && tick < currentTab.total) {
+      paused = true;
+      pausedTick = tick;
+      updatePlayhead(tick);
+      playBtn.textContent = '继续';
+      setStatus(`窗口已调整，点继续 · ${tickToSeconds(tick, currentTempo()).toFixed(1)} s`);
+    }
+  }, 180);
+});
+
+window.__m1 = {
+  state: () => ({
+    title: titleEl.textContent,
+    mode: playMode,
+    measures: currentTab?.score?.tracks?.[0]?.measures?.length ?? 0,
+    systems: currentTab?.layout?.systems?.length ?? 0,
+    width: currentTab?.layout?.width ?? 0,
+    total: currentTotalTicks(),
+    tick: lastTick,
+    scrollTop: stage.scrollTop,
+    playing: Boolean(playState),
+    paused,
+    audio: audioCtx?.state ?? null,
+    scheduler: Boolean(scheduler),
+    tempo: playState?.tempo ?? currentTempo(),
+    speed: tempoFactor,
+    countInBars: currentCountInBars(),
+    countInOn: countInOn.checked,
+    countInRemaining: playState?.countIn
+      ? Math.max(0, playState.startedAt - (audioCtx?.currentTime ?? 0))
+      : 0,
+    countInSources: countInSources.length,
+    sound: soundBox.checked,
+    metronome: metronomeBox.checked,
+    voice: currentVoice,
+    voiceName: voiceLabel(),
+    demoSources: demoSources.length,
+    events: { ...lastEventStats },
+    loopEnabled: loopBox.checked,
+    loopStart: Number(loopStartSelect.value) || 0,
+    loopEnd: Number(loopEndSelect.value) || 0,
+    loop: playState?.loop
+      ? { start: playState.loop.start, end: playState.loop.end, startTick: playState.loop.startTick, endTick: playState.loop.endTick }
+      : null,
+    playButton: playBtn.textContent,
+    notes: (currentTab?.score?.tracks?.[0]?.measures?.[0]?.items || [])
+      .map((item) => {
+        const raw = item?.kind?.note?.fret;
+        return raw && typeof raw === 'object' ? raw.fret : raw;
+      })
+      .filter((fret) => Number.isFinite(Number(fret)))
+      .map(Number),
+    system: lastPos?.system?.index ?? null,
+    measure: lastPos?.measure?.index ?? null,
+    bar: lastPos?.bar ?? null,
+    chord: lastPos?.chordName ?? null,
+    chordIndex: lastPos?.chordIndex ?? null,
+    playhead: Boolean(playheadLine && playheadLine.parentNode),
+    playheadMode,
+    chordpro: currentChordPro ? {
+      title: currentChordPro.title,
+      tempo: currentChordPro.tempo,
+      time: currentChordPro.time,
+      barTicks: currentChordPro.barTicks,
+      barCount: currentChordPro.barCount,
+      chords: currentChordPro.parsed.chords,
+      chordCount: currentChordPro.parsed.chordCount,
+      chordSpanCount: currentChordPro.chordSpans.length,
+      issues: currentChordPro.parsed.issues.length,
+      errors: currentChordPro.parsed.issues.filter((issue) => issue.level === 'Error').length
+    } : null,
+    status: statusEl.textContent
+  }),
+  play: () => startPlayback(0),
+  pause: () => pausePlayback(),
+  loopInfo: () => selectedLoop(),
+  voices: () => TONE_VOICES.map(({ id, name, short, note }) => ({ id, name, short, note })),
+  setVoice: (id) => {
+    selectVoice(id);
+    return currentVoice;
+  },
+  voiceDemo: () => playVoiceDemo(),
+  renderVoice: (id, midi = 64) => renderVoicePeak(id, midi),
+  playheadMode: () => getPlayheadMode(),
+  setPlayheadMode: (mode) => setPlayheadMode(mode),
+  load: (text, name = 'probe.gtm') => loadSource(text, name),
+  loadChordPro: (text, name = 'probe.cho') => loadSource(text, name)
+};
+
+// 默认直接进播放页：不经过模式选择，也不先显示编辑器。
+// 从编辑器点“试听 / 播放”时带 ?draft=1，读取最后一份编辑草稿；普通打开仍用内置样本。
+loadCountInPref();
+fillVoiceOptions();
+loadVoicePref();
+let bootSource = EMBEDDED_SONG;
+let bootName = currentName;
+try {
+  if (!APP_MODE && new URLSearchParams(location.search).get('draft') === '1') {
+    const draft = localStorage.getItem('gs-gp-lite-source');
+    const draftName = localStorage.getItem('gs-gp-lite-name');
+    if (draft && draft.trim()) {
+      bootSource = draft;
+      bootName = draftName || '编辑草稿.gtm';
+    }
+  }
+} catch { /* file:// 下 localStorage 不可用时退回内置样本 */ }
+loadSource(bootSource, bootName);
+</script>
+</body>
+</html>

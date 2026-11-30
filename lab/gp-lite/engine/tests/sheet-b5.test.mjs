@@ -1,0 +1,289 @@
+// B5-a · 长谱视口窗口：只把可见 system 送进 DOM，改宽度锚定同一小节
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parse } from '../proto/parser.js';
+import { layoutTab } from '../proto/tab-layout.js';
+import { buildPlayPlan } from '../proto/play-plan.js';
+import { locatePlayTick } from '../proto/tab-timeline.js';
+import { renderTabSVG } from '../proto/tab-render-svg.js';
+import {
+  visibleSystemRange,
+  anchorForScroll,
+  scrollTopForAnchor,
+  maxScrollTop,
+  systemViewportState,
+  followScrollTop
+} from '../proto/score-viewport.js';
+import { paginateSystems, pageIndexForMeasure, pageIndexForSystem } from '../proto/score-paginate.js';
+import { exportPagePlan, canExportLongImage, safeFileStem, EXPORT_PAGE_HEIGHT } from '../proto/score-export.js';
+
+let pass = 0;
+const fail = [];
+function test(name, fn) {
+  try { fn(); pass += 1; console.log(`  ok   ${name}`); }
+  catch (err) { fail.push(name); console.log(`  FAIL ${name}\n       ${err.message}`); }
+}
+
+const src = readFileSync(new URL('../../songs/long-100.gtm', import.meta.url), 'utf8');
+const parsed = parse(src);
+const score = parsed.score;
+const layout390 = layoutTab(score, { width: 390, showChordDiagrams: true });
+const layout720 = layoutTab(score, { width: 720, showChordDiagrams: true });
+
+console.log('B5-a · 长谱视口窗口');
+
+test('100 小节解析无告警，390 宽有 100 个 system', () => {
+  assert.equal(parsed.issues.length, 0, JSON.stringify(parsed.issues));
+  assert.equal(score.tracks[0].measures.length, 100);
+  assert.equal(layout390.systems.length, 100);
+});
+
+test('首屏只选可见 system + 1 个 overscan，不是全量', () => {
+  const win = visibleSystemRange(layout390, 0, 600, 1);
+  assert.equal(win.start, 0);
+  assert.ok(win.end < layout390.systems.length, `end=${win.end}`);
+  assert.ok(win.systems.length <= 6, `选了 ${win.systems.length} 个 system`);
+  assert.equal(win.offsetY, layout390.systems[0].y);
+  assert.ok(win.height >= 600, `窗口高 ${win.height} 不足一屏`);
+});
+
+test('滚到中段只包含附近 system，offsetY 对齐窗口首个 system', () => {
+  const target = layout390.systems[50];
+  const win = visibleSystemRange(layout390, target.y + 20, 600, 1);
+  assert.ok(win.start <= 50 && win.end > 50, `${win.start}..${win.end}`);
+  assert.ok(win.systems.length <= 7, `选了 ${win.systems.length} 个 system`);
+  assert.equal(win.offsetY, layout390.systems[win.start].y);
+});
+
+test('滚到底时窗口收在最后一个 system，不越界', () => {
+  const win = visibleSystemRange(layout390, maxScrollTop(layout390, 600), 600, 1);
+  assert.equal(win.end, layout390.systems.length);
+  assert.equal(win.offsetY, layout390.systems[win.start].y);
+  assert.ok(win.start > 0);
+});
+
+test('anchorForScroll 记录顶部小节与偏移，scrollTopForAnchor 能回原位', () => {
+  const system = layout390.systems[20];
+  const anchor = anchorForScroll(layout390, system.y + 37);
+  assert.equal(anchor.measureIndex, system.measures[0].index);
+  assert.equal(anchor.offset, 37);
+  const top = scrollTopForAnchor(layout390, anchor, 600);
+  assert.equal(top, system.y + 37);
+});
+
+test('390 → 720 改宽后仍锚定同一小节，不回到顶部', () => {
+  const anchor = anchorForScroll(layout390, layout390.systems[20].y + 30);
+  const top = scrollTopForAnchor(layout720, anchor, 600);
+  const target = layout720.systems.find((system) => (
+    system.measures.some((box) => box.index === anchor.measureIndex)
+  ));
+  assert.ok(target, `720 宽找不到 m${anchor.measureIndex + 1}`);
+  assert.ok(top >= target.y && top <= target.y + target.height, `top=${top}, system=${target.y}..${target.y + target.height}`);
+  assert.ok(top > 0);
+});
+
+test('窗口 SVG 的节点数远小于全量，且带 translate 偏移', () => {
+  const win = visibleSystemRange(layout390, 12000, 600, 1);
+  const full = renderTabSVG(score, layout390, { showDegrees: true });
+  const part = renderTabSVG(score, layout390, {
+    showDegrees: true,
+    systems: win.systems,
+    offsetY: win.offsetY,
+    height: win.height
+  });
+  const lines = (svg) => (svg.match(/<line /g) || []).length;
+  assert.ok(lines(part) < lines(full) / 3, `窗口 ${lines(part)} / 全量 ${lines(full)}`);
+  assert.ok(part.includes('translate(0,-'));
+  assert.ok(!full.includes('translate(0,-'));
+});
+
+test('窗口高度与 viewBox 按可见范围收缩，不沿用全谱高度', () => {
+  const win = visibleSystemRange(layout390, 12000, 600, 1);
+  const svg = renderTabSVG(score, layout390, {
+    systems: win.systems,
+    offsetY: win.offsetY,
+    height: win.height
+  });
+  assert.ok(svg.includes(`height="${win.height}"`), svg.slice(0, 160));
+  assert.ok(svg.includes(`viewBox="0 0 ${layout390.width} ${win.height}"`));
+});
+
+console.log('B5-b · 播放跟随');
+test('当前 system 在视口舒适区时不滚', () => {
+  const system = layout390.systems[10];
+  const scrollTop = system.y - 200;
+  const state = systemViewportState(layout390, system, scrollTop, 600);
+  assert.equal(state.comfortable, true);
+  assert.equal(followScrollTop(layout390, system, scrollTop, 600), null);
+});
+
+test('当前 system 落到视口下方时，滚到 system 顶部 1/3', () => {
+  const system = layout390.systems[20];
+  const target = followScrollTop(layout390, system, 0, 600);
+  assert.equal(target, system.y - 200);
+  const state = systemViewportState(layout390, system, target, 600);
+  assert.equal(state.visible, true);
+  assert.equal(state.comfortable, true);
+});
+
+test('当前 system 跑到视口上方时，回滚到同一 system', () => {
+  const system = layout390.systems[10];
+  const target = followScrollTop(layout390, system, system.y + 300, 600);
+  assert.equal(target, system.y - 200);
+});
+
+test('m1 与谱尾都夹在滚动边界内', () => {
+  assert.equal(followScrollTop(layout390, layout390.systems[0], 500, 600), 0);
+  const last = layout390.systems[layout390.systems.length - 1];
+  const target = followScrollTop(layout390, last, 0, 600);
+  assert.equal(target, maxScrollTop(layout390, 600));
+  assert.ok(target <= maxScrollTop(layout390, 600));
+});
+
+test('高 system 滚到目标后不重复产生同一目标', () => {
+  const layout = { height: 5000 };
+  const tall = { y: 1000, height: 1000 };
+  const target = followScrollTop(layout, tall, 0, 600);
+  assert.equal(target, 800);
+  assert.equal(followScrollTop(layout, tall, target, 600), null);
+});
+
+test('反复第二遍回到 m1 时，跟随目标回到谱首', () => {
+  const repeatSrc = `# title=反复记号
+# tempo=300
+# time=4/4
+# repeat=2
+# syntax=tab
+
+@  C    G     1. C 2. F
+e|:0---|3---:|0---|1---|
+B|-----|----:|----|----|
+G|-----|----:|----|----|
+D|-----|----:|----|----|
+A|-----|----:|----|----|
+E|-----|----:|----|----|`;
+  const repeatScore = parse(repeatSrc).score;
+  const repeatLayout = layoutTab(repeatScore, { width: 390, showChordDiagrams: true });
+  const plan = buildPlayPlan(repeatScore);
+  const secondPass = plan.steps.find((step) => step.pass === 2 && step.measureIndex === 0);
+  assert.ok(secondPass, '没有第二遍 m1');
+  const pos = locatePlayTick(repeatScore, repeatLayout, plan, secondPass.playStartTick);
+  assert.equal(pos.system.index, 0);
+  assert.equal(followScrollTop(repeatLayout, pos.system, repeatLayout.height, 600), 0);
+});
+
+console.log('B5-c · 横向翻页');
+const paged390 = paginateSystems(layout390.systems, 616);
+
+test('390 宽 616 页高切成 50 页，每页 2 个 system，system 不跨页', () => {
+  assert.equal(paged390.pages.length, 50);
+  assert.equal(paged390.issues.length, 0);
+  assert.ok(paged390.pages.every((page) => page.systems.length === 2));
+  assert.equal(paged390.pages[0].start, 0);
+  assert.equal(paged390.pages[49].end, 100);
+  const seen = paged390.pages.flatMap((page) => page.systems.map((system) => system.index));
+  assert.deepEqual(seen, layout390.systems.map((system) => system.index));
+});
+
+test('页码按谱面小节顺序，m1 / m51 / m100 落在正确页', () => {
+  assert.equal(pageIndexForMeasure(paged390.pages, 0), 0);
+  assert.equal(pageIndexForMeasure(paged390.pages, 50), 25);
+  assert.equal(pageIndexForMeasure(paged390.pages, 99), 49);
+});
+
+test('system 映射页码，供播放自动翻页使用', () => {
+  assert.equal(pageIndexForSystem(paged390.pages, layout390.systems[0]), 0);
+  assert.equal(pageIndexForSystem(paged390.pages, layout390.systems[50]), 25);
+  assert.equal(pageIndexForSystem(paged390.pages, layout390.systems[99]), 49);
+  assert.equal(pageIndexForSystem(paged390.pages, { index: 999 }), -1);
+});
+
+test('单 system 高于页高时仍单独成页，并给出 page-overflow 警告', () => {
+  const tall = { index: 7, y: 100, height: 900, measures: [] };
+  const result = paginateSystems([tall], 500);
+  assert.equal(result.pages.length, 1);
+  assert.equal(result.pages[0].systems.length, 1);
+  assert.equal(result.issues[0].code, 'page-overflow');
+});
+
+test('分页 SVG 只画当前页 system，高度等于页高，带 translate 偏移', () => {
+  const page = paged390.pages[25];
+  const full = renderTabSVG(score, layout390, { showDegrees: true });
+  const part = renderTabSVG(score, layout390, {
+    showDegrees: true,
+    systems: page.systems,
+    offsetY: page.y0,
+    height: page.pageHeight
+  });
+  const lines = (svg) => (svg.match(/<line /g) || []).length;
+  assert.ok(lines(part) < lines(full) / 3, `分页 ${lines(part)} / 全量 ${lines(full)}`);
+  assert.ok(part.includes(`height="${page.pageHeight}"`));
+  assert.ok(part.includes(`viewBox="0 0 ${layout390.width} ${page.pageHeight}"`));
+  assert.ok(part.includes(`translate(0,-${page.y0})`));
+});
+
+test('跨页 tie 在源页留 start 半弧，在目标页留 end 半弧', () => {
+  const e2eScore = parse(readFileSync(new URL('../../songs/e2e-song.gtm', import.meta.url), 'utf8')).score;
+  const e2eLayout = layoutTab(e2eScore, { width: 390, showChordDiagrams: true });
+  const pages = paginateSystems(e2eLayout.systems, 222).pages;
+  const sourcePage = pages.find((page) => page.systems.some((system) => (
+    system.measures.some((box) => box.index === 3)
+  )));
+  const targetPage = pages.find((page) => page.systems.some((system) => (
+    system.measures.some((box) => box.index === 4)
+  )));
+  assert.ok(sourcePage && targetPage && sourcePage.index !== targetPage.index);
+  const draw = (page) => renderTabSVG(e2eScore, e2eLayout, {
+    systems: page.systems,
+    offsetY: page.y0,
+    height: page.pageHeight
+  });
+  const sourceSvg = draw(sourcePage);
+  const targetSvg = draw(targetPage);
+  assert.ok(sourceSvg.includes('data-tie-part="start"'));
+  assert.ok(!sourceSvg.includes('data-tie-part="end"'));
+  assert.ok(targetSvg.includes('data-tie-part="end"'));
+  assert.ok(!targetSvg.includes('data-tie-part="start"'));
+});
+
+console.log('B5-d · 导出分页');
+const exportPlan = exportPagePlan(layout390, { pageHeight: EXPORT_PAGE_HEIGHT });
+
+test('导出分页按 1120 页高切页，所有 system 只出现一次且不跨页', () => {
+  assert.ok(exportPlan.pages.length > 1, `页数 ${exportPlan.pages.length}`);
+  assert.ok(exportPlan.pages.length < 50, `页数 ${exportPlan.pages.length}`);
+  assert.equal(exportPlan.issues.length, 0);
+  const seen = exportPlan.pages.flatMap((page) => page.systems.map((system) => system.index));
+  assert.deepEqual(seen, layout390.systems.map((system) => system.index));
+  assert.equal(new Set(seen).size, layout390.systems.length);
+  for (const page of exportPlan.pages) {
+    for (const system of page.systems) {
+      const bottom = system.y + system.height;
+      assert.ok(bottom <= page.y0 + page.exportHeight + 0.001, `system ${system.index} 超出导出页`);
+    }
+  }
+});
+
+test('最高的 system 高于请求页高时，导出页高自动抬到能完整装下', () => {
+  const tallLayout = { width: 390, systems: [{ index: 0, y: 100, height: 1500, measures: [] }] };
+  const tallPlan = exportPagePlan(tallLayout, { pageHeight: 1120 });
+  assert.ok(tallPlan.pageHeight >= 1524, `页高 ${tallPlan.pageHeight}`);
+  assert.equal(tallPlan.issues.length, 0);
+  assert.equal(tallPlan.pages.length, 1);
+});
+
+test('长图 PNG 受 8000 px 上限约束，超限要改用分页', () => {
+  assert.equal(canExportLongImage({ width: 1024, height: 2695 }), true);
+  assert.equal(canExportLongImage({ width: 720, height: 5000 }), false);
+  assert.equal(canExportLongImage({ width: 390, height: 7781 }), false);
+});
+
+test('导出文件名去掉路径分隔符与非法字符', () => {
+  assert.equal(safeFileStem('B5 / 长谱: test?'), 'B5 _ 长谱_ test_');
+  assert.equal(safeFileStem('   '), 'score');
+  assert.equal(safeFileStem('a\\b/c'), 'a_b_c');
+});
+
+console.log(`\nB5-a/B5-b/B5-c/B5-d：${pass} 通过，${fail.length} 失败`);
+if (fail.length) process.exitCode = 1;

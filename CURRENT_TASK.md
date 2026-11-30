@@ -1,9 +1,10 @@
-# CURRENT_TASK — 0.1.30 dev：V2-04 已完成，V2-05 已关闭
+# CURRENT_TASK — 0.1.30 dev：V2-04 已完成，GP-lite 源码已迁入 lab/gp-lite
 
-> 状态：V1 已关闭；V2-00 至 V2-04 已完成（2026-11-30）。V2-04 已给 ChordPro 增加可配置拍号、按小节均分的和弦时长，以及已拍板的「和弦起点高亮」；不做区间横线 / 边界竖线 / 音符级光标。V2-05「ChordPro 转 `.gtm`」已决定不做，移出主线，下一步待定。
+> 状态：V1 已关闭；V2-00 至 V2-04 已完成（2026-11-30）。V2-04 已给 ChordPro 增加可配置拍号、按小节均分的和弦时长，以及已拍板的「和弦起点高亮」；不做区间横线 / 边界竖线 / 音符级光标。V2-05「ChordPro 转 `.gtm`」已决定不做，移出主线。GP-lite 源码、模板、构建、探针已迁入 `lab/gp-lite/`，`docs/Sheet Music Engine/` 冻结为历史归档。
 > 起点：`0.1.30` / `versionCode 140`；开发分支：`dev`；稳定分支：`main` 保持不变。
 > 版本规则：[docs/VERSIONING.md](docs/VERSIONING.md)。
-> 总规划：[docs/Sheet Music Engine/lab/gp-lite-plan.md](docs/Sheet%20Music%20Engine/lab/gp-lite-plan.md)（本地实验区，gitignored）。
+> 总规划：[lab/gp-lite/gp-lite-plan.md](lab/gp-lite/gp-lite-plan.md)。
+> 迁移说明：[docs/Sheet Music Engine/MIGRATION-2026-11-30-gp-lite.md](docs/Sheet%20Music%20Engine/MIGRATION-2026-11-30-gp-lite.md)。
 > 上一轮任务书：[docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md](docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md)。
 
 ## 1. 命名口径
@@ -128,3 +129,11 @@
 - `task_lab.md`：[引擎原型历史台账](docs/Sheet%20Music%20Engine/lab/tasks/task_lab.md)，已冻结，不再更新 GP-lite 状态。
 - `lab-backlog.md`：[未完成实验项](docs/Sheet%20Music%20Engine/lab/lab-backlog.md)，从 `task_lab` 与冻结前 `worklog` 抽出。
 - `worklog.md`：[历史实验流水](docs/Sheet%20Music%20Engine/lab/tasks/worklog.md)，记录 `P3-a → M4`，已冻结，不再追加。
+
+## 13. GP-lite 源码迁移（2026-11-30）
+
+- 当前唯一开发位置：`lab/gp-lite/`；模板在 `engine/pages/`，运行时模块在 `engine/proto/`，测试在 `engine/tests/`，V2 探针在 `bench/`，样谱在 `samples/` / `songs/`。
+- `docs/Sheet Music Engine/` 原样保留，作为历史冻结；不再在那里改代码、跑新实验。迁移说明见 `docs/Sheet Music Engine/MIGRATION-2026-11-30-gp-lite.md`。
+- 构建：`npm run build:gp-lite` → `lab/gp-lite/player.html` / `editor.html`；生成物不入 Git。
+- App dev：`npm run www` / `apk:dev` 在 dev 构建时先构建 GP-lite，再复制 `player.html` / `editor.html` 到 `www/lab/gp-lite/`。
+- 验证：V2-04 / V2-03 / V2-02 / V2-01 / V2-01A / V2-00 探针已在新路径通过，全程 0 控制台错误；未升版本号、未构建 APK。

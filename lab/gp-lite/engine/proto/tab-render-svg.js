@@ -1,0 +1,871 @@
+// 六线谱渲染（TabView v0.1）：弦线、品数字、技巧记号、和弦行、和弦指法图
+// 所有颜色来自 THEMES；几何来自 layoutTab，本文件不重新排版。
+
+import { diagramMetrics, diagramWidth } from './chord-library.js';
+import { resolveChordEntry } from './chord-resolve.js';
+import { renderChordDiagram } from './chord-diagram.js';
+import { degreeForChord } from './chord-degree.js';
+import { locateTick } from './tab-timeline.js';
+
+const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
+
+const THEMES = {
+  light: {
+    surface: '#ffffff',
+    chord: '#1f2328',
+    lyric: '#3f4550',
+    staffLine: '#4b525c',
+    stringLabel: '#8a909c',
+    fret: '#1f2328',
+    modifier: '#5a626d',
+    barline: '#2b3037',
+    muted: '#6b7280',
+    accent: '#c8562a',
+    diagramLine: '#4b525c',
+    diagramDot: '#1f2328',
+    diagramMark: '#8a909c',
+    diagramLabel: '#6b7280'
+  },
+  dark: {
+    surface: '#14171d',
+    chord: '#e8eaee',
+    lyric: '#c7cdd8',
+    staffLine: '#9aa1ad',
+    stringLabel: '#6b7280',
+    fret: '#e8eaee',
+    modifier: '#9aa1ad',
+    barline: '#c3c8d2',
+    muted: '#8a909c',
+    accent: '#e0784a',
+    diagramLine: '#9aa1ad',
+    diagramDot: '#e8eaee',
+    diagramMark: '#8a909c',
+    diagramLabel: '#9aa1ad'
+  }
+};
+
+const STRING_LABELS = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' };
+
+export function renderTabSVG(score, layout, options = {}) {
+  const color = THEMES[options.theme || 'light'];
+  const metrics = layout.metrics;
+  const width = layout.width;
+  const systems = Array.isArray(options.systems) ? options.systems : layout.systems;
+  const height = Number.isFinite(options.height) ? options.height : layout.height;
+  const offsetY = Number.isFinite(options.offsetY) ? options.offsetY : 0;
+  const out = [];
+  const tieYOffset = Number.isFinite(options.tieYOffset) ? options.tieYOffset : 5;
+
+  // 渲染阶段的 Warning 不混进 parser 的 issues；页面把两者合并展示。
+  layout.issues = [];
+
+  // tie 目标目前不是独立 note 事件：由源音 + tie.tick 合成目标音，
+  // 既补目标品数字，也让它参与节奏符干收集。已有目标 note 时不重复。
+  const tieTargets = collectTieTargets(score, layout);
+
+  out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">`);
+  out.push(`<rect x="0" y="0" width="${round(width)}" height="${round(height)}" fill="${color.surface}"/>`);
+  // B5-a：窗口只渲染可见 system，用一层 g 把绝对坐标平移到窗口坐标。
+  // 全量导出保持原输出，不额外包 g（黄金快照依赖这个形状）。
+  const windowed = Array.isArray(options.systems) || offsetY !== 0;
+  if (windowed) out.push(`<g${offsetY ? ` transform="translate(0,${-round(offsetY)})"` : ''}>`);
+
+  for (const system of systems) {
+    drawStaffLines(out, system, layout, color);
+    drawStringLabels(out, system, layout, color);
+    drawBarlines(out, system, color);
+    drawRepeatMarks(out, system, color);
+    drawMeasureNumbers(out, system, color);
+    drawStrumArrows(out, system, layout, color, tieTargets);
+    drawRhythmStems(out, system, layout, color, tieTargets);
+    const anchors = drawChordDiagrams(out, system, layout, color);
+    drawChords(out, system, layout, color, anchors, {
+      showDegrees: Boolean(options.showDegrees),
+      keySignature: score.metadata.key_signature
+    });
+    drawNotes(out, system, layout, color);
+    drawLyrics(out, system, layout, color);
+  }
+
+  // 跨系统 tie 的目标音必须晚于所有系统的底色/弦线绘制，
+  // 否则会被目标系统的白底盖住（源系统先渲染、目标系统后渲染）。
+  for (const system of systems) {
+    drawTieTargetNotes(out, system, layout, color, tieTargets);
+  }
+
+  drawTies(out, score, layout, color, { tieYOffset, systems });
+
+  if (options.playheadTick !== null && options.playheadTick !== undefined) {
+    drawPlayhead(out, score, layout, color, options.playheadTick);
+  }
+
+  if (windowed) out.push('</g>');
+  out.push('</svg>');
+  return out.join('\n');
+}
+
+function drawStaffLines(out, system, layout, color) {
+  for (const k of system.strings) {
+    const y = system.stringY[k];
+    out.push(`<line x1="${round(system.x0)}" y1="${round(y)}" x2="${round(system.x1)}" y2="${round(y)}" stroke="${color.staffLine}" stroke-width="1"/>`);
+  }
+}
+
+function drawStringLabels(out, system, layout, color) {
+  if (!layout.labelWidth) return;
+  for (const k of system.strings) {
+    out.push(text(system.x0 - 4, system.stringY[k], STRING_LABELS[k], {
+      size: layout.metrics.labelFontSize,
+      weight: 500,
+      fill: color.stringLabel,
+      anchor: 'end'
+    }));
+  }
+}
+
+function drawBarlines(out, system, color) {
+  // 小节线与六线谱同高：从第 1 弦线到第 6 弦线，不向和弦行或谱体下方出头
+  const yTop = system.staffTop;
+  const yBottom = system.stringY[6];
+  system.measures.forEach((box, i) => {
+    if (segStart(box) > 0) {
+      // 小节被拆行：段首画一条细的续行线，提示这里不是真正的小节线
+      out.push(`<line x1="${round(box.x)}" y1="${round(yTop)}" x2="${round(box.x)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="0.8"/>`);
+      return;
+    }
+    const w = i === 0 ? 1.5 : 1;
+    out.push(`<line x1="${round(box.x)}" y1="${round(yTop)}" x2="${round(box.x)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="${w}"/>`);
+  });
+  const lastBox = system.measures[system.measures.length - 1];
+  const endW = lastBox && segEnd(lastBox) >= lastBox.capacity - 0.01 ? 1.5 : 0.8;
+  out.push(`<line x1="${round(system.x1)}" y1="${round(yTop)}" x2="${round(system.x1)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="${endW}"/>`);
+}
+
+// 反复小节线与房子：只画谱面上的标记，播放顺序由 play-plan 负责。
+function drawRepeatMarks(out, system, color) {
+  const yTop = system.staffTop;
+  const yBottom = system.stringY[6];
+  const gap = Math.abs((system.stringY[3] || 0) - (system.stringY[4] || 0)) || 14;
+  const mid = ((system.stringY[3] || 0) + (system.stringY[4] || 0)) / 2;
+
+  system.measures.forEach((box, i) => {
+    const measure = box.measure || {};
+    if (measure.repeat_start && segStart(box) <= 0.01) {
+      drawRepeatDotPair(out, box.x + 7, mid, gap, color);
+      out.push(`<line x1="${round(box.x)}" y1="${round(yTop)}" x2="${round(box.x)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="2.2"/>`);
+      out.push(`<line x1="${round(box.x + 4)}" y1="${round(yTop)}" x2="${round(box.x + 4)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="0.8"/>`);
+    }
+    if (measure.repeat_end && segEnd(box) >= (box.capacity || 0) - 0.01) {
+      const x = box.x + box.width;
+      drawRepeatDotPair(out, x - 7, mid, gap, color);
+      out.push(`<line x1="${round(x)}" y1="${round(yTop)}" x2="${round(x)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="2.2"/>`);
+      out.push(`<line x1="${round(x - 4)}" y1="${round(yTop)}" x2="${round(x - 4)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="0.8"/>`);
+    }
+    if (measure.ending && segStart(box) <= 0.01) drawEndingBracket(out, system, box, color);
+  });
+}
+
+function drawRepeatDotPair(out, x, mid, gap, color) {
+  const dy = gap * 0.28;
+  for (const y of [mid - dy, mid + dy]) {
+    out.push(`<circle cx="${round(x)}" cy="${round(y)}" r="1.5" fill="${color.barline}"/>`);
+  }
+}
+
+function drawEndingBracket(out, system, box, color) {
+  const y = system.staffTop - 10;
+  const x1 = box.x + 4;
+  const x2 = box.x + box.width - 4;
+  out.push(`<path class="ending-bracket" d="M ${round(x1)} ${round(y)} L ${round(x2)} ${round(y)} M ${round(x1)} ${round(y)} L ${round(x1)} ${round(y + 4)} M ${round(x2)} ${round(y)} L ${round(x2)} ${round(y + 4)}" fill="none" stroke="${color.barline}" stroke-width="0.9"/>`);
+  out.push(text(x1 + 3, y - 4, `${box.measure.ending}.`, {
+    size: 9,
+    weight: 600,
+    fill: color.barline,
+    anchor: 'start'
+  }));
+}
+
+// 小节号：每个小节起始处标在谱体上方，拆行后的续段沿用同一编号
+function drawMeasureNumbers(out, system, color) {
+  for (const box of system.measures) {
+    if (box.measure?.ending) continue;
+    const number = box.measureNumber ?? (box.measure?.is_pickup ? null : (box.index ?? 0) + 1);
+    if (number == null) continue;
+    out.push(text(box.x + 2, system.staffTop - 6, String(number), {
+      size: 8.5,
+      weight: 600,
+      fill: color.stringLabel,
+      anchor: 'start'
+    }));
+  }
+}
+
+function drawChordDiagrams(out, system, layout, color) {
+  const anchors = new Map();
+  const metrics = layout.metrics;
+  if (!metrics.showChordDiagrams) return anchors;
+  const m = diagramMetrics(metrics.diagramScale);
+  let lastRight = system.x0 - m.width;
+
+  for (const box of system.measures) {
+    for (const span of box.measure.chords) {
+      if (span.start_tick >= segEnd(box) || span.end_tick <= segStart(box)) continue;
+      const entry = resolveChordEntry(span.name);
+      if (!entry) continue; // 手工和生成都查不到：只画和弦名，不画空框
+      const dw = diagramWidth(entry, metrics.diagramScale);
+      const sx = layout.tickToX(box, span.start_tick);
+      // 指法图中心线对齐该和弦起始拍（与首拍符干/品数字同一竖线）
+      let x = sx - dw / 2;
+      if (x < box.x + 2) x = box.x + 2;
+      if (x < lastRight + 4) continue; // 与上一个和弦图重叠就不画
+      if (x + dw > box.x + box.width + 10) continue; // 放不下就不画，避免压邻和弦
+      renderChordDiagram(out, entry, x, system.diagramTop, {
+        scale: metrics.diagramScale,
+        color
+      });
+      anchors.set(`${box.index}:${span.start_tick}`, { x, width: dw });
+      lastRight = x + dw;
+    }
+  }
+  return anchors;
+}
+
+function drawChords(out, system, layout, color, anchors = new Map(), options = {}) {
+  const metrics = layout.metrics;
+  for (const box of system.measures) {
+    for (const span of box.measure.chords) {
+      if (span.start_tick >= segEnd(box) || span.end_tick <= segStart(box)) continue;
+      const label = options.showDegrees
+        ? degreeForChord(span.name, options.keySignature) || span.name
+        : span.name;
+      const sx = layout.tickToX(box, span.start_tick);
+      const ex = layout.tickToX(box, span.end_tick);
+      const anchor = anchors.get(`${box.index}:${span.start_tick}`);
+      if (anchor) {
+        // 指法图在上方时，和弦名居中于图下，形成一组
+        out.push(text(anchor.x + anchor.width / 2, system.chordTop + 16, label, {
+          size: metrics.chordFontSize,
+          weight: metrics.chordFontWeight,
+          fill: color.chord,
+          anchor: 'middle'
+        }));
+        continue;
+      }
+      const approx = label.length * metrics.chordFontSize * 0.62;
+      const overflow = approx > (ex - sx) + 8;
+      const x = overflow ? (sx + ex) / 2 : sx + 4;
+      out.push(text(x, system.chordTop + 14, label, {
+        size: metrics.chordFontSize,
+        weight: metrics.chordFontWeight,
+        fill: color.chord,
+        anchor: overflow ? 'middle' : 'start'
+      }));
+    }
+  }
+}
+
+// 扫弦：竖线决定几何，箭头只挂在端头。
+// 竖线下端 = 最低音所在弦线 + gap/2，上端 = 最高音所在弦线 - gap/2；
+// 单音时上下各多出半个线距，线不因箭头缩短。
+// 下扫从低弦到高弦（页面向上），箭头在上端朝上；上扫反之，箭头在下端朝下。
+function drawStrumArrows(out, system, layout, color, tieTargets = []) {
+  const metrics = layout.metrics;
+  if (!metrics.hasStrum) return;
+  const headH = 12;
+  const headW = 11;
+  const gap = Number(metrics.stringGap) || Math.abs(system.stringY[2] - system.stringY[1]);
+  const halfGap = gap / 2;
+
+  for (const box of system.measures) {
+    const strums = box.measure.items
+      .filter((item) => Object.keys(item.kind)[0] === 'strum' && inSegment(box, item.tick))
+      .sort((a, b) => a.tick - b.tick);
+    for (const item of strums) {
+      const data = item.kind.strum;
+      const strings = strumStringsForRender(box, item, tieTargets);
+      const from = Number(strings.from ?? 6);
+      const to = Number(strings.to ?? 1);
+      const highString = Math.min(from, to);
+      const lowString = Math.max(from, to);
+      const yTop = system.stringY[highString] ?? system.stringY[1];
+      const yBottom = system.stringY[lowString] ?? system.stringY[6];
+      const lineTop = yTop - halfGap;
+      const lineBottom = yBottom + halfGap;
+
+      // 统一放在品数字左侧；页首留 20 dp 内缩，第一拍不会贴住起始小节线
+      const widest = widestLabelAtTick(box, item.tick, metrics);
+      const offset = widest > 1
+        ? metrics.twoDigitFontSize * 0.34 * 2 + 1.5 + 11.5
+        : metrics.fretFontSize * 0.34 + 1.5 + 11.5;
+      const rawX = attackX(box, item.tick, layout);
+      const x = Math.max(box.x + 2, rawX - offset);
+
+      const down = data.direction === 'Down';
+      const baseY = down ? lineTop : lineBottom;
+      const apexY = down ? lineTop - headH : lineBottom + headH;
+
+      out.push(`<line class="strum-arrow" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="2.6"/>`);
+      out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headW / 2)} ${round(baseY)} L ${round(x + headW / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+    }
+  }
+}
+
+function strumStringsForRender(box, item, tieTargets) {
+  const data = item.kind.strum;
+  const targets = tieTargets.filter((target) => target.measureIndex === box.index && target.tick === item.tick);
+  if (!targets.length) return data.strings || { from: 6, to: 1 };
+
+  const strings = new Set(targets.map((target) => target.string));
+  for (const other of box.measure.items) {
+    const name = Object.keys(other.kind)[0];
+    if (name !== 'note' && name !== 'pluck') continue;
+    if (other.tick !== item.tick) continue;
+    const stringNo = soundingString(other);
+    if (stringNo) strings.add(stringNo);
+  }
+  if (!strings.size) return data.strings;
+
+  const low = Math.max(...strings);
+  const high = Math.min(...strings);
+  return data.direction === 'Up' ? { from: high, to: low } : { from: low, to: high };
+}
+
+function widestLabelAtTick(box, tick, metrics) {
+  let widest = 1;
+  for (const item of box.measure.items) {
+    const name = Object.keys(item.kind)[0];
+    if (name !== 'note' && name !== 'pluck') continue;
+    if (item.tick !== tick) continue;
+    const body = item.kind[name];
+    const isMuted = Boolean(body.fret?.muted) || (name === 'pluck' && body.fret == null);
+    const label = isMuted ? 'x' : String(body.fret?.fret ?? '');
+    if (label.length > widest) widest = label.length;
+  }
+  return widest;
+}
+
+// 节奏符干层（T2b）：谱体下方用符干 + 符梁表示发声点与时值，对齐 band score 惯例
+function drawRhythmStems(out, system, layout, color, tieTargets = []) {
+  const metrics = layout.metrics;
+  const stemTop = system.stringY[6] + metrics.rhythmStemGap;
+  const stemBottom = stemTop + metrics.rhythmStemLength;
+
+  for (const box of system.measures) {
+    const attacks = collectAttacks(box, tieTargets);
+    for (const attack of attacks) {
+      const x = attackX(box, attack.tick, layout);
+      out.push(`<line class="rhythm-stem" x1="${round(x)}" y1="${round(stemTop)}" x2="${round(x)}" y2="${round(stemBottom)}" stroke="${color.barline}" stroke-width="1.2"/>`);
+    }
+    // 同拍内的八分/十六分连梁；四分及更长不连梁
+    let group = [];
+    const flush = () => {
+      for (let i = 0; i + 1 < group.length; i += 1) {
+        const a = group[i];
+        const b = group[i + 1];
+        const x1 = attackX(box, a.tick, layout);
+        const x2 = attackX(box, b.tick, layout);
+        const left = Math.min(x1, x2);
+        const w = Math.max(2, Math.abs(x2 - x1));
+        const levels = Math.min(a.beams, b.beams);
+        for (let level = 0; level < levels; level += 1) {
+          const y = stemBottom - metrics.rhythmBeamThickness - level * (metrics.rhythmBeamThickness + metrics.rhythmBeamGap);
+          out.push(`<rect class="rhythm-beam" x="${round(left)}" y="${round(y)}" width="${round(w)}" height="${metrics.rhythmBeamThickness}" fill="${color.barline}"/>`);
+        }
+      }
+      group = [];
+    };
+    for (const attack of attacks) {
+      if (attack.beams === 0) {
+        flush();
+        continue;
+      }
+      if (group.length) {
+        const prev = group[group.length - 1];
+        const sameBeat = Math.floor(prev.tick / BEAT_TICKS) === Math.floor(attack.tick / BEAT_TICKS);
+        const sameBeams = prev.beams === attack.beams;
+        if (!sameBeat || !sameBeams) flush();
+      }
+      group.push(attack);
+    }
+    flush();
+  }
+}
+
+const BEAT_TICKS = 480;
+
+// 发声点：同一 tick 的多弦（和弦堆叠）合并成一根符干；h/p/s 的目标音不单独起符干
+function collectAttacks(box, tieTargets = []) {
+  const sorted = [...box.measure.items].sort((a, b) => a.tick - b.tick);
+  const lastByString = new Map();
+  const byTick = new Map();
+  const tieTargetTicks = new Set(
+    tieTargets
+      .filter((target) => target.measureIndex === box.index && inSegment(box, target.tick))
+      .map((target) => target.tick)
+  );
+
+  for (const item of sorted) {
+    const name = Object.keys(item.kind)[0];
+    if (name === 'tie') {
+      // tie 目标没有独立 note 事件，合成后仍要有自己的时值线。
+      if (tieTargetTicks.has(item.tick)) byTick.set(item.tick, { tick: item.tick });
+      continue;
+    }
+    if (name !== 'note' && name !== 'pluck') continue;
+    if (!inSegment(box, item.tick)) continue;
+    const body = item.kind[name];
+    const stringNo = body.string;
+    if (!stringNo) continue;
+    const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
+    const prev = lastByString.get(stringNo);
+    let isAttack = true;
+    if (name === 'note' && prev?.tech && item.tick - prev.tick === BEAT_TICKS / 2) {
+      const target = prev.tech.hammer?.target_fret ?? prev.tech.pull?.target_fret ?? prev.tech.slide?.to_fret;
+      if (Number(target) === Number(body.fret?.fret)) isAttack = false;
+    }
+    if (isAttack) {
+      byTick.set(item.tick, { tick: item.tick });
+    }
+    lastByString.set(stringNo, { tick: item.tick, tech });
+  }
+
+  const attacks = [...byTick.values()].sort((a, b) => a.tick - b.tick);
+  attacks.forEach((attack, i) => {
+    const next = attacks[i + 1] ? attacks[i + 1].tick : segEnd(box);
+    attack.beams = beamCount(next - attack.tick);
+  });
+  return attacks;
+}
+
+function beamCount(gap) {
+  if (!Number.isFinite(gap)) return 1;
+  if (gap <= 60) return 3;   // 三十二分
+  if (gap <= 120) return 2;  // 十六分
+  if (gap <= 240) return 1;  // 八分
+  return 0;                  // 四分及更长
+}
+
+function segStart(box) {
+  return box.tickStart ?? 0;
+}
+
+function segEnd(box) {
+  return box.tickEnd ?? box.capacity;
+}
+
+function inSegment(box, tick) {
+  return tick >= segStart(box) && tick < segEnd(box);
+}
+
+function attackX(box, tick, layout) {
+  return layout.tickToX(box, tick);
+}
+
+function drawNotes(out, system, layout, color) {  const metrics = layout.metrics;
+  const previous = new Map();
+
+  for (const box of system.measures) {
+    for (const item of box.measure.items) {
+      const name = Object.keys(item.kind)[0];
+      if (name !== 'note' && name !== 'pluck') continue;
+      if (!inSegment(box, item.tick)) continue;
+      const body = item.kind[name];
+      const stringNo = body.string;
+      if (!stringNo || !system.stringY[stringNo]) continue;
+
+      const x = attackX(box, item.tick, layout);
+
+      const y = system.stringY[stringNo];
+      const fretObj = body.fret;
+      const isMuted = Boolean(fretObj?.muted) || (name === 'pluck' && fretObj?.fret == null);
+      const label = isMuted ? 'x' : String(fretObj?.fret ?? '');
+      const twoDigit = label.length > 1;
+      const size = twoDigit ? metrics.twoDigitFontSize : metrics.fretFontSize;
+      const prev = previous.get(stringNo);
+
+      // 技巧记号：前一音带 h/p/滑音修饰，且目标品数与本音一致才配对
+      if (prev && prev.tech) {
+        const targetFret = prev.tech.hammer?.target_fret
+          ?? prev.tech.pull?.target_fret
+          ?? prev.tech.slide?.to_fret;
+        if (Number(targetFret) === Number(fretObj?.fret) && !isMuted) {
+          if (prev.tech.slide) drawSlide(out, prev, { x, size }, y, prev.tech, metrics, color);
+          else drawArcModifier(out, prev, { x, size }, y, prev.tech, metrics, color);
+        }
+      }
+
+      // 品数字底色（遮住弦线）
+      const halfW = (twoDigit ? label.length * size * 0.34 : size * 0.34) + 1.5;
+      out.push(`<rect x="${round(x - halfW)}" y="${round(y - size / 2 - 1.5)}" width="${round(halfW * 2)}" height="${round(size + 3)}" fill="${color.surface}"/>`);
+      out.push(text(x, y, label, {
+        size,
+        weight: 400,
+        fill: isMuted ? color.muted : color.fret,
+        anchor: 'middle'
+      }));
+
+      // 重音：品数字上方短横线
+      if ((item.modifiers || []).some((m) => m.accent)) {
+        out.push(`<line x1="${round(x - 4)}" y1="${round(y - size - 3)}" x2="${round(x + 4)}" y2="${round(y - size - 3)}" stroke="${color.accent}" stroke-width="1.5"/>`);
+      }
+      // 附点：右侧小圆点
+      if ((item.modifiers || []).some((m) => m.dotted)) {
+        out.push(`<circle cx="${round(x + halfW + 2)}" cy="${round(y - 6)}" r="1" fill="${color.fret}"/>`);
+      }
+
+      const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
+      previous.set(stringNo, { x, y, size, tech, fret: fretObj?.fret });
+    }
+  }
+}
+
+function drawTieTargetNotes(out, system, layout, color, tieTargets) {
+  const metrics = layout.metrics;
+  for (const box of system.measures) {
+    for (const target of tieTargets) {
+      if (target.measureIndex !== box.index || !inSegment(box, target.tick)) continue;
+      const stringNo = target.string;
+      if (!stringNo || !system.stringY[stringNo]) continue;
+
+      const x = attackX(box, target.tick, layout);
+      const y = system.stringY[stringNo];
+      const label = String(target.fret?.fret ?? '');
+      if (!label) continue;
+      const twoDigit = label.length > 1;
+      const size = twoDigit ? metrics.twoDigitFontSize : metrics.fretFontSize;
+      const halfW = (twoDigit ? label.length * size * 0.34 : size * 0.34) + 1.5;
+
+      out.push('<g class="tie-target-note">');
+      out.push(`<rect x="${round(x - halfW)}" y="${round(y - size / 2 - 1.5)}" width="${round(halfW * 2)}" height="${round(size + 3)}" fill="${color.surface}"/>`);
+      out.push(text(x, y, label, {
+        size,
+        weight: 400,
+        fill: color.fret,
+        anchor: 'middle'
+      }));
+      out.push('</g>');
+    }
+  }
+}
+
+function collectTieTargets(score, layout) {
+  const targets = [];
+  const measures = score.tracks?.[0]?.measures || [];
+
+  for (const measure of measures) {
+    for (const item of measure.items) {
+      if (Object.keys(item.kind)[0] !== 'tie') continue;
+      const fromTick = Number(item.kind.tie?.from_tick);
+      const targetTick = Number(item.tick);
+      if (!Number.isFinite(fromTick) || !Number.isFinite(targetTick)) continue;
+
+      const source = findTieSource(measure, fromTick);
+      if (source.status !== 'ok') continue;
+
+      // tie 目标可能落在小节末尾：按绝对 tick 找到下一小节，局部 tick 从 0 起。
+      const target = locateTieTarget(measures, measure, targetTick, layout);
+      if (!target) continue;
+      if (findTieTarget(target.measure, target.tick, source.string)) continue;
+
+      const name = Object.keys(source.item.kind)[0];
+      const body = source.item.kind[name];
+      const fret = body?.fret;
+      if (!body?.string || typeof fret?.fret !== 'number') continue;
+
+      targets.push({
+        measureIndex: target.measure.index,
+        tick: target.tick,
+        string: Number(body.string),
+        fret,
+        duration: item.duration
+      });
+    }
+  }
+  return targets;
+}
+
+// tie 的 tick 以源小节为参照；刚好等于 capacity 时归到下一小节开头。
+function locateTieTarget(measures, sourceMeasure, targetTick, layout) {
+  const absTick = sourceMeasure.start_tick + targetTick;
+  const measure = measures.find((item) => (
+    absTick >= item.start_tick && absTick < item.start_tick + item.capacity
+  ));
+  if (!measure) return null;
+  const place = findTieBox(layout, measure.index, absTick - measure.start_tick);
+  return { measure, tick: absTick - measure.start_tick, place };
+}
+
+function drawArcModifier(out, prev, next, y, tech, metrics, color) {
+  const dx = next.x - prev.x;
+  const halfPrev = prev.size * 0.34;
+  const halfNext = next.size * 0.34;
+  const x1 = prev.x + halfPrev;
+  const x2 = Math.max(x1 + 4, next.x - halfNext);
+  const baseY = y - 5;
+  const arch = dx < 14 ? 2 : Math.min(6, dx * 0.25);
+  const midX = (x1 + x2) / 2;
+  const isPull = Boolean(tech.pull);
+  out.push(`<path d="M ${round(x1)} ${round(baseY)} Q ${round(midX)} ${round(baseY - arch)} ${round(x2)} ${round(baseY)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(text(midX, baseY - arch - 3, isPull ? 'p' : 'h', {
+    size: metrics.modifierFontSize,
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'middle'
+  }));
+}
+
+function drawSlide(out, prev, next, y, tech, metrics, color) {
+  const slide = tech.slide;
+  const halfPrev = prev.size * 0.34;
+  const halfNext = next.size * 0.34;
+  const x1 = prev.x + halfPrev;
+  const x2 = Math.max(x1 + 4, next.x - halfNext);
+  const up = slide?.direction !== 'Down';
+  const y1 = up ? y + 2 : y - 3;
+  const y2 = up ? y - 3 : y + 2;
+  out.push(`<line x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(text((x1 + x2) / 2, Math.min(y1, y2) - 5, 's', {
+    size: metrics.modifierFontSize,
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'middle'
+  }));
+}
+
+function drawLyrics(out, system, layout, color) {
+  const metrics = layout.metrics;
+  if (!metrics.lyricRowHeight) return;
+  for (const box of system.measures) {
+    for (const lyric of box.measure.lyrics || []) {
+      if (!inSegment(box, lyric.tick)) continue;
+      out.push(text(layout.tickToX(box, lyric.tick), system.lyricTop + 16, lyric.text, {
+        size: 11.5,
+        weight: 500,
+        fill: color.lyric,
+        anchor: 'middle'
+      }));
+    }
+  }
+}
+
+// B7-a：跨行 tie。
+// 关键约束：跨段半弧只用 system.x0 / system.x1，不用 tickToX(段边界 tick)。
+// tickToX 会把边界 tick clamp 到段内，画出来会偏；半弧必须贴着系统实际边缘收口。
+function drawTies(out, score, layout, color, { tieYOffset, systems }) {
+  const metrics = layout.metrics;
+  const measures = score.tracks[0].measures;
+  // B5-a/B5-c：窗口 / 分页只画当前范围内 system 的那半弧。
+  // 不传 systems 时（全量导出）保持原行为，两半都画。
+  const visible = Array.isArray(systems) ? new Set(systems) : null;
+
+  for (const measure of measures) {
+    for (const item of measure.items) {
+      const kind = Object.keys(item.kind)[0];
+      if (kind !== 'tie') continue;
+
+      const fromTick = Number(item.kind.tie?.from_tick);
+      const targetTick = Number(item.tick);
+      if (!Number.isFinite(fromTick) || !Number.isFinite(targetTick)) {
+        addTieWarning(layout, 'tie 找不到源音');
+        continue;
+      }
+
+      const source = findTieSource(measure, fromTick);
+      if (source.status === 'none') {
+        addTieWarning(layout, 'tie 找不到源音');
+        continue;
+      }
+      if (source.status === 'ambiguous') {
+        addTieWarning(layout, 'tie 源音歧义');
+        continue;
+      }
+      if (source.status !== 'ok') continue; // x / 闷音 / 裸拨弦：有意不画，也不报错
+
+      const sourcePlace = findTieBox(layout, measure.index, fromTick);
+      const target = locateTieTarget(measures, measure, targetTick, layout);
+      if (!sourcePlace || !target?.place) {
+        addTieWarning(layout, 'tie 找不到源音');
+        continue;
+      }
+
+      const sourceFret = fretBoxMetrics(source.item, metrics);
+      const targetItem = findTieTarget(target.measure, target.tick, source.string);
+      const targetFret = targetItem ? fretBoxMetrics(targetItem, metrics) : sourceFret;
+      const sourceX = layout.tickToX(sourcePlace.box, fromTick);
+      const targetPlace = target.place;
+      const targetX = layout.tickToX(targetPlace.box, target.tick);
+      const side = tieSide(layout, sourcePlace, targetPlace, sourceX, targetX);
+      const yBase = Math.max(sourceFret.size, targetFret.size) / 2 + tieYOffset;
+
+      if (sourcePlace.system === targetPlace.system) {
+        if (visible && !visible.has(sourcePlace.system)) continue;
+        const x1 = sourceX + sourceFret.halfW + 1.5;
+        const x2 = targetX - targetFret.halfW - 2;
+        const y = sourcePlace.system.stringY[source.string];
+        if (Number.isFinite(y) && x2 > x1 + 3) {
+          drawTiePath(out, color, side, 'full', x1, tieY(y, side, yBase), x2, tieY(y, side, yBase));
+        }
+        continue;
+      }
+
+      const sourceY = sourcePlace.system.stringY[source.string];
+      const targetY = targetPlace.system.stringY[source.string];
+      const sourceVisible = !visible || visible.has(sourcePlace.system);
+      const targetVisible = !visible || visible.has(targetPlace.system);
+      if (sourceVisible && Number.isFinite(sourceY)) {
+        const x1 = sourceX + sourceFret.halfW + 1.5;
+        const x2 = sourcePlace.system.x1 - 2;
+        if (x2 > x1 + 3) drawTiePath(out, color, side, 'start', x1, tieY(sourceY, side, yBase), x2, tieY(sourceY, side, yBase));
+      }
+      if (targetVisible && Number.isFinite(targetY)) {
+        const x1 = targetPlace.system.x0 + 2;
+        const x2 = targetX - targetFret.halfW - 2;
+        if (x2 > x1 + 3) drawTiePath(out, color, side, 'end', x1, tieY(targetY, side, yBase), x2, tieY(targetY, side, yBase));
+      }
+    }
+  }
+}
+
+function findTieSource(measure, fromTick) {
+  const at = measure.items.filter((item) => {
+    const name = Object.keys(item.kind)[0];
+    return (name === 'note' || name === 'pluck') && item.tick === fromTick;
+  });
+  if (!at.length) return { status: 'none' };
+
+  const sounding = at.filter((item) => soundingString(item) !== null);
+  if (!sounding.length) return { status: 'silent' };
+
+  const byString = new Map();
+  for (const item of sounding) {
+    const string = soundingString(item);
+    if (!byString.has(string)) byString.set(string, item);
+  }
+  if (byString.size > 1) return { status: 'ambiguous' };
+
+  const [string, item] = [...byString.entries()][0];
+  return { status: 'ok', string, item };
+}
+
+function findTieTarget(measure, targetTick, string) {
+  return measure.items.find((item) => {
+    const name = Object.keys(item.kind)[0];
+    if (name !== 'note' && name !== 'pluck') return false;
+    return item.tick === targetTick && soundingString(item) === string;
+  }) || null;
+}
+
+function soundingString(item) {
+  const name = Object.keys(item.kind)[0];
+  if (name !== 'note' && name !== 'pluck') return null;
+  const body = item.kind[name];
+  if (!body?.string) return null;
+  if (typeof body.fret?.fret !== 'number') return null;
+  return Number(body.string);
+}
+
+function fretBoxMetrics(item, metrics) {
+  const name = Object.keys(item.kind)[0];
+  const body = item.kind[name];
+  const label = String(body?.fret?.fret ?? '');
+  const size = label.length > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize;
+  const halfW = (label.length > 1 ? label.length * size * 0.34 : size * 0.34) + 1.5;
+  return { size, halfW };
+}
+
+function findTieBox(layout, measureIndex, tick) {
+  const boxes = [];
+  for (const system of layout.systems) {
+    for (const box of system.measures) {
+      if (box.index === measureIndex) boxes.push({ system, box });
+    }
+  }
+  if (!boxes.length) return null;
+  for (const place of boxes) {
+    if (tick >= segStart(place.box) && tick < segEnd(place.box)) return place;
+  }
+  // 段边界 / 小节末尾：贴到最近的一段，避免 tick 刚好落在 [start, end) 外。
+  if (tick < segStart(boxes[0].box)) return boxes[0];
+  return boxes[boxes.length - 1];
+}
+
+function tieSide(layout, sourcePlace, targetPlace, sourceX, targetX) {
+  if (sourcePlace.system === targetPlace.system) {
+    return hasTieCollision(layout, sourcePlace.system, Math.min(sourceX, targetX), Math.max(sourceX, targetX))
+      ? 'below' : 'above';
+  }
+  const sourceHit = hasTieCollision(
+    layout,
+    sourcePlace.system,
+    Math.min(sourceX, sourcePlace.system.x1 - 2),
+    sourcePlace.system.x1 - 2
+  );
+  const targetHit = hasTieCollision(
+    layout,
+    targetPlace.system,
+    targetPlace.system.x0 + 2,
+    Math.max(targetPlace.system.x0 + 2, targetX)
+  );
+  return sourceHit || targetHit ? 'below' : 'above';
+}
+
+function hasTieCollision(layout, system, x1, x2) {
+  const metrics = layout.metrics;
+  const left = Math.min(x1, x2) - 8;
+  const right = Math.max(x1, x2) + 8;
+  const columns = [];
+
+  for (const box of system.measures) {
+    if (metrics.hasStrum) {
+      for (const item of box.measure.items) {
+        if (Object.keys(item.kind)[0] === 'strum' && inSegment(box, item.tick)) {
+          columns.push(layout.tickToX(box, item.tick));
+        }
+      }
+    }
+    if (metrics.showChordDiagrams) {
+      for (const span of box.measure.chords || []) {
+        if (inSegment(box, span.start_tick)) columns.push(layout.tickToX(box, span.start_tick));
+      }
+    }
+    if (metrics.lyricRowHeight) {
+      for (const lyric of box.measure.lyrics || []) {
+        if (inSegment(box, lyric.tick)) columns.push(layout.tickToX(box, lyric.tick));
+      }
+    }
+  }
+  return columns.some((x) => x >= left && x <= right);
+}
+
+function tieY(y, side, offset) {
+  return side === 'above' ? y - offset : y + offset;
+}
+
+function drawTiePath(out, color, side, part, x1, y1, x2, y2) {
+  const cx = (x1 + x2) / 2;
+  const cy = side === 'above' ? Math.min(y1, y2) - 5 : Math.max(y1, y2) + 5;
+  out.push(`<path class="tie-arc" data-tie-side="${side}" data-tie-part="${part}" d="M ${round(x1)} ${round(y1)} Q ${round(cx)} ${round(cy)} ${round(x2)} ${round(y2)}" fill="none" stroke="${color.modifier}" stroke-width="1.2" stroke-linecap="round"/>`);
+}
+
+function addTieWarning(layout, message) {
+  if (!Array.isArray(layout.issues)) layout.issues = [];
+  layout.issues.push({ level: 'Warning', code: 'tie', message });
+}
+
+function drawPlayhead(out, score, layout, color, tick) {
+  const pos = locateTick(score, layout, tick);
+  if (!pos) return;
+  out.push(`<line class="playhead" data-role="playhead" x1="${round(pos.x)}" y1="${round(pos.yTop)}" x2="${round(pos.x)}" y2="${round(pos.yBottom)}" stroke="${color.accent}" stroke-width="1.5" stroke-opacity="0.6"/>`);
+}
+
+function text(x, y, content, { size, weight, fill, anchor }) {
+  const escaped = String(content)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+  return `<text x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle">${escaped}</text>`;
+}
+
+function round(n) {
+  return Math.round(n * 10) / 10;
+}

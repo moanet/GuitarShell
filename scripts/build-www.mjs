@@ -1,5 +1,6 @@
 // 把零构建的 PWA 源文件收进 www/，供 Capacitor 打包
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 
 const root = process.cwd();
@@ -38,14 +39,23 @@ writeFileSync(versionFile, versionText.replace(marker, `export const BUILD_STAMP
 
 // 乐谱引擎实验页只进 dev 包；正式包不复制 lab/，页面也不会出现在 www。
 if (buildStamp) {
-  const labPlayer = join(root, 'lab', 'gp-lite', 'player.html');
-  if (!existsSync(labPlayer)) {
-    throw new Error(`dev 构建缺少实验页：${labPlayer}`);
+  const labRoot = join(root, 'lab', 'gp-lite');
+  for (const script of ['build-player.mjs', 'build-editor.mjs']) {
+    execFileSync(process.execPath, [join(labRoot, 'engine', 'proto', script)], {
+      cwd: root,
+      stdio: 'inherit'
+    });
   }
   const labOut = join(out, 'lab', 'gp-lite');
   mkdirSync(labOut, { recursive: true });
-  cpSync(labPlayer, join(labOut, 'player.html'));
-  console.log('dev lab: lab/gp-lite/player.html');
+  for (const page of ['player.html', 'editor.html']) {
+    const source = join(labRoot, page);
+    if (!existsSync(source)) {
+      throw new Error(`dev 构建缺少实验页：${source}`);
+    }
+    cpSync(source, join(labOut, page));
+    console.log(`dev lab: lab/gp-lite/${page}`);
+  }
 }
 
 console.log(`www/ ready: ${items.join(', ')}`);

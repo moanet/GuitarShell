@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>编辑 · Sheet Music Engine</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --panel: #fffdf8;
+    --ink: #26231f;
+    --muted: #7b746a;
+    --line: #ded6c8;
+    --accent: #c8562a;
+    --accent-soft: #f3dfd4;
+    --ok: #476b4d;
+    --err: #a33a2a;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "PingFang SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  [hidden] { display: none !important; }
+  button, .link-btn {
+    font: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  header {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 16px 18px 12px;
+  }
+  h1 { margin: 0; font-size: 21px; line-height: 1.25; letter-spacing: .02em; }
+  .meta { margin-top: 5px; color: var(--muted); font-size: 12px; letter-spacing: .03em; }
+  .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+  .btn {
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--ink);
+    border-radius: 9px;
+    padding: 8px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+  }
+  .btn:hover { border-color: #c9bfb0; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+  .btn.primary:hover { background: #b94b23; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn:disabled:hover { border-color: var(--line); }
+  .status { color: var(--muted); font-size: 12px; }
+  .workspace {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: minmax(430px, 43%) 1fr;
+    gap: 12px;
+    padding: 0 16px 16px;
+  }
+  .pane {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 1px 0 rgba(0,0,0,.02);
+  }
+  .pane-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .03em;
+  }
+  .pane-head strong { color: var(--ink); font-weight: 600; }
+  .code-wrap { flex: 1; min-height: 0; display: flex; overflow: hidden; background: #fbf8f1; }
+  #lines {
+    flex: none;
+    width: 46px;
+    margin: 0;
+    padding: 12px 8px 12px 0;
+    overflow: hidden;
+    text-align: right;
+    color: #b1a798;
+    font: 13px/20px "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    user-select: none;
+    background: #f6f1e7;
+    border-right: 1px solid #e9e1d4;
+  }
+  #source {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    padding: 12px;
+    resize: none;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--ink);
+    font: 13px/20px "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+  }
+  #source::selection { background: #f0cdbd; }
+  .issues-head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 7px 12px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .issues {
+    flex: none;
+    max-height: 142px;
+    overflow: auto;
+    padding: 4px 0;
+    background: #fffaf0;
+  }
+  .issues:empty { display: none; }
+  .issue {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    padding: 6px 12px;
+    color: var(--muted);
+    font: 12px/1.45 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    cursor: default;
+  }
+  .issue[data-line] { cursor: pointer; }
+  .issue[data-line]:hover { background: var(--accent-soft); }
+  .issue .line-no { color: var(--accent); font-weight: 600; margin-right: 6px; }
+  .issue.err { color: var(--err); }
+  .issue.empty { color: var(--ok); }
+  .preview-stage {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding: 12px;
+    background: #f8f4ec;
+  }
+  .preview-stage svg { display: block; margin: 0 auto; max-width: none; }
+  .preview-empty {
+    height: 100%;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+    font-size: 13px;
+    text-align: center;
+    line-height: 1.8;
+  }
+  .chordpro-preview { background: #fffdf8; }
+  .cp-sheet { max-width: 760px; margin: 0 auto; padding: 4px 6px 32px; }
+  .cp-title { margin: 0; font-size: 24px; line-height: 1.25; letter-spacing: .01em; }
+  .cp-meta {
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: 12px;
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .cp-chords { margin-top: 10px; color: var(--accent); font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+  .cp-section { margin: 22px 0 8px; color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .12em; }
+  .cp-comment {
+    margin: 10px 0;
+    padding-left: 10px;
+    border-left: 2px solid var(--line);
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .cp-gap { height: 10px; }
+  .cp-line { display: flex; flex-wrap: wrap; align-items: flex-end; margin: 7px 0; }
+  .cp-seg { display: inline-flex; flex-direction: column; align-items: flex-start; min-width: 0; white-space: pre-wrap; }
+  .cp-chord {
+    min-height: 17px;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.35;
+    letter-spacing: .02em;
+    white-space: pre;
+  }
+  .cp-lyric { color: var(--ink); font-size: 16px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .cp-chord-only {
+    margin: 8px 0;
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .chordpro-mode #source { cursor: default; }
+  .chordpro-mode .issues { background: #fffaf0; }
+  .hint {
+    flex: none;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+    padding: 0 18px 12px;
+  }
+  dialog {
+    width: min(720px, calc(100vw - 32px));
+    max-height: min(84vh, 760px);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--panel);
+    color: var(--ink);
+    box-shadow: 0 24px 60px rgba(38,35,31,.24);
+  }
+  dialog::backdrop { background: rgba(38,35,31,.36); }
+  .import-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 18px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .import-head strong { font-size: 15px; }
+  .import-head span { color: var(--muted); font-size: 12px; }
+  .import-body { display: grid; gap: 12px; padding: 14px 18px 0; }
+  .import-fields { display: flex; gap: 12px; flex-wrap: wrap; }
+  .import-field { display: grid; gap: 6px; color: var(--muted); font-size: 12px; }
+  .import-field input {
+    width: 190px;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 0 10px;
+    background: #fffdf8;
+    color: var(--ink);
+    font: 13px/1.4 "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  #import-source {
+    width: 100%;
+    min-height: 230px;
+    resize: vertical;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 12px;
+    background: #fbf8f1;
+    color: var(--ink);
+    font: 13px/20px "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    white-space: pre;
+    overflow: auto;
+    tab-size: 2;
+  }
+  .import-error { min-height: 18px; color: var(--err); font-size: 12px; line-height: 1.45; }
+  .import-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 16px; }
+  @media (max-width: 900px) {
+    html, body { height: auto; min-height: 100%; }
+    body { overflow: auto; }
+    .workspace { flex: none; grid-template-columns: 1fr; overflow: visible; }
+    .pane { min-height: 70vh; }
+    .code-wrap { min-height: 46vh; }
+    header { flex-direction: column; }
+    .actions { justify-content: flex-start; }
+    .import-head { align-items: flex-start; flex-direction: column; gap: 4px; }
+    .import-field input { width: min(190px, calc(100vw - 72px)); }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>GP-lite 编辑</h1>
+    <div class="meta" id="meta">改源码，右侧立刻更新</div>
+  </div>
+  <div class="actions">
+    <button class="btn" id="open" type="button">打开 .gtm</button>
+    <button class="btn" id="open-cho" type="button">打开 .cho</button>
+    <button class="btn" id="import-text" type="button">导入文本</button>
+    <button class="btn" id="save" type="button">保存 .gtm</button>
+    <button class="btn primary" id="try" type="button">试听</button>
+    <button class="btn" id="reset" type="button">恢复样本</button>
+    <a class="btn" href="player.html">播放页</a>
+    <span class="status" id="status">就绪</span>
+    <input id="file" type="file" accept=".gtm,.txt,text/plain" hidden>
+    <input id="file-cho" type="file" accept=".cho,.chordpro,.pro,.txt,text/plain" hidden>
+  </div>
+</header>
+
+<main class="workspace">
+  <section class="pane">
+    <div class="pane-head"><strong id="source-heading">源码</strong><span id="source-meta">first-study.gtm</span></div>
+    <div class="code-wrap">
+      <pre id="lines" aria-hidden="true"></pre>
+      <textarea id="source" spellcheck="false" wrap="off" aria-label="GTM 源码"></textarea>
+    </div>
+    <div class="issues-head"><span>问题</span><span id="issue-count">0</span></div>
+    <div class="issues" id="issues"></div>
+  </section>
+
+  <section class="pane">
+    <div class="pane-head"><strong id="title">预览</strong><span id="preview-meta"></span></div>
+    <div class="preview-stage" id="preview"></div>
+  </section>
+</main>
+
+<div class="hint">改一个品位或和弦，右侧会实时重排；点问题行跳到对应源码行。保存会下载 `.gtm`，再用“打开 .gtm”即可重新载入。点“试听 / 播放”会把当前源码带到播放页：`.gtm` 走原播放线，`.cho` 走 ChordPro 弹唱谱滚动。打开 `.cho` 或粘贴 ChordPro 时只做只读预览，不转 `.gtm`、不保存。</div>
+
+<dialog id="import-dialog" aria-labelledby="import-heading">
+  <div class="import-head">
+    <strong id="import-heading">导入文本</strong>
+    <span>六线谱可编辑；ChordPro 只读预览，不转 .gtm</span>
+  </div>
+  <div class="import-body">
+    <div class="import-fields">
+      <label class="import-field">标题
+        <input id="import-title" type="text" value="导入练习" autocomplete="off">
+      </label>
+      <label class="import-field">速度 BPM
+        <input id="import-tempo" type="number" min="40" max="220" step="1" value="84">
+      </label>
+    </div>
+    <textarea id="import-source" spellcheck="false" aria-label="导入文本" placeholder="C       G       Am      F&#10;e|0---0---|3---3---|0---0---|1---1---|&#10;B|1---1---|3---3---|1---1---|1---1---|&#10;G|0---0---|0---0---|2---2---|2---2---|&#10;D|2---2---|0---0---|2---2---|3---3---|&#10;A|3---3---|2---2---|0---0---|3---3---|&#10;E|--------|3---3---|--------|1---1---|"></textarea>
+    <div class="import-error" id="import-error" role="alert"></div>
+  </div>
+  <div class="import-actions">
+    <button class="btn" id="import-cancel" type="button">取消</button>
+    <button class="btn primary" id="import-confirm" type="button">导入</button>
+  </div>
+</dialog>
+
+<script>
+const EMBEDDED_SONG = /*__SAMPLE__*/;
+/*__BUNDLE__*/
+/*__CHORDPRO_CORE__*/
+const ChordProCore = window.ChordProCore;
+
+const { parse } = MODULES['parser.js'];
+const { buildPlayPlan } = MODULES['play-plan.js'];
+const { layoutTab } = MODULES['tab-layout.js'];
+const { renderTabSVG } = MODULES['tab-render-svg.js'];
+
+const $ = (id) => document.getElementById(id);
+const sourceEl = $('source');
+const linesEl = $('lines');
+const issuesEl = $('issues');
+const previewEl = $('preview');
+const fileEl = $('file');
+const choFileEl = $('file-cho');
+const titleEl = $('title');
+const metaEl = $('meta');
+const sourceHeadingEl = $('source-heading');
+const sourceMetaEl = $('source-meta');
+const previewMetaEl = $('preview-meta');
+const issueCountEl = $('issue-count');
+const statusEl = $('status');
+const saveBtn = $('save');
+const tryBtn = $('try');
+
+const STORAGE_SOURCE = 'gs-gp-lite-source';
+const STORAGE_NAME = 'gs-gp-lite-name';
+let currentScore = null;
+let currentLayout = null;
+let currentIssues = [];
+let currentChordPro = null;
+let editorMode = 'tab';
+let currentSourceName = 'first-study.gtm';
+let revision = 0;
+let refreshTimer = 0;
+let resizeTimer = 0;
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+function setStatus(text) {
+  statusEl.textContent = text || '';
+}
+
+function setEditorMode(mode) {
+  editorMode = mode === 'chordpro' ? 'chordpro' : 'tab';
+  const isChordPro = editorMode === 'chordpro';
+  document.body.classList.toggle('chordpro-mode', isChordPro);
+  previewEl.classList.toggle('chordpro-preview', isChordPro);
+  sourceHeadingEl.textContent = isChordPro ? 'ChordPro 源码' : '源码';
+  sourceEl.readOnly = isChordPro;
+  sourceEl.setAttribute('aria-label', isChordPro ? 'ChordPro 源码，只读' : 'GTM 源码');
+  saveBtn.disabled = isChordPro;
+  tryBtn.disabled = false;
+  tryBtn.textContent = isChordPro ? '播放' : '试听';
+  saveBtn.title = isChordPro ? 'ChordPro 只读，本轮不转 .gtm' : '';
+  tryBtn.title = isChordPro ? '把当前 ChordPro 带到播放页' : '';
+}
+
+function hasTabLines(text) {
+  return String(text || '').split('\n').some((line) => IMPORT_TAB_RE.test(line));
+}
+
+function looksLikeChordProText(text) {
+  const value = String(text || '');
+  if (hasTabLines(value)) return false;
+  if (/\[[A-G](?:#|b)?[^\]\n]*\]/.test(value)) return true;
+  if (/^\s*\{(?:title|t|tempo|time|key|capo|start_of_[a-z]+|soc|sov|sob|comment|section|verse|chorus|bridge)\b/im.test(value)) return true;
+  return Boolean(ChordProCore) && value.split('\n').some((line) => line.trim() && ChordProCore.looksLikeChordLine(line));
+}
+
+function isChordProFile(name) {
+  return /\.(cho|chordpro|pro)$/i.test(String(name || ''));
+}
+
+function readStored(key) {
+  try { return localStorage.getItem(key); } catch { return null; }
+}
+
+function writeStored(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* file:// 下 localStorage 不可用时忽略 */ }
+}
+
+function updateLineNumbers() {
+  const count = sourceEl.value.split('\n').length;
+  linesEl.textContent = Array.from({ length: count }, (_, i) => i + 1).join('\n');
+  linesEl.scrollTop = sourceEl.scrollTop;
+}
+
+function firstTabLine() {
+  const lines = sourceEl.value.split('\n');
+  const index = lines.findIndex((line) => /^[eBGDAE]\|/.test(line));
+  return index >= 0 ? index + 1 : null;
+}
+
+function issueLine(issue) {
+  if (Number.isInteger(issue?.line) && issue.line > 0) return issue.line;
+  const message = String(issue?.message || '');
+  const explicit = /第\s*(\d+)\s*行/.exec(message);
+  if (explicit) return Number(explicit[1]);
+  const char = /字符\s*"([^"]+)"/.exec(message);
+  if (char && char[1]) {
+    const lines = sourceEl.value.split('\n');
+    const index = lines.findIndex((line) => line.includes(char[1]));
+    if (index >= 0) return index + 1;
+  }
+  if (issue?.code === 'symbol' || issue?.code === 'string' || /六线/.test(message)) {
+    return firstTabLine();
+  }
+  if (Number.isInteger(issue?.measure)) return null;
+  return null;
+}
+
+function jumpToLine(line) {
+  if (!line || line < 1) return;
+  const lines = sourceEl.value.split('\n');
+  const target = Math.min(lines.length, line) - 1;
+  let start = 0;
+  for (let i = 0; i < target; i += 1) start += lines[i].length + 1;
+  const end = start + (lines[target] || '').length;
+  sourceEl.focus();
+  sourceEl.setSelectionRange(start, end);
+  const lineHeight = parseFloat(getComputedStyle(sourceEl).lineHeight) || 20;
+  sourceEl.scrollTop = Math.max(0, target * lineHeight - sourceEl.clientHeight / 2);
+  linesEl.scrollTop = sourceEl.scrollTop;
+}
+
+function renderIssues(issues) {
+  currentIssues = issues;
+  issueCountEl.textContent = String(issues.length);
+  if (!issues.length) {
+    issuesEl.innerHTML = '<div class="issue empty">没有解析 / 布局问题</div>';
+    return;
+  }
+  issuesEl.innerHTML = issues.map((issue) => {
+    const line = issueLine(issue);
+    const level = escapeHtml(issue.level || 'Info');
+    const code = escapeHtml(issue.code || '');
+    const message = escapeHtml(issue.message || '');
+    const cls = issue.level === 'Error' ? 'issue err' : 'issue';
+    if (line) {
+      return `<button class="${cls}" type="button" data-line="${line}"><span class="line-no">第 ${line} 行</span>${level} · ${code} · ${message}</button>`;
+    }
+    return `<div class="${cls}">${level} · ${code} · ${message}</div>`;
+  }).join('');
+  issuesEl.querySelectorAll('[data-line]').forEach((button) => {
+    button.addEventListener('click', () => jumpToLine(Number(button.dataset.line)));
+  });
+}
+
+function previewWidth() {
+  const width = previewEl.clientWidth || 760;
+  return Math.max(360, Math.min(980, width - 24));
+}
+
+function firstMeasureNotes() {
+  const measure = currentScore?.tracks?.[0]?.measures?.[0];
+  if (!measure) return [];
+  const out = [];
+  for (const item of measure.items || []) {
+    const note = item?.kind?.note;
+    if (!note) continue;
+    const raw = note.fret;
+    const value = Number(raw && typeof raw === 'object' ? raw.fret : raw);
+    if (Number.isFinite(value)) out.push(value);
+  }
+  return out;
+}
+
+function refresh() {
+  clearTimeout(refreshTimer);
+  revision += 1;
+  const text = sourceEl.value;
+  const scrollTop = previewEl.scrollTop;
+  updateLineNumbers();
+  try {
+    const parsed = parse(text);
+    currentScore = parsed.score;
+    currentLayout = null;
+    const measures = currentScore.tracks?.[0]?.measures || [];
+    const title = currentScore.metadata?.title || currentSourceName.replace(/\.[^.]+$/, '') || '未命名';
+    const tempo = Number(currentScore.metadata?.tempo_bpm) || 90;
+    const time = currentScore.metadata?.time_signature || { numerator: 4, denominator: 4 };
+    if (!measures.length) {
+      titleEl.textContent = '预览';
+      previewMetaEl.textContent = '没有可显示的小节';
+      previewEl.innerHTML = '<div class="preview-empty">还没有可显示的小节<br>检查六线行是否以 e| 开头</div>';
+      renderIssues([...parsed.issues]);
+      setStatus('没有可显示的小节');
+      return;
+    }
+    const width = previewWidth();
+    const layout = layoutTab(currentScore, { width, showChordDiagrams: true });
+    const plan = buildPlayPlan(currentScore);
+    const issues = [
+      ...parsed.issues,
+      ...(layout.issues || []),
+      ...(plan.issues || [])
+    ];
+    const svg = renderTabSVG(currentScore, layout);
+    currentLayout = layout;
+    previewEl.innerHTML = svg;
+    previewEl.scrollTop = scrollTop;
+    renderIssues(issues);
+    titleEl.textContent = title;
+    previewMetaEl.textContent = `${tempo} BPM · ${time.numerator}/${time.denominator} · ${measures.length} 小节`;
+    metaEl.textContent = `改源码，右侧立刻更新 · ${text.length} 字符 / ${text.split('\n').length} 行`;
+    document.title = `${title} · 编辑`;
+    setStatus(issues.length ? `已同步 · ${issues.length} 个问题` : '已同步 · 无问题');
+  } catch (err) {
+    titleEl.textContent = '预览失败';
+    previewMetaEl.textContent = '';
+    previewEl.innerHTML = `<div class="preview-empty">${escapeHtml(err.message || '解析失败')}</div>`;
+    renderIssues([{ level: 'Error', code: 'runtime', message: err.message || '解析失败' }]);
+    setStatus('解析失败，修改源码后重试');
+  }
+}
+
+function scheduleRefresh() {
+  clearTimeout(refreshTimer);
+  refreshTimer = setTimeout(refresh, 220);
+}
+
+function chordProMetaText(parsed) {
+  const { meta, chordCount } = parsed;
+  return [
+    `${meta.tempo} BPM`,
+    `${meta.time?.numerator || 4}/${meta.time?.denominator || 4}`,
+    meta.key ? `Key ${meta.key}` : '',
+    meta.capo !== '' ? `Capo ${meta.capo}` : '',
+    `${chordCount} 个和弦`
+  ].filter(Boolean).join(' · ');
+}
+
+function renderChordProLine(block) {
+  if (block.type === 'chords') {
+    return `<div class="cp-chord-only">${escapeHtml(block.text)}</div>`;
+  }
+  const segments = block.segments || [];
+  const html = segments.map((segment) => {
+    const chord = segment.chord ? `<span class="cp-chord">${escapeHtml(segment.chord)}</span>` : '<span class="cp-chord"></span>';
+    return `<span class="cp-seg">${chord}<span class="cp-lyric">${escapeHtml(segment.lyric || '')}</span></span>`;
+  }).join('');
+  return `<div class="cp-line">${html}</div>`;
+}
+
+function renderChordProPreview(parsed) {
+  const { meta, blocks, chords } = parsed;
+  const title = meta.title || '未命名弹唱谱';
+  const metaText = chordProMetaText(parsed);
+  const hasBody = blocks.some((block) => block.type !== 'empty' && block.type !== 'section' && block.type !== 'comment');
+  if (!hasBody) {
+    return '<div class="preview-empty">没有可显示的 ChordPro 正文<br>粘贴歌词与 [C] 和弦试试</div>';
+  }
+  const head = `<div class="cp-sheet"><h2 class="cp-title">${escapeHtml(title)}</h2><div class="cp-meta">${escapeHtml(metaText)}</div>${chords.length ? `<div class="cp-chords">和弦：${escapeHtml(chords.join(' · '))}</div>` : ''}`;
+  const body = blocks.map((block) => {
+    if (block.type === 'empty') return '<div class="cp-gap" aria-hidden="true"></div>';
+    if (block.type === 'section') return `<div class="cp-section">${escapeHtml(block.text)}</div>`;
+    if (block.type === 'comment') return `<div class="cp-comment">${escapeHtml(block.text)}</div>`;
+    if (block.type === 'chords' || block.type === 'line') return renderChordProLine(block);
+    return '';
+  }).join('');
+  return `${head}${body}</div>`;
+}
+
+function refreshChordPro() {
+  clearTimeout(refreshTimer);
+  revision += 1;
+  const text = sourceEl.value;
+  const scrollTop = previewEl.scrollTop;
+  updateLineNumbers();
+  try {
+    if (!ChordProCore) throw new Error('ChordPro 解析核心未载入');
+    const parsed = ChordProCore.parseChordPro(text);
+    currentChordPro = parsed;
+    currentScore = null;
+    currentLayout = null;
+    const title = parsed.meta.title || '未命名弹唱谱';
+    previewEl.innerHTML = renderChordProPreview(parsed);
+    previewEl.scrollTop = scrollTop;
+    previewMetaEl.textContent = chordProMetaText(parsed);
+    titleEl.textContent = title;
+    metaEl.textContent = `ChordPro 只读 · ${text.length} 字符 / ${text ? text.split('\n').length : 0} 行`;
+    renderIssues(parsed.issues.map((issue) => ({ ...issue, code: issue.code || 'chordpro' })));
+    const errors = parsed.issues.filter((issue) => issue.level === 'Error').length;
+    const lines = parsed.blocks.filter((block) => block.type === 'line' || block.type === 'chords').length;
+    document.title = `${title} · ChordPro 只读`;
+    sourceMetaEl.textContent = `只读 · ${currentSourceName}`;
+    setStatus(errors ? `只读 · ${errors} 个错误` : `只读 · 已同步 ${lines} 行`);
+  } catch (err) {
+    currentChordPro = null;
+    titleEl.textContent = '预览失败';
+    previewMetaEl.textContent = '';
+    previewEl.innerHTML = `<div class="preview-empty">${escapeHtml(err.message || 'ChordPro 解析失败')}</div>`;
+    renderIssues([{ level: 'Error', code: 'chordpro', message: err.message || 'ChordPro 解析失败' }]);
+    setStatus('ChordPro 解析失败');
+  }
+}
+
+function openText(text, name) {
+  setEditorMode('tab');
+  currentChordPro = null;
+  sourceEl.value = text;
+  currentSourceName = name || '未命名.gtm';
+  sourceMetaEl.textContent = currentSourceName;
+  updateLineNumbers();
+  refresh();
+  setStatus(`已载入 ${currentSourceName}`);
+}
+
+function openChordPro(text, name) {
+  setEditorMode('chordpro');
+  currentChordPro = null;
+  currentScore = null;
+  currentLayout = null;
+  sourceEl.value = String(text || '').replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '');
+  currentSourceName = name || '未命名.cho';
+  sourceMetaEl.textContent = `只读 · ${currentSourceName}`;
+  updateLineNumbers();
+  refreshChordPro();
+}
+
+const IMPORT_LABELS = ['e', 'B', 'G', 'D', 'A', 'E'];
+const IMPORT_TAB_RE = /^\s*([eEbBgGdDaA])\s*\|/;
+
+function importLabel(line) {
+  const raw = IMPORT_TAB_RE.exec(line)?.[1] || '';
+  if (raw === 'e') return 'e';
+  if (raw === 'E') return 'E';
+  return raw.toUpperCase();
+}
+
+function ensureTabMeta(text) {
+  const lines = text.split('\n');
+  if (!lines.some((line) => /^\s*#\s*syntax\s*=/.test(line))) {
+    const index = lines.findIndex((line) => /^\s*#\s*mode\s*=/.test(line));
+    const insertAt = index >= 0 ? index + 1 : lines.findIndex((line) => /^\s*#\s*title\s*=/.test(line)) + 1;
+    lines.splice(insertAt, 0, '# syntax=tab');
+  }
+  if (!lines.some((line) => /^\s*#\s*mode\s*=/.test(line))) {
+    const index = lines.findIndex((line) => /^\s*#\s*syntax\s*=/.test(line));
+    lines.splice(index >= 0 ? index + 1 : 0, 0, '# mode=tab');
+  }
+  return lines.join('\n');
+}
+
+function importTitle(text) {
+  return (/^#\s*title\s*=\s*(.+)$/m.exec(text)?.[1] || '').trim();
+}
+
+function looksLikeImportChordLine(text) {
+  const trimmed = String(text || '').trim();
+  if (!trimmed || /^#/.test(trimmed) || /^L\s*:/i.test(trimmed) || IMPORT_TAB_RE.test(trimmed)) return false;
+  if (/^\s*@/.test(trimmed)) return true;
+  if (trimmed.includes('|')) return false;
+  const tokens = trimmed.split(/\s+/).filter(Boolean);
+  if (!tokens.length) return false;
+  return tokens.every((token) => /^(?:\(?\d+\.\)?|[A-G](?:#|b)?[A-Za-z0-9+#b°ø()\/.,-]*)$/.test(token));
+}
+
+function normalizeImportHead(lines) {
+  return lines
+    .filter(({ text }) => /^\s*L\s*:/i.test(text) || looksLikeImportChordLine(text))
+    .map(({ text }) => {
+      const trimmed = text.trim();
+      if (/^\s*L\s*:/i.test(trimmed)) return trimmed;
+      return /^@/.test(trimmed) ? trimmed.replace(/^@\s*/, '@ ') : `@ ${trimmed}`;
+    });
+}
+
+function collectImportBlocks(lines) {
+  const blocks = [];
+  let pending = [];
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const line = lines[i];
+    if (!line.trim()) continue;
+    if (/^\s*#/.test(line)) continue;
+    if (!IMPORT_TAB_RE.test(line)) {
+      pending.push({ text: line, no: i + 1 });
+      continue;
+    }
+
+    const start = i;
+    const group = [];
+    while (i < lines.length && IMPORT_TAB_RE.test(lines[i])) {
+      group.push({ text: lines[i].replace(/\s+$/, ''), no: i + 1 });
+      i += 1;
+    }
+    i -= 1;
+
+    const blockNo = blocks.length + 1;
+    if (group.length !== 6) {
+      throw new Error(`第 ${blockNo} 段（第 ${start + 1} 行起）有 ${group.length} 行六线谱；每段必须正好 6 行，两段之间请留空行或用和弦 / 歌词行分开。`);
+    }
+    const labels = group.map((item) => importLabel(item.text));
+    const missing = IMPORT_LABELS.filter((label) => !labels.includes(label));
+    if (missing.length) {
+      throw new Error(`第 ${blockNo} 段（第 ${start + 1} 行起）缺少 ${missing.join(' / ')} 弦，需要完整的 e / B / G / D / A / E 六行。`);
+    }
+    const duplicate = labels.find((label, index) => labels.indexOf(label) !== index);
+    if (duplicate) {
+      throw new Error(`第 ${blockNo} 段（第 ${start + 1} 行起）重复出现 ${duplicate} 弦；每段只能有一条。`);
+    }
+
+    blocks.push({
+      head: normalizeImportHead(pending),
+      lines: group.map((item) => item.text),
+      line: start + 1
+    });
+    pending = [];
+  }
+
+  const dangling = pending.find(({ text }) => /^\s*L\s*:/i.test(text) || looksLikeImportChordLine(text));
+  if (dangling) throw new Error(`第 ${dangling.no} 行：和弦 / 歌词后面没有六线谱行。`);
+  return blocks;
+}
+
+function buildImportText(raw, title, tempo) {
+  const text = String(raw).replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').trimEnd();
+  if (!text.trim()) throw new Error('先粘贴 .gtm 或六线谱文本。');
+
+  const lines = text.split('\n');
+  const tabLines = lines.filter((line) => IMPORT_TAB_RE.test(line));
+  if (tabLines.length && lines.some((line) => /^\s*#\s*title\s*=/.test(line))) {
+    const parsed = parse(ensureTabMeta(text));
+    const measures = parsed.score.tracks?.[0]?.measures || [];
+    if (!measures.length) throw new Error('这份 .gtm 没有解析出小节，先检查六线行。');
+    return { kind: 'tab', text: ensureTabMeta(text), title: importTitle(text) || title, measures: measures.length, blocks: null, issues: parsed.issues };
+  }
+
+  if (!tabLines.length && looksLikeChordProText(text)) {
+    if (!ChordProCore) throw new Error('ChordPro 解析核心未载入。');
+    const parsed = ChordProCore.parseChordPro(text);
+    return { kind: 'chordpro', text, title: parsed.meta.title || title, measures: 0, blocks: null, issues: parsed.issues, chordPro: parsed };
+  }
+
+  if (!tabLines.length) {
+    if (/\[[A-G][#b]?[^\]]*\]/.test(text)) {
+      throw new Error('这段文本像 ChordPro，但没有识别到可导入的和弦或正文。');
+    }
+    throw new Error('没有找到 e| / B| / G| / D| / A| / E| 六线谱行。');
+  }
+
+  const blocks = collectImportBlocks(lines);
+  if (!blocks.length) throw new Error('没有找到完整的六线谱块。');
+
+  const safeTitle = String(title || '导入练习').trim() || '导入练习';
+  const safeTempo = Math.max(40, Math.min(220, Math.round(Number(tempo) || 84)));
+  const out = [
+    `# title=${safeTitle}`,
+    `# tempo=${safeTempo}`,
+    '# time=4/4',
+    '# syntax=tab',
+    '# mode=tab',
+    ''
+  ];
+  for (const block of blocks) {
+    if (block.head.length) out.push(...block.head);
+    out.push(...block.lines, '');
+  }
+
+  const result = out.join('\n');
+  const parsed = parse(result);
+  const measures = parsed.score.tracks?.[0]?.measures || [];
+  if (!measures.length) throw new Error('这段文本没有解析出小节，请检查六线行和拍号。');
+  return { kind: 'tab', text: result, title: safeTitle, measures: measures.length, blocks: blocks.length, issues: parsed.issues };
+}
+
+function safeFileStem(title) {
+  return String(title || '导入练习').replace(/[\\/:*?"<>|]/g, '-').trim().slice(0, 40) || '导入练习';
+}
+
+function importFileName(title) {
+  return `${safeFileStem(title)}.gtm`;
+}
+
+function chordProFileName(title) {
+  return `${safeFileStem(title)}.cho`;
+}
+
+function applyImport(raw, title, tempo) {
+  const result = buildImportText(raw, title, tempo);
+  const finalTitle = result.title || title || '导入练习';
+  if (result.kind === 'chordpro') {
+    openChordPro(result.text, chordProFileName(finalTitle));
+    const errors = result.issues.filter((issue) => issue.level === 'Error').length;
+    setStatus(errors ? `已导入 ChordPro · 只读 · ${errors} 个错误` : '已导入 ChordPro · 只读 · 无问题');
+    return result;
+  }
+  openText(result.text, importFileName(finalTitle));
+  const blockText = result.blocks ? ` / ${result.blocks} 段` : '';
+  setStatus(`已导入 ${result.measures} 小节${blockText}${result.issues.length ? ` · ${result.issues.length} 个问题` : ' · 无问题'}`);
+  return result;
+}
+
+const importDialogEl = $('import-dialog');
+const importErrorEl = $('import-error');
+
+function openImportDialog() {
+  importErrorEl.textContent = '';
+  $('import-title').value = '导入练习';
+  $('import-tempo').value = '84';
+  $('import-source').value = '';
+  if (typeof importDialogEl.showModal === 'function') importDialogEl.showModal();
+  else importDialogEl.setAttribute('open', '');
+  requestAnimationFrame(() => $('import-source').focus());
+}
+
+function closeImportDialog() {
+  if (typeof importDialogEl.close === 'function') importDialogEl.close();
+  else importDialogEl.removeAttribute('open');
+}
+
+function confirmImport() {
+  try {
+    const result = applyImport($('import-source').value, $('import-title').value, $('import-tempo').value);
+    closeImportDialog();
+    return result;
+  } catch (err) {
+    importErrorEl.textContent = err.message || '导入失败';
+    return null;
+  }
+}
+
+function saveDownload() {
+  if (editorMode === 'chordpro') {
+    setStatus('ChordPro 只读，本轮不转 .gtm');
+    return null;
+  }
+  const name = currentSourceName && /\.(gtm|txt)$/i.test(currentSourceName)
+    ? currentSourceName
+    : 'first-study.gtm';
+  const blob = new Blob([sourceEl.value], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = url;
+  anchor.download = name;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+  writeStored(STORAGE_SOURCE, sourceEl.value);
+  writeStored(STORAGE_NAME, name);
+  setStatus(`已保存 ${name}`);
+}
+
+function openDraftPlayer() {
+  if (editorMode === 'chordpro' && !currentChordPro) {
+    setStatus('还没有可播放的 ChordPro');
+    return;
+  }
+  writeStored(STORAGE_SOURCE, sourceEl.value);
+  writeStored(STORAGE_NAME, currentSourceName);
+  location.href = 'player.html?draft=1';
+}
+
+sourceEl.addEventListener('input', () => {
+  updateLineNumbers();
+  setStatus('编辑中…');
+  scheduleRefresh();
+});
+sourceEl.addEventListener('scroll', () => {
+  linesEl.scrollTop = sourceEl.scrollTop;
+});
+sourceEl.addEventListener('keydown', (event) => {
+  if (event.key !== 'Tab') return;
+  event.preventDefault();
+  const start = sourceEl.selectionStart;
+  const end = sourceEl.selectionEnd;
+  sourceEl.setRangeText('  ', start, end, 'end');
+  updateLineNumbers();
+  scheduleRefresh();
+});
+
+function openFileContent(text, name) {
+  if (isChordProFile(name) || looksLikeChordProText(text)) openChordPro(text, name);
+  else openText(text, name);
+}
+
+$('open').addEventListener('click', () => fileEl.click());
+$('open-cho').addEventListener('click', () => choFileEl.click());
+$('import-text').addEventListener('click', openImportDialog);
+$('import-cancel').addEventListener('click', closeImportDialog);
+$('import-confirm').addEventListener('click', confirmImport);
+importDialogEl.addEventListener('click', (event) => {
+  if (event.target === importDialogEl) closeImportDialog();
+});
+fileEl.addEventListener('change', async () => {
+  const file = fileEl.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  openFileContent(text, file.name);
+  fileEl.value = '';
+});
+choFileEl.addEventListener('change', async () => {
+  const file = choFileEl.files?.[0];
+  if (!file) return;
+  const text = await file.text();
+  openChordPro(text, file.name);
+  choFileEl.value = '';
+});
+$('save').addEventListener('click', saveDownload);
+$('try').addEventListener('click', openDraftPlayer);
+$('reset').addEventListener('click', () => {
+  try { localStorage.removeItem(STORAGE_SOURCE); localStorage.removeItem(STORAGE_NAME); } catch { /* ignore */ }
+  openText(EMBEDDED_SONG, 'first-study.gtm');
+});
+
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => {
+    if (editorMode === 'chordpro') refreshChordPro();
+    else refresh();
+  }, 200);
+});
+
+window.__editor = {
+  state: () => ({
+    ready: Boolean(currentScore) || Boolean(currentChordPro),
+    mode: editorMode,
+    readonly: sourceEl.readOnly,
+    title: titleEl.textContent,
+    measures: currentScore?.tracks?.[0]?.measures?.length ?? 0,
+    issues: currentIssues.length,
+    errors: currentIssues.filter((issue) => issue.level === 'Error').length,
+    notes: firstMeasureNotes(),
+    sourceLength: sourceEl.value.length,
+    fileName: currentSourceName,
+    revision,
+    previewHeight: currentLayout?.height ?? 0,
+    previewWidth: currentLayout?.width ?? 0,
+    saveDisabled: saveBtn.disabled,
+    tryDisabled: tryBtn.disabled,
+    chordpro: currentChordPro ? {
+      title: currentChordPro.meta.title || '',
+      tempo: currentChordPro.meta.tempo,
+      time: currentChordPro.meta.time,
+      key: currentChordPro.meta.key || '',
+      capo: currentChordPro.meta.capo || '',
+      chords: currentChordPro.chords,
+      chordCount: currentChordPro.chordCount,
+      lines: currentChordPro.blocks.filter((block) => block.type === 'line' || block.type === 'chords').length
+    } : null
+  }),
+  source: () => sourceEl.value,
+  load: (text, name = 'probe.gtm') => openText(text, name),
+  loadChordPro: (text, name = 'probe.cho') => openChordPro(text, name),
+  importText: (text, title = '导入练习', tempo = 84) => applyImport(text, title, tempo),
+  openImport: () => openImportDialog(),
+  dialogOpen: () => Boolean(importDialogEl.open),
+  save: () => saveDownload(),
+  jump: (line) => jumpToLine(line)
+};
+
+const storedSource = readStored(STORAGE_SOURCE);
+const storedName = readStored(STORAGE_NAME);
+openText(storedSource || EMBEDDED_SONG, storedName || 'first-study.gtm');
+</script>
+</body>
+</html>
