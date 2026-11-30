@@ -1,7 +1,7 @@
 // V3-02b 验收（入口段）：App 模式下 #open 可见、#edit 隐藏、390 宽不横向溢出。
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -81,11 +81,12 @@ async function evaluate(cdp, expression) {
   return result.result.value;
 }
 
-async function waitPlayer(cdp) {
+async function waitPlayer(cdp, expectedQuery = '') {
   for (let i = 0; i < 150; i += 1) {
     try {
       const state = await evaluate(cdp, `(() => {
         if (!window.__m1) return null;
+        if (${JSON.stringify(expectedQuery)} && !location.search.includes(${JSON.stringify(expectedQuery)})) return null;
         return { ready: document.readyState === 'complete', ...window.__m1.state() };
       })()`);
       if (state?.ready) return state;
@@ -145,6 +146,38 @@ async function audit(cdp, width, name) {
   await snapshot(cdp, name);
 }
 
+async function auditDraft(cdp, width, name) {
+  await cdp.send('Emulation.setDeviceMetricsOverride', {
+    width,
+    height: 900,
+    deviceScaleFactor: 1,
+    mobile: true
+  });
+  const source = readFileSync(path.join(LAB, 'samples', 'chordpro-8bars.cho'), 'utf8');
+  await evaluate(cdp, `(() => {
+    localStorage.setItem('gs-gp-lite-source', ${JSON.stringify(source)});
+    localStorage.setItem('gs-gp-lite-name', '八小节弹唱骨架');
+    localStorage.setItem('gs-gp-lite-format', 'cho');
+  })()`);
+  await cdp.send('Page.navigate', { url: `${PLAYER}&draft=1` });
+  await waitPlayer(cdp, 'draft=1');
+  const state = await evaluate(cdp, `(() => {
+    const open = document.getElementById('open');
+    const info = window.__m1.state();
+    return {
+      ...info,
+      appMode: document.body.classList.contains('app-mode'),
+      openDisplay: getComputedStyle(open).display
+    };
+  })()`);
+  expect(`${width} 宽 App 模式 ?draft=1 读取书架 .cho`, state.appMode && state.mode === 'chordpro'
+    && String(state.title || '').includes('八小节弹唱骨架'),
+  JSON.stringify({ appMode: state.appMode, mode: state.mode, title: state.title }));
+  expect(`${width} 宽 ?draft=1 仍保留打开入口`, state.openDisplay !== 'none',
+    JSON.stringify({ display: state.openDisplay }));
+  await snapshot(cdp, name);
+}
+
 async function main() {
   const profile = mkdtempSync(path.join(os.tmpdir(), 'gs-v3-02b-'));
   const edge = spawn(EDGE, [
@@ -165,8 +198,9 @@ async function main() {
     await cdp.send('Runtime.enable');
 
     await audit(cdp, 390, 'v3-02b-open-390.png');
+    await auditDraft(cdp, 390, 'v3-02b-cho-draft-390.png');
     await audit(cdp, 960, 'v3-02b-open-960.png');
-    console.log('\nV3-02b 入口段通过：App 模式 #open 可见，390 / 960 无横向溢出。');
+    console.log('\nV3-02b 通过：App 模式 #open 可见、书架 .cho 草稿可读，390 / 960 无横向溢出。');
   } finally {
     edge.kill();
   }

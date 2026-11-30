@@ -5,6 +5,7 @@ import { matchPinyin } from '../lib/pinyin.js';
 import { hashBlob } from '../services/file-hash.js';
 import { findDuplicateScore } from '../services/score-dedup.js';
 import { themeColor, onThemeChange } from '../services/theme.js';
+import { BUILD_STAMP } from '../services/version.js';
 import { showConfirm, showAlert } from './app-dialog.js';
 import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
 import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectTagStats } from '../services/tag-utils.js';
@@ -526,6 +527,10 @@ const readerHTML = `
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
       <span class="tl">打卡</span>
     </button>
+    <button class="tool-btn" id="btnGpLite" type="button" style="display:none;" aria-label="用 GP-lite 播放">
+      <span class="ti" aria-hidden="true">${icon('play', 18)}</span>
+      <span class="tl">GP-lite</span>
+    </button>
     <button class="tool-btn" id="btnSavePos" type="button" style="display:none;" aria-label="保存阅读进度">
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
       <span class="tl">存进度</span>
@@ -913,6 +918,7 @@ class SheetReader extends HTMLElement {
     
     const btnBack = $('btnBack');
     const btnLog = $('btnLog');
+    const btnGpLite = $('btnGpLite');
     const btnSplit = $('btnSplit');
     const btnImportMain = $('btnImportMain');
     const shelfView = $('shelfView');
@@ -2477,6 +2483,7 @@ class SheetReader extends HTMLElement {
 
     this.openScore = async (fileBlob, fileName, fileId, tags, scoreData, opts = {}) => {
       this.currentFileName = fileName.replace(/\.[^/.]+$/, ""); 
+      this.currentFileNameWithExt = fileName;
       this.currentScoreId = fileId;
       this.currentFileBlob = fileBlob;
       this.currentTags = Array.isArray(tags) ? tags.slice() : [];
@@ -2484,9 +2491,11 @@ class SheetReader extends HTMLElement {
       const format = detectScoreFormat(fileName, fileBlob && fileBlob.type, scoreData && scoreData.format);
       const isPdf = format === SCORE_FORMAT.PDF;
       const isText = format === SCORE_FORMAT.TEXT;
+      const isChordPro = isText && /\.(cho|chordpro|pro)$/i.test(fileName);
       this.currentFormat = format;
       if (!format) { showToast('不支持的文件格式'); return; }
       btnSplit.style.display = isPdf ? 'flex' : 'none';
+      btnGpLite.style.display = isChordPro ? 'flex' : 'none';
       untrackLayer('split-modal');
       untrackLayer('split-picker');
       untrackLayer('bookmarks');
@@ -2610,6 +2619,7 @@ class SheetReader extends HTMLElement {
       $('btnSavePos').style.display = 'none';
       $('btnBookmarks').style.display = 'none';
       $('btnSplit').style.display = 'none';
+      btnGpLite.style.display = 'none';
       $('splitModalMask').classList.remove('show');
       $('bookmarkMask').classList.remove('show');
       $('navPrev').classList.remove('show'); $('navNext').classList.remove('show');
@@ -2636,6 +2646,30 @@ class SheetReader extends HTMLElement {
     };
     this.closeReader = closeReader;
     btnBack.onclick = () => closeReader();
+
+    btnGpLite.onclick = async () => {
+      if (!this.currentFileBlob) return;
+      try {
+        const text = await readTextBlob(this.currentFileBlob);
+        const rawName = this.currentFileBlob.name || this.currentFileNameWithExt || '';
+        const name = /\.(cho|chordpro|pro)$/i.test(rawName)
+          ? rawName
+          : `${this.currentFileName || '未命名'}.cho`;
+        localStorage.setItem('gs-gp-lite-source', text);
+        localStorage.setItem('gs-gp-lite-name', name);
+        localStorage.setItem('gs-gp-lite-format', 'cho');
+        const native = !!(window.Capacitor
+          && typeof window.Capacitor.isNativePlatform === 'function'
+          && window.Capacitor.isNativePlatform());
+        const params = new URLSearchParams({ draft: '1' });
+        if (native) params.set('app', '1');
+        if (BUILD_STAMP) params.set('v', BUILD_STAMP);
+        location.href = new URL(`lab/gp-lite/player.html?${params.toString()}`, location.href).href;
+      } catch (err) {
+        console.error('GP-lite 打开失败', err);
+        showToast('GP-lite 打开失败');
+      }
+    };
 
     let logInitial = null;
     const readLogForm = () => ({

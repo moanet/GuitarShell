@@ -1916,7 +1916,7 @@ window.__m1 = {
 };
 
 // 默认直接进播放页：不经过模式选择，也不先显示编辑器。
-// 从编辑器点“试听 / 播放”时带 ?draft=1，读取最后一份编辑草稿；普通打开仍用内置样本。
+// 从编辑器点“试听 / 播放”或书架 .cho 分流时带 ?draft=1，读取最后一份草稿；普通打开仍用内置样本。
 loadCountInPref();
 fillVoiceOptions();
 loadVoicePref();
@@ -1924,7 +1924,7 @@ let bootSource = EMBEDDED_SONG;
 let bootName = currentName;
 let bootFormat = '';
 try {
-  if (!APP_MODE && new URLSearchParams(location.search).get('draft') === '1') {
+  if (new URLSearchParams(location.search).get('draft') === '1') {
     const draft = localStorage.getItem('gs-gp-lite-source');
     const draftName = localStorage.getItem('gs-gp-lite-name');
     const draftFormat = localStorage.getItem('gs-gp-lite-format');
