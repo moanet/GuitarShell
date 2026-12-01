@@ -23,7 +23,7 @@ GuitarShell/
 │  │  ├─ share-preview.js        今日练习卡片预览与保存 / 分享
 │  │  ├─ share-bg-crop.js        自定义背景 3:4 裁切
 │  │  └─ app-dialog.js           统一确认弹窗
-│  ├─ services/
+│  ├─ services/                 服务层（共 28 个文件，下列主要入口）
 │  │  ├─ db.js                   IndexedDB：乐谱、练习记录、标签、阅读进度
 │  │  ├─ backup.js               完整备份 / 恢复 / 清空
 │  │  ├─ webdav.js               坚果云 WebDAV 上传、下载、探测与冲突检测
@@ -38,7 +38,7 @@ GuitarShell/
 │  │  ├─ pitch.js                音高检测算法
 │  │  ├─ vault.js                应用密码本机加密
 │  │  ├─ version.js              版本与备份 schema 单一来源
-│  │  └─ 其余服务              file-hash、score-dedup、text-score、tag-utils、toast、ui-layer、sync-state、wakelock、quotes、gallery-picker、score-format
+│  │  └─ 其余 14 个服务          file-hash、icons、sheet-swipe、tunings、score-dedup、text-score、tag-utils、toast、ui-layer、sync-state、wakelock、quotes、gallery-picker、score-format
 │  └─ lib/                       PDF.js、pdf-lib、拼音字典与本地依赖
 ├─ scripts/
 │  ├─ build-www.mjs              生成可部署的 www
