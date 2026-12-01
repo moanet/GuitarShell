@@ -36,6 +36,7 @@ const ORDER = [
   'practice-loop.js',
   'practice-wakelock.js',
   'practice-record.js',
+  'practice-orientation.js',
   'tone-voices.js',
   'tab-render-svg.js'
 ];

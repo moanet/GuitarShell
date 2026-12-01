@@ -564,6 +564,32 @@
     .status { width: auto; max-width: 100%; margin-left: auto; padding-top: 0; font-size: 11px; }
     .more-panel { top: calc(env(safe-area-inset-top, 0px) + 46px); }
   }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .shell {
+      max-width: none;
+      padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px))
+        max(4px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+    }
+    #topbar { min-height: 36px; padding-bottom: 3px; }
+    #topbar h1 { font-size: 16px; }
+    .meta { min-height: 22px; padding-bottom: 3px; gap: 4px; }
+    .meta-chip { min-height: 21px; padding: 0 6px; font-size: 10px; }
+    .meta-bpm { padding-left: 7px; }
+    .meta-bpm-btn { width: 20px; height: 20px; }
+    .toolbar { gap: 5px; padding: 4px 6px; border-radius: 10px; }
+    .play-btn { min-width: 62px; padding: 7px 12px; }
+    .ghost-btn { padding: 6px 9px; }
+    .check { gap: 4px; font-size: 11px; }
+    .select { padding: 5px 6px; font-size: 11px; }
+    .viewer { margin-top: 4px; }
+    .more-panel {
+      top: calc(env(safe-area-inset-top, 0px) + 40px);
+      right: max(8px, env(safe-area-inset-right, 0px));
+      width: min(380px, 46vw);
+      max-height: calc(100dvh - 48px);
+    }
+    .cp-sheet { max-width: 100%; padding: 10px 18px 42px; }
+  }
 </style>
 </head>
 <body>
@@ -5151,6 +5177,54 @@ function queuePracticeRecord(record, storage) {
 
 return { PRACTICE_QUEUE_KEY, PRACTICE_QUEUE_MAX, PRACTICE_MIN_SECONDS, createPracticeTimer, buildPracticeRecord, readPracticeQueue, queuePracticeRecord };
 })();
+MODULES['practice-orientation.js'] = (function () {
+// GP-lite 页面级方向会话：只负责请求 USER / PORTRAIT，不强制横屏。
+// 原生插件缺失时安静降级，桌面浏览器与旧壳不受影响。
+
+const PRACTICE_ORIENTATION = {
+  USER: 'user',
+  PORTRAIT: 'portrait'
+};
+
+function getOrientationPlugin(win = globalThis) {
+  try {
+    const plugin = win && win.Capacitor && win.Capacitor.Plugins
+      ? win.Capacitor.Plugins.Orientation
+      : null;
+    return plugin && typeof plugin.set === 'function' ? plugin : null;
+  } catch {
+    return null;
+  }
+}
+
+async function setPracticeOrientation(mode, options = {}) {
+  const next = mode === PRACTICE_ORIENTATION.USER
+    ? PRACTICE_ORIENTATION.USER
+    : PRACTICE_ORIENTATION.PORTRAIT;
+  if (options.appMode === false) {
+    return { ok: true, mode: next, native: false, skipped: true, reason: 'not-app-mode' };
+  }
+
+  const plugin = options.plugin || getOrientationPlugin(options.win || globalThis);
+  if (!plugin) {
+    return { ok: true, mode: next, native: false, skipped: true, reason: 'no-native-plugin' };
+  }
+
+  try {
+    const result = await plugin.set({ mode: next });
+    return { ok: true, mode: next, native: true, result };
+  } catch (err) {
+    return {
+      ok: false,
+      mode: next,
+      native: true,
+      reason: err && err.message ? err.message : String(err)
+    };
+  }
+}
+
+return { PRACTICE_ORIENTATION, getOrientationPlugin, setPracticeOrientation };
+})();
 MODULES['tone-voices.js'] = (function () {
 // P3-tone-min：5 个最小音色候选。只负责“单音怎么合成”，不碰调度 / 乐谱 / UI。
 // 目标是可 AB、可回退；不追求采样级音色。
@@ -6476,6 +6550,7 @@ const {
   readPracticeQueue,
   PRACTICE_MIN_SECONDS
 } = MODULES['practice-record.js'];
+const { PRACTICE_ORIENTATION, setPracticeOrientation } = MODULES['practice-orientation.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 
@@ -6532,7 +6607,25 @@ const APP_MODE = (() => {
   }
 })();
 
+let orientationSession = { mode: PRACTICE_ORIENTATION.PORTRAIT, native: false, skipped: true };
+
+function requestPracticeOrientation(mode) {
+  const next = mode === PRACTICE_ORIENTATION.USER
+    ? PRACTICE_ORIENTATION.USER
+    : PRACTICE_ORIENTATION.PORTRAIT;
+  orientationSession = { mode: next, native: false, skipped: !APP_MODE };
+  return setPracticeOrientation(next, { appMode: APP_MODE }).then((result) => {
+    if (result && result.mode === next) orientationSession = result;
+    return result;
+  });
+}
+
+function restorePortraitOrientation() {
+  return requestPracticeOrientation(PRACTICE_ORIENTATION.PORTRAIT);
+}
+
 function goBackToApp() {
+  restorePortraitOrientation();
   flushPracticeSession();
   try {
     if (history.length > 1) {
@@ -6549,6 +6642,15 @@ if (APP_MODE) {
   appBackBtn.addEventListener('click', goBackToApp);
   // 独立播放页不加载 main.js；有浮层时 Android 会派发该事件，尽量回到 App。
   window.addEventListener('gs-back-request', goBackToApp);
+  requestPracticeOrientation(PRACTICE_ORIENTATION.USER);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      restorePortraitOrientation();
+    } else {
+      requestPracticeOrientation(PRACTICE_ORIENTATION.USER);
+    }
+  });
+  window.addEventListener('pagehide', restorePortraitOrientation);
 }
 
 function setMoreOpen(open) {
@@ -6725,7 +6827,8 @@ function setPlayMode(mode) {
 
 function currentWidth() {
   const width = stage.clientWidth || window.innerWidth - 34 || 720;
-  return Math.max(280, Math.min(width - 2, 760));
+  const maxWidth = window.innerWidth > window.innerHeight ? 1200 : 760;
+  return Math.max(280, Math.min(width - 2, maxWidth));
 }
 
 function baseTempo() {
@@ -8736,6 +8839,15 @@ window.__m1 = {
       })()
     },
     status: statusEl.textContent
+  }),
+  orientation: () => ({
+    ...orientationSession,
+    appMode: APP_MODE,
+    landscape: (() => {
+      try { return window.matchMedia('(orientation: landscape)').matches; } catch { return false; }
+    })(),
+    width: window.innerWidth,
+    height: window.innerHeight
   }),
   play: () => startPlayback(0),
   pause: () => pausePlayback(),

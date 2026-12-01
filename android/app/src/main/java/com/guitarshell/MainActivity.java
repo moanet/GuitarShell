@@ -38,6 +38,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(KeepAwakePlugin.class);
+        registerPlugin(OrientationPlugin.class);
         registerPlugin(SaveBackupPlugin.class);
         registerPlugin(ThemeBarsPlugin.class);
         registerPlugin(BackGuardPlugin.class);

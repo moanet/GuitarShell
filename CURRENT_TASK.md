@@ -1,105 +1,107 @@
-# 当前任务：0.2.x 练习连续性第二批 D（GP-lite 手动补记练习）
+# 当前任务：0.2.x 练习连续性第三批 E（GP-lite 横屏）
 
-> 起始稳定版本：`0.2.0` · 分支：`dev` · 状态：进行中（2026-12-01，代码与浏览器探针通过，待真机）
+> 起始稳定版本：`0.2.0` · 分支：`dev` · 状态：已完成（2026-12-01，真机通过）
 >
 > 目标版本：不预设；未实机验证的构建保持 dev。
 >
-> 前序任务书：[A / B 上次位置与小节循环](docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-practice-ab.md)、[C 常亮](docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-wakelock.md)。
+> 前序任务书：[A / B 上次位置与小节循环](docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-practice-ab.md)、[C 常亮](docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-wakelock.md)、[D 手动补记（真机暂缓）](docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-practice-record.md)。
 
 ## 1. 本轮目标
 
-把 GP-lite 的实际播放时长接入现有练习记录，但不自动写库：
+只给 GP-lite 播放页开横屏，主应用仍保持竖屏锁定：
 
-- 在播放器“更多”面板增加「记录本次练习」按钮。
-- 只有用户主动点击才生成记录；不自动记录、不在退出时弹确认。
-- 记录时长只累计实际播放状态：播放开始计时，暂停、停止、切后台、页面隐藏即停止；预备拍包含在播放状态内。
-- 每次进入播放器最多记录一条；保存后按钮变为「已记录本次」，本次页面会话不再重复写入。
-- 播放不足 60 秒不写记录，状态栏提示「满 1 分钟后再记录」。
-- 记录先写入待同步队列，返回主应用时由主应用统一落 IndexedDB；生成页不直接操作数据库。
-- 记录写入成功后出现在现有练习记录页，名称形如 `GP-lite · 曲名`，不带“自动”徽标。
+- 进入 GP-lite 后，页面跟随系统旋转；用户把设备横放时才进入横屏，不自动强制旋转。
+- 返回主应用、页面隐藏、关闭页面时恢复竖屏；横屏状态不能带回书架、阅读器、节拍器、调音器或练习记录页。
+- 横屏下压缩顶部信息与播放控制，六线谱利用横向空间；竖屏布局保持现状。
+- 不新增横屏按钮，不做平板专属布局，不改 PWA `manifest.json` 的 `portrait` 锁定。
 
-## 2. 数据口径
+## 2. 行为口径
 
-记录字段：
-
-```json
-{
-  "name": "GP-lite · 曲名",
-  "source": "gp-lite",
-  "mode": "practice",
-  "auto": false,
-  "minutes": 5,
-  "durationSec": 312,
-  "bpm": 100,
-  "bpmStart": 84,
-  "bpmEnd": 100,
-  "scoreId": "…",
-  "scoreName": "原文件名.gtm",
-  "createdAt": 0
-}
-```
-
-- `durationSec`：实际播放累计秒数，四舍五入；`minutes` 按 `max(1, round(durationSec / 60))` 计算，用于现有统计。
-- `bpmStart`：本次首次进入播放时的 BPM；`bpmEnd`：保存时的 BPM；`bpm`：两者与播放中出现过的最大值取最大。
-- `createdAt`：用户点击记录的时间；主应用落库时保留，不用同步时间覆盖。
-- `scoreId` / `scoreName`：沿用当前曲目信息；没有 `scoreId` 时留空字符串。
-- 不写入循环 / 加速配置到记录主字段；现有记录页不展示，避免扩大本轮范围。
-
-队列：
-
-- `localStorage['gs-gp-lite-practice-queue-v1']`，数组，最多 50 条；写入失败不阻断播放。
-- 主应用启动与 `pageshow` 时消费队列：逐条 `dbService.addLog`，成功后从队列移除，失败保留待下次。
-- 主应用消费后广播 `log-updated`，练习记录页刷新。
+- **主应用**：继续 `android:screenOrientation="portrait"`，不跟随系统旋转。
+- **GP-lite 播放页**：进入后把 Activity 的 requestedOrientation 设为 `USER`，允许系统按用户旋转设置切横屏；退出设回 `PORTRAIT`。
+- **页面隐藏**：切后台时恢复竖屏；回到 GP-lite 且仍可见时重新允许旋转，避免主应用在后台被横屏状态影响。
+- **系统自动旋转关闭**：保持竖屏，不强制；用户需要横屏时自行打开系统自动旋转。
+- **Web / 桌面**：不调用强制方向 API；仅让现有响应式布局适配横屏窗口，浏览器窗口变宽后按横屏规则渲染。
 
 ## 3. 非目标
 
-- 不自动记录，不在退出时弹确认，不新增练习记录 Tab 或完整表单。
-- 不合并同曲同天记录；每次手动保存各成一条。
-- 不改节拍器、阅读器已有自动记录逻辑。
-- 不做练习记录按曲目下钻、不做 GP-lite 记录详情页。
+- 不做主应用、书架、阅读器、节拍器、调音器、练习记录页的横屏布局。
+- 不做编辑器横屏，不开放 iPad / 平板专属分栏。
+- 不做「横屏」按钮或页内旋转开关。
+- 不改 PWA manifest 的 `orientation`，不改 Android 启动页与系统栏主题。
 - 不升版本号、不构建正式 APK、不发 Release。
 
 ## 4. 代码落点
 
-- `gp-lite/engine/proto/practice-record.js`：播放计时器、记录归一化、待同步队列写入；纯函数可测。
-- `gp-lite/engine/proto/build-player.mjs`：加入 `ORDER`。
-- `gp-lite/engine/pages/player.template.html`：更多面板按钮、播放状态钩子、BPM 记录、点击保存与状态提示；`__m1` 增加探针读取入口。
-- `js/services/storage/practice-record-queue.js`：主应用消费队列，逐条落库；失败保留。
-- `js/services/storage/db.js`：`addLog` 保留调用方传入的 `createdAt`，让补记时间不被同步时间覆盖。
-- `js/main.js`：启动与 `pageshow` 消费队列，广播 `log-updated`。
-- `sw.js`：缓存新增的 `practice-record-queue.js`。
-- `gp-lite/engine/tests/practice-record.test.mjs`：计时、归一化、队列、消费测试。
-- `gp-lite/bench/probe-v4-01.mjs`：补“按钮存在 / 不足 1 分钟不写 / 满 1 分钟入队”断言。
+- `android/app/src/main/java/com/guitarshell/OrientationPlugin.java`：新增轻量方向插件，提供 `set({ mode })`；`user` / `portrait` 两档，主线程调用 `setRequestedOrientation`。
+- `android/app/src/main/java/com/guitarshell/MainActivity.java`：注册 `OrientationPlugin`。
+- `gp-lite/engine/proto/practice-orientation.js`：页面侧方向会话；优先调用原生插件，Web 下不强制、不报错。
+- `gp-lite/engine/proto/build-player.mjs`：加入模块顺序。
+- `gp-lite/engine/pages/player.template.html`：
+  - 进入 GP-lite（`APP_MODE`）请求 `user`，退出 / `pagehide` / 页面隐藏请求 `portrait`。
+  - 横屏 `currentWidth()` 上限从 760 放宽，让六线谱吃满可用宽度。
+  - 增加 `orientation: landscape` 且低高度的紧凑样式；竖屏规则不变。
+  - `__m1` 暴露方向会话只读状态，供探针断言。
+- `gp-lite/player.html`：重新构建生成。
+- `gp-lite/engine/tests/practice-orientation.test.mjs`：原生插件调用、Web 降级、无插件不抛错。
+- `gp-lite/bench/probe-v4-01.mjs`：补横屏尺寸、无横向溢出、退出恢复调用等断言。
+- `sw.js`：本页为生成页，不新增静态 import；如新增主应用文件再核对缓存。
 
 ## 5. 验收
 
-- 进入 GP-lite，更多面板出现「记录本次练习」；未播放或不足 60 秒点击不产生记录，状态栏给出提示。
-- 播放满 60 秒后点击，按钮变「已记录本次」并禁用；返回主应用后练习记录页出现一条 `GP-lite · 曲名`，时长与本次实际播放一致，无“自动”徽标。
-- 暂停期间不计时；切后台 / 页面隐藏期间不计时；继续播放后累计。
-- 同一页面会话重复点击不产生第二条；重新进入 GP-lite 可再记录一次，形成独立记录。
-- 主应用启动或从往返缓存恢复时消费队列；消费失败保留，不丢记录。
-- 原有手动打卡、节拍器自动记录、阅读器记录不受影响。
-- `npm run check`、`npm run build:gp-lite`、`npm run www` 通过；15 个测试脚本与专项探针通过。
+- 真机 `ca14b16`：打开 GP-lite，系统自动旋转开启时横放设备进入横屏；页面无横向滚动，谱面/控制条不被裁切。
+- 横屏返回主应用后书架保持竖屏；再进 GP-lite 可再次横屏，不残留方向锁。
+- GP-lite 切后台再回来，方向状态正确；主应用在后台不被横屏状态影响。
+- 系统自动旋转关闭时，GP-lite 保持竖屏，不强制翻转。
+- 浏览器 `900×390`、`844×390`、`667×375` 横屏窗口无横向溢出，控制条不压住谱面；`360×900` 竖屏布局与现有探针一致。
+- 横屏下六线谱宽度上限放宽，长谱每行小节数增加，播放/暂停/循环/加速/记录入口不回退。
+- `npm run check`、`npm run build:gp-lite`、`npm run www` 通过；新增方向测试与现有 15 个测试脚本通过。
+- `git status` 只包含本批改动；提交并推送 `dev`。
 
 ## 6. 风险
 
-- **计时边界**：播放、暂停、停止、切后台必须成对切换；预备拍计入播放状态，若用户要求更严格可后续再扣。
-- **队列重复消费**：主应用启动和 `pageshow` 可能同时触发；消费函数需串行化或先取后删，避免同一条写两次。
-- **时间字段**：`dbService.addLog` 已改为优先保留调用方 `createdAt`；仍需在真机确认补记日期按点击时间显示。
-- **生成页隔离**：GP-lite 不直接依赖 `dbService`，只写 localStorage；队列格式变更需主应用与生成页同步。
-- **缓存清单**：新增 `practice-record-queue.js` 必须加入 `sw.js`，否则离线启动主应用时 import 失败。
+- **方向泄漏**：Activity 是单例，GP-lite 与主应用共用；退出、`pagehide`、切后台都必须恢复 `portrait`，否则书架会横屏。
+- **系统设置差异**：`USER` 尊重系统自动旋转；自动旋转关闭时不会横屏，这是预期，不做强制。
+- **WebView 旋转重建**：Activity 声明了 `configChanges=orientation|screenSize`，旋转不重建；页面 `resize` 会重新排版并保留 tick，但真机仍需确认播放不中断。
+- **宽度上限**：横屏放宽后长谱每行小节数增加，需检查谱面密度、播放线定位与滚动跟随没有回退。
+- **插件生命周期**：原生插件调用是异步的，页面退出时可能来不及完成；`pagehide` 只做尽力恢复，主应用启动时也应以竖屏为准。
+- **Web 端**：浏览器/PWA 不强制锁方向，横屏仅由窗口尺寸触发；PWA manifest 仍锁竖屏，不把网页横屏当成 App 行为。
 
 ## 7. 完成定义
 
-- 手动补记按钮、实际播放计时、单会话限一条、待同步队列与主应用落库全部可用。
-- 数据口径按 §2 执行，不污染现有自动记录。
-- `CHANGELOG.md` 已记录 D；`CURRENT_TASK.md` 状态改为“已完成”并记录实际验收。
+- GP-lite 横屏可用，主应用竖屏锁定不破。
+- 横竖屏切换后播放位置、循环、加速、记录入口均保持。
+- `CHANGELOG.md` 的 `[Unreleased]` 已记录 E；`CURRENT_TASK.md` 状态改为“已完成”并写实际验收。
 - 提交并推送 `dev`；版本号、正式 APK、Release 均不在本批处理。
 
 ## 8. 实施记录（2026-12-01）
 
-- 门禁：`npm run check` 通过（43 个 JS，SW 缓存与版本一致）；15 个测试脚本全绿，其中新增 `practice-record.test.mjs` 9 条，`practice-continuity.test.mjs` 15 条。
-- 构建：`npm run build:gp-lite` 与 `npm run www` 通过；`player.html` 24 模块 / `313,829` 字节，`editor.html` 19 模块 / `227,879` 字节。
-- 浏览器：`probe-v4-01.mjs` 在 390×900 与 360×900 均 15 项断言通过、0 个控制台错误；覆盖按钮存在、不足 1 分钟不写、满 1 分钟入队、单会话不重复，以及原有位置 / 循环 / 加速。
-- 截图：390×900 更多面板“记录”区正常，按钮未挤压循环与编辑区。
-- 待真机：从练习页记录一条满 1 分钟的实际播放，返回练习记录页确认名称、时长、BPM 与无“自动”徽标；再确认不足 1 分钟不写、重复点击不写第二条。
+**代码**
+
+- 新增 `OrientationPlugin.java`，注册到 `MainActivity`；`set({ mode })` 只开放 `user` / `portrait`，在 UI 线程调用 `setRequestedOrientation`。
+- 新增 `practice-orientation.js`：App 模式调用原生插件，Web / 桌面安静跳过；插件缺失或失败时不阻塞页面。
+- `player.template.html` 接入方向会话：进入请求 `user`，返回、`pagehide`、页面隐藏请求 `portrait`；可见时重新请求 `user`。
+- 横屏 `currentWidth()` 上限从 760 放宽到 1200；新增 `@media (orientation: landscape) and (max-height: 520px)` 紧凑布局，压缩顶部信息、控制条与更多面板，竖屏规则未改。
+- `sw.js` 无需新增条目；`gp-lite/player.html` 已重新生成，25 模块 / 317,932 字节。
+
+**门禁与浏览器**
+
+- `npm run check` 通过：v0.2.0，43 个 JS 文件，SW 缓存与版本一致。
+- `npm run build:gp-lite` / `npm run www` 通过；`editor.html` 19 模块 / 227,879 字节。
+- 16 个 GP-lite 测试脚本全部通过，含新增 `practice-orientation.test.mjs` 5 条。
+- `probe-v4-01.mjs` 在 `900×390`、`844×390`、`667×375`、`360×900` 四组尺寸均 15 项通过、0 控制台 / 运行时错误；A/B/C/D 的位置、循环、加速、常亮、记录入口断言未回退。
+
+**原生与真机**
+
+- `npm run apk:dev` 通过，Gradle 编译 `OrientationPlugin.java` 成功；测试包 `GuitarShell-dev-20261201-1954-76fbb6a-dirty.apk` 已安装到 `ca14b16`。
+- 系统自动旋转开启，把窗口旋转到 90°：GP-lite 进入横屏，顶部信息与控制条压缩，8 小节谱面从竖屏每行 1 小节变为每行 2 小节；无横向滚动，谱面与按钮未裁切。左侧保留系统挖孔安全区，内容未进入该区域。
+- 点「返回」：旋转回到 0°，书架恢复竖屏；重新进入同一谱面再次横屏，方向锁未残留。
+- 按 Home 切后台：旋转回到 0°；从最近任务回到 App，GP-lite 恢复 90° 横屏，播放位置仍在 2.7 s。
+- 关闭系统自动旋转、用户旋转为 0：GP-lite 保持竖屏，未强制翻转，符合口径。
+- 横屏按 Android 返回键：回到书架并恢复竖屏。
+- 测试后已把设备 `accelerometer_rotation` 恢复为 1、`user_rotation` 恢复为 0，并解除 rotation lock。
+
+**未覆盖**
+
+- 横屏由系统 rotation lock 模拟设备横放，未手持转动机身；`USER` 方向请求、Activity 旋转、页面重排与返回恢复路径均已验证。
+- 本轮不验证平板、编辑器横屏、PWA 横屏锁；PWA `manifest.json` 仍为 `portrait`。
