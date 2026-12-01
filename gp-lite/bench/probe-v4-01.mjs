@@ -159,6 +159,21 @@ async function main() {
     await cdp.send('Page.navigate', { url: PLAYER });
     await waitPlayer(cdp, 'probe-v4-01');
     await sleep(250);
+    const orient = await evaluate(cdp, `(() => {
+      const state = __m1.orientation();
+      return {
+        ...state,
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        docScroll: document.documentElement.scrollWidth,
+        bodyScroll: document.body.scrollWidth
+      };
+    })()`);
+    expect('浏览器不强制方向，横竖屏均无横向溢出',
+      orient.appMode === false && orient.mode === 'portrait' && orient.skipped === true
+      && orient.landscape === (VIEW_W > VIEW_H)
+      && orient.docScroll <= orient.innerWidth && orient.bodyScroll <= orient.innerWidth,
+      JSON.stringify(orient));
     const wake = await evaluate(cdp, `({ ...__m1.wakeLock(), probe: window.__wakeProbe })`);
     expect('练习页可见时申请屏幕常亮',
       wake.active === true && wake.mode === 'web' && wake.probe.requests >= 1,
