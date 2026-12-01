@@ -12,7 +12,8 @@ export const SCORE_FORMAT = {
   TEXT: 'text'
 };
 
-const TEXT_EXTENSIONS = ['txt', 'md', 'markdown', 'cho', 'chordpro'];
+const TEXT_EXTENSIONS = ['txt', 'md', 'markdown', 'cho', 'chordpro', 'pro', 'gtm'];
+const PLAYABLE_EXTENSIONS = ['gtm', 'cho', 'chordpro', 'pro'];
 const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'heic', 'heif'];
 
 export function fileExtension(name = '') {
@@ -22,6 +23,19 @@ export function fileExtension(name = '') {
 
 export function isTextFileName(name = '') {
   return TEXT_EXTENSIONS.includes(fileExtension(name));
+}
+
+// GP-lite 可播放入口：.gtm 六线谱，以及 ChordPro 系文本谱。
+export function isGpLiteScore(name = '') {
+  return PLAYABLE_EXTENSIONS.includes(fileExtension(name));
+}
+
+export function isGtmScore(name = '') {
+  return fileExtension(name) === 'gtm';
+}
+
+export function gpLiteFormat(name = '') {
+  return isGtmScore(name) ? 'gtm' : 'cho';
 }
 
 export function isTextMime(mime = '') {
@@ -76,7 +90,8 @@ export function isTextFormat(name, mime, storedFormat) {
 export function textFormatLabel(name = '') {
   const ext = fileExtension(name);
   if (ext === 'md' || ext === 'markdown') return 'MD';
-  if (ext === 'cho' || ext === 'chordpro') return 'CHO';
+  if (ext === 'cho' || ext === 'chordpro' || ext === 'pro') return 'CHO';
+  if (ext === 'gtm') return 'GT';
   if (ext === 'txt') return 'TXT';
   return 'TEXT';
 }

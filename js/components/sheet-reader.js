@@ -12,7 +12,7 @@ import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectT
 import { splitPdfPages } from '../services/pdf-split.js';
 import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/gallery-picker.js';
 import { ensureCoverForScore } from '../services/cover-cache.js';
-import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT } from '../services/score-format.js';
+import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGtmScore, gpLiteFormat } from '../services/score-format.js';
 import { parseTextScore, readTextBlob } from '../services/text-score.js';
 import { icon } from '../services/icons.js';
 
@@ -180,7 +180,7 @@ const readerCSS = `
     color: var(--on-primary); font-size: 12px; font-weight: 700; display: none;
     align-items: center; justify-content: center;
   }
-  .shelf-view.managing .tag-badge, .shelf-view.managing .card-edit-btn { display: none; }
+  .shelf-view.managing .tag-badge, .shelf-view.managing .card-edit-btn, .shelf-view.managing .card-source-btn { display: none; }
   .shelf-view.managing .select-mark { display: flex; }
   .score-card.selected .select-mark { background: var(--primary); border-color: var(--primary); }
 
@@ -197,6 +197,16 @@ const readerCSS = `
   .card-edit-btn::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
   .card-edit-btn:hover { background: rgba(var(--primary-rgb), .26); }
   .card-edit-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+
+  .card-source-btn {
+    flex: none; margin-top: 5px; padding: 2px 6px; border-radius: 7px;
+    border: 1px solid rgba(var(--primary-rgb), .28);
+    background: rgba(var(--primary-rgb), .12);
+    color: var(--accent-text); font-family: inherit; font-size: 10px; font-weight: 700;
+    line-height: 1.25; cursor: pointer;
+  }
+  .card-source-btn:hover { background: rgba(var(--primary-rgb), .22); }
+  .card-source-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
   .batch-bar {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 160; display: none;
@@ -545,11 +555,11 @@ const readerHTML = `
     </button>
   </div>
   
-  <input type="file" id="inputSingleFile" accept="image/*,application/pdf,.txt,.md,.markdown,.cho,.chordpro,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
+  <input type="file" id="inputSingleFile" accept="image/*,application/pdf,.txt,.md,.markdown,.cho,.chordpro,.gtm,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
   <input type="file" id="inputFolder" webkitdirectory multiple style="display:none">
   <input type="file" id="inputCamera" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="inputGallery" accept="image/*" multiple style="display:none">
-  <input type="file" id="inputMobileFile" accept=".pdf,application/pdf,image/*,.txt,.md,.markdown,.cho,.chordpro,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
+  <input type="file" id="inputMobileFile" accept=".pdf,application/pdf,image/*,.txt,.md,.markdown,.cho,.chordpro,.gtm,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
 
   <div class="filter-bar" id="filterBar">
     <div class="search-row">
@@ -1290,7 +1300,7 @@ class SheetReader extends HTMLElement {
           <div class="empty-state">
             <div class="empty-mark" aria-hidden="true">${icon('metronome', 36)}</div>
             <h3 class="empty-title">还没有乐谱</h3>
-            <p class="empty-desc">导入 PDF、图片、TXT / Markdown / ChordPro，或拍照，建立你的练琴书架。也可以先用节拍器热身。</p>
+            <p class="empty-desc">导入 PDF、图片、TXT / Markdown、.gtm / ChordPro，或拍照，建立你的练琴书架。也可以先用节拍器热身。</p>
             <div class="empty-actions">
               <button class="empty-action primary" id="emptyImport" type="button">导入第一份乐谱</button>
               <button class="empty-action secondary" id="emptyMetronome" type="button">先用节拍器</button>
@@ -1318,6 +1328,8 @@ class SheetReader extends HTMLElement {
         const format = detectScoreFormat(score.name, score.fileBlob && score.fileBlob.type, score.format);
         const formatSvg = formatIcon(format, score.name);
         const metaText = formatDisplay(format, score.name, score.pageCount);
+        const playable = isGpLiteScore(score.name);
+        const sourceLabel = isGtmScore(score.name) ? '源码' : '原谱';
         const tags = uniqueTags(score.tags || []);
         const badgeText = tags.length === 0
           ? ''
@@ -1330,6 +1342,7 @@ class SheetReader extends HTMLElement {
           <div class="score-info">
             <div class="score-name" title="${escapeHtml(score.name)}">${escapeHtml(score.name)}</div>
             <div class="score-meta">${escapeHtml(metaText)}</div>
+            ${playable ? `<button class="card-source-btn" type="button" title="打开${sourceLabel}">${sourceLabel}</button>` : ''}
             ${tags.length ? `<span class="tag-badge" title="${escapeHtml(tags.join('，'))}">${escapeHtml(badgeText)}</span>` : ''}
           </div>
         `;
@@ -1338,7 +1351,7 @@ class SheetReader extends HTMLElement {
         card.addEventListener('pointerdown', (e) => {
           if (this.manageMode) return;
           if (!e.isPrimary || e.button !== 0) return;
-          if (e.target.closest && e.target.closest('.card-edit-btn')) return;
+          if (e.target.closest && e.target.closest('.card-edit-btn, .card-source-btn')) return;
           cancelShelfLongPress();
           this.shelfPressContext = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
           this.shelfLongPressTimer = setTimeout(() => {
@@ -1369,6 +1382,10 @@ class SheetReader extends HTMLElement {
             toggleSelected(score.id);
             return;
           }
+          if (playable) {
+            this.openGpLiteFromScore(score);
+            return;
+          }
           this.openScore(score.fileBlob, score.name, score.id, score.tags, score);
         };
 
@@ -1377,6 +1394,15 @@ class SheetReader extends HTMLElement {
           if (this.manageMode) return;
           openEditModal(score);
         };
+
+        const sourceBtn = card.querySelector('.card-source-btn');
+        if (sourceBtn) {
+          sourceBtn.onclick = (e) => {
+            e.stopPropagation();
+            if (this.manageMode) return;
+            this.openScore(score.fileBlob, score.name, score.id, score.tags, score);
+          };
+        }
 
         shelfView.appendChild(card);
       });
@@ -2481,6 +2507,32 @@ class SheetReader extends HTMLElement {
       });
     };
 
+    const openGpLiteDraft = (text, name, format) => {
+      localStorage.setItem('gs-gp-lite-source', text);
+      localStorage.setItem('gs-gp-lite-name', name);
+      localStorage.setItem('gs-gp-lite-format', format);
+      const native = !!(window.Capacitor
+        && typeof window.Capacitor.isNativePlatform === 'function'
+        && window.Capacitor.isNativePlatform());
+      const params = new URLSearchParams({ draft: '1' });
+      if (native) params.set('app', '1');
+      if (BUILD_STAMP) params.set('v', BUILD_STAMP);
+      location.href = new URL(`lab/gp-lite/player.html?${params.toString()}`, location.href).href;
+    };
+
+    this.openGpLiteFromScore = async (score) => {
+      if (!score || !score.fileBlob) { showToast('乐谱文件不可用'); return; }
+      try {
+        const text = await readTextBlob(score.fileBlob);
+        const rawName = score.name || score.fileBlob.name || '';
+        const format = gpLiteFormat(rawName);
+        openGpLiteDraft(text, rawName || `未命名.${format}`, format);
+      } catch (err) {
+        console.error('GP-lite 打开失败', err);
+        showToast('GP-lite 打开失败');
+      }
+    };
+
     this.openScore = async (fileBlob, fileName, fileId, tags, scoreData, opts = {}) => {
       this.currentFileName = fileName.replace(/\.[^/.]+$/, ""); 
       this.currentFileNameWithExt = fileName;
@@ -2491,11 +2543,11 @@ class SheetReader extends HTMLElement {
       const format = detectScoreFormat(fileName, fileBlob && fileBlob.type, scoreData && scoreData.format);
       const isPdf = format === SCORE_FORMAT.PDF;
       const isText = format === SCORE_FORMAT.TEXT;
-      const isChordPro = isText && /\.(cho|chordpro|pro)$/i.test(fileName);
+      const playable = isGpLiteScore(fileName);
       this.currentFormat = format;
       if (!format) { showToast('不支持的文件格式'); return; }
       btnSplit.style.display = isPdf ? 'flex' : 'none';
-      btnGpLite.style.display = isChordPro ? 'flex' : 'none';
+      btnGpLite.style.display = playable ? 'flex' : 'none';
       untrackLayer('split-modal');
       untrackLayer('split-picker');
       untrackLayer('bookmarks');
@@ -2652,19 +2704,9 @@ class SheetReader extends HTMLElement {
       try {
         const text = await readTextBlob(this.currentFileBlob);
         const rawName = this.currentFileBlob.name || this.currentFileNameWithExt || '';
-        const name = /\.(cho|chordpro|pro)$/i.test(rawName)
-          ? rawName
-          : `${this.currentFileName || '未命名'}.cho`;
-        localStorage.setItem('gs-gp-lite-source', text);
-        localStorage.setItem('gs-gp-lite-name', name);
-        localStorage.setItem('gs-gp-lite-format', 'cho');
-        const native = !!(window.Capacitor
-          && typeof window.Capacitor.isNativePlatform === 'function'
-          && window.Capacitor.isNativePlatform());
-        const params = new URLSearchParams({ draft: '1' });
-        if (native) params.set('app', '1');
-        if (BUILD_STAMP) params.set('v', BUILD_STAMP);
-        location.href = new URL(`lab/gp-lite/player.html?${params.toString()}`, location.href).href;
+        const format = gpLiteFormat(rawName);
+        const name = rawName || `${this.currentFileName || '未命名'}.${format}`;
+        openGpLiteDraft(text, name, format);
       } catch (err) {
         console.error('GP-lite 打开失败', err);
         showToast('GP-lite 打开失败');

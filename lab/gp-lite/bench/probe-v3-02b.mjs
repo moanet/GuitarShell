@@ -1,4 +1,4 @@
-// V3-02b 验收（入口段）：App 模式下 #open 可见、#edit 隐藏、390 宽不横向溢出。
+// V3-02b 历史入口检查（已被 V3-05 接管）：App 模式 #open 隐藏、#edit 隐藏、390 宽不横向溢出。
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -133,7 +133,7 @@ async function audit(cdp, width, name) {
     };
   })()`);
   expect(`${width} 宽 App 模式已生效`, state.appMode, JSON.stringify({ appMode: state.appMode }));
-  expect(`${width} 宽 #open 可见可点`, state.openDisplay !== 'none' && state.openWidth > 0 && state.openHeight > 0,
+  expect(`${width} 宽 #open 已隐藏`, state.openDisplay === 'none',
     JSON.stringify({ display: state.openDisplay, width: state.openWidth, height: state.openHeight }));
   expect(`${width} 宽 #edit 仍隐藏`, state.editDisplay === 'none', JSON.stringify({ display: state.editDisplay }));
   expect(`${width} 宽 返回 App 可见`, state.backVisible, JSON.stringify({ backVisible: state.backVisible }));
@@ -173,7 +173,7 @@ async function auditDraft(cdp, width, name) {
   expect(`${width} 宽 App 模式 ?draft=1 读取书架 .cho`, state.appMode && state.mode === 'chordpro'
     && String(state.title || '').includes('八小节弹唱骨架'),
   JSON.stringify({ appMode: state.appMode, mode: state.mode, title: state.title }));
-  expect(`${width} 宽 ?draft=1 仍保留打开入口`, state.openDisplay !== 'none',
+  expect(`${width} 宽 ?draft=1 打开入口也隐藏`, state.openDisplay === 'none',
     JSON.stringify({ display: state.openDisplay }));
   await snapshot(cdp, name);
 }
@@ -200,7 +200,7 @@ async function main() {
     await audit(cdp, 390, 'v3-02b-open-390.png');
     await auditDraft(cdp, 390, 'v3-02b-cho-draft-390.png');
     await audit(cdp, 960, 'v3-02b-open-960.png');
-    console.log('\nV3-02b 通过：App 模式 #open 可见、书架 .cho 草稿可读，390 / 960 无横向溢出。');
+    console.log('\nV3-02b 历史入口检查通过：App 模式 #open 隐藏、书架草稿可读，390 / 960 无横向溢出。');
   } finally {
     edge.kill();
   }

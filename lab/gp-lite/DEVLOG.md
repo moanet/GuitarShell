@@ -3,7 +3,7 @@
 > 用途：记录 GP-lite 实验室的开发流水、验收结果和正式版发布参考。
 > 边界：这不是版本发布记录；正式版的变更仍以 [CHANGELOG.md](../../CHANGELOG.md) 为准。
 > 相关：[GP-lite 总规划](gp-lite-plan.md) · [当前任务书](../../CURRENT_TASK.md) · [历史任务书](../../docs/archive/)
-> 最后更新：2026-11-30（V3-04 BPM 调速收口）
+> 最后更新：2026-12-01（V3-05 正式入口与格式，探针通过、真机待验）
 
 > 发版时先看「发布参考」，把用户可见变化写回 `CHANGELOG` 的「新增 / 修复 / 变更」；探针、APK 和真机细节留在本文件。
 
@@ -16,6 +16,7 @@
 - V3-02a / V3-02b / V3-02c：App 真机冒烟、文件入口与书架分流、深色主题、120 小节长谱、390 宽 App 只读与横竖屏连续性；手机侧只收口「打开 → 播放 → 返回」。
 - V3-03：变调夹模拟，`.gtm` 0–7 品，只偏移播放 MIDI；`.cho` 隐藏控件。
 - V3-04：BPM 调速，30–240 BPM、原速复位、播放中改速暂停并保留 tick；`.gtm` / `.cho` 均生效；光标与页面跟随随 BPM，滚动仍为 system / 小节级跳转。
+- V3-05：`.gtm` / `.cho` 成为书架正式入口，卡片主点击直达 GP-lite 练习视图；旧阅读器降为卡片「源码 / 原谱」二级入口；设置页撤掉实验入口，App 模式播放器隐藏「打开 .gtm / .cho」。
 - 版本口径：V3-04 不承担发布收口；正式版改由待定 V3-x 触发，当前仍为 `0.1.30` dev。
 
 ### 已知未决 / 风险
@@ -33,8 +34,8 @@
 
 ### 验证锚点
 
-- V3-04 `probe-v3-04` 25 项；V3-03 20 项；V3-02c 18 项；V3-02b 16 项；V3-01a 14 项；`npm run check` 通过。
-- 真机 `ca14b16` / Android 13 / `23049RAD8C` / WebView 108；最终 dev 包 `GuitarShell-dev-20261130-2311-ee07b1f-dirty.apk`（`0.1.30-dev.20261130-2311`）。
+- V3-04 `probe-v3-04` 25 项；V3-03 20 项；V3-02c 18 项；V3-02b 16 项；V3-01a 14 项；V3-05 新探针覆盖格式识别 / 卡片直达 / 二级入口 / App 模式隐藏打开入口；`npm run check` 通过。
+- 真机 `ca14b16` / Android 13 / `23049RAD8C` / WebView 108；最终 dev 包 `GuitarShell-dev-20261130-2311-ee07b1f-dirty.apk`（`0.1.30-dev.20261130-2311`）；V3-05 dev 包 `GuitarShell-dev-20261201-1350-edba9fc.apk`（`0.1.30-dev.20261201-1350`），真机待验。
 - 复核入口：[CURRENT_TASK.md](../../CURRENT_TASK.md) §7、[gp-lite-plan.md](gp-lite-plan.md) §11。
 
 ## 开发流水（原始顺序）
@@ -64,5 +65,6 @@
 - V3-02c App 体验收口（完成）：`player.template.html` 读取 `gs_theme`，新增 `html[data-theme="deep"]` 深色 token 与 `color-scheme: dark`，舞台 / 播放按钮 / 问题条 / 播放线改用变量；头部 meta 对「120 小节」做不断行处理。`probe-v3-02c` 18 项通过：120 小节加载 6–8ms、120 行、滚动到底两帧、480 个 click、390→900×390 播放不倒退、暂停后旋回 390×900 位置一致、深色 `rgb(18,17,16)` / 浅色 `rgb(244,241,234)`、390 宽 App 无编辑入口且 `.cho` 只读可播、0 控制台错误。真机 `ca14b16`（Android 13 / WebView 108）验证浅色 / 深色 GP-lite、深色播放、120 小节长谱打开 / 滚动到第 120 小节 / 从 1 / 120 播放；字体无截断。App 仍固定竖屏，系统旋转后仍为 1080×2400，横竖屏连续性由 Web / 桌面探针覆盖，未改 0.1.29 竖屏锁定。构建 `GuitarShell-dev-20261130-2141-98c159b-dirty.apk`，修正 meta 折行后重建 `GuitarShell-dev-20261130-2158-98c159b-dirty.apk`（`0.1.30-dev.20261130-2158` / `versionCode 140`）。
 - V3-03 变调夹模拟（完成）：`player.template.html` 在 `.gtm` 工具栏新增 0–7 品变调夹（0 为「关」），`makeNote()` 只给播放 MIDI 加 `currentCapo`，不改和弦名、谱面、Parser、Layout；`gs-player-capo` 持久化，播放中改变调夹会暂停并保留 tick，点继续按新音高播放。`.cho` 隐藏控件（ChordPro 只发 click，没有音符可偏移），偏好仍保留。`probe-v3-03` 20 项通过：`capoMidi(40) → 43`、原调 / 3 品首音 40 / 43、谱面音符数组不变、播放中切换暂停、`.cho` 0 音符事件、390 / 960 无横向溢出、刷新保留、0 控制台错误；V3-02c / V3-02b / V3-01a / `npm run check` 回归通过。真机 `ca14b16` 验证 `.gtm` 3 品播放到 1.1 / 22.9 s、播放中改 5 品暂停、`.cho` 隐藏、重新进 `.gtm` 恢复 5 品，测后改回「关」。构建 `GuitarShell-dev-20261130-2219-3c6b5ae-dirty.apk`（`0.1.30-dev.20261130-2219` / `versionCode 140`）。
 - V3-04 BPM 调速（完成）：`player.template.html` 移除百分比速度下拉，工具栏改为 `BPM − 输入 + 原速`；`currentBpm` 成为绝对速度源，`baseTempo()` 取曲谱原速，`tempoFactor` 只保留为 `currentBpm / baseTempo()` 兼容旧探针。范围 30–240、步进 1，空输入恢复当前值；meta 显示当前 / 原速，偏离原速时出现「原速」复位，回到原速写 `BPM 84 · 就绪`。播放中改 BPM 暂停并保留 tick，暂停时改 BPM 不改变 tick / 页面位置；`.gtm` / `.cho` 均生效，`.cho` 的 click、当前和弦高亮和页面跟随随 BPM 变化，滚动仍为 system / 小节级跳转。`probe-v3-04` 25 项通过：控件、30 / 240 边界、空输入、原速复位、meta、84 vs 60 tick、播放中改 BPM 暂停 / 继续、240 vs 60 长谱滚动、暂停改速不丢位置、`.cho`、390 / 960 无溢出、0 控制台错误；V3-03 / V3-02c / V3-02b / V3-01a 与 `npm run check` 回归通过。真机 `ca14b16` 验证 `.gtm` 84→83→60→120、`.cho` 76→60→120、播放中改 120 暂停保留 tick、继续后光标 / 页面跟随，测后恢复原速并交还设备。构建 `GuitarShell-dev-20261130-2311-ee07b1f-dirty.apk`（`0.1.30-dev.20261130-2311` / `versionCode 140`）。
+- V3-05 正式入口与格式（代码 / 探针完成，真机待验）：`score-format.js` 把 `gtm` / `pro` 纳入文本扩展名，新增 `isGpLiteScore()` / `isGtmScore()` / `gpLiteFormat()`，`.gtm` 显示 `GT`；`sheet-reader.js` 接受 `.gtm` 导入，`.gtm` / `.cho` 卡片主点击直接写草稿并进 `player.html?draft=1`，卡片元信息下方保留「源码 / 原谱」二级按钮进旧阅读器；旧阅读器 `btnGpLite` 对 `.gtm` / `.cho` 都可见。`settings.js` 删除「乐谱引擎（实验）」卡片，`player.template.html` 在 App 模式隐藏 `#open`。`probe-v3-05` 通过：格式识别、`GT` / `CHO` 角标、卡片直达、`.cho` 二级入口、设置页无实验入口、App 模式隐藏打开按钮、390 / 960 无溢出；`probe-v3-02b` / `v3-02c` / `v3-03` / `v3-04` 与 `npm run check` 回归通过。构建 `GuitarShell-dev-20261201-1350-edba9fc.apk`（`0.1.30-dev.20261201-1350` / `versionCode 140`）。真机 `adb devices` 为空，6 条关键路径待设备连接后验收。
 - 实验区文档收口（二）：`worklog.md` 冻结为 `P3-a → M4` 历史实验流水，不再追加；未完成细项补入 `lab-backlog.md`，`CURRENT_TASK.md` 文档分工同步。
 - 实验区文档路径整理：历史台账与流水归入 `lab/tasks/`，`CURRENT_TASK.md`、`lab-backlog.md`、`task_lab.md`、`worklog.md`、`stage-summary.md` 的相对链接同步；主文档四件套不变。

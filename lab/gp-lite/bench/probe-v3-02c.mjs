@@ -285,7 +285,7 @@ async function auditApp390(cdp) {
   const info = await state(cdp);
   expect('390 宽 App 内无编辑入口', info.appMode && info.editDisplay === 'none',
     JSON.stringify({ appMode: info.appMode, editDisplay: info.editDisplay }));
-  expect('390 宽 App 内 .cho 只读可播', info.mode === 'chordpro' && info.openDisplay !== 'none',
+  expect('390 宽 App 内 .cho 只读可播且不显示打开入口', info.mode === 'chordpro' && info.openDisplay === 'none',
     JSON.stringify({ mode: info.mode, openDisplay: info.openDisplay }));
   expect('390 宽 App 页面不横向溢出', info.scrollWidth <= info.innerWidth,
     JSON.stringify({ scrollWidth: info.scrollWidth, innerWidth: info.innerWidth }));
