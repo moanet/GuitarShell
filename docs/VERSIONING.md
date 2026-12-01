@@ -129,6 +129,14 @@
 6. **asset 成功后再发布**：创建/推送 tag，publish draft。发布后 asset 不可替换。
 7. **输出核对清单**：新版本号、四处文件实际值、`package-lock.json` / README 徽标一致性、提交 hash、APK 路径、tag 名、CHANGELOG 切段位置、Release / asset 结果。
 
+### 5.1 分支与推送顺序
+
+- `dev` 每完成一个阶段性任务就立即推送；发版前 `git log origin/dev..dev` 必须为空。
+- 发版前在 `main` 上 `git merge --ff-only dev`，确保 `main` 包含 `dev` 的全部开发提交；不能出现“main 没合 dev 就直接发版”。
+- 版本提交、测试适配、验收文档提交落在 `main` 上；构建、tag、Release 都指向 `main` 的构建提交。
+- 发布成功后立即 `git switch dev && git merge --ff-only main && git push origin dev`，让 `dev` 追平；不要让 `main` 领先 `dev` 的状态跨轮次存在。
+- 如果 `--ff-only` 失败，说明两条线已分叉，停止发布并查清原因；不使用 `--force` 覆盖任何一方。
+
 上传或下载 APK 超时时：
 
 - 立即告知用户当前状态：Release 是否已创建、asset 是否缺失。

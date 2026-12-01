@@ -23,6 +23,7 @@
 - [ ] `www/`、`dist/`、keystore、`keystore.properties`、`*.jks`、`*.keystore` 均未进入 Git。
 - [ ] README 引用的截图均存在；仓库只保留批准的实机截图，不含私人手机截图。
 - [ ] `git status` 只有预期改动，没有临时测试谱、截图或日志。
+- [ ] `dev` 已推送，`git log origin/dev..dev` 为空；发版前 `main` 已 fast-forward 到 `dev`，没有“main 缺 dev 提交”就发版。
 
 ## 3. 浏览器回归
 
@@ -167,7 +168,8 @@
 - [ ] README 下载入口、版本徽标、界面预览按需更新；目录变更同步 `项目目录结构.txt`。
 - [ ] `CHANGELOG.md` 补齐改动、验收、APK 校验与 Release ID / asset ID。
 - [ ] `TASK.md` 只更新当前基线、活跃待办与开放风险，不追加版本叙述。
-- [ ] `CURRENT_TASK.md` 归档为 `docs/archive/CURRENT_TASK-<版本>.md`。
+- [ ] `CURRENT_TASK.md` 归档为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，并新建空入口。
+- [ ] 发布后 `git switch dev && git merge --ff-only main && git push origin dev`；确认 `main` / `dev` 没有互相缺失的提交。
 - [ ] CI 的 `static-checks` / `build` / `deploy` 成功；Pages 已部署新版本。
 - [ ] 清理临时测试文件、测试谱与临时截图；`git status` 干净。
 
