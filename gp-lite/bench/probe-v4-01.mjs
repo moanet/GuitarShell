@@ -174,6 +174,11 @@ async function main() {
       && picks[2].start === 8 && picks[2].end === 8,
       JSON.stringify(picks.map((item) => `${item.start}-${item.end}`)));
 
+    const accelDefaults = await evaluate(cdp, `({ target: document.getElementById('accel-target').value, every: document.getElementById('accel-every').value, step: document.getElementById('accel-step').value })`);
+    expect('循环开启后加速默认每 2 遍 +5',
+      accelDefaults.every === '2' && accelDefaults.step === '5' && Number(accelDefaults.target) > 90,
+      JSON.stringify(accelDefaults));
+
     await evaluate(cdp, `__m1.load(${JSON.stringify(one)}, 'probe-accel-v4.gtm', 'gtm', 'probe-accel-v4'); 'loaded'`);
     await evaluate(cdp, `(() => {
       const count = document.getElementById('countin-on'); if (count?.checked) { count.checked = false; count.dispatchEvent(new Event('change', {bubbles:true})); }

@@ -6711,8 +6711,14 @@ function syncAccelControls() {
     // 避免加速到目标后暂停 / 继续把目标自动再抬高。
     accelTargetInput.value = String(Math.min(BPM_MAX, start + 10));
   }
-  if (accelStepInput && !Number.isFinite(Number(accelStepInput.value))) accelStepInput.value = '5';
-  if (accelEveryInput && !Number.isFinite(Number(accelEveryInput.value))) accelEveryInput.value = '2';
+  if (accelStepInput && (!accelStepInput.value.trim() || !Number.isFinite(Number(accelStepInput.value)))) accelStepInput.value = '5';
+  if (accelStepInput && (Number(accelStepInput.value) < 1 || Number(accelStepInput.value) > 20)) {
+    accelStepInput.value = String(Math.min(20, Math.max(1, Number(accelStepInput.value) || 5)));
+  }
+  if (accelEveryInput && (!accelEveryInput.value.trim() || !Number.isFinite(Number(accelEveryInput.value)))) accelEveryInput.value = '2';
+  if (accelEveryInput && (Number(accelEveryInput.value) < 1 || Number(accelEveryInput.value) > 8)) {
+    accelEveryInput.value = String(Math.min(8, Math.max(1, Number(accelEveryInput.value) || 2)));
+  }
 }
 
 function applyAccelConfig(config) {
