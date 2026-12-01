@@ -4,7 +4,7 @@
 >
 > 目标版本：不预设；未实机验证的构建保持 dev。
 >
-> 前序任务：C 常亮已完成，浏览器与真机确认无问题；A / B 交付见 `CHANGELOG.md` `[Unreleased]`。
+> 前序任务书：[A / B 上次位置与小节循环](docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-practice-ab.md)、[C 常亮](docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-wakelock.md)。
 
 ## 1. 本轮目标
 
