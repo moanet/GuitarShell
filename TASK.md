@@ -110,11 +110,11 @@
 
 当前进行中：
 
-- 0.2.x 练习连续性第二批 C（GP-lite 练习页常亮），见 [CURRENT_TASK.md](CURRENT_TASK.md)；代码与浏览器验收完成，原生真机未验，保持 dev。
+- 0.2.x 练习连续性第二批 C（GP-lite 练习页常亮）已完成，浏览器与真机均确认无问题；见 [CURRENT_TASK.md](CURRENT_TASK.md)。
 
 下一轮：
 
-- 第二梯队：D 练习记录；先定“练习记录”与 GP-lite 播放行为的数据口径。
+- 第二梯队：D 练习记录；先定“练习记录”与 GP-lite 播放行为的数据口径，再立项。
 - 第三梯队：E 横屏、F MIME、G 引导；按独立小项评估，不与 C 绑定。
 - 新改动从 `dev` 开始，动代码前先写 `CURRENT_TASK.md`；达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
