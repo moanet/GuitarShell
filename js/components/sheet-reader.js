@@ -66,6 +66,27 @@ const readerCSS = `
     font-size: 10px; font-weight: 700; line-height: 14px; text-align: center;
   }
   .tool-btn .tl { font-size: 11px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+  .tool-btn.icon-only { flex: 0 0 40px; width: 40px; min-width: 40px; height: 40px; padding: 0; }
+  .reader-title {
+    flex: 1 1 auto; min-width: 0; padding: 0 4px;
+    font-size: 14px; font-weight: 700; line-height: 1.2;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-align: center;
+  }
+  .reader-more {
+    position: absolute; top: 47px; right: 12px; z-index: 30;
+    width: min(220px, calc(100vw - 24px)); padding: 6px; box-sizing: border-box;
+    display: flex; flex-direction: column; gap: 2px;
+    border: 1px solid var(--line); border-radius: 14px;
+    background: var(--surface-raised); box-shadow: 0 12px 34px rgba(0,0,0,.18);
+  }
+  .reader-more[hidden] { display: none; }
+  .reader-more .tool-btn {
+    flex: none; width: 100%; height: 42px; padding: 0 10px;
+    flex-direction: row; justify-content: flex-start; gap: 10px;
+    border: 0; border-radius: 9px; box-shadow: none;
+  }
+  .reader-more .tool-btn .tl { font-size: 13px; }
 
   .filter-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface-deep); border-bottom: 1px solid var(--line); max-width: 1400px; margin: 0 auto; box-sizing: border-box; width: 100%; }
   .search-row { display: flex; gap: 8px; align-items: center; }
@@ -529,10 +550,15 @@ const readerCSS = `
 
 const readerHTML = `
   <div class="toolbar" id="readerToolbar">
-    <button class="tool-btn" id="btnBack" type="button" aria-label="返回书架">
+    <button class="tool-btn icon-only" id="btnBack" type="button" aria-label="返回书架">
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></span>
-      <span class="tl">返回</span>
     </button>
+    <span class="reader-title" id="readerTitle"></span>
+    <button class="tool-btn icon-only" id="btnMore" type="button" aria-label="更多阅读操作" aria-expanded="false">
+      <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>
+    </button>
+  </div>
+  <div class="reader-more" id="readerMore" hidden>
     <button class="tool-btn" id="btnLog" type="button" aria-label="记录本次练习">
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></span>
       <span class="tl">打卡</span>
@@ -928,6 +954,9 @@ class SheetReader extends HTMLElement {
     
     const btnBack = $('btnBack');
     const btnLog = $('btnLog');
+    const btnMore = $('btnMore');
+    const readerMore = $('readerMore');
+    const readerTitle = $('readerTitle');
     const btnGpLite = $('btnGpLite');
     const btnSplit = $('btnSplit');
     const btnImportMain = $('btnImportMain');
@@ -977,6 +1006,24 @@ class SheetReader extends HTMLElement {
       clearTimeout(this.toastTimer);
       this.toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2000);
     };
+
+    const setReaderMoreOpen = (open) => {
+      const next = Boolean(open);
+      readerMore.hidden = !next;
+      btnMore.setAttribute('aria-expanded', String(next));
+    };
+    btnMore.addEventListener('click', (event) => {
+      event.stopPropagation();
+      setReaderMoreOpen(readerMore.hidden);
+    });
+    readerMore.addEventListener('click', (event) => {
+      if (event.target.closest('button')) setReaderMoreOpen(false);
+    });
+    this.shadowRoot.addEventListener('click', (event) => {
+      if (readerMore.hidden) return;
+      if (readerMore.contains(event.target) || btnMore.contains(event.target)) return;
+      setReaderMoreOpen(false);
+    });
 
     // 浮层层级：同一 id 只保留一个注册；关闭时必须调用对应 untrack
     const layerOffs = new Map();
@@ -2565,6 +2612,8 @@ class SheetReader extends HTMLElement {
       shelfView.style.display = 'none';
       filterBar.style.display = 'none';
       this.classList.add('reading');
+      readerTitle.textContent = this.currentFileName || '阅读';
+      setReaderMoreOpen(false);
       trackLayer('reader', () => this.closeReader(), { blocksNavigation: false });
       
       btnBack.style.display = 'flex'; btnLog.style.display = 'flex'; viewer.style.display = 'block'; miniMetronome.style.display = 'flex'; 
@@ -2686,6 +2735,7 @@ class SheetReader extends HTMLElement {
 
       btnBack.style.display = 'none'; shelfView.style.display = 'grid'; filterBar.style.display = 'flex';
       this.classList.remove('reading');
+      setReaderMoreOpen(false);
       if (this.observer) this.observer.disconnect();
       if (this.destroyPdf) this.destroyPdf();
       this.currentFileBlob = null;

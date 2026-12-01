@@ -242,7 +242,7 @@ async function auditTheme(cdp) {
   await waitPlayer(cdp, 'draft=1');
   const dark = await evaluate(cdp, `(() => {
     const body = getComputedStyle(document.body);
-    const stage = getComputedStyle(document.querySelector('.stage-wrap'));
+    const stage = getComputedStyle(document.querySelector('.viewer'));
     const play = getComputedStyle(document.getElementById('play'));
     return {
       theme: document.documentElement.dataset.theme,

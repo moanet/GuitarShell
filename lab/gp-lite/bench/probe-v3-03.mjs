@@ -110,12 +110,12 @@ async function setViewport(cdp, width, height) {
 async function state(cdp) {
   return evaluate(cdp, `(() => {
     const capo = document.getElementById('capo');
-    const capoLabel = capo.closest('label');
+    const capoSection = capo.closest('.more-section') || capo;
     return {
       ...window.__m1.state(),
       bodyClass: document.body.className,
-      capoClass: capoLabel.className,
-      capoDisplay: getComputedStyle(capoLabel).display,
+      capoClass: capoSection.className,
+      capoDisplay: getComputedStyle(capoSection).display,
       capoValue: capo.value,
       capoOptions: [...capo.options].map((option) => [option.value, option.textContent.trim()]),
       sound: document.getElementById('sound').checked,

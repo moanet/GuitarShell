@@ -312,6 +312,28 @@ async function main() {
     })()`);
     expect('.cho 原谱入口进入旧阅读器', readerState.reading, JSON.stringify(readerState));
     expect('.cho 旧阅读器保留 GP-lite 按钮', readerState.gpLiteDisplay !== 'none', JSON.stringify(readerState));
+    const readerChrome = await evaluate(cdp, `(() => {
+      const reader = document.querySelector('guitar-sheet-reader');
+      const root = reader.shadowRoot;
+      root.getElementById('btnMore').click();
+      const toolbar = root.getElementById('readerToolbar');
+      return {
+        toolbarButtons: [...toolbar.querySelectorAll('button')].map((btn) => btn.id),
+        title: root.getElementById('readerTitle')?.textContent || '',
+        moreHidden: root.getElementById('readerMore').hidden,
+        moreButtons: [...root.getElementById('readerMore').querySelectorAll('button')].map((btn) => btn.id)
+      };
+    })()`);
+    expect('旧阅读器顶栏收为返回 / 标题 / 更多',
+      JSON.stringify(readerChrome.toolbarButtons) === JSON.stringify(['btnBack', 'btnMore'])
+      && readerChrome.title === 'chordpro-8bars' && readerChrome.moreHidden === false,
+      JSON.stringify(readerChrome));
+    expect('旧阅读器操作收进更多面板',
+      readerChrome.moreButtons.includes('btnLog') && readerChrome.moreButtons.includes('btnGpLite')
+      && readerChrome.moreButtons.includes('btnSavePos') && readerChrome.moreButtons.includes('btnBookmarks'),
+      JSON.stringify(readerChrome.moreButtons));
+    await snapshot(cdp, 'v3-06-reader-more-390.png');
+    await evaluate(cdp, `document.querySelector('guitar-sheet-reader').shadowRoot.getElementById('btnMore').click()`);
     await evaluate(cdp, `document.querySelector('guitar-sheet-reader').shadowRoot.getElementById('btnBack').click()`);
     await waitFor(cdp, `!document.querySelector('guitar-sheet-reader').classList.contains('reading')`, '.cho 旧阅读器未返回书架');
 
