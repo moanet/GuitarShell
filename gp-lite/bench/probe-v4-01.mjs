@@ -139,9 +139,28 @@ async function main() {
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
     await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
+    await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
+      source: `(() => {
+        window.__wakeProbe = { requests: 0, releases: 0 };
+        const fake = {
+          request: async () => {
+            window.__wakeProbe.requests += 1;
+            return { addEventListener() {}, release: async () => { window.__wakeProbe.releases += 1; } };
+          }
+        };
+        try {
+          Object.defineProperty(navigator, 'wakeLock', { configurable: true, get: () => fake });
+        } catch (err) {}
+      })();`
+    });
 
     await cdp.send('Page.navigate', { url: PLAYER });
     await waitPlayer(cdp, 'probe-v4-01');
+    await sleep(250);
+    const wake = await evaluate(cdp, `({ ...__m1.wakeLock(), probe: window.__wakeProbe })`);
+    expect('练习页可见时申请屏幕常亮',
+      wake.active === true && wake.mode === 'web' && wake.probe.requests >= 1,
+      JSON.stringify(wake));
     await seed(cdp, eight, 'probe-v4-01.gtm');
     await cdp.send('Page.reload', { ignoreCache: true });
     await sleep(700);

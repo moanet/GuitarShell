@@ -19,15 +19,30 @@ import {
   shouldAdvanceAccel
 } from '../proto/practice-loop.js';
 import { AudioScheduler } from '../proto/audio-scheduler.js';
+import { createPracticeWakeLock } from '../proto/practice-wakelock.js';
 import { parse } from '../proto/parser.js';
 import { layoutTab } from '../proto/tab-layout.js';
 import { renderTabSVG } from '../proto/tab-render-svg.js';
 
 let pass = 0;
 const fail = [];
+const pending = [];
 function test(name, fn) {
-  try { fn(); pass += 1; console.log(`  ok   ${name}`); }
-  catch (err) { fail.push(name); console.log(`  FAIL ${name}\n       ${err.message}`); }
+  try {
+    const result = fn();
+    if (result && typeof result.then === 'function') {
+      pending.push(result.then(() => {
+        pass += 1;
+        console.log(`  ok   ${name}`);
+      }).catch((err) => {
+        fail.push(name);
+        console.log(`  FAIL ${name}\n       ${err.message}`);
+      }));
+      return;
+    }
+    pass += 1;
+    console.log(`  ok   ${name}`);
+  } catch (err) { fail.push(name); console.log(`  FAIL ${name}\n       ${err.message}`); }
 }
 
 function memoryStorage(initial = {}) {
@@ -195,5 +210,95 @@ E|----|----|`;
   assert.ok(highlighted.includes('data-loop-highlight="2"'));
 });
 
+function fakeWakeEnv({ native = false } = {}) {
+  const listeners = new Map();
+  const calls = { request: 0, release: 0, enable: 0, disable: 0 };
+  const doc = {
+    visibilityState: 'visible',
+    addEventListener: (type, fn) => listeners.set(`doc:${type}`, fn)
+  };
+  const nav = {
+    wakeLock: {
+      request: async () => {
+        calls.request += 1;
+        return {
+          addEventListener: () => {},
+          release: async () => { calls.release += 1; }
+        };
+      }
+    }
+  };
+  let win = {
+    document: doc,
+    navigator: nav,
+    addEventListener: (type, fn) => listeners.set(`win:${type}`, fn)
+  };
+  if (native) {
+    win = {
+      ...win,
+      Capacitor: {
+        isNativePlatform: () => true,
+        nativePromise: async (plugin, method) => {
+          assert.equal(plugin, 'KeepAwake');
+          if (method === 'enable') calls.enable += 1;
+          if (method === 'disable') calls.disable += 1;
+        }
+      }
+    };
+  }
+  return {
+    calls,
+    doc,
+    controller: createPracticeWakeLock({ window: win, document: doc, navigator: native ? null : nav }),
+    dispatch: (type) => {
+      const fn = listeners.get(`win:${type}`) || listeners.get(`doc:${type}`);
+      if (fn) fn({ persisted: false });
+    }
+  };
+}
+
+console.log('\n0.2.x · practice wake lock');
+
+test('练习页可见时申请常亮，隐藏释放，回前台重新申请，退出释放', async () => {
+  const env = fakeWakeEnv();
+  const state = env.controller.state();
+  assert.equal(state.supported, true);
+
+  await env.controller.start();
+  assert.equal(env.controller.active, true);
+  assert.equal(env.controller.mode, 'web');
+  assert.equal(env.calls.request, 1);
+
+  env.doc.visibilityState = 'hidden';
+  env.dispatch('visibilitychange');
+  await env.controller.start();
+  assert.equal(env.controller.active, false);
+  assert.equal(env.calls.release, 1);
+
+  env.doc.visibilityState = 'visible';
+  env.dispatch('visibilitychange');
+  await env.controller.start();
+  assert.equal(env.controller.active, true);
+  assert.equal(env.calls.request, 2);
+
+  env.dispatch('pagehide');
+  await env.controller.stop();
+  assert.equal(env.controller.active, false);
+  assert.equal(env.calls.release, 2);
+});
+
+test('原生壳优先 KeepAwake，退出时 disable', async () => {
+  const env = fakeWakeEnv({ native: true });
+  await env.controller.start();
+  assert.equal(env.controller.mode, 'native');
+  assert.equal(env.calls.enable, 1);
+  assert.equal(env.calls.request, 0);
+
+  await env.controller.stop();
+  assert.equal(env.controller.active, false);
+  assert.equal(env.calls.disable, 1);
+});
+
+await Promise.all(pending);
 console.log(`\n0.2.x: ${pass} 通过，${fail.length} 失败`);
 if (fail.length) process.exitCode = 1;

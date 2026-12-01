@@ -692,6 +692,7 @@ const {
   shouldAdvanceAccel,
   normalizePickedRange
 } = MODULES['practice-loop.js'];
+const { startPracticeWakeLock, practiceWakeLockState } = MODULES['practice-wakelock.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 
@@ -2878,7 +2879,8 @@ window.__m1 = {
     currentScoreId = scoreId || '';
     return loadSource(text, name, format);
   },
-  loadChordPro: (text, name = 'probe.cho') => loadSource(text, name, 'cho')
+  loadChordPro: (text, name = 'probe.cho') => loadSource(text, name, 'cho'),
+  wakeLock: () => practiceWakeLockState()
 };
 
 // 默认直接进播放页：不经过模式选择，也不先显示编辑器。
@@ -2903,6 +2905,7 @@ try {
   }
 } catch { /* file:// 下 localStorage 不可用时退回内置样本 */ }
 loadSource(bootSource, bootName, bootFormat);
+startPracticeWakeLock();
 </script>
 </body>
 </html>

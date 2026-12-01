@@ -34,6 +34,7 @@ const ORDER = [
   'audio-scheduler.js',
   'practice-session.js',
   'practice-loop.js',
+  'practice-wakelock.js',
   'tone-voices.js',
   'tab-render-svg.js'
 ];
