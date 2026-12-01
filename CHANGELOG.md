@@ -12,6 +12,10 @@
 > GP-lite 实验与 V3 开发流水已移入 [docs/gp-lite/DEVLOG.md](docs/gp-lite/DEVLOG.md)，本段只保留面向稳定版的变更。
 > 当前没有面向稳定版的待发布变更。
 
+**修复**
+
+- 网页版 GP-lite 的 `gp-lite/player.html` / `editor.html` 未入库导致 404；生成页已提交，并刷新 Service Worker 缓存，`.cho` 可从书架正常进入练习。
+
 ## [0.2.0] — 2026-12-01
 
 > 版本号 `0.2.0` / `versionCode 141`。GP-lite 从实验模块转为正式功能，以 `0.1.30` 用户可见状态为基线；不含 dev 中间态和内部迁移细节。
