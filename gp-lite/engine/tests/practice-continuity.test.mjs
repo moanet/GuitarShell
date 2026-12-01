@@ -14,6 +14,7 @@ import {
 import {
   nextLoopBar,
   normalizeAccelForStart,
+  accelTargetOnEnable,
   accelBpmAfterPass,
   shouldAdvanceAccel
 } from '../proto/practice-loop.js';
@@ -138,6 +139,13 @@ test('到达目标后读取配置不把目标再抬高', () => {
   const config = normalizeAccelForStart({ targetBpm: 100, step: 5, everyLoops: 1 }, 100, { strict: false });
   assert.equal(config.targetBpm, 100);
   assert.equal(normalizeAccelForStart({ targetBpm: 99, step: 5, everyLoops: 1 }, 100, { strict: false }).targetBpm, 100);
+});
+
+test('重开循环保留原目标，主动开启加速才抬到当前 +10', () => {
+  assert.equal(accelTargetOnEnable(100, 100), 110);
+  assert.equal(accelTargetOnEnable(100, 90), 100);
+  assert.equal(accelTargetOnEnable('', 100), 110);
+  assert.equal(accelTargetOnEnable(240, 240), 240);
 });
 
 test('循环边界变速：本遍用旧 tempo，下一遍起用新 tempo', () => {

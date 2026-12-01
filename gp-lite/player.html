@@ -4839,6 +4839,17 @@ function normalizeAccelForStart(value, startBpm, { strict = true } = {}) {
   };
 }
 
+// 只有用户主动开启加速时才把无效 / 不高于起点的目标抬到可加速区间；
+// 关闭再开启循环、暂停 / 继续等被动同步必须保留原目标。
+function accelTargetOnEnable(targetBpm, startBpm) {
+  const start = clampBpm(startBpm);
+  const target = Number(targetBpm);
+  if (!Number.isFinite(target) || target <= start) {
+    return Math.min(BPM_MAX, start + 10);
+  }
+  return Math.min(BPM_MAX, target);
+}
+
 function accelBpmAfterPass({ startBpm, targetBpm, step, everyLoops, passes }) {
   const start = clampBpm(startBpm);
   const target = clampBpm(targetBpm, start);
@@ -4859,7 +4870,7 @@ function normalizePickedRange(start, end, count) {
   return normalizeBarRange(start, end, count, 'end');
 }
 
-return { BPM_MIN, BPM_MAX, ACCEL_STEP_MIN, ACCEL_STEP_MAX, ACCEL_EVERY_MIN, ACCEL_EVERY_MAX, clampBpm, nextLoopBar, normalizeAccelForStart, accelBpmAfterPass, shouldAdvanceAccel, normalizePickedRange };
+return { BPM_MIN, BPM_MAX, ACCEL_STEP_MIN, ACCEL_STEP_MAX, ACCEL_EVERY_MIN, ACCEL_EVERY_MAX, clampBpm, nextLoopBar, normalizeAccelForStart, accelTargetOnEnable, accelBpmAfterPass, shouldAdvanceAccel, normalizePickedRange };
 })();
 MODULES['tone-voices.js'] = (function () {
 // P3-tone-min：5 个最小音色候选。只负责“单音怎么合成”，不碰调度 / 乐谱 / UI。
@@ -6173,6 +6184,7 @@ const {
   clampBpm: clampLoopBpm,
   nextLoopBar,
   normalizeAccelForStart,
+  accelTargetOnEnable,
   accelBpmAfterPass,
   shouldAdvanceAccel,
   normalizePickedRange
@@ -6706,11 +6718,9 @@ function syncAccelControls() {
   const target = Number(accelTargetInput?.value);
   if (accelTargetInput && (!Number.isFinite(target) || target < BPM_MIN || target > BPM_MAX)) {
     accelTargetInput.value = String(Math.min(BPM_MAX, start + 10));
-  } else if (accelTargetInput && !accelOn?.checked && target <= start) {
-    // 未开启加速时，目标跟随当前 BPM 抬到可加速区间；已开启则保留原目标，
-    // 避免加速到目标后暂停 / 继续把目标自动再抬高。
-    accelTargetInput.value = String(Math.min(BPM_MAX, start + 10));
   }
+  // 被动同步（关闭 / 重开循环、暂停 / 继续、恢复会话）不改目标；
+  // 只有用户主动勾选加速时才由 accelTargetOnEnable 抬到可加速区间。
   if (accelStepInput && (!accelStepInput.value.trim() || !Number.isFinite(Number(accelStepInput.value)))) accelStepInput.value = '5';
   if (accelStepInput && (Number(accelStepInput.value) < 1 || Number(accelStepInput.value) > 20)) {
     accelStepInput.value = String(Math.min(20, Math.max(1, Number(accelStepInput.value) || 5)));
@@ -8152,6 +8162,9 @@ for (const el of [accelOn, accelTargetInput, accelEveryInput, accelStepInput]) {
       const tick = currentTick();
       pausePlayback('加速设置变化，已暂停');
       pausedTick = tick;
+    }
+    if (el === accelOn && accelOn?.checked && accelTargetInput) {
+      accelTargetInput.value = String(accelTargetOnEnable(accelTargetInput.value, currentTempo()));
     }
     resetAcceleration({ disable: false });
     scheduleSessionSave();

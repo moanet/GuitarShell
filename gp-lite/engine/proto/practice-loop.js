@@ -44,6 +44,17 @@ export function normalizeAccelForStart(value, startBpm, { strict = true } = {}) 
   };
 }
 
+// 只有用户主动开启加速时才把无效 / 不高于起点的目标抬到可加速区间；
+// 关闭再开启循环、暂停 / 继续等被动同步必须保留原目标。
+export function accelTargetOnEnable(targetBpm, startBpm) {
+  const start = clampBpm(startBpm);
+  const target = Number(targetBpm);
+  if (!Number.isFinite(target) || target <= start) {
+    return Math.min(BPM_MAX, start + 10);
+  }
+  return Math.min(BPM_MAX, target);
+}
+
 export function accelBpmAfterPass({ startBpm, targetBpm, step, everyLoops, passes }) {
   const start = clampBpm(startBpm);
   const target = clampBpm(targetBpm, start);

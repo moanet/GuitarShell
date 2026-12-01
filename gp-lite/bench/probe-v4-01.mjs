@@ -214,6 +214,20 @@ async function main() {
       reopened.target === '100' && reopened.accelOn === true && reopened.paused === true,
       JSON.stringify(reopened));
 
+    const loopCycle = await evaluate(cdp, `(() => {
+      const loop = document.getElementById('loop');
+      loop.checked = false; loop.dispatchEvent(new Event('change', {bubbles:true}));
+      const afterOff = document.getElementById('accel-target').value;
+      loop.checked = true; loop.dispatchEvent(new Event('change', {bubbles:true}));
+      const afterOn = document.getElementById('accel-target').value;
+      const accel = document.getElementById('accel');
+      accel.checked = true; accel.dispatchEvent(new Event('change', {bubbles:true}));
+      return { afterOff, afterOn, afterEnable: document.getElementById('accel-target').value, bpm: __m1.state().bpm };
+    })()`);
+    expect('关闭再开启循环保留原目标，主动开启加速才抬到当前 +10',
+      loopCycle.afterOff === '100' && loopCycle.afterOn === '100' && loopCycle.afterEnable === '110',
+      JSON.stringify(loopCycle));
+
     expect('全程 0 个控制台 / 运行时错误', errors === 0, JSON.stringify({ errors }));
     console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速。');
   } finally {
