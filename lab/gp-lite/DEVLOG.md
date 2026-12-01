@@ -17,6 +17,7 @@
 - V3-03：变调夹模拟，`.gtm` 0–7 品，只偏移播放 MIDI；`.cho` 隐藏控件。
 - V3-04：BPM 调速，30–240 BPM、原速复位、播放中改速暂停并保留 tick；`.gtm` / `.cho` 均生效；光标与页面跟随随 BPM，滚动仍为 system / 小节级跳转。
 - V3-05：`.gtm` / `.cho` 成为书架正式入口，卡片主点击直达 GP-lite 练习视图；旧阅读器降为卡片「源码 / 原谱」二级入口；设置页撤掉实验入口，App 模式播放器隐藏「打开 .gtm / .cho」；Android 返回键优先回 WebView 上一页，真机 6 条关键路径通过。
+- V3-06：练习阅读页壳与信息架构，`#topbar` / `#meta` / `#transport` 三段收口，`#viewer` 吃满剩余高度；BPM 芯片可直接调，精确输入 / 变调夹 / 音色 / 循环 / 编辑 / 打开 / 操作说明进「更多」；播放时控制条收成细栏，点按恢复；旧阅读器改顶栏返回 / 标题 / 更多。`probe-v3-06` 37 项通过；代码完成，待真机 3 条。
 - 版本口径：V3-04 不承担发布收口；正式版改由待定 V3-x 触发，当前仍为 `0.1.30` dev。
 
 ### 已知未决 / 风险
@@ -34,7 +35,7 @@
 
 ### 验证锚点
 
-- V3-04 `probe-v3-04` 25 项；V3-03 20 项；V3-02c 18 项；V3-02b 16 项；V3-01a 14 项；V3-05 新探针覆盖格式识别 / 卡片直达 / 二级入口 / App 模式隐藏打开入口；`npm run check` 通过。
+- V3-06 `probe-v3-06` 37 项；V3-04 `probe-v3-04` 25 项；V3-03 20 项；V3-02c 18 项；V3-02b 16 项；V3-01a 14 项；V3-05 新探针覆盖格式识别 / 卡片直达 / 二级入口 / App 模式隐藏打开入口；`npm run check` 通过。
 - 真机 `ca14b16` / Android 13 / `23049RAD8C` / WebView 108；最终 dev 包 `GuitarShell-dev-20261201-1403-8c25543.apk`（`0.1.30-dev.20261201-1403` / `versionCode 140`）；V3-05 首轮包 `GuitarShell-dev-20261201-1350-edba9fc.apk` 用于发现返回键问题。
 - 复核入口：[CURRENT_TASK.md](../../CURRENT_TASK.md) §7、[gp-lite-plan.md](gp-lite-plan.md) §11。
 
@@ -69,3 +70,4 @@
 - V3-05 真机验收（完成）：首轮安装 `1350` 包，文件选择器可选中 `.gtm`（系统仍显示通用 `BIN file` 文案，但未置灰），导入后书架出现 `GT` 卡片，卡片直达练习，播放到 4.0 / 22.9 s，`.cho` 一步进练习且「原谱」仍进旧阅读器；发现 Android 返回键直接回桌面。`MainActivity.onBackPressed()` 补 `WebView.canGoBack()` → `goBack()` 后重建 `GuitarShell-dev-20261201-1403-8c25543.apk`（`0.1.30-dev.20261201-1403` / `versionCode 140`），`.gtm` / `.cho` 返回键均回书架，卡片保留，6 条关键路径通过；`npm run check` 通过。
 - 实验区文档收口（二）：`worklog.md` 冻结为 `P3-a → M4` 历史实验流水，不再追加；未完成细项补入 `lab-backlog.md`，`CURRENT_TASK.md` 文档分工同步。
 - 实验区文档路径整理：历史台账与流水归入 `lab/tasks/`，`CURRENT_TASK.md`、`lab-backlog.md`、`task_lab.md`、`worklog.md`、`stage-summary.md` 的相对链接同步；主文档四件套不变。
+- V3-06 练习阅读页壳与信息架构（代码与桌面探针完成，待真机）：`player.template.html` 把 `header` 改为 `#topbar`（返回 / 单行歌名 / 更多），`#meta` 改为单行芯片，首个 BPM 芯片带 `−` / `+` / 原速，`updateMeta()` 拆成 `syncBpmControl()` + `setMetaChips()`，避免重绘销毁 BPM 监听；新增 `#viewer` 包住 `#stage` 吃满剩余高度，新增 `#more-panel` 收精确 BPM、变调夹、音色 / 试听、循环、编辑 / 打开、操作说明；`#transport` 只留播放 / 跟随 / 节拍器 / 预备拍 / 状态，播放时 `body.transport-collapsed` 收成约 45px 细栏，点状态或展开按钮恢复，自然播完展开；去掉 dev stamp；`.cho` 隐藏谱内重复标题 / 元信息并补 `currentChordPro.meta`。旧阅读器 `sheet-reader.js` 工具栏改为返回 / `readerTitle` / 更多，打卡 / GP-lite / 存进度 / 书签 / 拆分进 `#readerMore`。新增 `probe-v3-06` 37 项通过：390×900 `#viewer = 744`、`#topbar 41 + #meta 29 + #transport 67 = 137`，960×900 `#viewer = 746`、三段 `131`，播放收栏 `#transport = 45`、`#viewer = 766`；浅色 / 深色、tab / cho、Web / App 模式、BPM 芯片、更多面板、播放 / 暂停 / 继续、0 横向溢出、0 控制台错误。`probe-v3-04` / `v3-05` / `v3-02b` / `v3-02c` / `v3-03` 与 `npm run check` 回归通过；旧探针按 `#viewer` 与 `.more-section` 适配。代码完成，待真机 3 条；未构建 APK。
