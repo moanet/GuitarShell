@@ -1,4 +1,4 @@
-Guitar Shell · 项目目录速览（与 README.md「项目结构」同步维护 · 2026-11-26 · v0.1.15）
+Guitar Shell · 项目目录速览（与 README.md「项目结构」同步维护 · 2026-12-01 · v0.2.0）
 说明：只列主干与常用落点；node_modules、www、dist、Android 构建产物与签名材料按 .gitignore 排除在本机。
 
 GuitarShell/
@@ -7,7 +7,7 @@ GuitarShell/
 ├─ manifest.json                 PWA 清单
 ├─ sw.js                         离线缓存与版本号（与 version.js 同步）
 ├─ start-dev.bat                 Windows 本地静态页启动脚本
-├─ package.json                  开发脚本：check / apk:release
+├─ package.json                  开发脚本：check / www / build:gp-lite / apk:dev / apk:release
 ├─ capacitor.config.json         Capacitor 配置
 ├─ icon-gShell-*.png             PWA / 应用图标（深色与浅色）
 ├─ css/
@@ -42,8 +42,9 @@ GuitarShell/
 │  └─ lib/                       PDF.js、pdf-lib、拼音字典与本地依赖
 ├─ scripts/
 │  ├─ build-www.mjs              生成可部署的 www
+│  ├─ build-apk.mjs              dev / release APK 构建
 │  └─ check.mjs                  版本、语法、SW 缓存一致性检查
-├─ tests/browser/                gs_015–gs_023 浏览器回归与 README
+├─ tests/browser/                gs_015–gs_030 浏览器回归与 README
 ├─ android/
 │  ├─ app/src/main/java/com/guitarshell/
 │  │  ├─ MainActivity.java
