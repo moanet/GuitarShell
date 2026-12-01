@@ -2554,7 +2554,7 @@ class SheetReader extends HTMLElement {
       });
     };
 
-    const openGpLiteDraft = (text, name, format) => {
+    const openGpLiteDraft = (text, name, format, scoreId = '') => {
       localStorage.setItem('gs-gp-lite-source', text);
       localStorage.setItem('gs-gp-lite-name', name);
       localStorage.setItem('gs-gp-lite-format', format);
@@ -2563,6 +2563,7 @@ class SheetReader extends HTMLElement {
         && window.Capacitor.isNativePlatform());
       const params = new URLSearchParams({ draft: '1' });
       if (native) params.set('app', '1');
+      if (scoreId !== '' && scoreId != null) params.set('scoreId', String(scoreId));
       if (BUILD_STAMP) params.set('v', BUILD_STAMP);
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
@@ -2573,7 +2574,7 @@ class SheetReader extends HTMLElement {
         const text = await readTextBlob(score.fileBlob);
         const rawName = score.name || score.fileBlob.name || '';
         const format = gpLiteFormat(rawName);
-        openGpLiteDraft(text, rawName || `未命名.${format}`, format);
+        openGpLiteDraft(text, rawName || `未命名.${format}`, format, score.id || score.scoreId || '');
       } catch (err) {
         console.error('GP-lite 打开失败', err);
         showToast('GP-lite 打开失败');
@@ -2756,7 +2757,7 @@ class SheetReader extends HTMLElement {
         const rawName = this.currentFileBlob.name || this.currentFileNameWithExt || '';
         const format = gpLiteFormat(rawName);
         const name = rawName || `${this.currentFileName || '未命名'}.${format}`;
-        openGpLiteDraft(text, name, format);
+        openGpLiteDraft(text, name, format, this.currentScoreId || '');
       } catch (err) {
         console.error('GP-lite 打开失败', err);
         showToast('GP-lite 打开失败');

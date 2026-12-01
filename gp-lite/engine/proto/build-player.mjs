@@ -32,6 +32,7 @@ const ORDER = [
   'score-export.js',
   'tab-timeline.js',
   'audio-scheduler.js',
+  'practice-session.js',
   'tone-voices.js',
   'tab-render-svg.js'
 ];

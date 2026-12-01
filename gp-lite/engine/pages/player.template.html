@@ -635,6 +635,13 @@ const { layoutTab } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
 const { buildAudioEvents, AudioScheduler } = MODULES['audio-scheduler.js'];
+const {
+  fingerprintFor,
+  getSession,
+  putSession,
+  sessionForSave,
+  normalizeBarRange
+} = MODULES['practice-session.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 
@@ -686,6 +693,7 @@ const APP_MODE = (() => {
 })();
 
 function goBackToApp() {
+  flushPracticeSession();
   try {
     if (history.length > 1) {
       history.back();
@@ -768,6 +776,12 @@ let tempoFactor = 1;
 let currentBpm = 0;
 const BPM_MIN = 30;
 const BPM_MAX = 240;
+let currentScoreId = '';
+try {
+  currentScoreId = new URLSearchParams(window.location.search).get('scoreId') || '';
+} catch (_) { currentScoreId = ''; }
+let currentFingerprint = '';
+let sessionSaveTimer = 0;
 let followPaused = false;
 let lastAutoScrollAt = 0;
 let scrollRaf = 0;
@@ -926,6 +940,7 @@ function setBpm(value) {
   tempoFactor = base ? currentBpm / base : 1;
   syncBpmControl();
   updateMeta();
+  scheduleSessionSave();
   if (paused) pausedTick = tick;
   const speedText = Math.abs(currentBpm - base) < 0.05
     ? `BPM ${bpmText(currentBpm)}`
@@ -1068,6 +1083,7 @@ function handleLoopChange(changed = 'toggle') {
       pausedTick = tick;
     }
     setStatus(loop.reason);
+    scheduleSessionSave();
     return;
   }
 
@@ -1091,6 +1107,127 @@ function handleLoopChange(changed = 'toggle') {
   } else {
     setStatus(paused ? '循环关 · 点继续' : '循环关 · 就绪');
   }
+  scheduleSessionSave();
+}
+
+function currentMeasureCount() {
+  return currentTab?.score?.tracks?.[0]?.measures?.length || 0;
+}
+
+function currentLoopState() {
+  if (playMode !== 'tab' || !loopBox.checked) {
+    return { enabled: false, startBar: 1, endBar: 1 };
+  }
+  const range = normalizeBarRange(
+    Number(loopStartSelect.value) || 1,
+    Number(loopEndSelect.value) || Number(loopStartSelect.value) || 1,
+    currentMeasureCount(),
+    'end'
+  );
+  return { enabled: true, startBar: range.start, endBar: range.end };
+}
+
+function buildSessionSnapshot(tickOverride) {
+  if (!currentFingerprint) return null;
+  const tick = Number.isFinite(Number(tickOverride))
+    ? Number(tickOverride)
+    : (paused ? pausedTick : (playState ? currentTick() : (lastTick ?? 0)));
+  return sessionForSave({
+    tick,
+    scrollTop: stage.scrollTop,
+    bpm: currentTempo(),
+    capo: currentCapo,
+    loop: currentLoopState(),
+    accel: null,
+    measureCount: currentMeasureCount(),
+    updatedAt: Date.now()
+  });
+}
+
+function savePracticeSession(tickOverride) {
+  if (!currentFingerprint) return false;
+  const session = buildSessionSnapshot(tickOverride);
+  if (!session) return false;
+  const stored = putSession(window.localStorage, currentFingerprint, session, currentMeasureCount());
+  return Boolean(stored);
+}
+
+function scheduleSessionSave() {
+  if (!currentFingerprint || sessionSaveTimer) return;
+  sessionSaveTimer = setTimeout(() => {
+    sessionSaveTimer = 0;
+    savePracticeSession();
+  }, 600);
+}
+
+function flushPracticeSession(tickOverride) {
+  if (sessionSaveTimer) {
+    clearTimeout(sessionSaveTimer);
+    sessionSaveTimer = 0;
+  }
+  return savePracticeSession(tickOverride);
+}
+
+function loopStatusText(tick, tempo, loop = playState?.loop) {
+  if (!loop) return '';
+  return `循环 ${loop.start}–${loop.end} · ${tickToSeconds(Math.max(0, tick - loop.startTick), tempo).toFixed(1)} s`;
+}
+
+function scrollToPlayheadSystem() {
+  if (!currentTab || !lastPos?.system) return;
+  const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
+  stage.scrollTop = Math.min(max, Math.max(0, lastPos.system.y - 12));
+  renderWindow(true);
+}
+
+function restorePracticeSession() {
+  if (!currentFingerprint) return false;
+  const session = getSession(window.localStorage, currentFingerprint, currentMeasureCount());
+  if (!session) return false;
+  const total = currentTotalTicks();
+  if (session.bpm) {
+    currentBpm = clampBpm(session.bpm);
+    tempoFactor = baseTempo() ? currentBpm / baseTempo() : 1;
+    syncBpmControl();
+  }
+  if (playMode === 'tab') {
+    if (session.capo != null) {
+      currentCapo = Math.min(CAPO_MAX, Math.max(0, Number(session.capo) || 0));
+      capoSelect.value = String(currentCapo);
+    }
+    if (session.loop?.enabled) {
+      loopStartSelect.value = String(session.loop.startBar);
+      loopEndSelect.value = String(session.loop.endBar);
+      loopBox.checked = true;
+      const loop = selectedLoop();
+      if (!loop || loop.invalid) loopBox.checked = false;
+    } else {
+      loopBox.checked = false;
+    }
+    updateLoopControls();
+    updateMeta();
+  }
+  const tick = Math.min(Math.max(0, Number(session.tick) || 0), Math.max(0, total - 1));
+  if (tick > 0) {
+    paused = true;
+    pausedTick = tick;
+    updatePlayhead(tick);
+    playBtn.textContent = '继续';
+    if (playMode === 'chordpro') {
+      if (lastPos) scrollChordProBar(lastPos.bar);
+      setStatus(`已恢复上次位置 · ${lastPos?.bar != null ? `第 ${lastPos.bar + 1} 小节` : '点继续'}`);
+    } else {
+      scrollToPlayheadSystem();
+      setStatus(`已恢复上次位置 · ${tickToSeconds(tick, currentTempo()).toFixed(1)} s · 点继续`);
+    }
+    return true;
+  }
+  if (session.scrollTop > 0) {
+    const max = Math.max(0, stage.scrollHeight - stage.clientHeight);
+    stage.scrollTop = Math.min(max, Math.max(0, session.scrollTop));
+    renderWindow(true);
+  }
+  return true;
 }
 
 function setMetaChips(items) {
@@ -1306,6 +1443,7 @@ function selectCapo(value) {
   capoSelect.value = String(next);
   saveCapoPref();
   updateMeta();
+  scheduleSessionSave();
   const pitch = currentCapo ? `播放 +${currentCapo} 半音` : '播放原调';
   setStatus(`变调夹 ${capoText()} · ${pitch} · ${paused ? '点继续' : '就绪'}`);
 }
@@ -1656,7 +1794,9 @@ function renderWindow(force = false) {
   if (lastTick != null) updatePlayhead(lastTick);
 }
 
-function stopPlayback(message = '', { keepLine = false, suspend = true } = {}) {  if (rafId) cancelAnimationFrame(rafId);
+function stopPlayback(message = '', { keepLine = false, suspend = true, saveSession = true } = {}) {
+  if (saveSession) flushPracticeSession();
+  if (rafId) cancelAnimationFrame(rafId);
   rafId = 0;
   clearScheduler();
   clearCountInSources();
@@ -1698,6 +1838,7 @@ function pausePlayback(message = '已暂停') {
   rafId = 0;
   clearScheduler();
   clearCountInSources();
+  flushPracticeSession(tick);
   playState = null;
   paused = true;
   pausedTick = tick;
@@ -1719,6 +1860,7 @@ function finishPlayback() {
   rafId = 0;
   clearScheduler();
   clearCountInSources();
+  flushPracticeSession(0);
   playState = null;
   paused = false;
   pausedTick = 0;
@@ -1795,7 +1937,7 @@ async function startPlayback(fromTick = 0) {
   if (from >= total) from = 0;
   if (loop && (from < loop.startTick || from >= loop.endTick)) from = loop.startTick;
 
-  stopPlayback('', { keepLine: true, suspend: false });
+  stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
   starting = true;
   playBtn.disabled = true;
   playBtn.textContent = '暂停';
@@ -1859,7 +2001,7 @@ async function startPlayback(fromTick = 0) {
   }
 }
 
-function buildTab(text, name = '', { resetSpeed = true } = {}) {
+function buildTab(text, name = '', { resetSpeed = true, restore = true } = {}) {
   const parsed = parse(text);
   const score = parsed.score;
   const measures = score.tracks[0]?.measures || [];
@@ -1879,6 +2021,7 @@ function buildTab(text, name = '', { resetSpeed = true } = {}) {
   setTransportCollapsed(false);
   currentChordPro = null;
   cpSheet.innerHTML = '';
+  currentFingerprint = fingerprintFor(currentScoreId, text);
   if (resetSpeed) {
     tempoFactor = 1;
   }
@@ -1911,6 +2054,7 @@ function buildTab(text, name = '', { resetSpeed = true } = {}) {
   playBtn.textContent = '播放';
   playBtn.disabled = !measures.length;
   setStatus(measures.length ? '就绪 · 点击播放' : '没有可显示的小节');
+  if (measures.length && restore) restorePracticeSession();
   return parsed;
 }
 
@@ -2000,7 +2144,7 @@ function renderChordProSheet() {
   cpSheet.innerHTML = `${head}${body || '<div class="cp-empty">没有可显示的歌词或和弦行</div>'}`;
 }
 
-function buildChordPro(text, name = '', { resetSpeed = true } = {}) {
+function buildChordPro(text, name = '', { resetSpeed = true, restore = true } = {}) {
   if (!window.ChordProCore) {
     setStatus('ChordPro 解析核心未载入');
     return null;
@@ -2016,6 +2160,7 @@ function buildChordPro(text, name = '', { resetSpeed = true } = {}) {
   setPlayMode('chordpro');
   setTransportCollapsed(false);
   currentTab = null;
+  currentFingerprint = fingerprintFor(currentScoreId, text);
   currentChordPro = {
     parsed,
     meta: parsed.meta || {},
@@ -2048,21 +2193,22 @@ function buildChordPro(text, name = '', { resetSpeed = true } = {}) {
   playBtn.textContent = '播放';
   playBtn.disabled = !bars.length;
   setStatus(bars.length ? '就绪 · 弹唱谱 · 点击播放' : '没有可播放的正文行');
+  if (bars.length && restore) restorePracticeSession();
   return parsed;
 }
 
-function loadSource(text, name = '', format = '') {
+function loadSource(text, name = '', format = '', { resetSpeed = true, restore = true } = {}) {
   stopVoiceDemo();
   stopPlayback('');
   currentSource = text;
   currentName = name || currentName;
   const forced = String(format || '').toLowerCase();
-  if (forced === 'cho' || forced === 'chordpro') return buildChordPro(text, currentName);
-  if (forced === 'gtm' || forced === 'tab') return buildTab(text, currentName);
+  if (forced === 'cho' || forced === 'chordpro') return buildChordPro(text, currentName, { resetSpeed, restore });
+  if (forced === 'gtm' || forced === 'tab') return buildTab(text, currentName, { resetSpeed, restore });
   if (isChordProFile(currentName) || (!hasTabLines(text) && looksLikeChordProText(text))) {
-    return buildChordPro(text, currentName);
+    return buildChordPro(text, currentName, { resetSpeed, restore });
   }
-  return buildTab(text, currentName);
+  return buildTab(text, currentName, { resetSpeed, restore });
 }
 
 function loadSong(text, name = '') {
@@ -2218,6 +2364,7 @@ stage.addEventListener('scroll', () => {
     followPaused = true;
     backBtn.hidden = false;
   }
+  scheduleSessionSave();
   if (scrollRaf) return;
   scrollRaf = requestAnimationFrame(() => {
     scrollRaf = 0;
@@ -2235,8 +2382,12 @@ for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && playState) pausePlayback('页面已隐藏，已暂停');
+  if (document.hidden) {
+    if (playState) pausePlayback('页面已隐藏，已暂停');
+    else flushPracticeSession();
+  }
 });
+window.addEventListener('pagehide', () => { flushPracticeSession(); });
 
 $('open').addEventListener('click', () => { setMoreOpen(false); fileInput.click(); });
 fileInput.addEventListener('change', async () => {
@@ -2244,6 +2395,7 @@ fileInput.addEventListener('change', async () => {
   if (!file) return;
   try {
     const text = await file.text();
+    currentScoreId = '';
     loadSong(text, file.name);
   } catch (err) {
     setStatus(`打开失败：${err.message}`);
@@ -2260,10 +2412,10 @@ window.addEventListener('resize', () => {
     const wasPlaying = Boolean(playState);
     const wasPaused = paused;
     // 先停调度器，但不 suspend 音频；旋转 / 拉窗口后按原 tick 续上，避免 WebAudio 挂起 / 恢复抖动。
-    if (wasPlaying) stopPlayback('', { keepLine: true, suspend: false });
+    if (wasPlaying) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
     if (playMode === 'chordpro') {
       const total = currentChordPro.total;
-      buildChordPro(currentSource, currentName, { resetSpeed: false });
+      buildChordPro(currentSource, currentName, { resetSpeed: false, restore: false });
       if (wasPlaying || wasPaused) {
         updatePlayhead(tick);
         if (lastPos) scrollChordProBar(lastPos.bar);
@@ -2283,7 +2435,7 @@ window.addEventListener('resize', () => {
       return;
     }
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
-    buildTab(currentSource, currentName, { resetSpeed: false });
+    buildTab(currentSource, currentName, { resetSpeed: false, restore: false });
     if (anchor) {
       const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
       stage.scrollTop = Math.min(max, scrollTopForAnchor(currentTab.layout, anchor, stage.clientHeight));
@@ -2371,11 +2523,19 @@ window.__m1 = {
       issues: currentChordPro.parsed.issues.length,
       errors: currentChordPro.parsed.issues.filter((issue) => issue.level === 'Error').length
     } : null,
+    session: {
+      fingerprint: currentFingerprint,
+      scoreId: currentScoreId,
+      loop: currentLoopState(),
+      accel: null
+    },
     status: statusEl.textContent
   }),
   play: () => startPlayback(0),
   pause: () => pausePlayback(),
   loopInfo: () => selectedLoop(),
+  sessionInfo: () => getSession(window.localStorage, currentFingerprint, currentMeasureCount()),
+  saveSession: (tick) => savePracticeSession(tick),
   voices: () => TONE_VOICES.map(({ id, name, short, note }) => ({ id, name, short, note })),
   setVoice: (id) => {
     selectVoice(id);
@@ -2392,7 +2552,10 @@ window.__m1 = {
   renderVoice: (id, midi = 64) => renderVoicePeak(id, midi),
   playheadMode: () => getPlayheadMode(),
   setPlayheadMode: (mode) => setPlayheadMode(mode),
-  load: (text, name = 'probe.gtm', format = '') => loadSource(text, name, format),
+  load: (text, name = 'probe.gtm', format = '', scoreId = '') => {
+    currentScoreId = scoreId || '';
+    return loadSource(text, name, format);
+  },
   loadChordPro: (text, name = 'probe.cho') => loadSource(text, name, 'cho')
 };
 
