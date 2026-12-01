@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '../../../..');
-const LAB = path.resolve(HERE, '../..');
-const TEMPLATE = path.join(LAB, 'engine', 'pages', 'editor.template.html');
-const SAMPLE = path.join(LAB, 'songs', 'first-study.gtm');
-const CHORDPRO = path.join(LAB, 'chordpro-core.js');
-const OUTPUT = path.join(LAB, 'editor.html');
+const ROOT = path.resolve(HERE, '../../..');
+const GP_LITE = path.resolve(HERE, '../..');
+const TEMPLATE = path.join(GP_LITE, 'engine', 'pages', 'editor.template.html');
+const SAMPLE = path.join(GP_LITE, 'songs', 'first-study.gtm');
+const CHORDPRO = path.join(GP_LITE, 'chordpro-core.js');
+const OUTPUT = path.join(GP_LITE, 'editor.html');
 
 const ORDER = [
   'normalize.js',

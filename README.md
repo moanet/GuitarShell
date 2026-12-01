@@ -28,7 +28,7 @@ Guitar Shell 是一个本地优先的吉他练琴工作站。它把乐谱、节�
 
 | 模块 | 已具备 |
 | --- | --- |
-| 乐谱 | PDF / 图片导入、内容哈希去重、书架与标签、批量管理（批量标签 / 批量删除）、拼音搜索、手势缩放、PDF 页段拆分建卡（起止页缩略图 / 页码选择 / 顺序自动纠正）、页级书签、阅读进度恢复、迷你节拍器、全屏阅读 |
+| 乐谱 | PDF / 图片导入、内容哈希去重、书架与标签、批量管理（批量标签 / 批量删除）、拼音搜索、手势缩放、PDF 页段拆分建卡（起止页缩略图 / 页码选择 / 顺序自动纠正）、页级书签、阅读进度恢复、迷你节拍器、全屏阅读、`.gtm` / ChordPro GP-lite 练习（播放 / BPM / 变调夹 / 预备拍 / 循环） |
 | 节拍器 | 高精度调度、旋钮 / 长按步进 / TAP、8 组拍号 + 自定义拍号、11 种细分（含休止位）、6 种音色、逐拍重音、Swing 1% 步进、变速练习、倒计时、节奏型、音频跟练 / 音频测速、震动反馈、拍点色块 / 计时变速进度、拍号推测、双行练习 HUD |
 | 调音器 | 麦克风采集、YIN 基频检测、自动 / 手动选弦、五种预设与自定义调弦、A4 校准收纳、点弦试听标准音、音名与音分显示、音分曲线、调准提示音与震动 |
 | 练习记录 | 时长 / BPM / 页码打卡、计时 / 变速自然结束自动记录、累计统计、趋势 / 近 5 周日历双视图、日期下钻、TOP5、页面实时刷新、今日练习卡片（6 套预设 + 2 套自定义背景 / 曲名开关 / 保存相册 / 系统分享） |
@@ -145,7 +145,9 @@ Guitar Shell
 │  ├─ services/                IndexedDB、备份、WebDAV、分享卡、缓存、存储统计、主题、音频、版本
 │  └─ lib/                     PDF.js、pdf-lib、拼音字典
 ├─ scripts/                    build-www.mjs、build-apk.mjs、check.mjs
-├─ tests/browser/              gs_015–gs_025 浏览器回归
+├─ tests/browser/              gs_015–gs_030 浏览器回归
+├─ gp-lite/                    正式乐谱练习模块（模板、引擎、探针、样谱）
+├─ lab/                        后续实验区（不参与正式构建）
 ├─ android/                    Capacitor Android 壳与原生插件
 ├─ www/                        构建产物（Git 忽略）
 ├─ proxy/                      Node / Cloudflare WebDAV 代理
@@ -153,9 +155,10 @@ Guitar Shell
 ├─ docs/
 │  ├─ screenshots/             实机界面截图
 │  ├─ archive/                 历史迭代简报
+│  ├─ gp-lite/                 GP-lite 开发流水与冻结规划
 │  ├─ RELEASE_CHECKLIST.md     发版冒烟、测试矩阵与发布门禁
 │  ├─ icon/ · posters/ · qr_code/  品牌与发布素材
-│  ├─ Sheet Music Engine/      制谱引擎实验（gitignore；lab/engine 为代码、测试与页面源）
+│  ├─ Sheet Music Engine/      制谱引擎历史归档（gitignore）
 │  └─ BRAND.md                 品牌规范
 ├─ 项目目录结构.txt              项目目录速览
 ├─ CHANGELOG.md                逐版本迭代记录

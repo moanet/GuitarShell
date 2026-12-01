@@ -1,5 +1,5 @@
 // M2 回归测试：版面 + SVG 输出
-// 运行：node "docs/Sheet Music Engine/lab/engine/tests/sheet-m2.test.mjs"
+// 运行：node "gp-lite/engine/tests/sheet-m2.test.mjs"
 
 import assert from 'node:assert/strict';
 import { parse } from '../proto/parser.js';

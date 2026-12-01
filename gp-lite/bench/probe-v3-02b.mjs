@@ -8,10 +8,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = 'I:/My Projects/GuitarShell';
-const LAB = path.join(ROOT, 'lab', 'gp-lite');
+const GP_LITE = path.join(ROOT, 'gp-lite');
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 29352;
-const PLAYER = `${pathToFileURL(path.join(LAB, 'player.html')).href}?app=1`;
+const PLAYER = `${pathToFileURL(path.join(GP_LITE, 'player.html')).href}?app=1`;
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function expect(name, ok, detail = '') {
@@ -153,7 +153,7 @@ async function auditDraft(cdp, width, name) {
     deviceScaleFactor: 1,
     mobile: true
   });
-  const source = readFileSync(path.join(LAB, 'samples', 'chordpro-8bars.cho'), 'utf8');
+  const source = readFileSync(path.join(GP_LITE, 'samples', 'chordpro-8bars.cho'), 'utf8');
   await evaluate(cdp, `(() => {
     localStorage.setItem('gs-gp-lite-source', ${JSON.stringify(source)});
     localStorage.setItem('gs-gp-lite-name', '八小节弹唱骨架');

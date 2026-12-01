@@ -2564,7 +2564,7 @@ class SheetReader extends HTMLElement {
       const params = new URLSearchParams({ draft: '1' });
       if (native) params.set('app', '1');
       if (BUILD_STAMP) params.set('v', BUILD_STAMP);
-      location.href = new URL(`lab/gp-lite/player.html?${params.toString()}`, location.href).href;
+      location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
     this.openGpLiteFromScore = async (score) => {

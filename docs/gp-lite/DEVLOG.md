@@ -1,6 +1,8 @@
 # GP-lite 开发日志（DEVLOG）
 
-> 用途：记录 GP-lite 实验室的开发流水、验收结果和正式版发布参考。
+> 2026-12-01 迁移：GP-lite 已从 `lab/gp-lite/` 迁入正式目录 `gp-lite/`。本文中的 `lab/gp-lite` 为历史路径记录；当前源码、模板、构建和探针以 [`gp-lite/`](../../gp-lite/) 为准。
+
+> 用途：记录 GP-lite 的开发流水、验收结果和正式版发布参考。
 > 边界：这不是版本发布记录；正式版的变更仍以 [CHANGELOG.md](../../CHANGELOG.md) 为准。
 > 相关：[GP-lite 总规划](gp-lite-plan.md) · [当前任务书](../../CURRENT_TASK.md) · [历史任务书](../../docs/archive/)
 > 最后更新：2026-12-01（V3-05 正式入口与格式，探针 / 真机通过）

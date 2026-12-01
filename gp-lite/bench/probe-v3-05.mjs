@@ -9,12 +9,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = 'I:/My Projects/GuitarShell';
-const LAB = path.join(ROOT, 'lab', 'gp-lite');
+const GP_LITE = path.join(ROOT, 'gp-lite');
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 29355;
 const DEBUG_PORT = 29356;
 const APP = `http://127.0.0.1:${PORT}/index.html`;
-const PLAYER = `http://127.0.0.1:${PORT}/lab/gp-lite/player.html`;
+const PLAYER = `http://127.0.0.1:${PORT}/gp-lite/player.html`;
 const PLAYER_APP = `${PLAYER}?app=1&draft=1`;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -226,8 +226,8 @@ async function clickSource(cdp, name) {
 }
 
 async function main() {
-  const gtmSource = readFileSync(path.join(LAB, 'songs', 'first-study.gtm'), 'utf8');
-  const choSource = readFileSync(path.join(LAB, 'samples', 'chordpro-8bars.cho'), 'utf8');
+  const gtmSource = readFileSync(path.join(GP_LITE, 'songs', 'first-study.gtm'), 'utf8');
+  const choSource = readFileSync(path.join(GP_LITE, 'samples', 'chordpro-8bars.cho'), 'utf8');
   const server = await startServer();
   const profile = mkdtempSync(path.join(os.tmpdir(), 'gs-v3-05-'));
   const edge = spawn(EDGE, [
@@ -339,7 +339,7 @@ async function main() {
 
     // .gtm 卡片主点击直达 GP-lite
     expect('.gtm 卡片可点击', await clickCard(cdp, 'first-study.gtm'));
-    await waitUrl(cdp, '/lab/gp-lite/player.html?draft=1', '.gtm 未进入播放页');
+    await waitUrl(cdp, '/gp-lite/player.html?draft=1', '.gtm 未进入播放页');
     const gtmPlayer = await waitPlayer(cdp);
     const gtmDraft = await evaluate(cdp, `({
       source: localStorage.getItem('gs-gp-lite-source'),
@@ -354,7 +354,7 @@ async function main() {
     await waitApp(cdp);
     await waitFor(cdp, `(() => document.querySelector('guitar-sheet-reader').shadowRoot.querySelectorAll('.score-card').length === 2)()`, '返回书架后卡片未出现');
     expect('.cho 卡片可点击', await clickCard(cdp, 'chordpro-8bars.cho'));
-    await waitUrl(cdp, '/lab/gp-lite/player.html?draft=1', '.cho 未进入播放页');
+    await waitUrl(cdp, '/gp-lite/player.html?draft=1', '.cho 未进入播放页');
     const choPlayer = await waitPlayer(cdp);
     const choDraft = await evaluate(cdp, `({
       name: localStorage.getItem('gs-gp-lite-name'),

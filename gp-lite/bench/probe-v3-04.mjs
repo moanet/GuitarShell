@@ -8,12 +8,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = 'I:/My Projects/GuitarShell';
-const LAB = path.join(ROOT, 'lab', 'gp-lite');
+const GP_LITE = path.join(ROOT, 'gp-lite');
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 29355;
-const PLAYER = `${pathToFileURL(path.join(LAB, 'player.html')).href}?app=1`;
-const TAB = readFileSync(path.join(LAB, 'samples', 'test-4bars.gtm'), 'utf8');
-const CHO = readFileSync(path.join(LAB, 'samples', 'chordpro-8bars.cho'), 'utf8');
+const PLAYER = `${pathToFileURL(path.join(GP_LITE, 'player.html')).href}?app=1`;
+const TAB = readFileSync(path.join(GP_LITE, 'samples', 'test-4bars.gtm'), 'utf8');
+const CHO = readFileSync(path.join(GP_LITE, 'samples', 'chordpro-8bars.cho'), 'utf8');
 const LONG_CHO = [
   '{title: 长谱 BPM 跟随}',
   '{tempo: 76}',

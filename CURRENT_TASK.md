@@ -1,8 +1,8 @@
 # CURRENT_TASK — 0.1.30 dev：GP-lite V3 产品化（V3-01a → V3-06，发布收口待定 V3-x）
 
-> 状态：V1 已关闭；V2-00 至 V2-04 已完成，V2-05「ChordPro 转 `.gtm`」已关闭。GP-lite 源码、模板、构建、测试和探针已迁入 `lab/gp-lite/`，`docs/Sheet Music Engine/` 冻结为历史归档。V3-01、V3-01a 已完成；V3-02a 真机冒烟完成；V3-02b 已通过文件选择、返回键、切后台暂停 / 恢复、书架 `.cho` 分流真机验证；V3-02c 已完成深色模式、120 小节长谱、390 宽 App 只读与 Web / 桌面横竖屏连续性验收；V3-03 变调夹模拟已完成，只偏移播放音高，谱面 / 和弦名 / Parser / Layout 未动；V3-04 BPM 调速已完成，真实设备 `2311` 通过；V3-05 正式入口与格式已完成，代码、探针与真机 6 条关键路径通过（dev `1403`）；V3-06 阅读页壳已完成，桌面 37 项 + 真机 3 条关键路径通过。App 仍保持 0.1.29 的竖屏锁定，横屏适配未解禁。保存只限定桌面 / dev 编辑页，手机侧只收口「打开 → 播放 → 返回」。
+> 状态：V1 已关闭；V2-00 至 V2-04 已完成，V2-05「ChordPro 转 `.gtm`」已关闭。GP-lite 源码、模板、构建、测试和探针已迁入 `gp-lite/`，`docs/Sheet Music Engine/` 冻结为历史归档。V3-01、V3-01a 已完成；V3-02a 真机冒烟完成；V3-02b 已通过文件选择、返回键、切后台暂停 / 恢复、书架 `.cho` 分流真机验证；V3-02c 已完成深色模式、120 小节长谱、390 宽 App 只读与 Web / 桌面横竖屏连续性验收；V3-03 变调夹模拟已完成，只偏移播放音高，谱面 / 和弦名 / Parser / Layout 未动；V3-04 BPM 调速已完成，真实设备 `2311` 通过；V3-05 正式入口与格式已完成，代码、探针与真机 6 条关键路径通过（dev `1403`）；V3-06 阅读页壳已完成，桌面 37 项 + 真机 3 条关键路径通过。App 仍保持 0.1.29 的竖屏锁定，横屏适配未解禁。保存只限定桌面 / dev 编辑页，手机侧只收口「打开 → 播放 → 返回」。
 >
-> 2026-12-01 排期：V3-05、V3-06 均已完成；等用户判断是否“差不多可用”，再决定是否开 V3-x 收口 `0.2.0`；不发 Pre-release，继续 `dev`；`lab/gp-lite/gp-lite-plan.md` 在 `0.2.0` 发布时冻结。
+> 2026-12-01 排期：V3-05、V3-06 均已完成；等用户判断是否“差不多可用”，再决定是否开 V3-x 收口 `0.2.0`；不发 Pre-release，继续 `dev`；`docs/gp-lite/gp-lite-plan.md` 在 `0.2.0` 发布时冻结。
 >
 > 起点：`0.1.30` / `versionCode 140`；开发分支：`dev`；稳定分支：`main` 保持不变。
 >
@@ -10,7 +10,7 @@
 >
 > 版本规则：[docs/VERSIONING.md](docs/VERSIONING.md)。
 >
-> 总规划：[lab/gp-lite/gp-lite-plan.md](lab/gp-lite/gp-lite-plan.md)（V3-04 BPM、V3-05 正式入口已完成；V3-06 阅读页壳已排期；V3-x 收口 `0.2.0` 时冻结，不再新增 V4 / V5）。
+> 总规划：[docs/gp-lite/gp-lite-plan.md](docs/gp-lite/gp-lite-plan.md)（V3-04 BPM、V3-05 正式入口已完成；V3-06 阅读页壳已排期；V3-x 收口 `0.2.0` 时冻结，不再新增 V4 / V5）。
 >
 > 上一轮任务书：[docs/archive/CURRENT_TASK-0.1.30-dev-v2-04-gp-lite.md](docs/archive/CURRENT_TASK-0.1.30-dev-v2-04-gp-lite.md)。
 >
@@ -61,12 +61,12 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 
 ### 完成情况
 
-- `lab/gp-lite/engine/pages/editor.template.html`：ChordPro 源码可编辑；保存按钮切为「保存 .cho」；新增 `chordProDirty`，输入后状态栏 / 文件名显示「未保存」，保存后清除；`scheduleRefresh()` 在 ChordPro 下调用 `refreshChordPro()`；`saveDownload()` 支持 `.cho` 下载并返回 `{ name, text }`；`.gtm` 保存逻辑不变。
-- `lab/gp-lite/bench/probe-v3-01.mjs`：17 项通过。覆盖打开后非只读、改标题 / 速度 / 调 / 和弦 / 歌词、未保存标记、保存 `.cho`、重开一致、`.gtm` 不污染、编辑后直接播放、390 截图、0 控制台错误。
+- `gp-lite/engine/pages/editor.template.html`：ChordPro 源码可编辑；保存按钮切为「保存 .cho」；新增 `chordProDirty`，输入后状态栏 / 文件名显示「未保存」，保存后清除；`scheduleRefresh()` 在 ChordPro 下调用 `refreshChordPro()`；`saveDownload()` 支持 `.cho` 下载并返回 `{ name, text }`；`.gtm` 保存逻辑不变。
+- `gp-lite/bench/probe-v3-01.mjs`：17 项通过。覆盖打开后非只读、改标题 / 速度 / 调 / 和弦 / 歌词、未保存标记、保存 `.cho`、重开一致、`.gtm` 不污染、编辑后直接播放、390 截图、0 控制台错误。
 - 回归：`probe-v2-02`、`probe-v2-03`、`probe-v2-04`、`probe-v2-01a`、`probe-v2-01`、`probe-v2-00` 全部通过；`npm run check` 通过（`v0.1.30`，42 个 JS 文件）。
 - 旧 `probe-v2-02` / `probe-v2-03` 中「ChordPro 只读 / 保存禁用」断言已按 V3-01 新口径更新为「可编辑 / 保存启用」。
-- dev `www/lab/gp-lite/` 同时生成 `player.html` 与 `editor.html`。
-- 截图：`lab/gp-lite/bench/v3-01-chordpro-edited-960.png`、`lab/gp-lite/bench/v3-01-chordpro-player-390.png`。
+- dev `www/gp-lite/` 同时生成 `player.html` 与 `editor.html`。
+- 截图：`gp-lite/bench/v3-01-chordpro-edited-960.png`、`gp-lite/bench/v3-01-chordpro-player-390.png`。
 
 ### 遗留
 
@@ -115,11 +115,11 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 
 ### 完成情况
 
-- `lab/gp-lite/engine/pages/editor.template.html`：新增 `gs-gp-lite-format`，保存 / 进播放页写 `cho` / `gtm`；`window.__editor.state()` 增加 `format`。
-- `lab/gp-lite/engine/pages/player.template.html`：`loadSource(text, name, format)` 支持强制格式，`?draft=1` 读取 `gs-gp-lite-format`，标记缺失时回退自动判型。
-- `lab/gp-lite/bench/probe-v3-01a.mjs`：14 项通过。覆盖 3/4 编辑 → 保存 → 重开 → 播放、`barTicks 1440`、3 click 预备拍、当前和弦高亮、`cho` / `gtm` 标记优先级、无标记回退、无 `?draft=1` 不读草稿、0 控制台错误。
-- 回归：`probe-v3-01`、`probe-v2-02`、`probe-v2-03`、`probe-v2-04`、`probe-v2-01a`、`probe-v2-01`、`probe-v2-00` 全部通过；`npm run check` 通过；dev `www/lab/gp-lite/` 同时生成 player / editor。
-- 截图：`lab/gp-lite/bench/v3-01a-3-4-highlight-960.png`。
+- `gp-lite/engine/pages/editor.template.html`：新增 `gs-gp-lite-format`，保存 / 进播放页写 `cho` / `gtm`；`window.__editor.state()` 增加 `format`。
+- `gp-lite/engine/pages/player.template.html`：`loadSource(text, name, format)` 支持强制格式，`?draft=1` 读取 `gs-gp-lite-format`，标记缺失时回退自动判型。
+- `gp-lite/bench/probe-v3-01a.mjs`：14 项通过。覆盖 3/4 编辑 → 保存 → 重开 → 播放、`barTicks 1440`、3 click 预备拍、当前和弦高亮、`cho` / `gtm` 标记优先级、无标记回退、无 `?draft=1` 不读草稿、0 控制台错误。
+- 回归：`probe-v3-01`、`probe-v2-02`、`probe-v2-03`、`probe-v2-04`、`probe-v2-01a`、`probe-v2-01`、`probe-v2-00` 全部通过；`npm run check` 通过；dev `www/gp-lite/` 同时生成 player / editor。
+- 截图：`gp-lite/bench/v3-01a-3-4-highlight-960.png`。
 - 移动入口口径已写死：App 只暴露 `player.html?app=1`，不提供 editor 入口；`editor.html` 作为 dev 调试页，390 宽保持可编辑；以后若加编辑入口，620px 以下隐藏。
 - 未升版本号、未构建 APK。
 
@@ -127,7 +127,7 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 
 ### V3-02a：冒烟（已完成，带发现）
 
-- dev APK 加载最新 `www/lab/gp-lite/player.html`；
+- dev APK 加载最新 `www/gp-lite/player.html`；
 - 内置 `.gtm` 能打开、能播放；
 - `.cho` 能通过文件选择打开、能播放；
 - 控制台 0 未捕获错误。
@@ -191,7 +191,7 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 
 **探针**
 
-- 新增 `lab/gp-lite/bench/probe-v3-02c.mjs`，18 项通过：
+- 新增 `gp-lite/bench/probe-v3-02c.mjs`，18 项通过：
   - 120 小节加载约 6–8ms，120 行，`scrollHeight 8238` / `clientHeight 545`，两帧滚到底，末行可见；
   - 节拍器开启后 480 个 click，状态「播放中 1 / 120 小节」；
   - 播放中 390→900×390，`bar` 不倒退、`tick` 继续；暂停后 900×390→390×900，`bar` / `chord` / `tick` 一致；
@@ -207,7 +207,7 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 - **App 仍固定竖屏**：`AndroidManifest.xml` 保持 `android:screenOrientation="portrait"`；系统旋转到横屏后 App 截图仍为 1080×2400。横竖屏连续性由 Web / 桌面 390×900 ↔ 900×390 探针覆盖，App 真机横屏不可达，未改动 0.1.29 竖屏锁定。
 - 构建 `GuitarShell-dev-20261130-2141-98c159b-dirty.apk`（`0.1.30-dev.20261130-2141` / `versionCode 140`）完成上述真机验证；随后仅修正 meta 折行，重建 `GuitarShell-dev-20261130-2158-98c159b-dirty.apk`（`0.1.30-dev.20261130-2158`）并安装，未改功能。
 - 恢复：App 主题已切回「暖纸日光」，系统自动旋转已恢复（`user_rotation=0`、`accelerometer_rotation=1`）。
-- 截图：`lab/gp-lite/bench/v3-02c-long-120-390.png`、`v3-02c-rotate-900x390.png`、`v3-02c-rotate-390x900.png`、`v3-02c-dark-390.png`、`v3-02c-02-light-gplite.png`、`v3-02c-06-dark-gplite.png`、`v3-02c-07-dark-playing.png`、`v3-02c-10-long-120-loaded.png`、`v3-02c-11-long-bottom.png`、`v3-02c-12-long-playing.png`、`v3-02c-13-app-portrait-lock.png`。
+- 截图：`gp-lite/bench/v3-02c-long-120-390.png`、`v3-02c-rotate-900x390.png`、`v3-02c-rotate-390x900.png`、`v3-02c-dark-390.png`、`v3-02c-02-light-gplite.png`、`v3-02c-06-dark-gplite.png`、`v3-02c-07-dark-playing.png`、`v3-02c-10-long-120-loaded.png`、`v3-02c-11-long-bottom.png`、`v3-02c-12-long-playing.png`、`v3-02c-13-app-portrait-lock.png`。
 
 **遗留**
 
@@ -240,7 +240,7 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 
 **探针**
 
-- 新增 `lab/gp-lite/bench/probe-v3-03.mjs`，20 项通过：
+- 新增 `gp-lite/bench/probe-v3-03.mjs`，20 项通过：
   - 0–7 品选项、「关」默认值、控件在 `.gtm` 可见；
   - `capoMidi(40) → 43`，MIDI 0–127 夹取；
   - 原调第一个音 40，3 品第一个音 43，谱面音符数组不变；
@@ -276,7 +276,7 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 
 **验收**
 
-- 新增 `lab/gp-lite/bench/probe-v3-04.mjs`：BPM 控件、30 / 240 边界、原速复位、meta、tick / 光标、暂停恢复、`.cho`、390 / 960 无溢出、0 控制台错误。
+- 新增 `gp-lite/bench/probe-v3-04.mjs`：BPM 控件、30 / 240 边界、原速复位、meta、tick / 光标、暂停恢复、`.cho`、390 / 960 无溢出、0 控制台错误。
 - `probe-v3-03`、`probe-v3-02c`、`probe-v3-02b`、`probe-v3-01a` 与 `npm run check` 回归通过。
 - 真机验证改 BPM 后光标变慢 / 变快、暂停位置保留、`.gtm` / `.cho` 均可；测后交还设备。
 
@@ -287,7 +287,7 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 - meta 显示当前 / 原速；状态栏写 `BPM 60 · 原速 84 · 就绪` / `点继续`；回到原速时只写 `BPM 84 · 就绪`，复位按钮隐藏。
 - `.gtm` / `.cho` 均显示 BPM 控件；`.cho` 的 click、当前和弦高亮和页面跟随随 BPM 变化；滚动仍是 system / 小节级跳转，不做连续平滑滚动。
 - `window.__m1.state()` 新增 `bpm` / `baseBpm`，`speed` 保留为比值；新增 `setBpm()` / `bpm()`。
-- `lab/gp-lite/bench/probe-v3-04.mjs` 25 项通过：控件、30 / 240 边界、空输入、原速复位、meta、84 vs 60 tick、播放中改 BPM 暂停 / 继续、240 vs 60 长谱滚动、暂停改速不丢位置、`.cho`、390 / 960 无溢出、0 控制台错误。
+- `gp-lite/bench/probe-v3-04.mjs` 25 项通过：控件、30 / 240 边界、空输入、原速复位、meta、84 vs 60 tick、播放中改 BPM 暂停 / 继续、240 vs 60 长谱滚动、暂停改速不丢位置、`.cho`、390 / 960 无溢出、0 控制台错误。
 - 回归 `probe-v3-03`、`probe-v3-02c`、`probe-v3-02b`、`probe-v3-01a` 与 `npm run check` 通过。
 - 真机 `ca14b16` / Android 13 / 23049RAD8C / WebView 108：安装 `GuitarShell-dev-20261130-2311-ee07b1f-dirty.apk`（`0.1.30-dev.20261130-2311` / `versionCode 140`）；`.gtm` 84→83→60→120，播放中改 120 暂停并保留 tick，继续后到结束；`.cho` 76→60→120，播放中改 120 暂停，继续后到 6 / 8 小节，页面跟到副歌；测后恢复 84 / 76 原速，回书架，浅色 + 竖屏不变。
 - 截图：`v3-04-03-player.png`、`v3-04-04-bpm-83.png`、`v3-04-05-bpm-60.png`、`v3-04-06b-bpm60-playing.png`、`v3-04-07-bpm-change-paused.png`、`v3-04-08-bpm120-playing.png`、`v3-04-09-reset-84.png`、`v3-04-11-cho.png`、`v3-04-13-cho-change-paused.png`、`v3-04-14-cho-120-playing.png`、`v3-04-16-final-player.png`、`v3-04-17-final-reset.png`、`v3-04-19-final-app.png`。
@@ -323,8 +323,8 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 - `js/services/score-format.js`：`TEXT_EXTENSIONS` 加入 `gtm` / `pro`，新增 `isGpLiteScore()` / `isGtmScore()` / `gpLiteFormat()`；`.gtm` 仍存为文本谱，`textFormatLabel()` 返回 `GT`，书架显示 `GT`，不新增存储格式。
 - `js/components/sheet-reader.js`：导入接受 `.gtm`；书架 `.gtm` / `.cho` 卡片主点击直接走 `openGpLiteFromScore()`，读取 Blob 文本写 `gs-gp-lite-source` / `name` / `format` 后进 `player.html?draft=1`；卡片元信息下方新增「源码 / 原谱」二级按钮，点击仍走旧阅读器；旧阅读器 `btnGpLite` 对所有可播放文本谱可见，`.gtm` 也可从源码页回到练习视图。
 - `js/components/settings.js`：删除「乐谱引擎（实验）」卡片与 `btnLabPlayer` 逻辑，设置页不再作为 GP-lite 入口。
-- `lab/gp-lite/engine/pages/player.template.html`：App 模式新增 `body.app-mode #open { display:none }`，播放器内不再显示「打开 .gtm / .cho」。
-- `lab/gp-lite/bench/probe-v3-05.mjs`：通过。覆盖 `.gtm` / `.cho` 识别与 `GT` / `CHO` 标签、书架卡片角标、`.gtm` / `.cho` 卡片直达播放页、`.cho` 原谱二级入口、设置页无实验入口、App 模式 `#open` / `#edit` 隐藏、390 / 960 无横向溢出。
+- `gp-lite/engine/pages/player.template.html`：App 模式新增 `body.app-mode #open { display:none }`，播放器内不再显示「打开 .gtm / .cho」。
+- `gp-lite/bench/probe-v3-05.mjs`：通过。覆盖 `.gtm` / `.cho` 识别与 `GT` / `CHO` 标签、书架卡片角标、`.gtm` / `.cho` 卡片直达播放页、`.cho` 原谱二级入口、设置页无实验入口、App 模式 `#open` / `#edit` 隐藏、390 / 960 无横向溢出。
 - 回归：`probe-v3-02b`、`probe-v3-02c`、`probe-v3-03`、`probe-v3-04` 与 `npm run check` 通过。`probe-v3-02b` / `probe-v3-02c` 的「App 模式 `#open` 可见」旧断言已按 V3-05 改为隐藏。
 - 构建：首轮 `GuitarShell-dev-20261201-1350-edba9fc.apk`（`0.1.30-dev.20261201-1350` / `versionCode 140`）；修返回键后重建 `GuitarShell-dev-20261201-1403-8c25543.apk`（`0.1.30-dev.20261201-1403` / `versionCode 140`）。
 - 真机首轮（2026-12-01，`ca14b16` / Android 13 / 23049RAD8C）：文件选择器可选中 `.gtm`，文件未置灰；系统仍显示通用 `BIN file` 文案，但能正常导入为 `GT`。导入后书架出现 `GT` 卡片；卡片主点击直达练习视图；播放到 4.0 / 22.9 s，播放线与页面跟随正常；`.cho` 卡片一步进练习视图，返回后「原谱」仍能进旧阅读器。发现 **Android 返回键会直接回桌面**，未回书架。
@@ -389,9 +389,9 @@ V3-06 已完成，下一步只剩 **用户判断是否“差不多可用” → 
 
 ### 实现
 
-- `lab/gp-lite/engine/pages/player.template.html`：`header` 改为 `#topbar`，只留 `#app-back` / `#title` / `#more`；`#meta` 改为单行芯片 + 可 ± 的 BPM 芯片；`#transport` 只留播放 / 跟随 / 节拍器 / 预备拍 / 状态；新增 `#viewer` 包住原 `#stage`；新增 `#more-panel`，收精确 BPM、变调夹、音色 / 试听、循环、编辑 / 打开、操作说明；播放时 `body.transport-collapsed` 收细栏，点状态或 `#transport-toggle` 恢复；自然播放结束自动展开；去 `#app-stamp`；`.cho` 隐藏谱内重复标题 / 元信息。
+- `gp-lite/engine/pages/player.template.html`：`header` 改为 `#topbar`，只留 `#app-back` / `#title` / `#more`；`#meta` 改为单行芯片 + 可 ± 的 BPM 芯片；`#transport` 只留播放 / 跟随 / 节拍器 / 预备拍 / 状态；新增 `#viewer` 包住原 `#stage`；新增 `#more-panel`，收精确 BPM、变调夹、音色 / 试听、循环、编辑 / 打开、操作说明；播放时 `body.transport-collapsed` 收细栏，点状态或 `#transport-toggle` 恢复；自然播放结束自动展开；去 `#app-stamp`；`.cho` 隐藏谱内重复标题 / 元信息。
 - `js/components/sheet-reader.js`：旧阅读器工具栏改为 `btnBack` / `readerTitle` / `btnMore` 三段，`btnLog` / `btnGpLite` / `btnSavePos` / `btnBookmarks` / `btnSplit` 移入 `#readerMore`；打开谱面写 `readerTitle`，返回 / 关闭时收起更多面板。
-- `lab/gp-lite/bench/probe-v3-06.mjs`：新增 37 项探针，覆盖 390 / 960、浅色 / 深色、`#viewer` 高度、三段合计高度、单行信息条、BPM 芯片 ±、Capo 入信息条、更多面板、播放收栏 / 恢复、`.cho` 去重、Web / App 模式差异、0 控制台错误。
+- `gp-lite/bench/probe-v3-06.mjs`：新增 37 项探针，覆盖 390 / 960、浅色 / 深色、`#viewer` 高度、三段合计高度、单行信息条、BPM 芯片 ±、Capo 入信息条、更多面板、播放收栏 / 恢复、`.cho` 去重、Web / App 模式差异、0 控制台错误。
 - 回归：`probe-v3-04`、`probe-v3-05`、`probe-v3-02b`、`probe-v3-02c`、`probe-v3-03` 与 `npm run check` 通过。`probe-v3-02c` 的 `.stage-wrap` 选择器已按 `#viewer` 更新；`probe-v3-03` 的变调夹可见性改为检查 `.more-section` 容器。
 - 桌面数据：390×900 `#viewer.clientHeight = 744`，`#topbar 41 + #meta 29 + #transport 67 = 137`；960×900 `#viewer = 746`，三段 `131`；播放收栏后 `#transport = 45`，`#viewer = 766`。
 - 构建：`GuitarShell-dev-20261201-1431-006c22d.apk`（`0.1.30-dev.20261201-1431` / `versionCode 140`），工作树干净，代码提交 `7ffca56` / 文档提交 `006c22d`。
@@ -437,7 +437,7 @@ V3-05、V3-06 均已验收；功能已达到“可判断”的状态。等用户
 ## 12. 文档分工
 
 - `CURRENT_TASK.md`：当前迭代活台账，只写现在要做什么；
-- `lab/gp-lite/gp-lite-plan.md`：GP-lite 总规划，V3-05 已完成、V3-06 阅读页壳已排期；V3-x 收口 `0.2.0` 时冻结；
+- `docs/gp-lite/gp-lite-plan.md`：GP-lite 总规划，V3-05 已完成、V3-06 阅读页壳已排期；V3-x 收口 `0.2.0` 时冻结；
 - `docs/archive/`：历史任务书归档；
-- `lab/gp-lite/README.md`：目录、构建、探针；
+- `gp-lite/README.md`：目录、构建、探针；
 - `docs/Sheet Music Engine/`：历史归档，不再更新代码。

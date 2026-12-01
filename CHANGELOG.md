@@ -9,7 +9,7 @@
 
 > `0.1.30` 之后的 dev 累积；未 bump 版本、未 tag、未 Release。
 
-> GP-lite 实验与 V3 开发流水已移入 [lab/gp-lite/DEVLOG.md](lab/gp-lite/DEVLOG.md)，本段只保留面向稳定版的变更。
+> GP-lite 实验与 V3 开发流水已移入 [docs/gp-lite/DEVLOG.md](docs/gp-lite/DEVLOG.md)，本段只保留面向稳定版的变更。
 > 当前没有面向稳定版的待发布变更。
 
 ## [0.1.30] — 2026-11-30

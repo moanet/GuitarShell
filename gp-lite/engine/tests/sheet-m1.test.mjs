@@ -1,5 +1,5 @@
 // M1 验收：Parser + Model + validate + JSON 往返
-// 运行：node "docs/Sheet Music Engine/lab/engine/tests/sheet-m1.test.mjs"
+// 运行：node "gp-lite/engine/tests/sheet-m1.test.mjs"
 
 import assert from 'node:assert/strict';
 import { parse } from '../proto/parser.js';

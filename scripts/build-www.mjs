@@ -37,25 +37,23 @@ if (!versionText.includes(marker)) {
 }
 writeFileSync(versionFile, versionText.replace(marker, `export const BUILD_STAMP = ${JSON.stringify(buildStamp)};`));
 
-// 乐谱引擎实验页只进 dev 包；正式包不复制 lab/，页面也不会出现在 www。
-if (buildStamp) {
-  const labRoot = join(root, 'lab', 'gp-lite');
-  for (const script of ['build-player.mjs', 'build-editor.mjs']) {
-    execFileSync(process.execPath, [join(labRoot, 'engine', 'proto', script)], {
-      cwd: root,
-      stdio: 'inherit'
-    });
+// GP-lite 是正式功能，dev / 稳定构建都先生成页面，再复制到 www/gp-lite/。
+const gpLiteRoot = join(root, 'gp-lite');
+for (const script of ['build-player.mjs', 'build-editor.mjs']) {
+  execFileSync(process.execPath, [join(gpLiteRoot, 'engine', 'proto', script)], {
+    cwd: root,
+    stdio: 'inherit'
+  });
+}
+const gpLiteOut = join(out, 'gp-lite');
+mkdirSync(gpLiteOut, { recursive: true });
+for (const page of ['player.html', 'editor.html']) {
+  const source = join(gpLiteRoot, page);
+  if (!existsSync(source)) {
+    throw new Error(`构建缺少 GP-lite 页面：${source}`);
   }
-  const labOut = join(out, 'lab', 'gp-lite');
-  mkdirSync(labOut, { recursive: true });
-  for (const page of ['player.html', 'editor.html']) {
-    const source = join(labRoot, page);
-    if (!existsSync(source)) {
-      throw new Error(`dev 构建缺少实验页：${source}`);
-    }
-    cpSync(source, join(labOut, page));
-    console.log(`dev lab: lab/gp-lite/${page}`);
-  }
+  cpSync(source, join(gpLiteOut, page));
+  console.log(`gp-lite: gp-lite/${page}`);
 }
 
 console.log(`www/ ready: ${items.join(', ')}`);

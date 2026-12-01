@@ -1,6 +1,8 @@
 # Sheet Music Engine・GP-lite 规划书
 
-> 迁移：2026-11-30 起本文件位于 `lab/gp-lite/gp-lite-plan.md`。GP-lite 的源码、模板、构建脚本、探针和样谱以 `lab/gp-lite/` 为准；`docs/Sheet Music Engine/` 已冻结，只作历史归档，不再改代码。
+> 2026-12-01 迁移：GP-lite 已从 `lab/gp-lite/` 迁入正式目录 [`gp-lite/`](../../gp-lite/)。本文中的 `lab/gp-lite` 为历史路径记录；当前源码、模板、构建和探针以 `gp-lite/` 为准。
+
+> 历史迁移（2026-11-30）：本文件当时位于 `lab/gp-lite/gp-lite-plan.md`，源码、模板、构建脚本、探针和样谱以当时的 `lab/gp-lite/` 为准；`docs/Sheet Music Engine/` 已冻结，只作历史归档，不再改代码。
 >
 > 目标：用大约 70% 的 Guitar Pro 体验，解决 “打开就能练”。
 > 不是做另一款 Guitar Pro。

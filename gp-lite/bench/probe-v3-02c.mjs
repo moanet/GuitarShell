@@ -8,11 +8,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = 'I:/My Projects/GuitarShell';
-const LAB = path.join(ROOT, 'lab', 'gp-lite');
+const GP_LITE = path.join(ROOT, 'gp-lite');
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 29353;
-const PLAYER = `${pathToFileURL(path.join(LAB, 'player.html')).href}?app=1`;
-const SAMPLE = readFileSync(path.join(LAB, 'samples', 'chordpro-8bars.cho'), 'utf8');
+const PLAYER = `${pathToFileURL(path.join(GP_LITE, 'player.html')).href}?app=1`;
+const SAMPLE = readFileSync(path.join(GP_LITE, 'samples', 'chordpro-8bars.cho'), 'utf8');
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function expect(name, ok, detail = '') {

@@ -10,11 +10,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = 'I:/My Projects/GuitarShell';
-const LAB = path.join(ROOT, 'lab', 'gp-lite');
-const SAMPLES = path.join(ROOT, 'lab', 'gp-lite', 'samples');
+const GP_LITE = path.join(ROOT, 'gp-lite');
+const SAMPLES = path.join(ROOT, 'gp-lite', 'samples');
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 29343;
-const PAGE = pathToFileURL(path.join(LAB, 'editor.html')).href;
+const PAGE = pathToFileURL(path.join(GP_LITE, 'editor.html')).href;
 
 const CASES = [
   { file: 'test-4bars.gtm', title: '四小节分解', tempo: 84, measures: 4 },
