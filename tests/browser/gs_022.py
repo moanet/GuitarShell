@@ -176,9 +176,12 @@ def main():
   const cho = new File([
     '{title: 弹唱练习}\n{artist: 自己}\n{capo: 3}\n{section: 主歌}\n[C]今天也要练琴 [G]慢慢来\n[Am]把每一拍 [F]弹清楚\n'
   ], '弹唱.cho', { type: 'text/plain' });
+  const gtmNoExt = new File([
+    '# syntax=tab\n# time=4/4\n\ne|0---|0---|\nB|----|----|\nG|----|----|\nD|----|----|\nA|----|----|\nE|----|----|'
+  ], '无后缀六线谱', { type: 'application/octet-stream' });
 
-  $('inputSingleFile').onchange({ target: { id: 'inputSingleFile', files: [txt, md, cho], value: '' } });
-  await waitFor(() => reader.shadowRoot.querySelectorAll('.score-card').length >= 3);
+  $('inputSingleFile').onchange({ target: { id: 'inputSingleFile', files: [txt, md, cho, gtmNoExt], value: '' } });
+  await waitFor(() => reader.shadowRoot.querySelectorAll('.score-card').length >= 4);
   await sleep(400);
 
   const cardInfo = () => Array.from(reader.shadowRoot.querySelectorAll('.score-card')).map((card) => ({
@@ -501,6 +504,7 @@ def main():
         assert names.get("小星星.txt") == "TXT", out
         assert names.get("晨练.md") == "MD", out
         assert names.get("弹唱.cho") == "CHO", out
+        assert names.get("无后缀六线谱.gtm") == "GT", out
         assert out["textImport"]["shelfOverflow"] is False, out
         assert out["textImport"]["octetAccept"] is True, out
         assert out["shelfDensity"]["cardHeight"] >= 140, out

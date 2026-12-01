@@ -13,6 +13,7 @@ import { splitPdfPages } from '../services/score/pdf-split.js';
 import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/app/gallery-picker.js';
 import { ensureCoverForScore } from '../services/storage/cover-cache.js';
 import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGtmScore, gpLiteFormat } from '../services/score/score-format.js';
+import { sniffScoreText, withScoreExtension } from '../services/score/score-text-sniff.js';
 import { parseTextScore, readTextBlob } from '../services/score/text-score.js';
 import { icon } from '../services/ui/icons.js';
 
@@ -2910,6 +2911,16 @@ class SheetReader extends HTMLElement {
           // Android 文件选择器遇到超长文件名时可能截断 .pdf 后缀，
           // 且部分来源的 MIME 是 application/octet-stream；此时用文件头兜底。
           if (!format && await isPdfBlob(file)) format = SCORE_FORMAT.PDF;
+          // 文件名 / 扩展名 / MIME 都无法判断时，读前 8 KB 看是否为 GTM / ChordPro。
+          let sniffedKind = '';
+          if (!format) {
+            const sniffed = await sniffScoreText(file);
+            if (sniffed.kind) {
+              format = SCORE_FORMAT.TEXT;
+              sniffedKind = sniffed.kind;
+            }
+          }
+          const storedName = sniffedKind ? withScoreExtension(importName, sniffedKind) : importName;
           if (format) {
             let fileHash = '';
             try {
@@ -2927,8 +2938,8 @@ class SheetReader extends HTMLElement {
             }
             
             try {
-              const id = await dbService.addScore(importName, file, { fileHash, format });
-              existingScores.push({ id, name: importName, fileBlob: file, fileHash, format });
+              const id = await dbService.addScore(storedName, file, { fileHash, format });
+              existingScores.push({ id, name: storedName, fileBlob: file, fileHash, format });
               addedCount++;
             } catch (err) {
               console.error('保存文件失败:', importName, err);

@@ -23,6 +23,7 @@ const ASSETS_TO_CACHE = [
   './js/services/storage/backup.js',
   './js/services/score/file-hash.js',
   './js/services/score/score-format.js',
+  './js/services/score/score-text-sniff.js',
   './js/services/ui/icons.js',
   './js/services/score/text-score.js',
   './js/services/storage/cover-cache.js',
