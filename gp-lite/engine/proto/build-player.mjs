@@ -33,6 +33,7 @@ const ORDER = [
   'tab-timeline.js',
   'audio-scheduler.js',
   'practice-session.js',
+  'practice-loop.js',
   'tone-voices.js',
   'tab-render-svg.js'
 ];

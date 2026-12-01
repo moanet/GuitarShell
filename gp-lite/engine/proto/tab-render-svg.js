@@ -70,6 +70,8 @@ export function renderTabSVG(score, layout, options = {}) {
   const windowed = Array.isArray(options.systems) || offsetY !== 0;
   if (windowed) out.push(`<g${offsetY ? ` transform="translate(0,${-round(offsetY)})"` : ''}>`);
 
+  if (options.loopRange) drawLoopHighlights(out, systems, options.loopRange, color);
+
   for (const system of systems) {
     drawStaffLines(out, system, layout, color);
     drawStringLabels(out, system, layout, color);
@@ -104,8 +106,19 @@ export function renderTabSVG(score, layout, options = {}) {
   return out.join('\n');
 }
 
-function drawStaffLines(out, system, layout, color) {
-  for (const k of system.strings) {
+function drawLoopHighlights(out, systems, range, color) {
+  const start = Math.max(1, Math.round(Number(range.start) || 1));
+  const end = Math.max(start, Math.round(Number(range.end) || start));
+  for (const system of systems) {
+    for (const box of system.measures) {
+      const bar = (box.index ?? 0) + 1;
+      if (bar < start || bar > end) continue;
+      out.push(`<rect class="loop-highlight" data-loop-highlight="${bar}" x="${round(box.x)}" y="${round(system.y)}" width="${round(box.width)}" height="${round(system.height)}" fill="${color.accent}" fill-opacity="0.075" stroke="${color.accent}" stroke-opacity="0.32" stroke-width="1" pointer-events="none"/>`);
+    }
+  }
+}
+
+function drawStaffLines(out, system, layout, color) {  for (const k of system.strings) {
     const y = system.stringY[k];
     out.push(`<line x1="${round(system.x0)}" y1="${round(y)}" x2="${round(system.x1)}" y2="${round(y)}" stroke="${color.staffLine}" stroke-width="1"/>`);
   }

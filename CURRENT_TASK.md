@@ -1,6 +1,6 @@
 # 当前任务：0.2.x 练习连续性第一批（上次位置 + 小节循环提速）
 
-> 起始稳定版本：`0.2.0` · 分支：`dev` · 状态：已立项，待开发（2026-12-01）
+> 起始稳定版本：`0.2.0` · 分支：`dev` · 状态：已完成（2026-12-01，A / B 已分两次提交并推送 `dev`）
 >
 > 目标版本：不预设；未实机验证的构建保持 dev。
 >
@@ -162,12 +162,22 @@ GP-lite 已有循环开关、起止小节下拉和 `AudioScheduler` 的 loop 能
 - `npm run check` 通过。
 - `npm run build:gp-lite` 通过，`gp-lite/player.html` 与 `editor.html` 重新生成。
 - `npm run www` 通过。
-- 逐个运行 `gp-lite/engine/tests/*.test.mjs`，13 个脚本全部通过。
+- 逐个运行 `gp-lite/engine/tests/*.test.mjs`，14 个脚本全部通过。
 - 新增 GP-lite 专项探针通过。
 - 网页 360×900 / deep 手工冒烟通过；因涉及谱面命中与换宽恢复，补 320 边界或 390↔900 连续性。
 - `CHANGELOG.md` 的 `[Unreleased]` 增加 A / B 条目后再提交。
 - A、B 分两次提交并分别推送 `dev`；A 完成不等待 B。
 - `git status` 只包含本批改动；`docs/history/` 仍保持本地不入库。
+
+### 实际验收（2026-12-01）
+
+- A：390×900 暂停写入 `tick=14242.56`、`bpm=90`、循环 `8–8`；刷新后回到同一 tick 并暂停。390→900 换宽恢复 `tick=14242.56`、第 8 小节、暂停态。
+- A：书架、阅读器与文件选择器统一传 `scoreId`；无 `scoreId` 时用内容哈希，同内容不同 `scoreId` 分别存档，不串位置。
+- B：8 小节谱点选得到 `3–3`、`3–5`、`8–8`；长按 780ms、拖动 24px 不选中；播放中点第 2 小节暂停且保留 tick。
+- B：1 小节循环 `90→100`、`+5`、每 1 遍，BPM 序列 `90,95,100`；到目标后保持 100，暂停 / 继续不把目标再抬高；重新打开恢复目标 100、加速开启、暂停态，不自动播放。
+- ChordPro：`loopDisabled=true`、`accelHidden=true`，不能开循环 / 加速。
+- 门禁：`npm run build:gp-lite` 成功（player 22 模块 / 299,964 字节，editor 19 模块 / 227,879 字节）；`npm run check` 通过（`v0.2.0`，42 个 JS 文件，SW 缓存与版本一致）；`npm run www` 通过；14 个测试脚本全部通过；`probe-v4-01.mjs` 7 项断言通过。
+- 提交：A `26b43c4` 已推 `dev`；B 随本次提交推送，不升版本、不构建 APK、不发 Release。
 
 ## 6. 风险
 

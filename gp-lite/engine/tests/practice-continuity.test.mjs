@@ -1,4 +1,4 @@
-// 0.2.x 练习连续性：会话存储与指纹。
+// 0.2.x 练习连续性：会话存储、点小节范围、加速阶梯、循环边界变速。
 import assert from 'node:assert/strict';
 import {
   SESSION_KEY,
@@ -11,6 +11,17 @@ import {
   getSession,
   sessionForSave
 } from '../proto/practice-session.js';
+import {
+  nextLoopBar,
+  normalizeAccelForStart,
+  accelBpmAfterPass,
+  shouldAdvanceAccel
+} from '../proto/practice-loop.js';
+import { AudioScheduler } from '../proto/audio-scheduler.js';
+import { parse } from '../proto/parser.js';
+import { layoutTab } from '../proto/tab-layout.js';
+import { renderTabSVG } from '../proto/tab-render-svg.js';
+
 let pass = 0;
 const fail = [];
 function test(name, fn) {
@@ -90,6 +101,90 @@ test('存储最多 50 条，淘汰最旧', () => {
 test('旧版本存储不被误读', () => {
   const parsed = parseStore(JSON.stringify({ version: 2, sessions: { a: { tick: 1 } } }));
   assert.deepEqual(parsed.sessions, {});
+});
+
+test('点小节：第一次单节，第二次成范围，第三次重新单节', () => {
+  let result = nextLoopBar({ anchorBar: null, pickedBar: 3 });
+  assert.deepEqual({ start: result.start, end: result.end, anchor: result.anchor }, { start: 3, end: 3, anchor: 3 });
+  result = nextLoopBar({ anchorBar: result.anchor, pickedBar: 5 });
+  assert.deepEqual({ start: result.start, end: result.end, anchor: result.anchor }, { start: 3, end: 5, anchor: null });
+  result = nextLoopBar({ anchorBar: result.anchor, pickedBar: 8 });
+  assert.deepEqual({ start: result.start, end: result.end, anchor: result.anchor }, { start: 8, end: 8, anchor: 8 });
+});
+
+test('加速阶梯 80→100、+5、每 2 遍', () => {
+  const sequence = [];
+  for (let passIndex = 0; passIndex < 9; passIndex += 1) {
+    sequence.push(accelBpmAfterPass({
+      startBpm: 80,
+      targetBpm: 100,
+      step: 5,
+      everyLoops: 2,
+      passes: passIndex
+    }));
+  }
+  assert.deepEqual(sequence, [80, 80, 85, 85, 90, 90, 95, 95, 100]);
+  assert.equal(shouldAdvanceAccel({ passes: 2, everyLoops: 2 }), true);
+  assert.equal(shouldAdvanceAccel({ passes: 3, everyLoops: 2 }), false);
+});
+
+test('目标不高于起点时，默认目标被抬到可加速区间', () => {
+  const config = normalizeAccelForStart({ targetBpm: 70, step: 5, everyLoops: 2 }, 80);
+  assert.equal(config.targetBpm, 81);
+  assert.equal(normalizeAccelForStart({ targetBpm: 200 }, 240).targetBpm, 240);
+});
+
+test('到达目标后读取配置不把目标再抬高', () => {
+  const config = normalizeAccelForStart({ targetBpm: 100, step: 5, everyLoops: 1 }, 100, { strict: false });
+  assert.equal(config.targetBpm, 100);
+  assert.equal(normalizeAccelForStart({ targetBpm: 99, step: 5, everyLoops: 1 }, 100, { strict: false }).targetBpm, 100);
+});
+
+test('循环边界变速：本遍用旧 tempo，下一遍起用新 tempo', () => {
+  const ctx = { currentTime: 0 };
+  const scheduled = [];
+  const boundaries = [];
+  const scheduler = new AudioScheduler({
+    context: ctx,
+    events: [{ tick: 0, role: 'click' }],
+    tempo: 240,
+    scheduleAheadMs: 0,
+    loop: { startTick: 0, endTick: 480 },
+    createClick: (at) => {
+      scheduled.push(at);
+      return { stop() {} };
+    },
+    onLoopBoundary: (info) => boundaries.push(info)
+  });
+  scheduler.startAt(0, 0);
+  scheduler.setTempoForNextLoop(120);
+  scheduler.pump(0.25);
+  assert.equal(boundaries.length, 1);
+  assert.equal(boundaries[0].at, 0.25);
+  assert.equal(scheduler.tempo, 120);
+  assert.equal(scheduled.length, 2);
+  assert.ok(Math.abs(scheduled[0] - 0.003) < 1e-9, `first=${scheduled[0]}`);
+  assert.ok(Math.abs(scheduled[1] - 0.253) < 1e-9, `second=${scheduled[1]}`);
+  scheduler.stop();
+});
+
+test('SVG 循环高亮只在传入 loopRange 时出现，默认绘制不变', () => {
+  const src = `# syntax=tab
+# time=4/4
+
+e|0---|---|
+B|----|----|
+G|----|----|
+D|----|----|
+A|----|----|
+E|----|----|`;
+  const parsed = parse(src);
+  const layout = layoutTab(parsed.score, { width: 720 });
+  const plain = renderTabSVG(parsed.score, layout, {});
+  const highlighted = renderTabSVG(parsed.score, layout, { loopRange: { start: 2, end: 2 } });
+  assert.equal((plain.match(/class="loop-highlight"/g) || []).length, 0);
+  assert.equal((highlighted.match(/class="loop-highlight"/g) || []).length, 1);
+  assert.ok(highlighted.includes('data-loop-highlight="2"'));
 });
 
 console.log(`\n0.2.x: ${pass} 通过，${fail.length} 失败`);

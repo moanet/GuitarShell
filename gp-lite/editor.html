@@ -4162,7 +4162,16 @@ function firstEventAtOrAfter(events, targetTick) {
 
 // 按 currentTime 的窗口排程。页面每 25 ms 调一次 pump；这里不持有计时器。
 class AudioScheduler {
-  constructor({ context, events, tempo, createClick, createNote, scheduleAheadMs = 100, loop = null }) {
+  constructor({
+    context,
+    events,
+    tempo,
+    createClick,
+    createNote,
+    scheduleAheadMs = 100,
+    loop = null,
+    onLoopBoundary = null
+  }) {
     this.context = context;
     this.events = events || [];
     this.tempo = Number(tempo) || 90;
@@ -4170,11 +4179,21 @@ class AudioScheduler {
     this.createNote = createNote;
     this.scheduleAhead = Math.max(0, Number(scheduleAheadMs) || 0) / 1000;
     this.loop = normalizeLoop(loop);
+    this.onLoopBoundary = typeof onLoopBoundary === 'function' ? onLoopBoundary : null;
+    this.nextTempo = null;
     this.nextIndex = 0;
     this.startedAt = 0;
     this.running = false;
     this.sources = new Set();
     this.scheduled = [];
+  }
+
+  // 下一遍循环开始时生效；本遍仍用当前 tempo 排完，避免边界切歌式断拍。
+  setTempoForNextLoop(tempo) {
+    const value = Number(tempo);
+    if (!Number.isFinite(value) || value <= 0) return false;
+    this.nextTempo = value;
+    return true;
   }
 
   // atTime 是 fromTick 对应的 AudioContext 时刻（不是 tick=0 的时刻）。
@@ -4194,17 +4213,12 @@ class AudioScheduler {
     if (!this.running) return [];
     const horizon = now + this.scheduleAhead;
     const out = [];
-    const loopSeconds = this.loop ? tickToSeconds(this.loop.length, this.tempo) : 0;
     const base = this.loop ? this.loop.startTick : 0;
     let guard = 0;
 
     while (guard < 16) {
       guard += 1;
-      if (this.loop && now >= this.startedAt + loopSeconds) {
-        this.startedAt += loopSeconds;
-        this.nextIndex = 0;
-        continue;
-      }
+      const loopSeconds = this.loop ? tickToSeconds(this.loop.length, this.tempo) : 0;
 
       while (this.nextIndex < this.events.length) {
         const event = this.events[this.nextIndex];
@@ -4235,9 +4249,19 @@ class AudioScheduler {
 
       if (!this.loop) break;
       const nextPassStart = this.startedAt + loopSeconds;
-      if (nextPassStart > horizon + EPSILON) break;
+      // 只有下一遍起点进入 lookahead（或已经过去）才推进；推进时先通知页面，
+      // 页面可以在这时决定下一遍 tempo，调度器再把它用于下一遍排程。
+      if (nextPassStart > horizon + EPSILON && nextPassStart > now + EPSILON) break;
+      const boundary = {
+        at: nextPassStart,
+        tempo: this.tempo,
+        loop: { ...this.loop }
+      };
+      if (this.onLoopBoundary) this.onLoopBoundary(boundary);
       this.startedAt = nextPassStart;
       this.nextIndex = 0;
+      if (this.nextTempo && this.nextTempo !== this.tempo) this.tempo = this.nextTempo;
+      this.nextTempo = null;
     }
     return out;
   }
@@ -4342,6 +4366,8 @@ function renderTabSVG(score, layout, options = {}) {
   const windowed = Array.isArray(options.systems) || offsetY !== 0;
   if (windowed) out.push(`<g${offsetY ? ` transform="translate(0,${-round(offsetY)})"` : ''}>`);
 
+  if (options.loopRange) drawLoopHighlights(out, systems, options.loopRange, color);
+
   for (const system of systems) {
     drawStaffLines(out, system, layout, color);
     drawStringLabels(out, system, layout, color);
@@ -4376,8 +4402,19 @@ function renderTabSVG(score, layout, options = {}) {
   return out.join('\n');
 }
 
-function drawStaffLines(out, system, layout, color) {
-  for (const k of system.strings) {
+function drawLoopHighlights(out, systems, range, color) {
+  const start = Math.max(1, Math.round(Number(range.start) || 1));
+  const end = Math.max(start, Math.round(Number(range.end) || start));
+  for (const system of systems) {
+    for (const box of system.measures) {
+      const bar = (box.index ?? 0) + 1;
+      if (bar < start || bar > end) continue;
+      out.push(`<rect class="loop-highlight" data-loop-highlight="${bar}" x="${round(box.x)}" y="${round(system.y)}" width="${round(box.width)}" height="${round(system.height)}" fill="${color.accent}" fill-opacity="0.075" stroke="${color.accent}" stroke-opacity="0.32" stroke-width="1" pointer-events="none"/>`);
+    }
+  }
+}
+
+function drawStaffLines(out, system, layout, color) {  for (const k of system.strings) {
     const y = system.stringY[k];
     out.push(`<line x1="${round(system.x0)}" y1="${round(y)}" x2="${round(system.x1)}" y2="${round(y)}" stroke="${color.staffLine}" stroke-width="1"/>`);
   }

@@ -234,7 +234,16 @@ export function firstEventAtOrAfter(events, targetTick) {
 
 // 按 currentTime 的窗口排程。页面每 25 ms 调一次 pump；这里不持有计时器。
 export class AudioScheduler {
-  constructor({ context, events, tempo, createClick, createNote, scheduleAheadMs = 100, loop = null }) {
+  constructor({
+    context,
+    events,
+    tempo,
+    createClick,
+    createNote,
+    scheduleAheadMs = 100,
+    loop = null,
+    onLoopBoundary = null
+  }) {
     this.context = context;
     this.events = events || [];
     this.tempo = Number(tempo) || 90;
@@ -242,11 +251,21 @@ export class AudioScheduler {
     this.createNote = createNote;
     this.scheduleAhead = Math.max(0, Number(scheduleAheadMs) || 0) / 1000;
     this.loop = normalizeLoop(loop);
+    this.onLoopBoundary = typeof onLoopBoundary === 'function' ? onLoopBoundary : null;
+    this.nextTempo = null;
     this.nextIndex = 0;
     this.startedAt = 0;
     this.running = false;
     this.sources = new Set();
     this.scheduled = [];
+  }
+
+  // 下一遍循环开始时生效；本遍仍用当前 tempo 排完，避免边界切歌式断拍。
+  setTempoForNextLoop(tempo) {
+    const value = Number(tempo);
+    if (!Number.isFinite(value) || value <= 0) return false;
+    this.nextTempo = value;
+    return true;
   }
 
   // atTime 是 fromTick 对应的 AudioContext 时刻（不是 tick=0 的时刻）。
@@ -266,17 +285,12 @@ export class AudioScheduler {
     if (!this.running) return [];
     const horizon = now + this.scheduleAhead;
     const out = [];
-    const loopSeconds = this.loop ? tickToSeconds(this.loop.length, this.tempo) : 0;
     const base = this.loop ? this.loop.startTick : 0;
     let guard = 0;
 
     while (guard < 16) {
       guard += 1;
-      if (this.loop && now >= this.startedAt + loopSeconds) {
-        this.startedAt += loopSeconds;
-        this.nextIndex = 0;
-        continue;
-      }
+      const loopSeconds = this.loop ? tickToSeconds(this.loop.length, this.tempo) : 0;
 
       while (this.nextIndex < this.events.length) {
         const event = this.events[this.nextIndex];
@@ -307,9 +321,19 @@ export class AudioScheduler {
 
       if (!this.loop) break;
       const nextPassStart = this.startedAt + loopSeconds;
-      if (nextPassStart > horizon + EPSILON) break;
+      // 只有下一遍起点进入 lookahead（或已经过去）才推进；推进时先通知页面，
+      // 页面可以在这时决定下一遍 tempo，调度器再把它用于下一遍排程。
+      if (nextPassStart > horizon + EPSILON && nextPassStart > now + EPSILON) break;
+      const boundary = {
+        at: nextPassStart,
+        tempo: this.tempo,
+        loop: { ...this.loop }
+      };
+      if (this.onLoopBoundary) this.onLoopBoundary(boundary);
       this.startedAt = nextPassStart;
       this.nextIndex = 0;
+      if (this.nextTempo && this.nextTempo !== this.tempo) this.tempo = this.nextTempo;
+      this.nextTempo = null;
     }
     return out;
   }

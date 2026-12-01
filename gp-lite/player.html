@@ -350,6 +350,40 @@
   .voice-select { max-width: 168px; }
   .tool-break { flex-basis: 100%; height: 0; }
   .loop-dash { color: var(--muted); font-size: 12px; }
+  .accel-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 7px;
+    flex-basis: 100%;
+    padding-top: 2px;
+  }
+  .accel-row[hidden] { display: none; }
+  .mini-field {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    color: var(--muted);
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .mini-input {
+    width: 36px;
+    padding: 4px 3px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 11px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    -moz-appearance: textfield;
+  }
+  .mini-input::-webkit-outer-spin-button,
+  .mini-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .mini-input:disabled { opacity: .45; }
+  .mini-input:focus { outline: 2px solid var(--accent-soft); outline-offset: 1px; }
   .status {
     flex: 1 1 80px;
     min-width: 0;
@@ -616,6 +650,12 @@
     <select class="select loop-select" id="loop-start" aria-label="循环起始小节" disabled></select>
     <span class="loop-dash">–</span>
     <select class="select loop-select" id="loop-end" aria-label="循环结束小节" disabled></select>
+    <div class="accel-row" id="accel-row" hidden>
+      <label class="check"><input id="accel" type="checkbox"> 加速</label>
+      <label class="mini-field">到 <input class="mini-input" id="accel-target" type="number" min="30" max="240" step="1" inputmode="numeric" aria-label="目标 BPM"></label>
+      <label class="mini-field">每 <input class="mini-input" id="accel-every" type="number" min="1" max="8" step="1" inputmode="numeric" aria-label="每几遍"> 遍</label>
+      <label class="mini-field">+ <input class="mini-input" id="accel-step" type="number" min="1" max="20" step="1" inputmode="numeric" aria-label="每次增加 BPM"></label>
+    </div>
   </div>
   <div class="more-section">
     <a class="open-btn" id="edit" href="editor.html">编辑</a>
@@ -4436,7 +4476,16 @@ function firstEventAtOrAfter(events, targetTick) {
 
 // 按 currentTime 的窗口排程。页面每 25 ms 调一次 pump；这里不持有计时器。
 class AudioScheduler {
-  constructor({ context, events, tempo, createClick, createNote, scheduleAheadMs = 100, loop = null }) {
+  constructor({
+    context,
+    events,
+    tempo,
+    createClick,
+    createNote,
+    scheduleAheadMs = 100,
+    loop = null,
+    onLoopBoundary = null
+  }) {
     this.context = context;
     this.events = events || [];
     this.tempo = Number(tempo) || 90;
@@ -4444,11 +4493,21 @@ class AudioScheduler {
     this.createNote = createNote;
     this.scheduleAhead = Math.max(0, Number(scheduleAheadMs) || 0) / 1000;
     this.loop = normalizeLoop(loop);
+    this.onLoopBoundary = typeof onLoopBoundary === 'function' ? onLoopBoundary : null;
+    this.nextTempo = null;
     this.nextIndex = 0;
     this.startedAt = 0;
     this.running = false;
     this.sources = new Set();
     this.scheduled = [];
+  }
+
+  // 下一遍循环开始时生效；本遍仍用当前 tempo 排完，避免边界切歌式断拍。
+  setTempoForNextLoop(tempo) {
+    const value = Number(tempo);
+    if (!Number.isFinite(value) || value <= 0) return false;
+    this.nextTempo = value;
+    return true;
   }
 
   // atTime 是 fromTick 对应的 AudioContext 时刻（不是 tick=0 的时刻）。
@@ -4468,17 +4527,12 @@ class AudioScheduler {
     if (!this.running) return [];
     const horizon = now + this.scheduleAhead;
     const out = [];
-    const loopSeconds = this.loop ? tickToSeconds(this.loop.length, this.tempo) : 0;
     const base = this.loop ? this.loop.startTick : 0;
     let guard = 0;
 
     while (guard < 16) {
       guard += 1;
-      if (this.loop && now >= this.startedAt + loopSeconds) {
-        this.startedAt += loopSeconds;
-        this.nextIndex = 0;
-        continue;
-      }
+      const loopSeconds = this.loop ? tickToSeconds(this.loop.length, this.tempo) : 0;
 
       while (this.nextIndex < this.events.length) {
         const event = this.events[this.nextIndex];
@@ -4509,9 +4563,19 @@ class AudioScheduler {
 
       if (!this.loop) break;
       const nextPassStart = this.startedAt + loopSeconds;
-      if (nextPassStart > horizon + EPSILON) break;
+      // 只有下一遍起点进入 lookahead（或已经过去）才推进；推进时先通知页面，
+      // 页面可以在这时决定下一遍 tempo，调度器再把它用于下一遍排程。
+      if (nextPassStart > horizon + EPSILON && nextPassStart > now + EPSILON) break;
+      const boundary = {
+        at: nextPassStart,
+        tempo: this.tempo,
+        loop: { ...this.loop }
+      };
+      if (this.onLoopBoundary) this.onLoopBoundary(boundary);
       this.startedAt = nextPassStart;
       this.nextIndex = 0;
+      if (this.nextTempo && this.nextTempo !== this.tempo) this.tempo = this.nextTempo;
+      this.nextTempo = null;
     }
     return out;
   }
@@ -4727,6 +4791,75 @@ function sessionForSave({
 }
 
 return { SESSION_KEY, SESSION_VERSION, SESSION_LIMIT, BPM_MIN, BPM_MAX, CAPO_MAX, hashSource, fingerprintFor, normalizeBarRange, normalizeLoop, normalizeAccel, normalizeSession, parseStore, pruneSessions, readStore, writeStore, getSession, putSession, removeSession, sessionForSave };
+})();
+MODULES['practice-loop.js'] = (function () {
+// 点小节循环 / 逐步加速的纯逻辑：页面只负责 DOM 与调度器，不在这里碰音频。
+
+const { normalizeBarRange, normalizeAccel } = MODULES['practice-session.js'];
+const BPM_MIN = 30;
+const BPM_MAX = 240;
+const ACCEL_STEP_MIN = 1;
+const ACCEL_STEP_MAX = 20;
+const ACCEL_EVERY_MIN = 1;
+const ACCEL_EVERY_MAX = 8;
+
+function clampBpm(value, fallback = 90) {
+  const bpm = Number(value);
+  const safe = Number.isFinite(bpm) ? bpm : Number(fallback);
+  if (!Number.isFinite(safe)) return 90;
+  return Math.min(BPM_MAX, Math.max(BPM_MIN, safe));
+}
+
+function nextLoopBar({ anchorBar = null, pickedBar = 1 } = {}) {
+  const picked = Math.max(1, Math.round(Number(pickedBar) || 1));
+  if (anchorBar == null) {
+    return { start: picked, end: picked, anchor: picked };
+  }
+  const anchor = Math.max(1, Math.round(Number(anchorBar) || picked));
+  return {
+    start: Math.min(anchor, picked),
+    end: Math.max(anchor, picked),
+    anchor: null
+  };
+}
+
+function normalizeAccelForStart(value, startBpm, { strict = true } = {}) {
+  const start = clampBpm(startBpm);
+  const normalized = normalizeAccel(value);
+  if (!normalized) {
+    return {
+      targetBpm: Math.min(BPM_MAX, start + 10),
+      step: 5,
+      everyLoops: 2
+    };
+  }
+  return {
+    ...normalized,
+    targetBpm: Math.min(BPM_MAX, Math.max(strict ? start + 1 : start, normalized.targetBpm))
+  };
+}
+
+function accelBpmAfterPass({ startBpm, targetBpm, step, everyLoops, passes }) {
+  const start = clampBpm(startBpm);
+  const target = clampBpm(targetBpm, start);
+  const size = Math.min(ACCEL_STEP_MAX, Math.max(ACCEL_STEP_MIN, Math.round(Number(step) || 5)));
+  const every = Math.min(ACCEL_EVERY_MAX, Math.max(ACCEL_EVERY_MIN, Math.round(Number(everyLoops) || 2)));
+  const completed = Math.max(0, Math.floor(Number(passes) || 0));
+  if (target <= start) return start;
+  return Math.min(target, start + Math.floor(completed / every) * size);
+}
+
+function shouldAdvanceAccel({ passes, everyLoops }) {
+  const completed = Math.max(0, Math.floor(Number(passes) || 0));
+  const every = Math.min(ACCEL_EVERY_MAX, Math.max(ACCEL_EVERY_MIN, Math.round(Number(everyLoops) || 2)));
+  return completed > 0 && completed % every === 0;
+}
+
+function normalizePickedRange(start, end, count) {
+  return normalizeBarRange(start, end, count, 'end');
+}
+
+return { BPM_MIN, BPM_MAX, ACCEL_STEP_MIN, ACCEL_STEP_MAX, ACCEL_EVERY_MIN, ACCEL_EVERY_MAX, clampBpm, nextLoopBar, normalizeAccelForStart, accelBpmAfterPass, shouldAdvanceAccel, normalizePickedRange };
 })();
 MODULES['tone-voices.js'] = (function () {
 // P3-tone-min：5 个最小音色候选。只负责“单音怎么合成”，不碰调度 / 乐谱 / UI。
@@ -4989,6 +5122,8 @@ function renderTabSVG(score, layout, options = {}) {
   const windowed = Array.isArray(options.systems) || offsetY !== 0;
   if (windowed) out.push(`<g${offsetY ? ` transform="translate(0,${-round(offsetY)})"` : ''}>`);
 
+  if (options.loopRange) drawLoopHighlights(out, systems, options.loopRange, color);
+
   for (const system of systems) {
     drawStaffLines(out, system, layout, color);
     drawStringLabels(out, system, layout, color);
@@ -5023,8 +5158,19 @@ function renderTabSVG(score, layout, options = {}) {
   return out.join('\n');
 }
 
-function drawStaffLines(out, system, layout, color) {
-  for (const k of system.strings) {
+function drawLoopHighlights(out, systems, range, color) {
+  const start = Math.max(1, Math.round(Number(range.start) || 1));
+  const end = Math.max(start, Math.round(Number(range.end) || start));
+  for (const system of systems) {
+    for (const box of system.measures) {
+      const bar = (box.index ?? 0) + 1;
+      if (bar < start || bar > end) continue;
+      out.push(`<rect class="loop-highlight" data-loop-highlight="${bar}" x="${round(box.x)}" y="${round(system.y)}" width="${round(box.width)}" height="${round(system.height)}" fill="${color.accent}" fill-opacity="0.075" stroke="${color.accent}" stroke-opacity="0.32" stroke-width="1" pointer-events="none"/>`);
+    }
+  }
+}
+
+function drawStaffLines(out, system, layout, color) {  for (const k of system.strings) {
     const y = system.stringY[k];
     out.push(`<line x1="${round(system.x0)}" y1="${round(y)}" x2="${round(system.x1)}" y2="${round(y)}" stroke="${color.staffLine}" stroke-width="1"/>`);
   }
@@ -6019,9 +6165,18 @@ const {
   fingerprintFor,
   getSession,
   putSession,
-  sessionForSave,
-  normalizeBarRange
+  sessionForSave
 } = MODULES['practice-session.js'];
+const {
+  BPM_MIN: LOOP_BPM_MIN,
+  BPM_MAX: LOOP_BPM_MAX,
+  clampBpm: clampLoopBpm,
+  nextLoopBar,
+  normalizeAccelForStart,
+  accelBpmAfterPass,
+  shouldAdvanceAccel,
+  normalizePickedRange
+} = MODULES['practice-loop.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 
@@ -6056,6 +6211,11 @@ const countInSelect = $('countin');
 const loopBox = $('loop');
 const loopStartSelect = $('loop-start');
 const loopEndSelect = $('loop-end');
+const accelRow = $('accel-row');
+const accelOn = $('accel');
+const accelTargetInput = $('accel-target');
+const accelEveryInput = $('accel-every');
+const accelStepInput = $('accel-step');
 const fileInput = $('file');
 const appBackBtn = $('app-back');
 const moreBtn = $('more');
@@ -6161,7 +6321,17 @@ try {
   currentScoreId = new URLSearchParams(window.location.search).get('scoreId') || '';
 } catch (_) { currentScoreId = ''; }
 let currentFingerprint = '';
+let loopPickAnchor = null;
+let accelState = {
+  active: false,
+  startBpm: 0,
+  targetBpm: 0,
+  step: 5,
+  everyLoops: 2,
+  passes: 0
+};
 let sessionSaveTimer = 0;
+let lastSessionSavedAt = 0;
 let followPaused = false;
 let lastAutoScrollAt = 0;
 let scrollRaf = 0;
@@ -6245,6 +6415,7 @@ function setPlayMode(mode) {
     updateLoopControls();
     playheadMode = PLAYHEAD_MODE_TICK;
   }
+  syncAccelControls();
 }
 
 function currentWidth() {
@@ -6315,6 +6486,7 @@ function setBpm(value) {
 
   const tick = currentTick();
   const wasPlaying = Boolean(playState);
+  resetAcceleration({ disable: true });
   if (wasPlaying) pausePlayback('BPM 已变化，已暂停');
   currentBpm = next;
   tempoFactor = base ? currentBpm / base : 1;
@@ -6401,9 +6573,13 @@ function syncLoopOptions(reset = false) {
   }
   fill(loopStartSelect, start);
   fill(loopEndSelect, end);
-  if (reset) loopBox.checked = false;
+  if (reset) {
+    loopBox.checked = false;
+    loopPickAnchor = null;
+  }
   loopStartSelect.disabled = !loopBox.checked || !count;
   loopEndSelect.disabled = !loopBox.checked || !count;
+  syncAccelControls();
 }
 
 function normalizeLoopRange(changed = 'toggle') {
@@ -6447,15 +6623,27 @@ function updateLoopControls() {
   const disabled = !loopBox.checked || !currentTab;
   loopStartSelect.disabled = disabled;
   loopEndSelect.disabled = disabled;
+  syncAccelControls();
 }
 
 function handleLoopChange(changed = 'toggle') {
   if (playMode === 'chordpro') return;
   if (!currentTab) return;
+  if (changed !== 'toggle') {
+    if (changed !== 'pick') loopPickAnchor = null;
+    // 改范围（含点小节）统一退出加速，保留当前 BPM；遍数归零。
+    resetAcceleration({ disable: true });
+  }
+  if (changed === 'toggle') {
+    loopPickAnchor = null;
+    if (!loopBox.checked) resetAcceleration({ disable: true });
+  }
   normalizeLoopRange(changed);
   const loop = selectedLoop();
   if (loop?.invalid) {
     loopBox.checked = false;
+    loopPickAnchor = null;
+    resetAcceleration({ disable: true });
     updateLoopControls();
     if (playState) {
       const tick = currentTick();
@@ -6463,6 +6651,7 @@ function handleLoopChange(changed = 'toggle') {
       pausedTick = tick;
     }
     setStatus(loop.reason);
+    renderWindow(true);
     scheduleSessionSave();
     return;
   }
@@ -6487,7 +6676,137 @@ function handleLoopChange(changed = 'toggle') {
   } else {
     setStatus(paused ? '循环关 · 点继续' : '循环关 · 就绪');
   }
+  updateLoopControls();
+  syncAccelControls();
+  renderWindow(true);
   scheduleSessionSave();
+}
+
+function readAccelConfig() {
+  const start = currentTempo();
+  return normalizeAccelForStart({
+    targetBpm: accelTargetInput?.value,
+    step: accelStepInput?.value,
+    everyLoops: accelEveryInput?.value
+  }, start, { strict: false });
+}
+
+function syncAccelControls() {
+  const enabled = playMode === 'tab' && Boolean(loopBox.checked);
+  if (accelRow) accelRow.hidden = !enabled;
+  [accelOn, accelTargetInput, accelEveryInput, accelStepInput].forEach((el) => {
+    if (el) el.disabled = !enabled;
+  });
+  if (!enabled) {
+    if (accelOn) accelOn.checked = false;
+    accelState.active = false;
+    return;
+  }
+  const start = currentTempo();
+  const target = Number(accelTargetInput?.value);
+  if (accelTargetInput && (!Number.isFinite(target) || target < BPM_MIN || target > BPM_MAX)) {
+    accelTargetInput.value = String(Math.min(BPM_MAX, start + 10));
+  } else if (accelTargetInput && !accelOn?.checked && target <= start) {
+    // 未开启加速时，目标跟随当前 BPM 抬到可加速区间；已开启则保留原目标，
+    // 避免加速到目标后暂停 / 继续把目标自动再抬高。
+    accelTargetInput.value = String(Math.min(BPM_MAX, start + 10));
+  }
+  if (accelStepInput && !Number.isFinite(Number(accelStepInput.value))) accelStepInput.value = '5';
+  if (accelEveryInput && !Number.isFinite(Number(accelEveryInput.value))) accelEveryInput.value = '2';
+}
+
+function applyAccelConfig(config) {
+  if (!config) return;
+  if (accelTargetInput) accelTargetInput.value = String(config.targetBpm);
+  if (accelStepInput) accelStepInput.value = String(config.step);
+  if (accelEveryInput) accelEveryInput.value = String(config.everyLoops);
+}
+
+function resetAcceleration({ disable = false } = {}) {
+  accelState.active = false;
+  accelState.passes = 0;
+  if (disable && accelOn) accelOn.checked = false;
+  syncAccelControls();
+}
+
+function initAcceleration(resuming = false) {
+  if (playMode !== 'tab' || !loopBox.checked || !accelOn.checked) {
+    accelState.active = false;
+    return false;
+  }
+  const start = currentTempo();
+  const config = readAccelConfig();
+  if (config.targetBpm <= start + 0.05) {
+    accelState.active = false;
+    // 已到达目标的会话重新打开后，保留配置但不报错；只有主动从开头开启才提示。
+    if (!resuming) setStatus('目标 BPM 需高于当前 BPM');
+    return false;
+  }
+  if (!resuming || !accelState.active || !accelState.startBpm) {
+    accelState = {
+      active: true,
+      startBpm: start,
+      targetBpm: config.targetBpm,
+      step: config.step,
+      everyLoops: config.everyLoops,
+      passes: 0
+    };
+  } else {
+    accelState.targetBpm = config.targetBpm;
+    accelState.step = config.step;
+    accelState.everyLoops = config.everyLoops;
+  }
+  return true;
+}
+
+function handleLoopBoundary({ at, tempo }) {
+  if (!playState) return;
+  const atTime = Number.isFinite(Number(at)) ? Number(at) : playState.ctx.currentTime;
+  const boundaryTempo = Number(tempo) > 0 ? Number(tempo) : playState.tempo;
+  // 调度器会在 lookahead 窗口提前通知；页面把时间/速度延后到真实边界再生效，
+  // 避免播放头提前跳回循环起点，也避免暂停时把下一遍的 BPM 记到当前遍。
+  playState.pendingBoundary = { at: atTime, tempo: boundaryTempo, bpm: currentBpm };
+  if (!accelState.active) return;
+  accelState.passes += 1;
+  if (!shouldAdvanceAccel({
+    passes: accelState.passes,
+    everyLoops: accelState.everyLoops
+  })) return;
+  const next = accelBpmAfterPass({
+    startBpm: accelState.startBpm,
+    targetBpm: accelState.targetBpm,
+    step: accelState.step,
+    everyLoops: accelState.everyLoops,
+    passes: accelState.passes
+  });
+  if (next <= currentTempo() + 0.05) {
+    if (next >= accelState.targetBpm - 0.05) accelState.active = false;
+    return;
+  }
+  if (scheduler) scheduler.setTempoForNextLoop(next);
+  playState.pendingBoundary.tempo = next;
+  playState.pendingBoundary.bpm = next;
+  if (next >= accelState.targetBpm - 0.05) accelState.active = false;
+}
+
+function syncPendingBoundary() {
+  const pending = playState?.pendingBoundary;
+  if (!pending) return;
+  if (playState.ctx.currentTime + 0.005 < pending.at) return;
+  playState.startedAt = pending.at;
+  playState.tempo = pending.tempo;
+  if (Number.isFinite(pending.bpm) && pending.bpm !== currentBpm) {
+    currentBpm = pending.bpm;
+    tempoFactor = baseTempo() ? currentBpm / baseTempo() : 1;
+    syncBpmControl();
+  }
+  playState.pendingBoundary = null;
+}
+
+function loopStatusText(tick, tempo, loop = playState?.loop) {
+  if (!loop) return '';
+  const base = `循环 ${loop.start}–${loop.end} · ${tickToSeconds(Math.max(0, tick - loop.startTick), tempo).toFixed(1)} s`;
+  return accelState.active ? `${base} · ${bpmText(tempo)}→${bpmText(accelState.targetBpm)} BPM` : base;
 }
 
 function currentMeasureCount() {
@@ -6498,13 +6817,18 @@ function currentLoopState() {
   if (playMode !== 'tab' || !loopBox.checked) {
     return { enabled: false, startBar: 1, endBar: 1 };
   }
-  const range = normalizeBarRange(
+  const range = normalizePickedRange(
     Number(loopStartSelect.value) || 1,
     Number(loopEndSelect.value) || Number(loopStartSelect.value) || 1,
-    currentMeasureCount(),
-    'end'
+    currentMeasureCount()
   );
   return { enabled: true, startBar: range.start, endBar: range.end };
+}
+
+function currentAccelState() {
+  if (playMode !== 'tab' || !loopBox.checked || !accelOn?.checked) return null;
+  // 已到达目标时也保留配置，重新打开能恢复目标 / 步进 / 遍数；是否还会加速由当前 BPM 决定。
+  return readAccelConfig();
 }
 
 function buildSessionSnapshot(tickOverride) {
@@ -6518,7 +6842,7 @@ function buildSessionSnapshot(tickOverride) {
     bpm: currentTempo(),
     capo: currentCapo,
     loop: currentLoopState(),
-    accel: null,
+    accel: currentAccelState(),
     measureCount: currentMeasureCount(),
     updatedAt: Date.now()
   });
@@ -6529,6 +6853,7 @@ function savePracticeSession(tickOverride) {
   const session = buildSessionSnapshot(tickOverride);
   if (!session) return false;
   const stored = putSession(window.localStorage, currentFingerprint, session, currentMeasureCount());
+  lastSessionSavedAt = Date.now();
   return Boolean(stored);
 }
 
@@ -6546,18 +6871,6 @@ function flushPracticeSession(tickOverride) {
     sessionSaveTimer = 0;
   }
   return savePracticeSession(tickOverride);
-}
-
-function loopStatusText(tick, tempo, loop = playState?.loop) {
-  if (!loop) return '';
-  return `循环 ${loop.start}–${loop.end} · ${tickToSeconds(Math.max(0, tick - loop.startTick), tempo).toFixed(1)} s`;
-}
-
-function scrollToPlayheadSystem() {
-  if (!currentTab || !lastPos?.system) return;
-  const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
-  stage.scrollTop = Math.min(max, Math.max(0, lastPos.system.y - 12));
-  renderWindow(true);
 }
 
 function restorePracticeSession() {
@@ -6584,7 +6897,10 @@ function restorePracticeSession() {
     } else {
       loopBox.checked = false;
     }
+    applyAccelConfig(session.accel);
+    if (accelOn) accelOn.checked = Boolean(session.accel);
     updateLoopControls();
+    syncAccelControls();
     updateMeta();
   }
   const tick = Math.min(Math.max(0, Number(session.tick) || 0), Math.max(0, total - 1));
@@ -6609,6 +6925,14 @@ function restorePracticeSession() {
   }
   return true;
 }
+
+function scrollToPlayheadSystem() {
+  if (!currentTab || !lastPos?.system) return;
+  const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
+  stage.scrollTop = Math.min(max, Math.max(0, lastPos.system.y - 12));
+  renderWindow(true);
+}
+
 
 function setMetaChips(items) {
   if (!metaChipsEl) return;
@@ -6952,7 +7276,8 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     tempo,
     loop,
     createClick: makeClick,
-    createNote: makeNote
+    createNote: makeNote,
+    onLoopBoundary: handleLoopBoundary
   });
   scheduler.startAt(fromTick, atTime);
   schedulerTimer = setInterval(() => {
@@ -7153,6 +7478,17 @@ function updateFollow(pos) {
   renderWindow();
 }
 
+function currentLoopRange() {
+  if (playMode !== 'tab' || !loopBox.checked) return null;
+  const count = currentMeasureCount();
+  if (!count) return null;
+  return normalizePickedRange(
+    Number(loopStartSelect.value) || 1,
+    Number(loopEndSelect.value) || Number(loopStartSelect.value) || 1,
+    count
+  );
+}
+
 function renderWindow(force = false) {
   if (playMode === 'chordpro' || !currentTab) return;
   const viewportHeight = stage.clientHeight || 480;
@@ -7169,10 +7505,65 @@ function renderWindow(force = false) {
   windowEl.innerHTML = renderTabSVG(currentTab.score, currentTab.layout, {
     systems: win.systems,
     offsetY: win.offsetY,
-    height: win.height
+    height: win.height,
+    loopRange: currentLoopRange()
   });
   if (lastTick != null) updatePlayhead(lastTick);
 }
+
+function measureBarAtPoint(clientX, clientY) {
+  if (!currentTab || !lastWindow || playMode !== 'tab') return null;
+  const rect = windowEl.getBoundingClientRect();
+  const x = clientX - rect.left;
+  const y = clientY - rect.top + (lastWindow.offsetY || 0);
+  const system = (lastWindow.systems || []).find((item) => y >= item.y && y < item.y + item.height);
+  if (!system) return null;
+  const box = (system.measures || []).find((item) => x >= item.x && x < item.x + item.width);
+  return box ? (box.index ?? 0) + 1 : null;
+}
+
+let measurePointer = null;
+function canPickMeasure() {
+  return playMode === 'tab' && Boolean(currentTab) && Boolean(loopBox.checked);
+}
+
+stage.addEventListener('pointerdown', (event) => {
+  if (!canPickMeasure() || event.button !== 0) return;
+  const bar = measureBarAtPoint(event.clientX, event.clientY);
+  if (!bar) return;
+  measurePointer = {
+    id: event.pointerId,
+    x: event.clientX,
+    y: event.clientY,
+    at: performance.now()
+  };
+}, { passive: true });
+
+stage.addEventListener('pointerup', (event) => {
+  const start = measurePointer;
+  measurePointer = null;
+  if (!start || start.id !== event.pointerId || !canPickMeasure()) return;
+  const dx = event.clientX - start.x;
+  const dy = event.clientY - start.y;
+  if (Math.hypot(dx, dy) > 8 || performance.now() - start.at > 700) return;
+  const bar = measureBarAtPoint(event.clientX, event.clientY);
+  if (bar) applyLoopPick(bar);
+}, { passive: true });
+
+stage.addEventListener('pointercancel', () => { measurePointer = null; }, { passive: true });
+
+function applyLoopPick(bar) {
+  if (!canPickMeasure()) return;
+  const count = currentMeasureCount();
+  if (!count) return;
+  const picked = Math.max(1, Math.min(count, Math.round(Number(bar) || 1)));
+  const result = nextLoopBar({ anchorBar: loopPickAnchor, pickedBar: picked });
+  loopPickAnchor = result.anchor;
+  loopStartSelect.value = String(result.start);
+  loopEndSelect.value = String(result.end);
+  handleLoopChange('pick');
+}
+
 
 function stopPlayback(message = '', { keepLine = false, suspend = true, saveSession = true } = {}) {
   if (saveSession) flushPracticeSession();
@@ -7209,6 +7600,7 @@ function pausePlayback(message = '已暂停') {
     if (message) setStatus(message);
     return;
   }
+  syncPendingBoundary();
   const { ctx, startedAt, tempo, total } = playState;
   const loop = playState.loop;
   const tick = loop
@@ -7227,7 +7619,7 @@ function pausePlayback(message = '已暂停') {
   playBtn.textContent = '继续';
   playBtn.disabled = false;
   if (loop) {
-    setStatus(`${message} ${tickToSeconds(tick - loop.startTick, tempo).toFixed(1)} s · 循环 ${loop.start}–${loop.end}`);
+    setStatus(`${message} ${loopStatusText(tick, tempo, loop)}`);
   } else {
     setStatus(`${message} ${progressLabel(tick, tempo, total)}`);
   }
@@ -7244,6 +7636,9 @@ function finishPlayback() {
   playState = null;
   paused = false;
   pausedTick = 0;
+  accelState.active = false;
+  accelState.passes = 0;
+  syncAccelControls();
   suspendAudio();
   updatePlayhead(total);
   playBtn.textContent = '重播';
@@ -7254,6 +7649,7 @@ function finishPlayback() {
 
 function currentTick() {
   if (!playState) return paused ? pausedTick : (lastTick ?? 0);
+  syncPendingBoundary();
   const raw = Math.max(0, secondsToTick(
     Math.max(0, playState.ctx.currentTime - playState.startedAt),
     playState.tempo
@@ -7266,6 +7662,7 @@ function currentTick() {
 
 function playbackFrame() {
   if (!playState) return;
+  syncPendingBoundary();
   const { ctx, startedAt, tempo, total, loop } = playState;
   const now = ctx.currentTime;
   if (now < startedAt) {
@@ -7289,7 +7686,7 @@ function playbackFrame() {
   const pos = updatePlayhead(tick);
   if (pos) updateFollow(pos);
   if (loop) {
-    setStatus(`循环 ${loop.start}–${loop.end} · ${tickToSeconds(tick - loop.startTick, tempo).toFixed(1)} s`);
+    setStatus(loopStatusText(tick, tempo, loop));
   } else {
     setStatus(`播放中 ${progressLabel(tick, tempo, total)}`);
   }
@@ -7307,12 +7704,14 @@ async function startPlayback(fromTick = 0) {
   const loop = selectedLoop();
   if (loop?.invalid) {
     loopBox.checked = false;
+    resetAcceleration({ disable: true });
     updateLoopControls();
     setStatus(loop.reason);
     return;
   }
   const loopBase = loop ? loop.startTick : 0;
   const resuming = paused;
+  initAcceleration(resuming);
   let from = Math.min(Math.max(Number(fromTick) || 0, 0), total);
   if (from >= total) from = 0;
   if (loop && (from < loop.startTick || from >= loop.endTick)) from = loop.startTick;
@@ -7351,7 +7750,8 @@ async function startPlayback(fromTick = 0) {
       tempo,
       total,
       countIn,
-      loop
+      loop,
+      pendingBoundary: null
     };
     paused = false;
     pausedTick = 0;
@@ -7739,6 +8139,23 @@ loopBox.addEventListener('change', () => handleLoopChange('toggle'));
 loopStartSelect.addEventListener('change', () => handleLoopChange('start'));
 loopEndSelect.addEventListener('change', () => handleLoopChange('end'));
 
+for (const el of [accelOn, accelTargetInput, accelEveryInput, accelStepInput]) {
+  if (!el) continue;
+  el.addEventListener('change', () => {
+    if (playState) {
+      const tick = currentTick();
+      pausePlayback('加速设置变化，已暂停');
+      pausedTick = tick;
+    }
+    resetAcceleration({ disable: false });
+    scheduleSessionSave();
+    const config = readAccelConfig();
+    setStatus(accelOn?.checked
+      ? `加速 ${bpmText(currentTempo())}→${bpmText(config.targetBpm)} · 每 ${config.everyLoops} 遍 +${config.step}`
+      : '加速关');
+  });
+}
+
 stage.addEventListener('scroll', () => {
   if (playState && performance.now() - lastAutoScrollAt > 150) {
     followPaused = true;
@@ -7907,13 +8324,16 @@ window.__m1 = {
       fingerprint: currentFingerprint,
       scoreId: currentScoreId,
       loop: currentLoopState(),
-      accel: null
+      accel: { ...accelState },
+      accelConfig: currentAccelState(),
+      pickAnchor: loopPickAnchor
     },
     status: statusEl.textContent
   }),
   play: () => startPlayback(0),
   pause: () => pausePlayback(),
   loopInfo: () => selectedLoop(),
+  pickLoop: (bar) => { applyLoopPick(bar); return selectedLoop(); },
   sessionInfo: () => getSession(window.localStorage, currentFingerprint, currentMeasureCount()),
   saveSession: (tick) => savePracticeSession(tick),
   voices: () => TONE_VOICES.map(({ id, name, short, note }) => ({ id, name, short, note })),

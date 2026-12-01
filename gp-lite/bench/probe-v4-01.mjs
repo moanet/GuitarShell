@@ -1,0 +1,219 @@
+// 0.2.x 练习连续性专项探针：上次位置、点小节循环、逐步加速。
+import { spawn } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const PLAYER = `${pathToFileURL(path.join(ROOT, 'gp-lite/player.html')).href}?draft=1&scoreId=probe-v4-01`;
+const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+const PORT = 29401;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+function expect(name, ok, detail = '') {
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${name}${detail ? ' · ' + detail : ''}`);
+  assert.ok(ok, `${name}${detail ? ' · ' + detail : ''}`);
+}
+
+class CDP {
+  constructor(ws) {
+    this.ws = ws;
+    this.id = 0;
+    this.pending = new Map();
+    ws.addEventListener('message', (event) => {
+      const message = JSON.parse(event.data);
+      if (!message.id) return;
+      const item = this.pending.get(message.id);
+      if (!item) return;
+      this.pending.delete(message.id);
+      if (message.error) item.reject(new Error(message.error.message));
+      else item.resolve(message.result);
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+}
+
+async function waitForDebugPort() {
+  for (let i = 0; i < 100; i += 1) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${PORT}/json/version`);
+      if (res.ok) return;
+    } catch { /* wait */ }
+    await sleep(100);
+  }
+  throw new Error('Edge 调试端口未启动');
+}
+
+async function connectPage() {
+  const pages = await fetch(`http://127.0.0.1:${PORT}/json/list`).then((res) => res.json());
+  const page = pages.find((item) => item.type === 'page');
+  if (!page) throw new Error('没有可用的 page target');
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    ws.addEventListener('open', resolve, { once: true });
+    ws.addEventListener('error', reject, { once: true });
+  });
+  return new CDP(ws);
+}
+
+async function evaluate(cdp, expression) {
+  const result = await cdp.send('Runtime.evaluate', {
+    expression,
+    returnByValue: true,
+    awaitPromise: true,
+    userGesture: true
+  });
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text || 'Runtime.evaluate 失败');
+  return result.result.value;
+}
+
+async function waitPlayer(cdp, query = '') {
+  for (let i = 0; i < 150; i += 1) {
+    try {
+      const state = await evaluate(cdp, `(() => {
+        if (!window.__m1) return null;
+        if (${JSON.stringify(query)} && !location.search.includes(${JSON.stringify(query)})) return null;
+        return { ready: document.readyState === 'complete', ...window.__m1.state() };
+      })()`);
+      if (state?.ready) return state;
+    } catch { /* navigating */ }
+    await sleep(100);
+  }
+  throw new Error('player.html 未就绪');
+}
+
+const eight = `# syntax=tab
+# time=4/4
+
+e|0---|0---|0---|0---|0---|0---|0---|0---|
+B|----|----|----|----|----|----|----|----|
+G|----|----|----|----|----|----|----|----|
+D|----|----|----|----|----|----|----|----|
+A|----|----|----|----|----|----|----|----|
+E|----|----|----|----|----|----|----|----|`;
+
+const one = `# syntax=tab
+# time=1/4
+
+e|0---|
+B|----|
+G|----|
+D|----|
+A|----|
+E|----|`;
+
+async function seed(cdp, source, name) {
+  await evaluate(cdp, `localStorage.setItem('gs-gp-lite-source', ${JSON.stringify(source)}); localStorage.setItem('gs-gp-lite-name', ${JSON.stringify(name)}); localStorage.setItem('gs-gp-lite-format', 'gtm'); 'seeded'`);
+}
+
+async function main() {
+  const profile = mkdtempSync(path.join(os.tmpdir(), 'gs-v4-01-'));
+  const edge = spawn(EDGE, [
+    '--headless=new',
+    `--remote-debugging-port=${PORT}`,
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--disable-gpu',
+    '--hide-scrollbars',
+    '--autoplay-policy=no-user-gesture-required',
+    'about:blank'
+  ], { stdio: 'ignore' });
+
+  let errors = 0;
+  try {
+    await waitForDebugPort();
+    const cdp = await connectPage();
+    cdp.ws.addEventListener('message', (event) => {
+      const message = JSON.parse(event.data);
+      if (message.method === 'Runtime.exceptionThrown') errors += 1;
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') errors += 1;
+    });
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
+
+    await cdp.send('Page.navigate', { url: PLAYER });
+    await waitPlayer(cdp, 'probe-v4-01');
+    await seed(cdp, eight, 'probe-v4-01.gtm');
+    await cdp.send('Page.reload', { ignoreCache: true });
+    await sleep(700);
+    await evaluate(cdp, `localStorage.removeItem('gs-gp-lite-session-v1'); 'cleared'`);
+    await cdp.send('Page.reload', { ignoreCache: true });
+    await sleep(700);
+    await evaluate(cdp, `(() => { const box = document.getElementById('countin-on'); if (box?.checked) { box.checked = false; box.dispatchEvent(new Event('change', {bubbles:true})); } return box?.checked; })()`);
+
+    await evaluate(cdp, `__m1.play(); 'started'`);
+    await sleep(1600);
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+    const paused = await evaluate(cdp, `__m1.state()`);
+    const saved = await evaluate(cdp, `__m1.sessionInfo()`);
+    expect('暂停后写入 tick / BPM', paused.tick > 0 && saved?.tick === paused.tick && saved.bpm === 90,
+      JSON.stringify({ tick: paused.tick, bpm: saved?.bpm }));
+
+    await cdp.send('Page.reload', { ignoreCache: true });
+    await sleep(900);
+    const restored = await evaluate(cdp, `__m1.state()`);
+    expect('重开同一份谱回到原 tick 并暂停',
+      restored.paused === true && Math.abs(restored.tick - paused.tick) < 2,
+      JSON.stringify({ tick: restored.tick, paused: restored.paused }));
+
+    const picks = [];
+    await evaluate(cdp, `(() => { const box = document.getElementById('loop'); box.checked = true; box.dispatchEvent(new Event('change', {bubbles:true})); return __m1.loopInfo(); })()`);
+    for (const bar of [3, 5, 8]) picks.push(await evaluate(cdp, `__m1.pickLoop(${bar})`));
+    expect('点小节：3–3、3–5、8–8',
+      picks[0].start === 3 && picks[0].end === 3
+      && picks[1].start === 3 && picks[1].end === 5
+      && picks[2].start === 8 && picks[2].end === 8,
+      JSON.stringify(picks.map((item) => `${item.start}-${item.end}`)));
+
+    await evaluate(cdp, `__m1.load(${JSON.stringify(one)}, 'probe-accel-v4.gtm', 'gtm', 'probe-accel-v4'); 'loaded'`);
+    await evaluate(cdp, `(() => {
+      const count = document.getElementById('countin-on'); if (count?.checked) { count.checked = false; count.dispatchEvent(new Event('change', {bubbles:true})); }
+      const set = (id, value) => { const el = document.getElementById(id); el.value = String(value); el.dispatchEvent(new Event('change', {bubbles:true})); };
+      const loop = document.getElementById('loop'); loop.checked = true; loop.dispatchEvent(new Event('change', {bubbles:true}));
+      set('accel-target', 100); set('accel-step', 5); set('accel-every', 1);
+      const accel = document.getElementById('accel'); accel.checked = true; accel.dispatchEvent(new Event('change', {bubbles:true}));
+      return true;
+    })()`);
+    await evaluate(cdp, `__m1.play(); 'started'`);
+    const samples = await evaluate(cdp, `new Promise((resolve) => {
+      const out = []; const start = performance.now();
+      const timer = setInterval(() => {
+        const state = __m1.state();
+        out.push({ bpm: state.bpm, playing: state.playing });
+        if (performance.now() - start > 3200) { clearInterval(timer); resolve(out); }
+      }, 60);
+    })`);
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+    const bpms = [...new Set(samples.map((item) => item.bpm))];
+    expect('加速 90→100、+5、每 1 遍到目标', bpms.includes(95) && bpms[bpms.length - 1] === 100,
+      JSON.stringify(bpms));
+    const atTarget = await evaluate(cdp, `({target:document.getElementById('accel-target').value, session:__m1.sessionInfo(), bpm:__m1.state().bpm})`);
+    expect('到达目标后保留 accel 配置且目标不再抬高',
+      atTarget.target === '100' && atTarget.session?.accel?.targetBpm === 100 && atTarget.bpm === 100,
+      JSON.stringify(atTarget));
+
+    await evaluate(cdp, `localStorage.setItem('gs-gp-lite-source', ${JSON.stringify(one)}); localStorage.setItem('gs-gp-lite-name', 'probe-accel-v4.gtm'); 'seeded'`);
+    await cdp.send('Page.navigate', { url: `${pathToFileURL(path.join(ROOT, 'gp-lite/player.html')).href}?draft=1&scoreId=probe-accel-v4` });
+    await sleep(900);
+    const reopened = await evaluate(cdp, `({target:document.getElementById('accel-target').value, accelOn:document.getElementById('accel').checked, paused:__m1.state().paused})`);
+    expect('重新打开恢复加速配置但不自动播放',
+      reopened.target === '100' && reopened.accelOn === true && reopened.paused === true,
+      JSON.stringify(reopened));
+
+    expect('全程 0 个控制台 / 运行时错误', errors === 0, JSON.stringify({ errors }));
+    console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速。');
+  } finally {
+    edge.kill();
+  }
+}
+
+await main();
