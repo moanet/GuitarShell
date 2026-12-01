@@ -1,10 +1,10 @@
 # CURRENT_TASK — 0.2.0 发布收口
 
-> 状态：GP-lite V3 已完成并冻结，源码已从 `lab/gp-lite/` 迁入正式目录 `gp-lite/`；`0.2.0` 只收当前 `dev`，不新增功能。当前分支 `main`，版本已 bump，待构建正式 APK、真机验收和发布。
+> 状态：GP-lite V3 已完成并冻结，源码已从 `lab/gp-lite/` 迁入正式目录 `gp-lite/`；`0.2.0` 只收当前 `dev`，不新增功能。当前分支 `main`，版本已 bump，正式 APK 已构建并通过真机关键路径；GitHub Release 尚未创建，等确认后发布。
 >
 > 基线：上一正式版 `0.1.30` / `versionCode 140`；本版 `0.2.0` / `versionCode 141`。
 >
-> 分支：`main` 稳定发布线，`dev` 开发线。发布完成后把 `main` 合回 `dev`。
+> 构建提交：`4a94c2d`（版本提交 `62540c7` 之后仅测试与文档适配）。APK：`dist/GuitarShell-0.2.0.apk`，4,857,060 字节，SHA-256 `83594AA605588F2071EA6AF22CBE4ADA782C59EA701343BE1634EC841B8BB7BE`。
 
 ## 1. 本版目标
 
@@ -50,12 +50,12 @@ Release notes 只写「新增 / 变更」；没有内容的「修复」段省略
 
 ## 4. 待完成
 
-- [x] 版本 bump 提交 `62540c7`；发布构建前保持 `git status --short` 为空。
-- [ ] 提交 `gs_018` 顶栏断言更新与本任务书状态。
-- [ ] `npm run apk:release` 构建 `dist/GuitarShell-0.2.0.apk`。
-- [ ] `aapt` / `apksigner` 校验包名、版本、签名；记录字节数与 SHA-256。
-- [ ] 最终 APK 真机关键路径：书架 `.gtm` / `.cho` 直达练习、播放 / 暂停 / 继续、BPM、变调夹、返回键回书架、断网打开。
-- [ ] 创建 draft Release，`tag_name=v0.2.0`、`target_commitish` 指向版本提交；上传 APK，核对 asset。
+- [x] 版本 bump 提交 `62540c7`；测试 / 任务书提交 `4a94c2d`；发布构建从干净提交完成。
+- [x] `npm run apk:release` 成功：`dist/GuitarShell-0.2.0.apk`，4,857,060 字节，SHA-256 `83594AA605588F2071EA6AF22CBE4ADA782C59EA701343BE1634EC841B8BB7BE`。
+- [x] `aapt`：`com.guitarshell` / `versionName 0.2.0` / `versionCode 141`；APK 内含 `assets/public/gp-lite/player.html`、`editor.html`，无 `assets/public/lab/`。
+- [x] `apksigner`：证书 SHA-256 `ca6d27b23e55e5009b6e27c3918ed08c87ce4ed2aec7fff65e3c2f461715ac4e`，与发布证书一致。
+- [x] 真机 `ca14b16` 关键路径：书架 `GT` / `CHO` 角标正确；`.gtm` / `.cho` 直达练习；播放、暂停、页面跟随、BPM 77、变调夹 0–7 品、Android 返回键、断网启动与打开均通过。
+- [ ] 创建 draft Release，`tag_name=v0.2.0`、`target_commitish` 指向构建提交；上传 APK，核对 asset。
 - [ ] asset 成功后打 tag、publish；发布后 `main` 合回 `dev`。
 - [ ] 发布后回填 `CHANGELOG`、`TASK`、`DEVLOG` 的 Release / asset / SHA-256 信息。
 

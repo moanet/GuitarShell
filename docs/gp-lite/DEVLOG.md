@@ -17,7 +17,9 @@
 - 版本：`0.2.0` / `versionCode 141`；上一稳定版 `0.1.30` / `140`。
 - 构建：稳定 / dev 都生成 `gp-lite/player.html`、`editor.html` 并复制到 `www/gp-lite/`；`sw.js` 缓存两页，正式包可离线打开。
 - 本版内容：V2-00 至 V2-04 与 V3-01 至 V3-06 的用户可见能力合并；Release notes 只按 `0.1.30` 基线写「新增 / 变更」。
-- 待办：正式 APK、真机终验、GitHub Release；发布后回填 Release ID / asset ID / SHA-256。
+- 正式 APK：`dist/GuitarShell-0.2.0.apk`，4,857,060 字节，SHA-256 `83594AA605588F2071EA6AF22CBE4ADA782C59EA701343BE1634EC841B8BB7BE`；`versionName 0.2.0` / `versionCode 141`，签名证书与 `0.1.30` 一致。
+- 真机 `ca14b16`：书架 `GT` / `CHO` 角标、`.gtm` / `.cho` 直达练习、播放 / 暂停 / 页面跟随、BPM、变调夹、返回键、断网启动与打开均通过。
+- 待办：GitHub Release；发布后回填 Release ID / asset ID。
 
 ### 已知未决 / 风险
 
