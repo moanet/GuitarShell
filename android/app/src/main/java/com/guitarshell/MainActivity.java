@@ -161,6 +161,14 @@ public class MainActivity extends BridgeActivity {
             return;
         }
 
+        // 页面栈内优先后退：书架进入 GP-lite 练习页等同壳内跳转，
+        // 返回键应先返回上一页，而不是直接退出 App。
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack();
+            return;
+        }
+
         super.onBackPressed();
     }
 
