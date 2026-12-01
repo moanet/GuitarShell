@@ -29,7 +29,7 @@ for (const item of items) {
 
 // dev 版本只写进打包副本，源文件始终保留空的 BUILD_STAMP
 const buildStamp = process.env.GS_BUILD_STAMP || '';
-const versionFile = join(out, 'js', 'services', 'version.js');
+const versionFile = join(out, 'js', 'services', 'app', 'version.js');
 const versionText = readFileSync(versionFile, 'utf8');
 const marker = "export const BUILD_STAMP = '';";
 if (!versionText.includes(marker)) {

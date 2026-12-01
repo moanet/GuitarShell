@@ -138,7 +138,7 @@ TEST = r"""
     check('Tab 14 / 可见 37 / 热区 44', tabs.length === 4 && tabs.every((el) => cs(el).fontSize === '14px' && Math.abs(rect(el).height - 37) <= 2 && cs(el, '::after').content !== 'none' && hit(el, 0, rect(el).height / 2 + 2)) && tabs.every((el) => cs(el).fontWeight === (el.classList.contains('active') ? '700' : '600')), tabs.map((el) => `${cs(el).fontSize}/${rect(el).height.toFixed(1)}/${cs(el).fontWeight}`).join(','));
     check('320 下 Tab 单行不溢出', tabs.every((el) => el.scrollWidth <= el.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);
     check('Tab 文案固定', tabs.map((el) => el.textContent.trim()).join('/') === '乐谱/节拍器/调音器/记录', tabs.map((el) => el.textContent.trim()).join('/'));
-    const toastSvc = await import('/js/services/toast.js');
+    const toastSvc = await import('/js/services/ui/toast.js');
     toastSvc.showToast('外壳检查');
     await sleep(80);
     const appToast = document.querySelector('.app-toast');

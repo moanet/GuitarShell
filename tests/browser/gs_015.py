@@ -187,7 +187,7 @@ def main():
   sr.querySelector('#tagModalCancel').click(); await sleep(80);
   sr.querySelector('#batchExit').click(); await sleep(80);
 
-  const wd = await import('/js/services/webdav.js');
+  const wd = await import('/js/services/storage/webdav.js');
   out.timeouts = wd.webdavService.getTimeouts();
 
   const settings = document.querySelector('guitar-settings');
@@ -360,7 +360,7 @@ def main():
     if (sr.querySelectorAll('.score-card').length === 0) break;
     await sleep(200);
   }
-  const dbm = await import('/js/services/db.js');
+  const dbm = await import('/js/services/storage/db.js');
   out.downloadEmpty = {
     busy: settings.cloud.busy,
     summary: st.getElementById('cloudStatusText').textContent.trim(),

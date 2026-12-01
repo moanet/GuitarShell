@@ -1,5 +1,5 @@
 // ==========================================
-// js/services/quotes.js
+// js/services/share/quotes.js
 // 60 条练习卡片格言（0.1.14a，内容批次 2026-11-24）
 // 卡面只画 text；author / source 只留在数据层，不上卡面
 // 抽取：本地日期 FNV-1a 32bit，同一天稳定

@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。后续在 dev 做 0.2.x 小步迭代，达到规划节点再更新正式版。 |
+| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。后续在 dev 做 0.2.x 小步迭代，达到规划节点再更新正式版。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -147,7 +147,6 @@
 - **签名材料是单点风险**：release keystore 与证书必须离线备份；证书 SHA-256 变化会导致覆盖安装失败。
 - **仓库含已删除截图的 Git 历史**：不重写历史、不强推；当前工作树只保留批准的截图。
 - **构建产物不入库**：`www/`、`dist/`、keystore 系列始终保持在 `.gitignore` 中。
-- **服务层目录边界**：`js/services/` 已有 28 个文件，目录速览只能用“其余服务”兜底；后续可按 storage / audio / share 分域拆子目录，暂不排期。
 
 ## 6. 发布门禁
 
@@ -155,7 +154,7 @@
 
 - `CURRENT_TASK.md` 的目标、边界与验收项全部覆盖；未完成项已移出本版。
 - `dev` 每阶段已推，`git log origin/dev..dev` 为空；`main` 已 fast-forward 包含 `dev` 全部提交，不能缺开发提交就发版。
-- 版本号四处同步：`package.json` / `package-lock.json`、`js/services/version.js`、`sw.js`、`android/app/build.gradle`；`versionCode` 递增。
+- 版本号四处同步：`package.json` / `package-lock.json`、`js/services/app/version.js`、`sw.js`、`android/app/build.gradle`；`versionCode` 递增。
 - 新增静态 import 已加入 `sw.js` 的 `ASSETS_TO_CACHE`；`npm run check` 通过。
 - Web 360 / 320 回归通过；有 UI 或手势改动时补真机复核。
 - Android 正式包构建成功，`aapt` / `apksigner` 校验包名、版本、v1 / v2 签名与证书。
@@ -192,7 +191,7 @@ npm run apk:release
 
 产物位于 `android/app/build/outputs/apk/release/app-release.apk`。
 
-发布前必须同步四处版本号：`package.json` / `package-lock.json`、`js/services/version.js`、`sw.js` 与 `android/app/build.gradle`，避免线上继续使用旧缓存。完整门禁与冒烟清单见 §6 与 [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
+发布前必须同步四处版本号：`package.json` / `package-lock.json`、`js/services/app/version.js`、`sw.js` 与 `android/app/build.gradle`，避免线上继续使用旧缓存。完整门禁与冒烟清单见 §6 与 [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
 
 ## 8. 避坑指南
 
@@ -209,7 +208,7 @@ npm run apk:release
 11. **`!important` 会打败内联样式**：需要 JS 控制显隐的元素，样式表不要加 `!important`。
 12. **切歌前先存位**：返回书架、左右翻页都必须先 `saveReadingProgress()`。
 13. **云同步通道必须能换**：端点绝不写死；排查先点「测试连接」。被静态 import 的服务文件必须进 `ASSETS_TO_CACHE`。
-14. **版本号有多处**：`sw.js`、`js/services/version.js`、`package.json`、`android/app/build.gradle` 同步改；新文件进缓存清单。
+14. **版本号有多处**：`sw.js`、`js/services/app/version.js`、`package.json`、`android/app/build.gradle` 同步改；新文件进缓存清单。
 15. **同步点 key 带路径**：`gs_cloud_sync:<path>`，换账号 / 路径不会误判。
 16. **密码只进 vault**：AES-GCM、密钥不可导出；不写 localStorage、不进备份、不 `console.log`；局域网 http 自动隐藏保存功能。
 17. **音频只走 `audio.js`**：组件里禁止 `new AudioContext()` / `close()`；发声用 `click()` / `startMetronome()`，麦克风用 `openAnalyser()`。

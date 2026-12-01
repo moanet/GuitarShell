@@ -1,20 +1,20 @@
-import { dbService } from '../services/db.js';
-import { audioEngine } from '../services/audio.js';
-import { wakeLock } from '../services/wakelock.js';
+import { dbService } from '../services/storage/db.js';
+import { audioEngine } from '../services/audio/audio.js';
+import { wakeLock } from '../services/app/wakelock.js';
 import { matchPinyin } from '../lib/pinyin.js';
-import { hashBlob } from '../services/file-hash.js';
-import { findDuplicateScore } from '../services/score-dedup.js';
-import { themeColor, onThemeChange } from '../services/theme.js';
-import { BUILD_STAMP } from '../services/version.js';
+import { hashBlob } from '../services/score/file-hash.js';
+import { findDuplicateScore } from '../services/score/score-dedup.js';
+import { themeColor, onThemeChange } from '../services/app/theme.js';
+import { BUILD_STAMP } from '../services/app/version.js';
 import { showConfirm, showAlert } from './app-dialog.js';
-import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
-import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectTagStats } from '../services/tag-utils.js';
-import { splitPdfPages } from '../services/pdf-split.js';
-import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/gallery-picker.js';
-import { ensureCoverForScore } from '../services/cover-cache.js';
-import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGtmScore, gpLiteFormat } from '../services/score-format.js';
-import { parseTextScore, readTextBlob } from '../services/text-score.js';
-import { icon } from '../services/icons.js';
+import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
+import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectTagStats } from '../services/score/tag-utils.js';
+import { splitPdfPages } from '../services/score/pdf-split.js';
+import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/app/gallery-picker.js';
+import { ensureCoverForScore } from '../services/storage/cover-cache.js';
+import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGtmScore, gpLiteFormat } from '../services/score/score-format.js';
+import { parseTextScore, readTextBlob } from '../services/score/text-score.js';
+import { icon } from '../services/ui/icons.js';
 
 let pdfjsLib = null;
 

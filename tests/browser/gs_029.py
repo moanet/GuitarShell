@@ -115,7 +115,7 @@ TEST = r"""
   const checks = [];
   const check = (name, pass, detail = '') => checks.push({ name, pass: !!pass, detail });
   try {
-    const db = await import('/js/services/db.js');
+    const db = await import('/js/services/storage/db.js');
     await db.dbService.clearAllData();
     const reader = document.querySelector('guitar-sheet-reader');
     if (!reader?.shadowRoot) throw new Error('乐谱组件未就绪');

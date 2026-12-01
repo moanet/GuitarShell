@@ -1,7 +1,7 @@
-import { dbService } from '../services/db.js';
+import { dbService } from '../services/storage/db.js';
 import { showConfirm } from './app-dialog.js';
-import { getTodayPracticeSummary } from '../services/share-card.js';
-import { icon } from '../services/icons.js';
+import { getTodayPracticeSummary } from '../services/share/share-card.js';
+import { icon } from '../services/ui/icons.js';
 
 // 练习内容名称可能来自备份恢复（他人数据），进 innerHTML 前必须转义
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({

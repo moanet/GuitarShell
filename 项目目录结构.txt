@@ -23,22 +23,13 @@ GuitarShell/
 │  │  ├─ share-preview.js        今日练习卡片预览与保存 / 分享
 │  │  ├─ share-bg-crop.js        自定义背景 3:4 裁切
 │  │  └─ app-dialog.js           统一确认弹窗
-│  ├─ services/                 服务层（共 28 个文件，下列主要入口）
-│  │  ├─ db.js                   IndexedDB：乐谱、练习记录、标签、阅读进度
-│  │  ├─ backup.js               完整备份 / 恢复 / 清空
-│  │  ├─ webdav.js               坚果云 WebDAV 上传、下载、探测与冲突检测
-│  │  ├─ share-card.js           练习卡片绘制、排版与导出
-│  │  ├─ share-bg.js             6 套预设背景 + 2 套自定义背景
-│  │  ├─ cover-cache.js          封面缓存与孤儿清理
-│  │  ├─ storage-stats.js        存储占用、配额与资产统计
-│  │  ├─ pdf-split.js            PDF 页段拆分
-│  │  ├─ theme.js                主题切换与全站同步
-│  │  ├─ audio.js                共享 AudioContext 与节拍调度
-│  │  ├─ audio-analysis.js       音频测速与节奏分析
-│  │  ├─ pitch.js                音高检测算法
-│  │  ├─ vault.js                应用密码本机加密
-│  │  ├─ version.js              版本与备份 schema 单一来源
-│  │  └─ 其余 14 个服务          file-hash、icons、sheet-swipe、tunings、score-dedup、text-score、tag-utils、toast、ui-layer、sync-state、wakelock、quotes、gallery-picker、score-format
+│  ├─ services/                 服务层（28 个文件，按功能域分目录）
+│  │  ├─ storage/               db、backup、webdav、vault、sync-state、cover-cache、storage-stats
+│  │  ├─ audio/                 audio、audio-analysis、pitch、tunings
+│  │  ├─ share/                 share-card、share-bg、quotes
+│  │  ├─ score/                 score-format、text-score、pdf-split、tag-utils、score-dedup、file-hash
+│  │  ├─ app/                   version、theme、wakelock、gallery-picker
+│  │  └─ ui/                    toast、ui-layer、icons、sheet-swipe
 │  └─ lib/                       PDF.js、pdf-lib、拼音字典与本地依赖
 ├─ scripts/
 │  ├─ build-www.mjs              生成可部署的 www

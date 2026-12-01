@@ -16,7 +16,7 @@
 
 **冲突裁决顺序**（后者服从前者）：
 
-1. `js/services/version.js` 的版本实况
+1. `js/services/app/version.js` 的版本实况
 2. `README.md` 功能表（已发布版本的能力清单）
 3. `docs/screenshots/` 内的真实截图
 4. 本文件的示例与推荐值
@@ -81,7 +81,7 @@
 ### 2.2 版本四位一体
 
 - 海报版本号必须同时等于以下四处：
-  1. `js/services/version.js` 的 `APP_VERSION`
+  1. `js/services/app/version.js` 的 `APP_VERSION`
   2. `sw.js` 的 `APP_VERSION`
   3. GitHub Release tag
   4. Pages 线上实际加载的版本

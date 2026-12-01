@@ -112,7 +112,7 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 
 `gs_021.py`：
 
-- 直接调用 `js/services/webdav.js`，mock `fetch` 记录请求序列。
+- 直接调用 `js/services/storage/webdav.js`，mock `fetch` 记录请求序列。
 - 正常上传必须是 `PUT .uploading → PROPFIND 校验 → DELETE 正式文件 → MOVE 正式文件`，`Destination` 指向正式路径、`Overwrite: F`。
 - PROPFIND 返回的大小与 PUT 字节数不一致时，只删除临时文件，不碰正式文件。
 - MOVE 返回 409 或被 CORS 预检拦截（fetch TypeError）时，回退为 `PUT 正式文件 → PROPFIND 校验 → DELETE .uploading`，上传成功。

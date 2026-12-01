@@ -1,11 +1,11 @@
 // ==========================================
-// js/services/cover-cache.js
+// js/services/storage/cover-cache.js
 // 书架封面：PDF 只渲染第 1 页，图片等比缩到 320px，结果落 assets store
 // 同一份谱只生成一次；打开阅读页不依赖这里，封面失败不能阻塞阅读
 // ==========================================
 
 import { dbService } from './db.js';
-import { detectScoreFormat, SCORE_FORMAT } from './score-format.js';
+import { detectScoreFormat, SCORE_FORMAT } from '../score/score-format.js';
 
 const COVER_WIDTH = 320;
 const COVER_MAX_HEIGHT = 520;

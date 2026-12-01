@@ -1,5 +1,5 @@
 // ==========================================
-// js/services/pdf-split.js
+// js/services/score/pdf-split.js
 // 按页段从原 PDF 复制页面，生成一份完全独立的新 PDF。
 //
 // 设计约束：

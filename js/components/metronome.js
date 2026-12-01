@@ -1,15 +1,15 @@
 // ==========================================
 // 1. 样式区域
 // ==========================================
-import { audioEngine } from '../services/audio.js';
-import { analyzeAudioBuffer, decodeAudioBuffer } from '../services/audio-analysis.js';
-import { wakeLock } from '../services/wakelock.js';
+import { audioEngine } from '../services/audio/audio.js';
+import { analyzeAudioBuffer, decodeAudioBuffer } from '../services/audio/audio-analysis.js';
+import { wakeLock } from '../services/app/wakelock.js';
 import { showConfirm } from './app-dialog.js';
-import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
-import { bindSheetSwipe } from '../services/sheet-swipe.js';
-import { themeColor, onThemeChange } from '../services/theme.js';
-import { dbService } from '../services/db.js';
-import { icon } from '../services/icons.js';
+import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
+import { bindSheetSwipe } from '../services/ui/sheet-swipe.js';
+import { themeColor, onThemeChange } from '../services/app/theme.js';
+import { dbService } from '../services/storage/db.js';
+import { icon } from '../services/ui/icons.js';
 
 const metronomeCSS = `
   :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

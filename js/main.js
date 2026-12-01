@@ -1,9 +1,9 @@
-import { APP_VERSION, BUILD_STAMP } from './services/version.js';
-import { showToast } from './services/toast.js';
-import { initTheme } from './services/theme.js';
-import { dbService } from './services/db.js';
+import { APP_VERSION, BUILD_STAMP } from './services/app/version.js';
+import { showToast } from './services/ui/toast.js';
+import { initTheme } from './services/app/theme.js';
+import { dbService } from './services/storage/db.js';
 import { showConfirm } from './components/app-dialog.js';
-import { closeTopLayer, syncNativeLayerDepth, setLayerScope, isNavigationBlocked } from './services/ui-layer.js';
+import { closeTopLayer, syncNativeLayerDepth, setLayerScope, isNavigationBlocked } from './services/ui/ui-layer.js';
 
 // 主题只认 html[data-theme]；冷启动时再同步一次浏览器与原生系统栏
 initTheme();

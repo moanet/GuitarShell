@@ -7,14 +7,14 @@
 import {
   drawShareCard, canvasToPngBlob, saveShareCard, shareShareCard, cardFileName,
   canWebShareCard, SHARE_BACKGROUNDS, DEFAULT_SHARE_BG, getShareBackground
-} from '../services/share-card.js';
+} from '../services/share/share-card.js';
 import {
   CUSTOM_BG_ID, CUSTOM_BG_2_ID, CUSTOM_BG_IDS, isCustomBgId,
   getSelectedBackground, setSelectedBackground, getBackgroundDim,
   setBackgroundDim, loadCustomBackground, removeCustomBackground, pickCustomBackgroundFile
-} from '../services/share-bg.js';
-import { showToast } from '../services/toast.js';
-import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
+} from '../services/share/share-bg.js';
+import { showToast } from '../services/ui/toast.js';
+import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 import './share-bg-crop.js';
 
 function readShareBg() {

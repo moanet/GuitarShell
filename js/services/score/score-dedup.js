@@ -1,5 +1,5 @@
 // ==========================================
-// js/services/score-dedup.js
+// js/services/score/score-dedup.js
 // 作用：乐谱导入判重
 //
 // 判重顺序：
@@ -10,7 +10,7 @@
 // ==========================================
 
 import { hashBlob } from './file-hash.js';
-import { dbService } from './db.js';
+import { dbService } from '../storage/db.js';
 
 const defaultBackfill = (score, fileHash) => {
   if (score.id === undefined || score.id === null) return Promise.resolve();

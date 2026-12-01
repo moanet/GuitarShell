@@ -122,10 +122,10 @@ TEST_JS = r"""
 
   const reader = document.querySelector('guitar-sheet-reader');
   const settings = document.querySelector('guitar-settings');
-  const db = await import('/js/services/db.js');
-  const stats = await import('/js/services/storage-stats.js');
-  const bgStore = await import('/js/services/share-bg.js');
-  const bgLib = await import('/js/services/share-card.js');
+  const db = await import('/js/services/storage/db.js');
+  const stats = await import('/js/services/storage/storage-stats.js');
+  const bgStore = await import('/js/services/share/share-bg.js');
+  const bgLib = await import('/js/services/share/share-card.js');
 
   const cardHash = (c) => {
     const data = c.getContext('2d').getImageData(0, 0, 1080, 1920).data;
@@ -211,7 +211,7 @@ TEST_JS = r"""
   check('云端较新时显示已同步', sRoot.getElementById('cloudStatusText').textContent.trim() === '已同步', sRoot.getElementById('cloudStatusText').textContent.trim());
   check('已同步细节说明本机最新', sRoot.getElementById('cloudDetail').textContent.includes('本机已是最新'), sRoot.getElementById('cloudDetail').textContent.trim());
   check('已同步状态点为成功色', sRoot.getElementById('cloudDot').className === 'cloud-dot success', sRoot.getElementById('cloudDot').className);
-  const dbmod = await import('/js/services/db.js');
+  const dbmod = await import('/js/services/storage/db.js');
   const originalStamp = dbmod.dbService.getLocalChangeStamp;
   dbmod.dbService.getLocalChangeStamp = async () => { throw new Error('test'); };
   localStorage.setItem('gs_cloud_sync:GuitarShell/backup.json', JSON.stringify({ at: 1 }));
@@ -614,7 +614,7 @@ TEST_JS = r"""
   check('今日分钟正确', canvas.dataset.minutes === '35', canvas.dataset.minutes);
   check('网页端走下载通道', preview.dataset.shareChannel === 'web', preview.dataset.shareChannel);
 
-  const quotes = await import('/js/services/quotes.js');
+  const quotes = await import('/js/services/share/quotes.js');
   const ids = new Set(quotes.QUOTES.map(q => q.id));
   check('格言库共 60 条', quotes.QUOTES.length === 60, `count=${quotes.QUOTES.length}`);
   check('60 条格言 id 无重复', ids.size === 60, `unique=${ids.size}`);

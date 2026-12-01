@@ -142,7 +142,7 @@ Guitar Shell
 ├─ js/
 │  ├─ main.js                  入口、Tab 切换、组件加载、SW 注册
 │  ├─ components/              书架读谱、节拍器、调音器、练习记录、设置、分享预览、背景裁切、通用弹窗
-│  ├─ services/                IndexedDB、备份、WebDAV、分享卡、缓存、存储统计、主题、音频、版本
+│  ├─ services/                服务层：storage / audio / share / score / app / ui
 │  └─ lib/                     PDF.js、pdf-lib、拼音字典
 ├─ scripts/                    build-www.mjs、build-apk.mjs、check.mjs
 ├─ tests/browser/              gs_015–gs_030 浏览器回归

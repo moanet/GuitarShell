@@ -1,5 +1,5 @@
 // ==========================================
-// js/services/text-score.js
+// js/services/score/text-score.js
 // 轻量文本谱解析：TXT / Markdown / ChordPro 子集
 //
 // 目标：保留原文空格与换行，不做歌词重排、不做自动对齐。

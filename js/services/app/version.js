@@ -1,8 +1,8 @@
 // ==========================================
-// js/services/version.js
+// js/services/app/version.js
 // 作用：App 版本与备份格式版本的唯一来源
 // 注意：sw.js 是 classic script，无法 import，改版本时两处必须同步：
-//   - js/services/version.js  (APP_VERSION)
+//   - js/services/app/version.js  (APP_VERSION)
 //   - sw.js                   (APP_VERSION，同时升 CACHE_NAME)
 // ==========================================
 

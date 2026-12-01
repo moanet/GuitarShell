@@ -19,6 +19,7 @@
 **变更**
 
 - 文档目录重组：生效规范移入 `docs/Standard/`，旧 GP-lite 流水与制谱引擎资料归档到 `docs/history/`（仅本地参考，不入库）；根文档、目录树与链接同步更新。
+- 服务层按功能域拆分：`js/services/` 的 28 个文件移入 `storage / audio / share / score / app / ui` 六个子目录，只改路径与 import，不改业务行为。
 
 ## [0.2.0] — 2026-12-01
 

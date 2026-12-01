@@ -1,10 +1,10 @@
 // ==========================================
-// js/services/score-format.js
+// js/services/score/score-format.js
 // 乐谱格式的唯一判定入口：PDF / 图片 / 文本谱
 // 旧记录没有 format 字段时，用扩展名与 MIME 惰性推断
 // ==========================================
 
-import { icon } from './icons.js';
+import { icon } from '../ui/icons.js';
 
 export const SCORE_FORMAT = {
   PDF: 'pdf',

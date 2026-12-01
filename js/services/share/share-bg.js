@@ -1,11 +1,11 @@
 // ==========================================
-// js/services/share-bg.js
+// js/services/share/share-bg.js
 // 0.1.15 分享卡片第 7、8 套自定义背景：双槽位指针、选图、中心裁切、压缩、资产增删
 // 两套自定义背景各自一张图、各自压暗值；内容只存本机 IndexedDB，不上传
 // ==========================================
 
-import { dbService } from './db.js';
-import { pickGalleryImages } from './gallery-picker.js';
+import { dbService } from '../storage/db.js';
+import { pickGalleryImages } from '../app/gallery-picker.js';
 
 export const SHARE_BG_KEY = 'gs_share_bg';
 export const SHARE_BG_ASSET_KEY = 'gs_share_bg_asset';

@@ -16,7 +16,7 @@
 ## 2. 发布前静态检查
 
 - [ ] `CURRENT_TASK.md` 的目标、边界、验收项已覆盖；未完成项已移出本版。
-- [ ] 四处核心同步：`package.json`、`js/services/version.js`、`sw.js`、`android/app/build.gradle`；`package-lock.json` 与 README 版本徽标做一致性检查。
+- [ ] 四处核心同步：`package.json`、`js/services/app/version.js`、`sw.js`、`android/app/build.gradle`；`package-lock.json` 与 README 版本徽标做一致性检查。
 - [ ] `versionCode` 递增，`versionName` 与发布版本一致。
 - [ ] 新增静态 import 已加入 `sw.js` 的 `ASSETS_TO_CACHE`，无遗漏、无死路径。
 - [ ] `npm run check` 通过，JS 文件数、SW 缓存与版本号一致。

@@ -1,6 +1,6 @@
-import { audioEngine } from '../services/audio.js';
-import { wakeLock } from '../services/wakelock.js';
-import { showToast } from '../services/toast.js';
+import { audioEngine } from '../services/audio/audio.js';
+import { wakeLock } from '../services/app/wakelock.js';
+import { showToast } from '../services/ui/toast.js';
 import {
   detectYin,
   clampA4,
@@ -9,7 +9,7 @@ import {
   A4_MAX,
   medianFrequency,
   foldToGuitarFundamental
-} from '../services/pitch.js';
+} from '../services/audio/pitch.js';
 import {
   TUNING_PRESETS,
   CUSTOM_TUNING_ID,
@@ -20,10 +20,10 @@ import {
   normalizeCustomTuning,
   guitarNoteOptions,
   formatTuningNotes
-} from '../services/tunings.js';
-import { icon } from '../services/icons.js';
-import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
-import { bindSheetSwipe } from '../services/sheet-swipe.js';
+} from '../services/audio/tunings.js';
+import { icon } from '../services/ui/icons.js';
+import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
+import { bindSheetSwipe } from '../services/ui/sheet-swipe.js';
 
 // 提示音本身会被麦克风收进去：叮响的 0.32s 加上扬声器/采集尾音，
 // 这期间暂停 YIN，避免把提示音的低阶谐波当成琴声，把指针拽向右侧。
@@ -1244,7 +1244,7 @@ class GuitarTuner extends HTMLElement {
     this.renderPresetList();
     this.paintFeedback();
 
-    // YIN 基频检测已抽到 services/pitch.js：纯前端 DSP，浏览器与 WebView 共用
+    // YIN 基频检测已抽到 services/audio/pitch.js：纯前端 DSP，浏览器与 WebView 共用
     const updatePitch = () => {
       if (!this.isListening || !this.analyser) return;
 

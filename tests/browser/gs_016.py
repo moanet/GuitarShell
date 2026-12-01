@@ -470,7 +470,7 @@ def main():
 
   let badError = '';
   try {
-    const mod = await import('/js/services/pdf-split.js');
+    const mod = await import('/js/services/score/pdf-split.js');
     await mod.splitPdfPages(new Blob(['not a pdf'], { type: 'application/pdf' }), 1, 1);
   } catch (err) {
     badError = err.message || String(err);

@@ -4,20 +4,20 @@
 // Shadow DOM 隔离，抽屉固定在视口右侧，不参与页面布局
 // ==========================================
 
-import { APP_VERSION, BUILD_STAMP } from '../services/version.js';
-import { showToast } from '../services/toast.js';
-import { dbService } from '../services/db.js';
-import { getTheme, setTheme, onThemeChange, syncThemeImages } from '../services/theme.js';
+import { APP_VERSION, BUILD_STAMP } from '../services/app/version.js';
+import { showToast } from '../services/ui/toast.js';
+import { dbService } from '../services/storage/db.js';
+import { getTheme, setTheme, onThemeChange, syncThemeImages } from '../services/app/theme.js';
 import { showConfirm } from './app-dialog.js';
-import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
+import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 import {
   buildBackupPayload, getDataStats, parseBackupFile, restoreBackup, saveBackupFile
-} from '../services/backup.js';
+} from '../services/storage/backup.js';
 import {
   clearCoverCache, clearOrphanAssets, collectStorageStats, ensurePersistentStorage,
   findOrphanAssets, formatBytes
-} from '../services/storage-stats.js';
-import { icon } from '../services/icons.js';
+} from '../services/storage/storage-stats.js';
+import { icon } from '../services/ui/icons.js';
 import { CloudSyncController } from './cloud-sync.js';
 
 // 当前两套主题；未来新增主题只在数组末尾追加一项，设置页网格自动排下一行。

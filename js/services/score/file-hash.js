@@ -1,5 +1,5 @@
 // ==========================================
-// js/services/file-hash.js
+// js/services/score/file-hash.js
 // 作用：计算乐谱文件的内容哈希，用于导入去重
 //
 // 优先使用 Web Crypto 的 SHA-256；非安全上下文 / 老 WebView 不支持时，

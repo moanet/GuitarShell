@@ -1,11 +1,11 @@
-import { buildBackupPayload, restoreBackup, saveBackupFile } from '../services/backup.js';
-import { dbService } from '../services/db.js';
+import { buildBackupPayload, restoreBackup, saveBackupFile } from '../services/storage/backup.js';
+import { dbService } from '../services/storage/db.js';
 import { showConfirm } from './app-dialog.js';
-import { getCloudSyncSummary } from '../services/sync-state.js';
-import { describeCloudSync, formatSyncTime, readSyncState, writeSyncState } from '../services/sync-state.js';
-import { showToast } from '../services/toast.js';
-import { vaultService } from '../services/vault.js';
-import { webdavService } from '../services/webdav.js';
+import { getCloudSyncSummary } from '../services/storage/sync-state.js';
+import { describeCloudSync, formatSyncTime, readSyncState, writeSyncState } from '../services/storage/sync-state.js';
+import { showToast } from '../services/ui/toast.js';
+import { vaultService } from '../services/storage/vault.js';
+import { webdavService } from '../services/storage/webdav.js';
 
 const REMEMBER_KEY = 'gs_cloud_remember';
 const PASS_SECRET = 'webdav-pass';

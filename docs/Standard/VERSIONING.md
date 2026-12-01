@@ -105,7 +105,7 @@
 发版时必须同步以下**四处核心字段**：
 
 1. `package.json` 的 `version`
-2. `js/services/version.js` 的 `APP_VERSION`
+2. `js/services/app/version.js` 的 `APP_VERSION`
 3. `sw.js` 的 `APP_VERSION`（`CACHE_NAME` 由它派生，自动同步）
 4. `android/app/build.gradle` 的 `versionName` 和 `versionCode`
 
@@ -171,7 +171,7 @@
 | 字段 | 实际值 |
 | --- | --- |
 | `package.json` `version` | `0.1.26` |
-| `js/services/version.js` `APP_VERSION` | `0.1.26` |
+| `js/services/app/version.js` `APP_VERSION` | `0.1.26` |
 | `sw.js` `APP_VERSION` | `0.1.26` |
 | `build.gradle` `versionName` | `0.1.26` |
 | `build.gradle` `versionCode` | `136` |

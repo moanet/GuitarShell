@@ -1,5 +1,5 @@
 // ==========================================
-// js/services/vault.js
+// js/services/storage/vault.js
 // 作用：在本机加密保存敏感串（目前只有坚果云应用密码）
 //
 // 方案：AES-GCM 256 加密，密钥以「不可导出」的 CryptoKey 形式存进独立 IndexedDB。

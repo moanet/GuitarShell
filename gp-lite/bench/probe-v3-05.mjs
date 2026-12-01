@@ -169,7 +169,7 @@ async function setWidth(cdp, width) {
 
 async function seedAndRender(cdp, gtmSource, choSource) {
   return evaluate(cdp, `(async () => {
-    const { dbService } = await import('/js/services/db.js');
+    const { dbService } = await import('/js/services/storage/db.js');
     const existing = await dbService.getAllScores();
     for (const score of existing) await dbService.deleteScore(score.id);
     const gtm = ${JSON.stringify(gtmSource)};
@@ -253,7 +253,7 @@ async function main() {
 
     // 纯函数层：格式识别、标签、可播放判定
     const formatState = await evaluate(cdp, `(async () => {
-      const mod = await import('/js/services/score-format.js');
+      const mod = await import('/js/services/score/score-format.js');
       return {
         gtm: mod.detectScoreFormat('first-study.gtm', ''),
         cho: mod.detectScoreFormat('chordpro-8bars.cho', ''),

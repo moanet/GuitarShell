@@ -4,7 +4,7 @@
 // 挂载到 document.body，跨组件 Shadow DOM 共用
 // ==========================================
 
-import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
+import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 
 const dialogCSS = `
   :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

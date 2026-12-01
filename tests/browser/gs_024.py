@@ -204,7 +204,7 @@ window.addEventListener('unhandledrejection', e => window.__gsErrs.push(String(e
     return { count: m ? m.length : 0, chars: m ? [...new Set(m)] : [] };
   };
 
-  const db = await import('/js/services/db.js');
+  const db = await import('/js/services/storage/db.js');
   await db.dbService.clearAllData();
   reader.loadShelf();
   await sleep(250);

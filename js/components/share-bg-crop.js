@@ -7,9 +7,9 @@
 import {
   decodeBackgroundSource, encodeBackgroundCanvas, saveCustomBackgroundAsset,
   BG_SOURCE_MAX_BYTES, BG_WIDTH, BG_HEIGHT, CUSTOM_BG_ID
-} from '../services/share-bg.js';
-import { showToast } from '../services/toast.js';
-import { registerLayer, bindBackdrop } from '../services/ui-layer.js';
+} from '../services/share/share-bg.js';
+import { showToast } from '../services/ui/toast.js';
+import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;

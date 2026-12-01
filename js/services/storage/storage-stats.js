@@ -1,11 +1,11 @@
 // ==========================================
-// js/services/storage-stats.js
+// js/services/storage/storage-stats.js
 // 0.1.13 存储占用统计与缓存清理；0.1.14b 并入自定义背景资产
 // 只算数与清理，不渲染 UI；封面可重建，自定义背景只删失去引用的副本，用户曲谱永不自动删
 // ==========================================
 
 import { dbService } from './db.js';
-import { getActiveBackgroundAssetIds } from './share-bg.js';
+import { getActiveBackgroundAssetIds } from '../share/share-bg.js';
 
 const PERSIST_KEY = 'gs_storage_persist';
 const ASSET_KIND_BACKGROUND = 'share-bg';

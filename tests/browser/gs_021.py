@@ -10,7 +10,7 @@
 #   python tests/browser/gs_021.py
 #   GS_BASE_URL=http://127.0.0.1:8123/ python tests/browser/gs_021.py
 #
-# 直接调用 js/services/webdav.js，用 mock fetch 记录请求序列：
+# 直接调用 js/services/storage/webdav.js，用 mock fetch 记录请求序列：
 #   PUT 临时文件 → PROPFIND 校验 → DELETE 正式文件 → MOVE 临时文件
 # 并覆盖大小校验失败、MOVE 被 CORS 拦截后的 PUT 回退、MOVE 409 回退、
 # 回退 PUT 失败、下载回退临时文件、下载正式文件半截 JSON、首个端点 5xx 后锁端点。
@@ -149,7 +149,7 @@ def main():
 (async () => {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const out = {};
-  const wd = await import('/js/services/webdav.js');
+  const wd = await import('/js/services/storage/webdav.js');
   const svc = wd.webdavService;
   localStorage.setItem('gs_dav_base', 'http://mock.local/dav/');
 

@@ -1,5 +1,5 @@
 // ==========================================
-// js/services/audio-analysis.js
+// js/services/audio/audio-analysis.js
 // 本地音频分析：BPM + 调性（纯前端，不上传）
 //
 // 参考 Metronome 的 AudioAnalyzer 思路：

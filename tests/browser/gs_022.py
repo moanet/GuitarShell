@@ -157,7 +157,7 @@ def main():
   const $ = (id) => reader.shadowRoot.getElementById(id);
   const out = {};
 
-  const db = await import('/js/services/db.js');
+  const db = await import('/js/services/storage/db.js');
   await db.dbService.clearAllData();
   reader.loadShelf();
   await sleep(300);

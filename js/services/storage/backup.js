@@ -1,12 +1,12 @@
 // ==========================================
-// js/services/backup.js
+// js/services/storage/backup.js
 // 全局设置抽屉与读谱页共用的备份格式辅助
 // 备份载荷保持与既有「备份 / 恢复」完全兼容：
 //   scores[]（含 base64 文件、标签、阅读进度、书签）+ logs[]
 // ==========================================
 
 import { dbService } from './db.js';
-import { APP_VERSION, BACKUP_SCHEMA } from './version.js';
+import { APP_VERSION, BACKUP_SCHEMA } from '../app/version.js';
 
 const readAsDataURL = (blob) => new Promise((resolve, reject) => {
   const reader = new FileReader();

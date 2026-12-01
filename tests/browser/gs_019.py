@@ -277,7 +277,7 @@ def main():
   window.fetch = realFetch;
 
   // 5. 服务层直接验证：返回 File、无 base64 字段、失败计数
-  const gp = await import('/js/services/gallery-picker.js');
+  const gp = await import('/js/services/app/gallery-picker.js');
   window.Capacitor.Plugins.GalleryPicker.pickImages = async () => ({
     failed: 1,
     files: [
