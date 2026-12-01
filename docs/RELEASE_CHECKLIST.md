@@ -151,6 +151,7 @@
 ## 6. 构建与产物校验
 
 - [ ] `npm run apk:release` 构建成功。
+- [ ] `gp-lite/player.html`、`gp-lite/editor.html` 已重新生成并提交；GitHub Pages 根目录访问 `/gp-lite/` 两页不能 404。
 - [ ] 产物位于 `android/app/build/outputs/apk/release/app-release.apk`。
 - [ ] `aapt` 校验包名 `com.guitarshell`、`versionCode`、`versionName`。
 - [ ] `apksigner` 校验 v1 / v2 签名通过；证书 SHA-256 与本项目 release 证书一致。
