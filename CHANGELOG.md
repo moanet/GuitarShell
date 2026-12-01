@@ -31,6 +31,8 @@
 - `.cho` 卡片默认从原阅读器改为 GP-lite 练习视图，原谱入口保留为二级按钮。
 - 阅读器顶栏收为「返回 / 标题 / 更多」，打卡、保存进度、书签和拆分收进「更多」。
 
+- GitHub Release [`v0.2.0`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.0) 已发布，ID `464439176`；asset `GuitarShell-0.2.0.apk`，asset ID `816369103`，`4,857,060` 字节，digest `sha256:83594aa605588f2071ea6af22cbe4ada782c59ea701343be1634ec841b8bb7be`；tag 指向 `4a94c2d692d479a0f3c45596278dca6391c99852`。
+
 ## [0.1.30] — 2026-11-30
 
 > 版本号 `0.1.30` / `versionCode 140`。从 `0.1.29` 后的 dev 累积；分享卡、字体、记录页、日历双视图与色板描边均已真机验证并发布。

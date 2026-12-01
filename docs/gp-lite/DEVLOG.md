@@ -19,7 +19,7 @@
 - 本版内容：V2-00 至 V2-04 与 V3-01 至 V3-06 的用户可见能力合并；Release notes 只按 `0.1.30` 基线写「新增 / 变更」。
 - 正式 APK：`dist/GuitarShell-0.2.0.apk`，4,857,060 字节，SHA-256 `83594AA605588F2071EA6AF22CBE4ADA782C59EA701343BE1634EC841B8BB7BE`；`versionName 0.2.0` / `versionCode 141`，签名证书与 `0.1.30` 一致。
 - 真机 `ca14b16`：书架 `GT` / `CHO` 角标、`.gtm` / `.cho` 直达练习、播放 / 暂停 / 页面跟随、BPM、变调夹、返回键、断网启动与打开均通过。
-- 待办：GitHub Release；发布后回填 Release ID / asset ID。
+- 发布：GitHub Release `v0.2.0`（ID `464439176`，2026-12-01），asset `GuitarShell-0.2.0.apk`（asset ID `816369103`）；tag 指向 `4a94c2d692d479a0f3c45596278dca6391c99852`。GP-lite V3 转正收口。
 
 ### 已知未决 / 风险
 
