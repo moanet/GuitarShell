@@ -189,13 +189,18 @@ def main():
   };
 
   const viewer = sr.querySelector('#viewer');
-  const ids = ['btnBack', 'btnLog', 'btnSavePos', 'btnBookmarks', 'btnSplit'];
-  const buttons = ids.map(id => sr.querySelector('#' + id));
-  const rects = buttons.map(btn => btn.getBoundingClientRect());
+  const backBtn = sr.querySelector('#btnBack');
+  const moreBtn = sr.querySelector('#btnMore');
+  const readerTitle = sr.querySelector('#readerTitle');
+  const moreIds = ['btnLog', 'btnSavePos', 'btnBookmarks', 'btnSplit'];
+  const moreButtons = moreIds.map(id => sr.querySelector('#' + id));
+  const rects = [backBtn, readerTitle, moreBtn].map(el => el.getBoundingClientRect());
   out.toolbar = {
-    labels: Array.from(sr.querySelectorAll('.tool-btn .tl')).map(el => el.textContent),
-    visible: buttons.every(btn => getComputedStyle(btn).display !== 'none'),
-    oneRow: Math.max(...rects.map(r => r.top)) - Math.min(...rects.map(r => r.top)) < 1,
+    labels: [backBtn.getAttribute('aria-label'), moreBtn.getAttribute('aria-label')],
+    title: readerTitle.textContent.trim(),
+    moreLabels: moreButtons.filter(btn => getComputedStyle(btn).display !== 'none').map(btn => btn.querySelector('.tl')?.textContent || ''),
+    visible: getComputedStyle(backBtn).display !== 'none' && getComputedStyle(moreBtn).display !== 'none' && !!readerTitle.textContent.trim(),
+    oneRow: Math.abs(rects[0].top - rects[2].top) < 1 && Math.abs(rects[1].top + rects[1].height / 2 - (rects[0].top + rects[0].height / 2)) < 2,
     inViewport: rects.every(r => r.left >= 0 && r.right <= innerWidth),
     heights: rects.map(r => Math.round(r.height)),
     widths: rects.map(r => Math.round(r.width))
@@ -385,7 +390,9 @@ def main():
         assert out["toolbar"]["visible"] is True, out
         assert out["toolbar"]["oneRow"] is True, out
         assert out["toolbar"]["inViewport"] is True, out
-        assert out["toolbar"]["labels"] == ["返回", "打卡", "存进度", "书签", "拆分"], out
+        assert out["toolbar"]["labels"] == ["返回书架", "更多阅读操作"], out
+        assert out["toolbar"]["title"], out
+        assert out["toolbar"]["moreLabels"] == ["打卡", "存进度", "书签", "拆分"], out
         assert out["pinch"]["supported"] is True, out
         assert out["pinch"]["scale"] > 1.2, out
         assert out["pinch"]["scrollLeft"] > 0, out

@@ -43,14 +43,15 @@ Release notes 只写「新增 / 变更」；没有内容的「修复」段省略
 - [x] 版本 bump：`package.json`、`package-lock.json`、`js/services/version.js`、`sw.js`、`android/app/build.gradle`、README 徽标、`tests/browser/gs_026.py`。
 - [x] `CHANGELOG.md` 已写入 `0.2.0` 的「新增 / 变更」，未写「修复」。
 - [x] 迁移提交 `948622e`；`main` 已 fast-forward 到该提交。
-- [x] `npm run build:gp-lite` 成功：`gp-lite/player.html` 265,162 字节，`editor.html` 220,273 字节。
-- [x] 稳定 `npm run www` 成功：`www/gp-lite/player.html` 265,162 字节、`editor.html` 220,273 字节；`www/lab` 不存在。
+- [x] `npm run build:gp-lite` 成功：`gp-lite/player.html` 272,684 字节，`editor.html` 226,242 字节（当前工作树 CRLF）。
+- [x] 稳定 `npm run www` 成功：`www/gp-lite/player.html` 272,684 字节、`editor.html` 226,242 字节；`www/lab` 不存在。
 - [x] 迁移后 `npm run check` 通过；V3-06、V3-05、V3-04、V3-03、V3-02c、V3-02b、V3-01a、V3-01 探针通过。
+- [x] L2 发版冒烟：`gs_022`、`gs_023`、`gs_018`、`gs_026` 通过；`gs_018` 已按 V3-06 新阅读器顶栏更新断言。
 
 ## 4. 待完成
 
-- [ ] 版本 bump 提交（包含本任务书与最终版本文件），保持 `git status --short` 为空后再构建。
-- [ ] 跑 L2 发版冒烟：`gs_022`、`gs_023`、`gs_018`、`gs_026`。
+- [x] 版本 bump 提交 `62540c7`；发布构建前保持 `git status --short` 为空。
+- [ ] 提交 `gs_018` 顶栏断言更新与本任务书状态。
 - [ ] `npm run apk:release` 构建 `dist/GuitarShell-0.2.0.apk`。
 - [ ] `aapt` / `apksigner` 校验包名、版本、签名；记录字节数与 SHA-256。
 - [ ] 最终 APK 真机关键路径：书架 `.gtm` / `.cho` 直达练习、播放 / 暂停 / 继续、BPM、变调夹、返回键回书架、断网打开。
