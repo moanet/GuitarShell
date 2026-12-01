@@ -1,7 +1,7 @@
 // 0.2.x 练习连续性专项探针：上次位置、点小节循环、逐步加速。
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -10,6 +10,8 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const PLAYER = `${pathToFileURL(path.join(ROOT, 'gp-lite/player.html')).href}?draft=1&scoreId=probe-v4-01`;
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const PORT = 29401;
+const VIEW_W = Number(process.env.GS_PROBE_W || 390);
+const VIEW_H = Number(process.env.GS_PROBE_H || 900);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 function expect(name, ok, detail = '') {
@@ -138,7 +140,7 @@ async function main() {
     });
     await cdp.send('Page.enable');
     await cdp.send('Runtime.enable');
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 900, deviceScaleFactor: 1, mobile: true });
+    await cdp.send('Emulation.setDeviceMetricsOverride', { width: VIEW_W, height: VIEW_H, deviceScaleFactor: 1, mobile: true });
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `(() => {
         window.__wakeProbe = { requests: 0, releases: 0 };
@@ -176,6 +178,10 @@ async function main() {
     const saved = await evaluate(cdp, `__m1.sessionInfo()`);
     expect('暂停后写入 tick / BPM', paused.tick > 0 && saved?.tick === paused.tick && saved.bpm === 90,
       JSON.stringify({ tick: paused.tick, bpm: saved?.bpm }));
+    const practiceAfterPause = await evaluate(cdp, `__m1.practiceLogInfo()`);
+    expect('实际播放计时随播放开始、暂停停止',
+      practiceAfterPause.durationSec >= 1 && practiceAfterPause.durationSec <= 3,
+      JSON.stringify(practiceAfterPause));
 
     await cdp.send('Page.reload', { ignoreCache: true });
     await sleep(900);
@@ -246,6 +252,46 @@ async function main() {
     expect('关闭再开启循环保留原目标，主动开启加速才抬到当前 +10',
       loopCycle.afterOff === '100' && loopCycle.afterOn === '100' && loopCycle.afterEnable === '110',
       JSON.stringify(loopCycle));
+
+    const logUi = await evaluate(cdp, `(() => {
+      localStorage.removeItem('gs-gp-lite-practice-queue-v1');
+      const button = document.getElementById('log-save');
+      return { text: button?.textContent || '', disabled: Boolean(button?.disabled), panel: button?.closest('#more-panel') != null };
+    })()`);
+    expect('更多面板出现“记录本次练习”按钮',
+      logUi.text === '记录本次练习' && logUi.disabled === false && logUi.panel === true,
+      JSON.stringify(logUi));
+
+    if (process.env.GS_PROBE_SHOT) {
+      await evaluate(cdp, `(() => { document.getElementById('more').click(); return true; })()`);
+      await sleep(250);
+      const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(process.env.GS_PROBE_SHOT, Buffer.from(shot.data, 'base64'));
+      await evaluate(cdp, `(() => { document.getElementById('more-close').click(); return true; })()`);
+    }
+
+    const short = await evaluate(cdp, `__m1.savePracticeLog()`);
+    const shortInfo = await evaluate(cdp, `({ ...__m1.practiceLogInfo(), status: __m1.state().status })`);
+    expect('不足 1 分钟不写队列，状态栏提示门槛',
+      short.ok === false && short.reason === 'short' && shortInfo.queued === 0 && /满 1 分钟后再记录/.test(shortInfo.status || ''),
+      JSON.stringify({ short, shortInfo }));
+
+    const savedLog = await evaluate(cdp, `(() => {
+      const result = __m1.savePracticeLogForTest(65);
+      const queue = JSON.parse(localStorage.getItem('gs-gp-lite-practice-queue-v1') || '[]');
+      return { result, queue, info: __m1.practiceLogInfo() };
+    })()`);
+    const first = savedLog.queue[0];
+    expect('满 1 分钟后入队一条，按钮变为已记录',
+      savedLog.result.queued === true && savedLog.queue.length === 1
+      && first?.name === 'GP-lite · probe-accel-v4' && first?.durationSec === 65 && first?.auto === false
+      && savedLog.info.button === '已记录本次' && savedLog.info.disabled === true,
+      JSON.stringify({ result: savedLog.result, first, info: savedLog.info }));
+
+    const again = await evaluate(cdp, `(() => { const result = __m1.savePracticeLog(); return { result, queued: __m1.practiceLogInfo().queued }; })()`);
+    expect('同一页面会话不重复写第二条',
+      again.result.reason === 'already' && again.queued === 1,
+      JSON.stringify(again));
 
     expect('全程 0 个控制台 / 运行时错误', errors === 0, JSON.stringify({ errors }));
     console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速。');

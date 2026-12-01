@@ -10,6 +10,7 @@ const ASSETS_TO_CACHE = [
   './js/main.js',
   './js/services/storage/db.js',
   './js/services/storage/webdav.js',
+  './js/services/storage/practice-record-queue.js',
   './js/services/app/version.js',
   './js/services/storage/vault.js',
   './js/services/audio/audio.js',

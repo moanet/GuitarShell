@@ -658,6 +658,10 @@
     </div>
   </div>
   <div class="more-section">
+    <span class="more-label">记录</span>
+    <button class="ghost-btn" id="log-save" type="button">记录本次练习</button>
+  </div>
+  <div class="more-section">
     <a class="open-btn" id="edit" href="editor.html">编辑</a>
     <button class="open-btn" id="open" type="button">打开 .gtm / .cho</button>
   </div>
@@ -693,6 +697,13 @@ const {
   normalizePickedRange
 } = MODULES['practice-loop.js'];
 const { startPracticeWakeLock, practiceWakeLockState } = MODULES['practice-wakelock.js'];
+const {
+  createPracticeTimer,
+  buildPracticeRecord,
+  queuePracticeRecord,
+  readPracticeQueue,
+  PRACTICE_MIN_SECONDS
+} = MODULES['practice-record.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 
@@ -739,6 +750,7 @@ const morePanel = $('more-panel');
 const moreCloseBtn = $('more-close');
 const transportEl = $('transport');
 const transportToggle = $('transport-toggle');
+const logSaveBtn = $('log-save');
 
 const APP_MODE = (() => {
   try {
@@ -784,6 +796,7 @@ moreBtn.addEventListener('click', (event) => {
   setMoreOpen(morePanel.hidden);
 });
 moreCloseBtn.addEventListener('click', () => setMoreOpen(false));
+if (logSaveBtn) logSaveBtn.addEventListener('click', () => { savePracticeRecordFromPage(); });
 document.addEventListener('click', (event) => {
   if (morePanel.hidden) return;
   if (morePanel.contains(event.target) || moreBtn.contains(event.target)) return;
@@ -830,6 +843,10 @@ let lastNoteMidi = null;
 let firstNoteMidi = null;
 let tempoFactor = 1;
 let currentBpm = 0;
+const practiceTimer = createPracticeTimer();
+let practiceBpmStart = null;
+let practiceBpmMax = null;
+let practiceLogged = false;
 const BPM_MIN = 30;
 const BPM_MAX = 240;
 let currentScoreId = '';
@@ -1006,6 +1023,7 @@ function setBpm(value) {
   if (wasPlaying) pausePlayback('BPM 已变化，已暂停');
   currentBpm = next;
   tempoFactor = base ? currentBpm / base : 1;
+  notePracticeBpm(currentBpm);
   syncBpmControl();
   updateMeta();
   scheduleSessionSave();
@@ -1015,6 +1033,79 @@ function setBpm(value) {
     : `BPM ${bpmText(currentBpm)} · 原速 ${bpmText(base)}`;
   setStatus(`${speedText} · ${paused ? '点继续' : '就绪'}`);
   return currentBpm;
+}
+
+function practiceBpmValue(value) {
+  const n = Number(value);
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : null;
+}
+
+function notePracticeBpm(value) {
+  const bpm = practiceBpmValue(value);
+  if (bpm == null) return;
+  if (practiceBpmMax == null || bpm > practiceBpmMax) practiceBpmMax = bpm;
+}
+
+function practiceSeconds() {
+  return Math.max(0, Math.round(practiceTimer.elapsedMs() / 1000));
+}
+
+function practiceDurationText(sec) {
+  const total = Math.max(0, Math.round(Number(sec) || 0));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function setLogSaveState() {
+  if (!logSaveBtn) return;
+  if (practiceLogged) {
+    logSaveBtn.textContent = '已记录本次';
+    logSaveBtn.disabled = true;
+  } else {
+    logSaveBtn.textContent = '记录本次练习';
+    logSaveBtn.disabled = false;
+  }
+}
+
+function resetPracticeRecord() {
+  practiceTimer.reset();
+  practiceBpmStart = null;
+  practiceBpmMax = null;
+  practiceLogged = false;
+  setLogSaveState();
+}
+
+function practiceRecordSnapshot() {
+  const durationSec = practiceSeconds();
+  return buildPracticeRecord({
+    durationSec,
+    name: currentName,
+    scoreName: currentName,
+    scoreId: currentScoreId,
+    bpmStart: practiceBpmStart ?? currentTempo(),
+    bpmEnd: currentTempo(),
+    bpm: practiceBpmMax,
+    createdAt: Date.now()
+  });
+}
+
+function savePracticeRecordFromPage() {
+  if (practiceLogged) return { ok: false, reason: 'already', durationSec: practiceSeconds() };
+  const durationSec = practiceSeconds();
+  if (durationSec < PRACTICE_MIN_SECONDS) {
+    setStatus(`本次已播放 ${practiceDurationText(durationSec)} · 满 1 分钟后再记录`);
+    return { ok: false, reason: 'short', durationSec };
+  }
+  try {
+    const record = practiceRecordSnapshot();
+    queuePracticeRecord(record);
+    practiceLogged = true;
+    setLogSaveState();
+    setStatus(`已记录本次练习 · ${practiceDurationText(record.durationSec)}`);
+    return { ok: true, record };
+  } catch (err) {
+    setStatus(`记录失败：${err.message}`);
+    return { ok: false, reason: 'error', durationSec };
+  }
 }
 
 function currentTotalTicks() {
@@ -1318,6 +1409,7 @@ function syncPendingBoundary() {
   if (Number.isFinite(pending.bpm) && pending.bpm !== currentBpm) {
     currentBpm = pending.bpm;
     tempoFactor = baseTempo() ? currentBpm / baseTempo() : 1;
+    notePracticeBpm(currentBpm);
     syncBpmControl();
   }
   playState.pendingBoundary = null;
@@ -2092,6 +2184,7 @@ function stopPlayback(message = '', { keepLine = false, suspend = true, saveSess
   clearScheduler();
   clearCountInSources();
   playState = null;
+  practiceTimer.setPlaying(false);
   paused = false;
   pausedTick = 0;
   followPaused = false;
@@ -2132,6 +2225,7 @@ function pausePlayback(message = '已暂停') {
   clearCountInSources();
   flushPracticeSession(tick);
   playState = null;
+  practiceTimer.setPlaying(false);
   paused = true;
   pausedTick = tick;
   suspendAudio();
@@ -2154,6 +2248,7 @@ function finishPlayback() {
   clearCountInSources();
   flushPracticeSession(0);
   playState = null;
+  practiceTimer.setPlaying(false);
   paused = false;
   pausedTick = 0;
   accelState.active = false;
@@ -2273,6 +2368,9 @@ async function startPlayback(fromTick = 0) {
       loop,
       pendingBoundary: null
     };
+    practiceTimer.setPlaying(true);
+    if (practiceBpmStart == null) practiceBpmStart = tempo;
+    notePracticeBpm(tempo);
     paused = false;
     pausedTick = 0;
     followPaused = false;
@@ -2292,6 +2390,7 @@ async function startPlayback(fromTick = 0) {
     }
   } catch (err) {
     playState = null;
+    practiceTimer.setPlaying(false);
     playBtn.textContent = '播放';
     setStatus(`无法启动播放：${err.message}`);
   } finally {
@@ -2500,6 +2599,7 @@ function buildChordPro(text, name = '', { resetSpeed = true, restore = true } = 
 function loadSource(text, name = '', format = '', { resetSpeed = true, restore = true } = {}) {
   stopVoiceDemo();
   stopPlayback('');
+  resetPracticeRecord();
   currentSource = text;
   currentName = name || currentName;
   const forced = String(format || '').toLowerCase();
@@ -2707,7 +2807,7 @@ document.addEventListener('visibilitychange', () => {
     else flushPracticeSession();
   }
 });
-window.addEventListener('pagehide', () => { flushPracticeSession(); });
+window.addEventListener('pagehide', () => { practiceTimer.setPlaying(false); flushPracticeSession(); });
 
 $('open').addEventListener('click', () => { setMoreOpen(false); fileInput.click(); });
 fileInput.addEventListener('change', async () => {
@@ -2851,6 +2951,18 @@ window.__m1 = {
       accelConfig: currentAccelState(),
       pickAnchor: loopPickAnchor
     },
+    practice: {
+      durationSec: practiceSeconds(),
+      logged: practiceLogged,
+      bpmStart: practiceBpmStart,
+      bpmMax: practiceBpmMax,
+      bpmEnd: currentTempo(),
+      button: logSaveBtn?.textContent || '',
+      disabled: Boolean(logSaveBtn?.disabled),
+      queued: (() => {
+        try { return readPracticeQueue(window.localStorage).length; } catch { return 0; }
+      })()
+    },
     status: statusEl.textContent
   }),
   play: () => startPlayback(0),
@@ -2880,7 +2992,36 @@ window.__m1 = {
     return loadSource(text, name, format);
   },
   loadChordPro: (text, name = 'probe.cho') => loadSource(text, name, 'cho'),
-  wakeLock: () => practiceWakeLockState()
+  wakeLock: () => practiceWakeLockState(),
+  practiceLogInfo: () => ({
+    durationSec: practiceSeconds(),
+    logged: practiceLogged,
+    bpmStart: practiceBpmStart,
+    bpmMax: practiceBpmMax,
+    bpmEnd: currentTempo(),
+    button: logSaveBtn?.textContent || '',
+    disabled: Boolean(logSaveBtn?.disabled),
+    queued: (() => {
+      try { return readPracticeQueue(window.localStorage).length; } catch { return 0; }
+    })()
+  }),
+  savePracticeLog: () => savePracticeRecordFromPage(),
+  savePracticeLogForTest: (seconds = 65) => {
+    const record = buildPracticeRecord({
+      durationSec: seconds,
+      name: currentName,
+      scoreName: currentName,
+      scoreId: currentScoreId,
+      bpmStart: practiceBpmStart ?? currentTempo(),
+      bpmEnd: currentTempo(),
+      bpm: practiceBpmMax,
+      createdAt: Date.now()
+    });
+    const result = queuePracticeRecord(record);
+    practiceLogged = true;
+    setLogSaveState();
+    return { record, ...result };
+  }
 };
 
 // 默认直接进播放页：不经过模式选择，也不先显示编辑器。

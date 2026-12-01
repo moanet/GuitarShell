@@ -259,7 +259,7 @@ export const dbService = {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(LOG_STORE_NAME, 'readwrite');
       const store = tx.objectStore(LOG_STORE_NAME);
-      const record = { ...logData, createdAt: Date.now(), scoreId: logData.scoreId || '' };
+      const record = { ...logData, createdAt: Number(logData.createdAt) || Date.now(), scoreId: logData.scoreId || '' };
       const request = store.add(record);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);

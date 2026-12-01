@@ -1,93 +1,105 @@
-# 当前任务：0.2.x 练习连续性第二批 C（GP-lite 练习页常亮）
+# 当前任务：0.2.x 练习连续性第二批 D（GP-lite 手动补记练习）
 
-> 起始稳定版本：`0.2.0` · 分支：`dev` · 状态：已完成（2026-12-01，浏览器与真机均确认无问题）
+> 起始稳定版本：`0.2.0` · 分支：`dev` · 状态：进行中（2026-12-01，代码与浏览器探针通过，待真机）
 >
 > 目标版本：不预设；未实机验证的构建保持 dev。
 >
-> 前序任务书：[CURRENT_TASK-0.2.0-dev-services-split.md](docs/archive/CURRENT_TASK-0.2.0-dev-services-split.md)；A / B 交付见 `CHANGELOG.md` `[Unreleased]`。
+> 前序任务：C 常亮已完成，浏览器与真机确认无问题；A / B 交付见 `CHANGELOG.md` `[Unreleased]`。
 
-## 1. 任务队列
+## 1. 本轮目标
 
-| 梯队 | 编号 | 任务 | 判断 | 本轮 |
-| --- | --- | --- | --- | --- |
-| 第一 | A | 上次位置 | 已完成 | 否 |
-| 第一 | B | 点小节循环 + 逐步加速 | 已完成 | 否 |
-| 第二 | C | 常亮 | 练习页可见即常亮，复用 KeepAwake | 是 |
-| 第二 | D | 练习记录 | 依赖现有打卡体系，先想清数据口径 | 否 |
-| 第三 | E | 横屏 | 单独评估，不与常亮绑定 | 否 |
-| 第三 | F | MIME | 先确认 V3-02b 已解决的范围，可能只剩兜底 | 否 |
-| 第三 | G | 引导 | 一次性提示条，不做完整引导流程 | 否 |
+把 GP-lite 的实际播放时长接入现有练习记录，但不自动写库：
 
-## 2. 本轮目标
+- 在播放器“更多”面板增加「记录本次练习」按钮。
+- 只有用户主动点击才生成记录；不自动记录、不在退出时弹确认。
+- 记录时长只累计实际播放状态：播放开始计时，暂停、停止、切后台、页面隐藏即停止；预备拍包含在播放状态内。
+- 每次进入播放器最多记录一条；保存后按钮变为「已记录本次」，本次页面会话不再重复写入。
+- 播放不足 60 秒不写记录，状态栏提示「满 1 分钟后再记录」。
+- 记录先写入待同步队列，返回主应用时由主应用统一落 IndexedDB；生成页不直接操作数据库。
+- 记录写入成功后出现在现有练习记录页，名称形如 `GP-lite · 曲名`，不带“自动”徽标。
 
-只做 GP-lite 练习页的屏幕常亮，不新增开关，不改阅读器、节拍器、调音器已有的常亮引用计数。
+## 2. 数据口径
 
-行为口径：
+记录字段：
 
-- GP-lite 播放器页面只要处于前台可见，就保持屏幕常亮；暂停看谱、调手型、看指法时也不熄屏。
-- 切到后台立即释放；回到前台重新申请。
-- 退出练习页、返回书架或页面被卸载时释放。
-- 原生壳优先走现有 `KeepAwake` 插件；浏览器 / PWA 用 `navigator.wakeLock.request('screen')` 兜底。
-- 申请失败不阻断打开、播放或记谱，只降级为系统默认熄屏。
-- 不改变 A / B 的会话恢复、点小节循环、逐步加速行为。
+```json
+{
+  "name": "GP-lite · 曲名",
+  "source": "gp-lite",
+  "mode": "practice",
+  "auto": false,
+  "minutes": 5,
+  "durationSec": 312,
+  "bpm": 100,
+  "bpmStart": 84,
+  "bpmEnd": 100,
+  "scoreId": "…",
+  "scoreName": "原文件名.gtm",
+  "createdAt": 0
+}
+```
+
+- `durationSec`：实际播放累计秒数，四舍五入；`minutes` 按 `max(1, round(durationSec / 60))` 计算，用于现有统计。
+- `bpmStart`：本次首次进入播放时的 BPM；`bpmEnd`：保存时的 BPM；`bpm`：两者与播放中出现过的最大值取最大。
+- `createdAt`：用户点击记录的时间；主应用落库时保留，不用同步时间覆盖。
+- `scoreId` / `scoreName`：沿用当前曲目信息；没有 `scoreId` 时留空字符串。
+- 不写入循环 / 加速配置到记录主字段；现有记录页不展示，避免扩大本轮范围。
+
+队列：
+
+- `localStorage['gs-gp-lite-practice-queue-v1']`，数组，最多 50 条；写入失败不阻断播放。
+- 主应用启动与 `pageshow` 时消费队列：逐条 `dbService.addLog`，成功后从队列移除，失败保留待下次。
+- 主应用消费后广播 `log-updated`，练习记录页刷新。
 
 ## 3. 非目标
 
-- 不加“常亮”开关、不写设置项、不做按播放状态区分的常亮策略。
-- 不改 `js/services/app/wakelock.js` 的全局引用计数，也不改 reader / metronome / tuner 的 reason。
-- 不改 Android `KeepAwakePlugin` 的 enable / disable 语义。
-- 不做 D 练习记录、E 横屏、F MIME、G 引导。
-- 不升版本号、不构建正式 APK、不发 Release；需要真机时另走 dev 包。
+- 不自动记录，不在退出时弹确认，不新增练习记录 Tab 或完整表单。
+- 不合并同曲同天记录；每次手动保存各成一条。
+- 不改节拍器、阅读器已有自动记录逻辑。
+- 不做练习记录按曲目下钻、不做 GP-lite 记录详情页。
+- 不升版本号、不构建正式 APK、不发 Release。
 
 ## 4. 代码落点
 
-- `gp-lite/engine/proto/practice-wakelock.js`：新增独立常亮控制器，原生优先、Web 兜底，绑定 `visibilitychange` / `pagehide` / `pageshow`；支持依赖注入，便于 Node 测试。
-- `gp-lite/engine/proto/build-player.mjs`：把 `practice-wakelock.js` 加入 `ORDER`，让播放器生成页内联。
-- `gp-lite/engine/pages/player.template.html`：启动时调用 `startPracticeWakeLock()`；在 `window.__m1` 暴露 `wakeLock()` 供探针读取状态。
-- `gp-lite/engine/tests/practice-continuity.test.mjs`：补 Web / 原生两条路径与可见性生命周期测试。
-- `gp-lite/bench/probe-v4-01.mjs`：注入 Web Wake Lock stub，断言练习页加载即申请常亮。
-- `gp-lite/player.html`：重新生成，随提交入库；`sw.js` 缓存清单不变。
+- `gp-lite/engine/proto/practice-record.js`：播放计时器、记录归一化、待同步队列写入；纯函数可测。
+- `gp-lite/engine/proto/build-player.mjs`：加入 `ORDER`。
+- `gp-lite/engine/pages/player.template.html`：更多面板按钮、播放状态钩子、BPM 记录、点击保存与状态提示；`__m1` 增加探针读取入口。
+- `js/services/storage/practice-record-queue.js`：主应用消费队列，逐条落库；失败保留。
+- `js/services/storage/db.js`：`addLog` 保留调用方传入的 `createdAt`，让补记时间不被同步时间覆盖。
+- `js/main.js`：启动与 `pageshow` 消费队列，广播 `log-updated`。
+- `sw.js`：缓存新增的 `practice-record-queue.js`。
+- `gp-lite/engine/tests/practice-record.test.mjs`：计时、归一化、队列、消费测试。
+- `gp-lite/bench/probe-v4-01.mjs`：补“按钮存在 / 不足 1 分钟不写 / 满 1 分钟入队”断言。
 
 ## 5. 验收
 
-### 行为
-
-- 打开 GP-lite 练习页，页面可见时 `wakeLock()` 为 active，Web 端申请一次 `screen` 锁；原生壳走 `KeepAwake.enable`。
-- 页面隐藏：释放当前锁；恢复可见：重新申请。
-- `pagehide` / 退出练习页：释放；`pageshow` 从往返缓存恢复时重新申请。
-- 原生插件不可用时回退 Web Wake Lock；两者都不可用时不报错、不阻断页面。
-- 阅读器、节拍器、调音器的常亮行为不回退；GP-lite 退出后不残留常亮。
-
-### 工程门禁
-
-- `npm run check` 通过。
-- `npm run build:gp-lite` 通过，`gp-lite/player.html` 与 `editor.html` 重新生成。
-- `npm run www` 通过。
-- 逐个运行 `gp-lite/engine/tests/*.test.mjs`，14 个脚本全部通过。
-- `probe-v4-01.mjs` 通过，包含常亮申请断言。
-- `CHANGELOG.md` 的 `[Unreleased]` 增加 C 条目后再提交。
-- `git status` 只包含本批改动；`docs/history/` 仍保持本地不入库。
-
-### 实际验收（2026-12-01）
-
-- 单元测试：`practice-continuity.test.mjs` 15 条通过，其中新增 2 条常亮测试：
-  - Web 路径：可见申请、隐藏释放、回前台重新申请、`pagehide` 后释放。
-  - 原生路径：优先调用 `KeepAwake.enable`，退出调用 `disable`，不触发 Web 申请。
-- 浏览器探针：`probe-v4-01.mjs` 10 项通过；首项断言练习页加载后 `active=true`、`mode=web`、`requests=1`，全程 0 个控制台 / 运行时错误。
-- 门禁：`npm run check` 通过（`v0.2.0`，42 个 JS 文件，SW 缓存与版本一致）；14 个测试脚本全部通过；`npm run build:gp-lite` 成功（player 23 模块 / `306,015` 字节，editor 19 模块 / `227,879` 字节）；`npm run www` 通过。
-- 真机：用户于 2026-12-01 复验常亮无问题；Android 原生路径按现有 `KeepAwakePlugin` 接入，构建保持 dev。
+- 进入 GP-lite，更多面板出现「记录本次练习」；未播放或不足 60 秒点击不产生记录，状态栏给出提示。
+- 播放满 60 秒后点击，按钮变「已记录本次」并禁用；返回主应用后练习记录页出现一条 `GP-lite · 曲名`，时长与本次实际播放一致，无“自动”徽标。
+- 暂停期间不计时；切后台 / 页面隐藏期间不计时；继续播放后累计。
+- 同一页面会话重复点击不产生第二条；重新进入 GP-lite 可再记录一次，形成独立记录。
+- 主应用启动或从往返缓存恢复时消费队列；消费失败保留，不丢记录。
+- 原有手动打卡、节拍器自动记录、阅读器记录不受影响。
+- `npm run check`、`npm run build:gp-lite`、`npm run www` 通过；15 个测试脚本与专项探针通过。
 
 ## 6. 风险
 
-- **WebView 生命周期**：`pagehide` 时页面可能很快销毁，原生 `disable` 是异步调用；即使调用未完成，`FLAG_KEEP_SCREEN_ON` 也只在当前窗口可见时生效，切后台不会持续耗电。
-- **全局插件竞争**：GP-lite 是独立页面，与主应用共用同一个 KeepAwake 窗口标志；页面跳转时旧页会先释放，新页再申请，避免残留。
-- **Web 锁自动释放**：浏览器在页面隐藏时会自行释放 `wakeLock`；模块监听 `release` 并在仍应常亮时补申请，避免恢复可见后无锁。
-- **平台差异**：部分 WebView 不支持 Screen Wake Lock；失败只降级，不阻断练习。
-- **重复逻辑**：GP-lite 不能依赖主应用模块，常亮策略在 `practice-wakelock.js` 内独立实现；后续如抽共享模块，需同时保证生成页可内联。
+- **计时边界**：播放、暂停、停止、切后台必须成对切换；预备拍计入播放状态，若用户要求更严格可后续再扣。
+- **队列重复消费**：主应用启动和 `pageshow` 可能同时触发；消费函数需串行化或先取后删，避免同一条写两次。
+- **时间字段**：`dbService.addLog` 已改为优先保留调用方 `createdAt`；仍需在真机确认补记日期按点击时间显示。
+- **生成页隔离**：GP-lite 不直接依赖 `dbService`，只写 localStorage；队列格式变更需主应用与生成页同步。
+- **缓存清单**：新增 `practice-record-queue.js` 必须加入 `sw.js`，否则离线启动主应用时 import 失败。
 
 ## 7. 完成定义
 
-- 练习页可见即常亮，隐藏 / 退出释放，回前台恢复。
-- 原生与 Web 两条路径都有测试或探针覆盖；不再改动 A / B 行为。
-- `CHANGELOG.md` 已记录 C；`CURRENT_TASK.md` 状态改为“已完成”，含浏览器与真机确认。
+- 手动补记按钮、实际播放计时、单会话限一条、待同步队列与主应用落库全部可用。
+- 数据口径按 §2 执行，不污染现有自动记录。
+- `CHANGELOG.md` 已记录 D；`CURRENT_TASK.md` 状态改为“已完成”并记录实际验收。
 - 提交并推送 `dev`；版本号、正式 APK、Release 均不在本批处理。
+
+## 8. 实施记录（2026-12-01）
+
+- 门禁：`npm run check` 通过（43 个 JS，SW 缓存与版本一致）；15 个测试脚本全绿，其中新增 `practice-record.test.mjs` 9 条，`practice-continuity.test.mjs` 15 条。
+- 构建：`npm run build:gp-lite` 与 `npm run www` 通过；`player.html` 24 模块 / `313,829` 字节，`editor.html` 19 模块 / `227,879` 字节。
+- 浏览器：`probe-v4-01.mjs` 在 390×900 与 360×900 均 15 项断言通过、0 个控制台错误；覆盖按钮存在、不足 1 分钟不写、满 1 分钟入队、单会话不重复，以及原有位置 / 循环 / 加速。
+- 截图：390×900 更多面板“记录”区正常，按钮未挤压循环与编辑区。
+- 待真机：从练习页记录一条满 1 分钟的实际播放，返回练习记录页确认名称、时长、BPM 与无“自动”徽标；再确认不足 1 分钟不写、重复点击不写第二条。

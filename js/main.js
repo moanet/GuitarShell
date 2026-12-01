@@ -2,6 +2,7 @@ import { APP_VERSION, BUILD_STAMP } from './services/app/version.js';
 import { showToast } from './services/ui/toast.js';
 import { initTheme } from './services/app/theme.js';
 import { dbService } from './services/storage/db.js';
+import { flushPracticeRecordQueue } from './services/storage/practice-record-queue.js';
 import { showConfirm } from './components/app-dialog.js';
 import { closeTopLayer, syncNativeLayerDepth, setLayerScope, isNavigationBlocked } from './services/ui/ui-layer.js';
 
@@ -97,8 +98,23 @@ async function boot() {
 
   // 等组件挂载后再广播首个激活页，避免监听器还没注册
   await loadComponents();
+  await flushPendingPracticeRecords();
   window.dispatchEvent(new CustomEvent('app-tab-changed', { detail: { target: currentTab } }));
 }
+
+async function flushPendingPracticeRecords() {
+  try {
+    const added = await flushPracticeRecordQueue();
+    if (added > 0) window.dispatchEvent(new CustomEvent('log-updated'));
+  } catch (err) {
+    console.warn('GP-lite 练习记录同步失败:', err);
+  }
+}
+
+// 从 GP-lite 返回时可能命中往返缓存，补一次队列消费。
+window.addEventListener('pageshow', (event) => {
+  if (event.persisted) flushPendingPracticeRecords();
+});
 
 boot();
 

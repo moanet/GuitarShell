@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；当前 0.2.x 练习连续性第一批已立项（A 上次位置 + B 小节循环/逐步加速），见 `CURRENT_TASK.md`。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
+| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；当前 0.2.x 练习连续性第一批 A/B/C 已完成，D 手动补记练习进行中，见 `CURRENT_TASK.md`。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -110,22 +110,20 @@
 
 当前进行中：
 
-- 0.2.x 练习连续性第二批 C（GP-lite 练习页常亮）已完成，浏览器与真机均确认无问题；见 [CURRENT_TASK.md](CURRENT_TASK.md)。
+- 0.2.x 练习连续性第二批 D（GP-lite 手动补记练习）进行中：代码与浏览器探针已通过，待真机验收；见 [CURRENT_TASK.md](CURRENT_TASK.md)。
 
 下一轮：
 
-- 第二梯队：D 练习记录；先定“练习记录”与 GP-lite 播放行为的数据口径，再立项。
-- 第三梯队：E 横屏、F MIME、G 引导；按独立小项评估，不与 C 绑定。
+- 第二梯队：E 横屏、F MIME、G 引导；按独立小项评估，不与 D 绑定。
 - 新改动从 `dev` 开始，动代码前先写 `CURRENT_TASK.md`；达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
 - 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
 
 未立项 / backlog：
 
-- A 上次位置：GP-lite 播放器回到上次 tick / 滚动位置；优先，已进入当前批次。
-- B 点小节循环 + 逐步加速：点谱面小节设循环，循环内按目标逐步提速；已进入当前批次。
-- C 常亮：接现有 `KeepAwake`，等 A/B 验收后做。
-- D 练习记录：依赖现有打卡体系，先想清数据口径。
+- 0.2.x 练习连续性 C（常亮）已完成，浏览器与真机均确认无问题。
+- A 上次位置、B 点小节循环 + 逐步加速已交付并合入 0.2.0。
+- D 练习记录已完成口径确认并进入当前批次，不再按自动记录推进。
 - E 横屏：单独评估，不与常亮绑定。
 - F MIME：先确认 V3-02b 已解决的范围，可能只剩兜底。
 - G 引导：一次性提示条即可，不做完整流程。
