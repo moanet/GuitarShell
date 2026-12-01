@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-canvas-width="1200" data-canvas-height="1040" style="width:1200px;height:1040px;">
+<head>
+<meta charset="UTF-8">
+<title>GuitarShell 日间模式色板</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1200px; height: 1040px; }
+  body {
+    background: #F3EDE3;
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    color: #2A2520;
+  }
+  #canvas-root {
+    width: 1200px; height: 1040px;
+    padding: 52px 56px 48px;
+    display: flex; flex-direction: column;
+  }
+  .header { margin-bottom: 30px; }
+  .title {
+    font-size: 32px; font-weight: 700; letter-spacing: 1px;
+    color: #2A2520;
+  }
+  .subtitle {
+    margin-top: 10px; font-size: 15px; letter-spacing: 0.5px;
+    color: #7C7165;
+  }
+  .subtitle .dot { color: #8F552C; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 26px;
+    flex: 1;
+  }
+  .card {
+    background: #FCF8F1;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex; flex-direction: column;
+    border: 1px solid #E5DAC8;
+  }
+  .swatch {
+    height: 116px;
+    padding: 18px 20px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+  }
+  .swatch .role { font-size: 13px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; }
+  .swatch .hex { font-size: 18px; font-weight: 700; letter-spacing: 0.5px; font-family: "Segoe UI", monospace; }
+  .body {
+    padding: 18px 20px 20px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .name { font-size: 18px; font-weight: 700; color: #2A2520; }
+  .desc { font-size: 14px; line-height: 1.6; color: #7C7165; }
+  .on-dark { color: #F3E8D6; }
+  .on-light { color: #2A2520; }
+</style>
+</head>
+<body>
+<main data-canvas-root id="canvas-root">
+  <header class="header">
+    <div class="title">GuitarShell 日间模式色板</div>
+    <div class="subtitle">Light Mode <span class="dot">·</span> 与深色模式同家族 <span class="dot">·</span> 木质暖调 <span class="dot">·</span> 9 色</div>
+  </header>
+
+  <div class="grid">
+
+    <div class="card">
+      <div class="swatch" style="background:#F3EDE3;">
+        <span class="role on-light">Background</span>
+        <span class="hex on-light">#F3EDE3</span>
+      </div>
+      <div class="body">
+        <div class="name">主背景</div>
+        <div class="desc">日间暖米白，像采光充足的琴房墙面，柔和不晃眼。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#FCF8F1;">
+        <span class="role on-light">Surface</span>
+        <span class="hex on-light">#FCF8F1</span>
+      </div>
+      <div class="body">
+        <div class="name">卡片 / 面板</div>
+        <div class="desc">比背景略亮的纸面白，用于书架卡片、弹窗背景。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#8F552C;">
+        <span class="role on-dark">Primary</span>
+        <span class="hex on-dark">#8F552C</span>
+      </div>
+      <div class="body">
+        <div class="name">主品牌色</div>
+        <div class="desc">木棕在浅底下加深，温暖复古且对比清晰。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#F3E8D6;">
+        <span class="role on-light">Secondary</span>
+        <span class="hex on-light">#F3E8D6</span>
+      </div>
+      <div class="body">
+        <div class="name">辅品牌色</div>
+        <div class="desc">奶白填充，用于徽章、次级按钮底色。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#C7863F;">
+        <span class="role on-light">Accent</span>
+        <span class="hex on-light">#C7863F</span>
+      </div>
+      <div class="body">
+        <div class="name">强调 / 高亮</div>
+        <div class="desc">加深后的琥珀色，用于进度条、焦点边框。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#2A2520;">
+        <span class="role on-dark">Text</span>
+        <span class="hex on-dark">#2A2520</span>
+      </div>
+      <div class="body">
+        <div class="name">常规文字</div>
+        <div class="desc">深暖棕黑，替代深色模式的暖白正文。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#7C7165;">
+        <span class="role on-dark">Muted</span>
+        <span class="hex on-dark">#7C7165</span>
+      </div>
+      <div class="body">
+        <div class="name">次要文字</div>
+        <div class="desc">日间灰棕，用于辅助信息、时间戳。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#506E1B;">
+        <span class="role on-dark">Success</span>
+        <span class="hex on-dark">#506E1B</span>
+      </div>
+      <div class="body">
+        <div class="name">成功 / 调准</div>
+        <div class="desc">加深橄榄绿，浅底下仍清晰可辨。</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="swatch" style="background:#A63E36;">
+        <span class="role on-dark">Danger</span>
+        <span class="hex on-dark">#A63E36</span>
+      </div>
+      <div class="body">
+        <div class="name">危险 / 删除</div>
+        <div class="desc">加深铁锈红，删除按钮醒目而不刺眼。</div>
+      </div>
+    </div>
+
+  </div>
+</main>
+</body>
+</html>

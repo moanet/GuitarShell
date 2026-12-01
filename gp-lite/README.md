@@ -13,13 +13,13 @@ gp-lite/
 ├─ bench/                  # V2 / V3 验收探针
 ├─ samples/                # .cho / 文本六线谱样谱
 ├─ songs/                  # first-study 等测试曲
-├─ player.html             # 生成物，不提交
-├─ editor.html             # 生成物，不提交
+├─ player.html             # 生成物；GitHub Pages 需要，随构建提交
+├─ editor.html             # 生成物；GitHub Pages 需要，随构建提交
 ├─ chordpro.html           # M9 独立预览页，仅本地打开，不参与构建
 └─ chordpro-core.js        # ChordPro 解析，构建时嵌入页面
 ```
 
-历史流水与冻结规划在 [`docs/gp-lite/`](../docs/gp-lite/)。
+历史流水与冻结规划在 [`docs/history/gp-lite/`](../docs/history/gp-lite/)。
 
 ## 构建
 
@@ -32,7 +32,7 @@ npm run build:gp-lite
 - `gp-lite/player.html`
 - `gp-lite/editor.html`
 
-`npm run www` / `npm run apk:dev` / `npm run apk:release` 都会先重建 GP-lite，再把 `player.html` / `editor.html` 复制到 `www/gp-lite/`。不要手改生成物；改 `engine/pages/*.template.html` 和 `engine/proto/*` 后重新构建。
+`npm run www` / `npm run apk:dev` / `npm run apk:release` 都会先重建 GP-lite，再把 `player.html` / `editor.html` 复制到 `www/gp-lite/`。不要手改生成物；改 `engine/pages/*.template.html` 和 `engine/proto/*` 后重新构建。生成后的两页必须提交，GitHub Pages 直接发布仓库根目录，缺页会导致 `/gp-lite/player.html` 404。
 
 ## 探针
 

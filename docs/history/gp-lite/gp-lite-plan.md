@@ -1,10 +1,10 @@
 # Sheet Music Engine・GP-lite 规划书
 
-> **2026-12-01 发布冻结**：`0.2.0` 已发布（GitHub Release `464439176`），GP-lite V3 已完成并冻结。以下“待定 V3-x / 等用户判断 / `0.2.0` 发布时冻结”等表述均为发布前历史记录；当前交付与版本事实以 [CHANGELOG.md](../../CHANGELOG.md) 和 [`gp-lite/`](../../gp-lite/) 为准。
+> **2026-12-01 发布冻结**：`0.2.0` 已发布（GitHub Release `464439176`），GP-lite V3 已完成并冻结。以下“待定 V3-x / 等用户判断 / `0.2.0` 发布时冻结”等表述均为发布前历史记录；当前交付与版本事实以 [CHANGELOG.md](../../../CHANGELOG.md) 和 [`gp-lite/`](../../../gp-lite/) 为准。
 
-> 2026-12-01 迁移：GP-lite 已从 `lab/gp-lite/` 迁入正式目录 [`gp-lite/`](../../gp-lite/)。本文中的 `lab/gp-lite` 为历史路径记录；当前源码、模板、构建和探针以 `gp-lite/` 为准。
+> 2026-12-01 迁移：GP-lite 已从 `lab/gp-lite/` 迁入正式目录 [`gp-lite/`](../../../gp-lite/)。本文中的 `lab/gp-lite` 为历史路径记录；当前源码、模板、构建和探针以 `gp-lite/` 为准。
 
-> 历史迁移（2026-11-30）：本文件当时位于 `lab/gp-lite/gp-lite-plan.md`，源码、模板、构建脚本、探针和样谱以当时的 `lab/gp-lite/` 为准；`docs/Sheet Music Engine/` 已冻结，只作历史归档，不再改代码。
+> 历史迁移（2026-11-30）：本文件当时位于 `lab/gp-lite/gp-lite-plan.md`，源码、模板、构建脚本、探针和样谱以当时的 `lab/gp-lite/` 为准；`docs/history/Sheet Music Engine/` 已冻结，只作历史归档，不再改代码。
 >
 > 目标：用大约 70% 的 Guitar Pro 体验，解决 “打开就能练”。
 > 不是做另一款 Guitar Pro。

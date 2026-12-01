@@ -1,9 +1,9 @@
 # Guitar Shell 工程维护手册
 
-> **版本号与发布规则**：见 [docs/VERSIONING.md](docs/VERSIONING.md)，所有任务必须遵守。
+> **版本号与发布规则**：见 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)，所有任务必须遵守。
 
 > **定位**：整个项目的长期风向标。只记录跨版本仍然成立的基线、路线、活跃待办、开放风险、发布门禁、避坑经验和文档入口。
-> **不负责**：逐版本改了什么、怎么验、APK 证据 → [CHANGELOG.md](CHANGELOG.md)；当前迭代目标与验收 → [CURRENT_TASK.md](CURRENT_TASK.md)；手工发版步骤 → [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
+> **不负责**：逐版本改了什么、怎么验、APK 证据 → [CHANGELOG.md](CHANGELOG.md)；当前迭代目标与验收 → [CURRENT_TASK.md](CURRENT_TASK.md)；手工发版步骤 → [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
 > **原则**：一个事实只有一个主文档；这里只写“现在仍然成立”的内容，历史只留链接。
 
 ## 当前基线
@@ -115,8 +115,8 @@
 下一轮：
 
 - 新改动从 `dev` 开始，动代码前先写 `CURRENT_TASK.md`；达到一定量或规划节点后再开稳定版，不预占版本号。
-- 发版按 [docs/VERSIONING.md](docs/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
-- 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 [docs/gp-lite/DEVLOG.md](docs/gp-lite/DEVLOG.md)，不在本文件堆叠。
+- 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
+- 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 [docs/history/gp-lite/DEVLOG.md](docs/history/gp-lite/DEVLOG.md)，不在本文件堆叠。
 
 未立项 / backlog：
 
@@ -128,7 +128,7 @@
 
 常规维护：
 
-- 每次正式发版走 [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
+- 每次正式发版走 [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
 - 回归按改动面分层：小修小补按“四抽一”固定只抽 `360×900 / deep` 一组；触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组；发版前跑 3 个冒烟，全量只在共享底座大改 / 冻结 / 巡检时执行。
 - 每季度检查一次 JDK / Android SDK / Capacitor / PDF.js 版本与 release 证书备份。
 - 功能、目录、截图、README 变化时同步更新对应事实源，避免死链和过期说明。
@@ -163,7 +163,7 @@
 - 当前迭代结束后，`CURRENT_TASK.md` 归档为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`。
 - 发布成功后 `dev` fast-forward 到 `main` 并推送；`main` / `dev` 没有互相缺失的提交。
 
-完整逐项清单见 [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
+完整逐项清单见 [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
 
 ## 7. 构建与发布速查
 
@@ -188,7 +188,7 @@ npm run apk:release
 
 产物位于 `android/app/build/outputs/apk/release/app-release.apk`。
 
-发布前必须同步四处版本号：`package.json` / `package-lock.json`、`js/services/version.js`、`sw.js` 与 `android/app/build.gradle`，避免线上继续使用旧缓存。完整门禁与冒烟清单见 §6 与 [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)。
+发布前必须同步四处版本号：`package.json` / `package-lock.json`、`js/services/version.js`、`sw.js` 与 `android/app/build.gradle`，避免线上继续使用旧缓存。完整门禁与冒烟清单见 §6 与 [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
 
 ## 8. 避坑指南
 
@@ -224,12 +224,12 @@ npm run apk:release
 | [README.md](README.md) | 产品定位、功能、下载安装、WebDAV 使用、目录结构 | 用户可见行为或目录变化 |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版本改动、测试、验收、APK / Release 证据 | 每次版本收尾 |
 | [CURRENT_TASK.md](CURRENT_TASK.md) | 当前迭代目标、边界、代码落点、验收标准 | 每轮开发开始与收尾 |
-| [docs/UI_DESIGN_SPEC.md](docs/UI_DESIGN_SPEC.md) | 全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件、页面外壳、已验收例外与迁移规则 | UI token、组件默认值或页面视觉规则变化 |
-| [docs/SHARE_CARD_SPEC.md](docs/SHARE_CARD_SPEC.md) | 练习分享卡画布、版式、背景、预览与保存 / 分享契约 | 分享卡视觉或交互变化 |
-| [docs/VERSIONING.md](docs/VERSIONING.md) | 版本号、dev / 稳定快照、tag 与 GitHub Release 的唯一流程规则 | 版本或发布流程变化 |
-| [docs/BRAND.md](docs/BRAND.md) | 品牌定位、图标与名称使用、对外物料边界 | 品牌资产或对外物料变化 |
+| [docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md) | 全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件、页面外壳、已验收例外与迁移规则 | UI token、组件默认值或页面视觉规则变化 |
+| [docs/Standard/SHARE_CARD_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md) | 练习分享卡画布、版式、背景、预览与保存 / 分享契约 | 分享卡视觉或交互变化 |
+| [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) | 版本号、dev / 稳定快照、tag 与 GitHub Release 的唯一流程规则 | 版本或发布流程变化 |
+| [docs/Standard/BRAND.md](docs/Standard/BRAND.md) | 品牌定位、图标与名称使用、对外物料边界 | 品牌资产或对外物料变化 |
 | [docs/archive/UI_UNIFICATION_PLAN.md](docs/archive/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
-| [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
+| [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
 | [docs/archive](docs/archive) | 已完成的 `CURRENT_TASK` 与一次性专项记录 | 每次迭代归档 |
 | [项目目录结构.txt](项目目录结构.txt) | 目录树速览 | 目录结构变化 |

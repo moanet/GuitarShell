@@ -153,13 +153,11 @@ Guitar Shell
 ├─ proxy/                      Node / Cloudflare WebDAV 代理
 ├─ samples/trial-scores/       TXT / ChordPro / Markdown 试用谱例
 ├─ docs/
+│  ├─ Standard/                当前规范：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
+│  ├─ history/                 历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（大件仅本地）
+│  ├─ archive/                 历史任务书
 │  ├─ screenshots/             实机界面截图
-│  ├─ archive/                 历史迭代简报
-│  ├─ gp-lite/                 GP-lite 开发流水与冻结规划
-│  ├─ RELEASE_CHECKLIST.md     发版冒烟、测试矩阵与发布门禁
 │  ├─ icon/ · posters/ · qr_code/  品牌与发布素材
-│  ├─ Sheet Music Engine/      制谱引擎历史归档（gitignore）
-│  └─ BRAND.md                 品牌规范
 ├─ 项目目录结构.txt              项目目录速览
 ├─ CHANGELOG.md                逐版本迭代记录
 ├─ CURRENT_TASK.md             当前迭代简报
@@ -178,8 +176,9 @@ Guitar Shell
 
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
 - [CURRENT_TASK.md](CURRENT_TASK.md)：当前迭代的目标、范围、验收与发布检查。
-- [docs/UI_DESIGN_SPEC.md](docs/UI_DESIGN_SPEC.md)：全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件与页面外壳。
-- [docs/SHARE_CARD_SPEC.md](docs/SHARE_CARD_SPEC.md)：练习分享卡的画布、版式、背景、预览与保存 / 分享契约。
-- [docs/VERSIONING.md](docs/VERSIONING.md)：版本号、dev 包、稳定快照、tag 与 Release 的唯一流程规则。
-- [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md)：每次发版复用的冒烟清单、测试矩阵与发布门禁。
+- [docs/Standard/README.md](docs/Standard/README.md)：当前生效规范的总索引（版本、发布、UI、分享卡、品牌）。
+- [docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)：全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件与页面外壳。
+- [docs/Standard/SHARE_CARD_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md)：练习分享卡的画布、版式、背景、预览与保存 / 分享契约。
+- [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)：版本号、dev 包、稳定快照、tag 与 Release 的唯一流程规则。
+- [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)：每次发版复用的冒烟清单、测试矩阵与发布门禁。
 - [CHANGELOG.md](CHANGELOG.md)：逐版本交付内容、测试与历史决策。

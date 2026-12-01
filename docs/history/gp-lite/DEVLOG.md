@@ -1,10 +1,10 @@
 # GP-lite 开发日志（DEVLOG）
 
-> 2026-12-01 迁移：GP-lite 已从 `lab/gp-lite/` 迁入正式目录 `gp-lite/`。本文中的 `lab/gp-lite` 为历史路径记录；当前源码、模板、构建和探针以 [`gp-lite/`](../../gp-lite/) 为准。
+> 2026-12-01 迁移：GP-lite 已从 `lab/gp-lite/` 迁入正式目录 `gp-lite/`。本文中的 `lab/gp-lite` 为历史路径记录；当前源码、模板、构建和探针以 [`gp-lite/`](../../../gp-lite/) 为准。
 
 > 用途：记录 GP-lite 的开发流水、验收结果和正式版发布参考。
-> 边界：这不是版本发布记录；正式版的变更仍以 [CHANGELOG.md](../../CHANGELOG.md) 为准。
-> 相关：[GP-lite 总规划](gp-lite-plan.md) · [当前任务书](../../CURRENT_TASK.md) · [历史任务书](../../docs/archive/)
+> 边界：这不是版本发布记录；正式版的变更仍以 [CHANGELOG.md](../../../CHANGELOG.md) 为准。
+> 相关：[GP-lite 总规划](gp-lite-plan.md) · [当前任务书](../../../CURRENT_TASK.md) · [历史任务书](../../archive/)
 > 最后更新：2026-12-01（V3-05 正式入口与格式，探针 / 真机通过）
 
 > 发版时先看「发布参考」，把用户可见变化写回 `CHANGELOG` 的「新增 / 修复 / 变更」；探针、APK 和真机细节留在本文件。
@@ -40,7 +40,7 @@
 
 - V3-06 `probe-v3-06` 37 项；V3-04 `probe-v3-04` 25 项；V3-03 20 项；V3-02c 18 项；V3-02b 16 项；V3-01a 14 项；V3-05 新探针覆盖格式识别 / 卡片直达 / 二级入口 / App 模式隐藏打开入口；`npm run check` 通过。
 - 真机 `ca14b16` / Android 13 / `23049RAD8C` / WebView 108；V3-06 dev 包 `GuitarShell-dev-20261201-1431-006c22d.apk`（`0.1.30-dev.20261201-1431` / `versionCode 140`）；V3-05 最终 dev 包 `GuitarShell-dev-20261201-1403-8c25543.apk`。
-- 复核入口：[CURRENT_TASK.md](../../CURRENT_TASK.md) §7、[gp-lite-plan.md](gp-lite-plan.md) §11。
+- 复核入口：[CURRENT_TASK.md](../../../CURRENT_TASK.md) §7、[gp-lite-plan.md](gp-lite-plan.md) §11。
 
 ## 开发流水（原始顺序）
 - 乐谱引擎实验入口（M5 只读冒烟），仅 dev 构建可见；入口放全局设置顶部独立卡片，点击进入内置《晨光练习曲》只读播放页。
@@ -50,7 +50,7 @@
 - M8 测试样谱：`lab/gp-lite/samples/test-4bars.gtm`、`test-8bars-lyrics.gtm`、`test-8bars-arpeggio.gtm` 已保存，覆盖 4 小节、8 小节带歌词、8 小节高密度分解；三份均解析 0 issue，入口与预期见同目录 `README.md`。
 - M9 ChordPro 只读弹唱谱：新增 `lab/gp-lite/chordpro.html`，支持最小 ChordPro 子集（`{title}` / `{tempo}` / `{key}` / `{capo}` / 段落 / 注释、行内 `[C]` 和弦），渲染和弦在上、歌词在下的只读预览；不接播放器、编辑器和正式 App。
 - M9 测试样谱：`lab/gp-lite/samples/chordpro-4bars.cho`、`chordpro-8bars.cho`、`chordpro-8bars-dense.cho`，覆盖 4 小节、8 小节主副歌、8 小节高密度和弦；三份解析 0 issue，入口与预期见同目录 `README.md`。浏览器探针通过 390 / 900 宽、打开文件、示例切换、清空、缺闭合与无和弦提示，控制台无未捕获错误。
-- M9 已由用户浏览器复核通过并归档到 [docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md](../../docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md)；下一轮评估多段连续六线谱与 ChordPro 转 `.gtm`，未动代码。
+- M9 已由用户浏览器复核通过并归档到 [docs/archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md](../../archive/CURRENT_TASK-0.1.30-dev-m9-chordpro.md)；下一轮评估多段连续六线谱与 ChordPro 转 `.gtm`，未动代码。
 - GP-lite v2 计划合并：`M0–M9` 冻结为历史里程碑，`V1.0` / `V1.1` 标注已完成，V1 仅剩 7.6 桌面稳定性；V2 从 `V2-01` 多段文本六线谱起，依次接编辑器、播放器、和弦光标，`ChordPro 转 .gtm` 放独立任务。
 - V1 收口 7.6 通过：390×900、循环 1–8、连续 300 秒、30 次采样、13 次回绕、0 崩溃、0 未捕获错误；切后台模拟自动暂停且位置不重置，旋转 900×390 ↔ 390×900 当前小节连续；V1 正式关闭，V2-01 未开始。
 - V2-00 模板归位：M8 导入 CSS / 弹窗 / `buildImportText` / 事件与 `window.__editor` 接口回填 `editor.template.html`；从模板重建的 `editor.html` 与修复前字节一致（SHA-256 `65DBFCFE…367F94`）；三个 M8 样谱通过真实导入弹窗，4 / 8 / 8 小节，0 Error、0 控制台错误；parser 未改。
@@ -60,7 +60,7 @@
 - V2-03 ChordPro 接回播放器：播放页新增 `playMode`（`tab` / `chordpro`），「打开 .gtm / .cho」按扩展名 / 内容分流；编辑器 ChordPro 下「试听」改为「播放」，可把 `.cho` 带到播放页，保存仍禁用；弹唱谱 8 行 / 8 小节，只跑滚动 + 节拍器 / 预备拍，不画 SVG / 播放线 / 和弦光标，声音与循环禁用；预备拍 4 click、暂停 / 继续不重数、结束可重播、`.gtm` 可回退 `tab`；模板漂移已补回 `playheadMode` 接口；`probe-v2-03` 与 V2-02 / V2-00 / V2-01 / M3 / V2-01A / 7.6 回归通过，0 控制台错误；拍板「和弦起点高亮」、`chord-library` 查表、一行一小节。未升版本号、未构建 APK。
 - V2-04 拍号 / 和弦时长 / 和弦起点高亮：ChordPro 新增全局 `{time: N/D}`，默认 4/4，支持 3/4 与 6/8，一小节 `1920 × N / D` ticks；中途变拍号或非法值给 Warning，不混排；行内和弦按出现顺序均分小节，新增 `chordpro-3-4.cho`；播放页 meta 显示实际拍号，3/4 预备拍 3 click、6/8 每小节 6 个 eighth click，仍只发 click；当前和弦 token 加背景高亮，随播放跳转，暂停保留，不画区间横线 / 边界竖线 / 音符级光标；纯和弦行保留原分隔符；960 / 390 宽通过，`probe-v2-04` 与 V2-03 / V2-02 / V2-00 / V2-01 / M3 / V2-01A / 7.6 回归通过，0 控制台错误。未升版本号、未构建 APK。
 - V2-05 关闭：决定不做「ChordPro 转 `.gtm`」；ChordPro 已能直接播放 / 滚动 / 高亮，固定节奏骨架只是半成品，且会丢段落 / 歌词位置 / 拍号语义，移出主线。
-- GP-lite 源码迁移：当前 V2 源码、模板、构建脚本、测试与 V2 探针从 `docs/Sheet Music Engine/lab/` 复制到 `lab/gp-lite/`；`docs/Sheet Music Engine/` 冻结为历史归档。新增 `npm run build:gp-lite`，dev 构建先重建 `player.html` / `editor.html` 再复制到 `www/lab/gp-lite/`；生成物不入 Git。V2-04 / V2-03 / V2-02 / V2-01 / V2-01A / V2-00 探针在新路径通过，`npm run check` 通过，未升版本号、未构建 APK。
+- GP-lite 源码迁移：当前 V2 源码、模板、构建脚本、测试与 V2 探针从 `docs/Sheet Music Engine/lab/` 复制到 `lab/gp-lite/`；`docs/Sheet Music Engine/` 冻结为历史归档。新增 `npm run build:gp-lite`，dev 构建先重建 `player.html` / `editor.html` 再复制到 `www/lab/gp-lite/`；生成物不入 Git（2026-12-01 起为 GitHub Pages 需要，`player.html` / `editor.html` 已改为入库；以 `.gitignore` 与 `docs/Standard/RELEASE_CHECKLIST.md` 为准）。V2-04 / V2-03 / V2-02 / V2-01 / V2-01A / V2-00 探针在新路径通过，`npm run check` 通过，未升版本号、未构建 APK。
 - GP-lite V3 产品化规划：V2 收在 V2-04，不再新增引擎功能；V3-01 ChordPro 编辑 / 保存 `.cho`、V3-02 App 真机收口、V3-03 变调夹、V3-04 BPM 调速；发布收口改为待定 V3-x。V3-01 至 V3-04 仍保持 `0.1.30` dev；V3-x 发布收口通过后进入 `0.2.0`，之后更新在 `v0.2.x`。
 - V3-01 ChordPro 可编辑 + 保存 `.cho`：编辑器 ChordPro 源码去掉 `readOnly`，保存按钮切为「保存 .cho」；输入后实时重解析并标记「未保存」，保存后清除；`saveDownload()` 支持 `.cho` 下载并保留原文件名，`.gtm` 保存不受影响；`scheduleRefresh()` 在 ChordPro 下改走 `refreshChordPro()`；`probe-v3-01` 17 项通过（改标题 / 速度 / 调 / 和弦 / 歌词、保存重开一致、编辑后直接播放、390 宽、0 控制台错误），V2-02 / V2-03 / V2-04 / V2-01A / V2-01 / V2-00 回归通过，`npm run check` 通过。未升版本号、未构建 APK。
 - V3-01a 草稿格式标记与拍号回归：编辑器新增 `gs-gp-lite-format`（`cho` / `gtm`），保存 / 进播放页时写入；播放页 `?draft=1` 优先按标记走 `buildChordPro()` / `buildTab()`，缺失时回退自动判型；`probe-v3-01a` 14 项通过，覆盖 `{time: 3/4}` 编辑 → 保存 → 重开 → 播放、`barTicks 1440`、3 click 预备拍、当前和弦高亮、`cho` / `gtm` 标记优先级、无标记回退、无 `?draft=1` 不读草稿、0 控制台错误；V3-01 / V2 系列回归通过，`npm run check` 通过。移动入口口径写死：App 只暴露 player，editor 仅 dev 页。未升版本号、未构建 APK。

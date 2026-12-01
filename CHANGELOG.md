@@ -9,12 +9,16 @@
 
 > `0.2.0` 之后的 dev 累积；未 bump 版本、未 tag、未 Release。
 
-> GP-lite 实验与 V3 开发流水已移入 [docs/gp-lite/DEVLOG.md](docs/gp-lite/DEVLOG.md)，本段只保留面向稳定版的变更。
-> 当前没有面向稳定版的待发布变更。
+> GP-lite 实验与 V3 开发流水已移入 [docs/history/gp-lite/DEVLOG.md](docs/history/gp-lite/DEVLOG.md)，本段只保留面向稳定版的变更。
+> 当前待发布：无新增功能；已包含 GP-lite Pages 404 修复与文档目录整理。
 
 **修复**
 
 - 网页版 GP-lite 的 `gp-lite/player.html` / `editor.html` 未入库导致 404；生成页已提交，并刷新 Service Worker 缓存，`.cho` 可从书架正常进入练习。
+
+**变更**
+
+- 文档目录重组：生效规范移入 `docs/Standard/`，旧 GP-lite 流水与制谱引擎资料归档到 `docs/history/`；根文档、目录树与链接同步更新，旧引擎大件仍只留本地。
 
 ## [0.2.0] — 2026-12-01
 
@@ -91,7 +95,7 @@
 - 调音器 Hz 读数：20/600 + 单位 11/400，`--txt` / `--muted`，tabular-nums；音分标签保持 10。
 - 设计决策关闭：14/16 圆角不合并；调音器弦位试听 pulse 继续保留；节拍器 BPM 键盘 `adjustPan` 不修。
 - Android 手机端固定竖屏：`MainActivity` 增加 `android:screenOrientation="portrait"`；不跟随系统自动旋转，平板/分屏不强制。
-- 新增 `docs/SHARE_CARD_SPEC.md`：把 9:16 画布、D2 版式、六套预设与两套自定义背景、预览容器、保存 / 分享写成长期契约；UI 规范与 BRAND 互相链接。
+- 新增 `docs/Standard/SHARE_CARD_SPEC.md`：把 9:16 画布、D2 版式、六套预设与两套自定义背景、预览容器、保存 / 分享写成长期契约；UI 规范与 BRAND 互相链接。
 
 **验收**
 

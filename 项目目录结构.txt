@@ -65,16 +65,13 @@ GuitarShell/
 ├─ gp-lite/                      正式乐谱练习模块（模板、引擎、探针、样谱）
 ├─ lab/                          后续实验区（不参与正式构建）
 ├─ docs/
-│  ├─ screenshots/               实机界面截图
+│  ├─ Standard/                  当前规范区：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
+│  ├─ history/                   历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（大件仅本地）
 │  ├─ archive/                   历史迭代简报（CURRENT_TASK-<版本>.md）
-│  ├─ gp-lite/                   GP-lite 开发流水与冻结规划
-│  ├─ RELEASE_CHECKLIST.md       发版冒烟、测试矩阵与发布门禁
+│  ├─ screenshots/               实机界面截图
 │  ├─ icon/                      品牌图标源文件
 │  ├─ posters/                   发布海报
-│  ├─ qr_code/                   二维码素材
-│  ├─ palette/                   本地调色板预览（Git 忽略）
-│  ├─ Sheet Music Engine/        制谱引擎历史归档（本地参考，Git 忽略）
-│  └─ BRAND.md                   品牌规范
+│  └─ qr_code/                   二维码素材
 ├─ README.md                     项目说明、功能、同步方法与目录结构
 ├─ CHANGELOG.md                  逐版本交付、测试与决策记录
 ├─ CURRENT_TASK.md               当前迭代目标、范围与验收
