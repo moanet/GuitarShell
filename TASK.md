@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；0.2.x 练习连续性 A/B/C 已完成，D 手动补记因暂无 60 秒以上谱面暂缓真机，E 横屏进行中，见 `CURRENT_TASK.md`。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
+| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；0.2.x 练习连续性 A/B/C/E 已完成，D 手动补记因暂无 60 秒以上谱面暂缓真机，下一项 F MIME，见 `CURRENT_TASK.md`。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -110,7 +110,7 @@
 
 当前进行中：
 
-- 0.2.x 练习连续性 E（GP-lite 横屏）进行中：只开放 GP-lite 跟随系统旋转，主应用仍锁竖屏；见 [CURRENT_TASK.md](CURRENT_TASK.md)。
+- 无；E 横屏已完成并推送 `dev`，下一步开 F MIME。
 
 下一轮：
 
