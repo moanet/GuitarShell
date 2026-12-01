@@ -154,7 +154,7 @@ Guitar Shell
 ├─ samples/trial-scores/       TXT / ChordPro / Markdown 试用谱例
 ├─ docs/
 │  ├─ Standard/                当前规范：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
-│  ├─ history/                 历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（大件仅本地）
+│  ├─ history/                 历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（仅本地，不入库）
 │  ├─ archive/                 历史任务书
 │  ├─ screenshots/             实机界面截图
 │  ├─ icon/ · posters/ · qr_code/  品牌与发布素材

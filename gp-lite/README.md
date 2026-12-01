@@ -19,7 +19,7 @@ gp-lite/
 └─ chordpro-core.js        # ChordPro 解析，构建时嵌入页面
 ```
 
-历史流水与冻结规划在 [`docs/history/gp-lite/`](../docs/history/gp-lite/)。
+历史流水与冻结规划在 `docs/history/gp-lite/`（仅本地参考，不入库）。
 
 ## 构建
 

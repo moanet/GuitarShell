@@ -37,11 +37,8 @@ android/.idea/
 # 制谱引擎规范草案（仅本地参考，不入库；旧位置已迁到 docs/history）
 docs/Sheet Music Engine/
 
-# 历史归档：旧引擎实验与旧本地指南只留本地；小型流水/迁移说明保留入库
-docs/history/Sheet Music Engine/lab/
-docs/history/Sheet Music Engine/spec/
-docs/history/功能完善指南.md
-docs/history/功能完善指南-完整版备份-2026-11-23.md
+# 历史归档仅本地参考，不入库
+docs/history/
 
 # 制谱引擎原型代码与验收脚本（仅本地，不入库；M4 接入时再把正式代码放到提交路径）
 js/sheet/

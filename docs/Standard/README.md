@@ -15,4 +15,4 @@
 - 长期维护手册：[TASK.md](../../TASK.md)
 - 逐版本记录：[CHANGELOG.md](../../CHANGELOG.md)
 - 旧任务书：[docs/archive/](../archive/)
-- 已退出主线的历史材料：[docs/history/](../history/)
+- 已退出主线的历史材料：`docs/history/`（仅本地参考，不入库）

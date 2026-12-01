@@ -9,7 +9,7 @@
 
 > `0.2.0` 之后的 dev 累积；未 bump 版本、未 tag、未 Release。
 
-> GP-lite 实验与 V3 开发流水已移入 [docs/history/gp-lite/DEVLOG.md](docs/history/gp-lite/DEVLOG.md)，本段只保留面向稳定版的变更。
+> GP-lite 实验与 V3 开发流水已移入 `docs/history/gp-lite/DEVLOG.md`（仅本地参考，不入库），本段只保留面向稳定版的变更。
 > 当前待发布：无新增功能；已包含 GP-lite Pages 404 修复与文档目录整理。
 
 **修复**
@@ -18,7 +18,7 @@
 
 **变更**
 
-- 文档目录重组：生效规范移入 `docs/Standard/`，旧 GP-lite 流水与制谱引擎资料归档到 `docs/history/`；根文档、目录树与链接同步更新，旧引擎大件仍只留本地。
+- 文档目录重组：生效规范移入 `docs/Standard/`，旧 GP-lite 流水与制谱引擎资料归档到 `docs/history/`（仅本地参考，不入库）；根文档、目录树与链接同步更新。
 
 ## [0.2.0] — 2026-12-01
 
