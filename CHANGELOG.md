@@ -24,6 +24,7 @@
 **验证**
 
 - 统一 dev 包 `dist/dev/GuitarShell-dev-20261202-1601-add470b.apk`，`5,015,649` 字节，SHA-256 `6402F75BE7F64BD1E41A291EBFBCF95438D3EEDA3A83C39D303110229FAA1089`；`versionName 0.2.1-dev.20261202-1601` / `versionCode 142`，`adb install -r` 覆盖安装到真机 `ca14b16`（`23049RAD8C` / Android 13），A/B/C/D 关键路径通过。
+- 禅定顶栏 / 音量焦点环 dev 包 `dist/dev/GuitarShell-dev-20261202-1652-b947351.apk`，`5,015,696` 字节，SHA-256 `50BD2F1BB1D7405F70DEF89015EFE60630CEC62DC513F9CFAF6F6D8F44B58D3B`；`versionName 0.2.1-dev.20261202-1652` / `versionCode 142`，已覆盖安装到真机 `ca14b16`，待真机复核。
 - 浏览器：`gs_022` 360×900、`gs_031` 360×900 通过；A 音量与 B 暗色探针 360×900 / deep 通过；`npm run check` 通过（45 个 JS 文件，SW 缓存与版本一致）。
 
 ## [0.2.1] — 2026-12-02
