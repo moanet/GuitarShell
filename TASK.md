@@ -115,7 +115,7 @@
 下一轮：
 
 - 0.2.1 发布评估：A–F 均已真机通过，可考虑统一升版、构建正式包并发布；是否现在发、版本号是否用 `0.2.1` 待确认。
-- 新改动从 `dev` 开始，动代码前先写 `CURRENT_TASK.md`；达到一定量或规划节点后再开稳定版，不预占版本号。
+- 新改动从 `dev` 开始：先把讨论出的任务队列写进 `CURRENT_TASK.md`，动代码前再为当前单项新建 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
 - 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
 
