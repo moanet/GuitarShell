@@ -15,7 +15,7 @@
 
 ## 2. 发布前静态检查
 
-- [ ] `CURRENT_TASK.md` 的目标、边界、验收项已覆盖；未完成项已移出本版。
+- [ ] 当前单项任务书（`CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`）的目标、边界、验收项已覆盖；未完成项已移出本版。
 - [ ] 四处核心同步：`package.json`、`js/services/app/version.js`、`sw.js`、`android/app/build.gradle`；`package-lock.json` 与 README 版本徽标做一致性检查。
 - [ ] `versionCode` 递增，`versionName` 与发布版本一致。
 - [ ] 新增静态 import 已加入 `sw.js` 的 `ASSETS_TO_CACHE`，无遗漏、无死路径。
@@ -169,7 +169,7 @@
 - [ ] README 下载入口、版本徽标、界面预览按需更新；目录变更同步 `项目目录结构.txt`。
 - [ ] `CHANGELOG.md` 补齐改动、验收、APK 校验与 Release ID / asset ID。
 - [ ] `TASK.md` 只更新当前基线、活跃待办与开放风险，不追加版本叙述。
-- [ ] `CURRENT_TASK.md` 归档为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，并新建空入口。
+- [ ] 单项任务书归档为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；本阶段全部结束后新建 `CURRENT_TASK.md` 空闲模板或下一阶段入口。
 - [ ] 发布后 `git switch dev && git merge --ff-only main && git push origin dev`；确认 `main` / `dev` 没有互相缺失的提交。
 - [ ] CI 的 `static-checks` / `build` / `deploy` 成功；Pages 已部署新版本。
 - [ ] 清理临时测试文件、测试谱与临时截图；`git status` 干净。

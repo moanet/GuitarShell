@@ -3,7 +3,7 @@
 > **版本号与发布规则**：见 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)，所有任务必须遵守。
 
 > **定位**：整个项目的长期风向标。只记录跨版本仍然成立的基线、路线、活跃待办、开放风险、发布门禁、避坑经验和文档入口。
-> **不负责**：逐版本改了什么、怎么验、APK 证据 → [CHANGELOG.md](CHANGELOG.md)；当前迭代目标与验收 → [CURRENT_TASK.md](CURRENT_TASK.md)；手工发版步骤 → [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
+> **不负责**：逐版本改了什么、怎么验、APK 证据 → [CHANGELOG.md](CHANGELOG.md)；当前阶段任务表与单项任务书 → `CURRENT_TASK.md` / `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；手工发版步骤 → [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
 > **原则**：一个事实只有一个主文档；这里只写“现在仍然成立”的内容，历史只留链接。
 
 ## 当前基线
@@ -34,8 +34,8 @@
 8. **长度约束**：不设总行数上限；单节保持可扫读，单条不超过 3 行，长解释外链。
 9. **每次发版只改三处**：当前基线、活跃待办、开放风险；其他章节不动。
 10. **不用完成度百分比**。改用“已覆盖 / 已知缺口 / 长期非目标”三态。
-11. **dev 批次先写任务书**。任何 dev 批次，不论是否立项版本，动代码前先更新 [CURRENT_TASK.md](CURRENT_TASK.md)；提交前核对任务书的状态、已完成与待验收是否反映真实进度。
-12. **任务书按起始版本命名**。归档文件用 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；目标版本不写进文件名，发布信息放文档头。`CURRENT_TASK.md` 固定入口例外。
+11. **dev 批次先写任务书**。任何 dev 批次，不论是否立项版本，动代码前先把阶段任务表、目标、边界、代码落点与验收标准写进 [CURRENT_TASK.md](CURRENT_TASK.md)；执行单项时把它改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，提交前核对状态与真实进度。
+12. **任务书按起始版本命名**。单项任务书与归档文件都用 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；目标版本不写进文件名，发布信息放文档头。`CURRENT_TASK.md` 只是阶段讨论/空闲入口，不是开发期间的固定文件名。
 13. **改动同批写 CHANGELOG**。任何用户可见代码改动，在同批提交前写入 `CHANGELOG.md` 的 `[Unreleased]`；任务书验收和收尾都必须核对，不等到发版前补账。
 
 ## 1. 长期边界与永久非目标
@@ -115,7 +115,7 @@
 下一轮：
 
 - 0.2.1 发布评估：A–F 均已真机通过，可考虑统一升版、构建正式包并发布；是否现在发、版本号是否用 `0.2.1` 待确认。
-- 新改动从 `dev` 开始：先把讨论出的任务队列写进 `CURRENT_TASK.md`，动代码前再为当前单项新建 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；达到一定量或规划节点后再开稳定版，不预占版本号。
+- 新改动从 `dev` 开始：先把阶段任务表与目标、边界、代码落点、验收标准写进 `CURRENT_TASK.md`；执行单项时把该文件改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，完成后归档并为下一项续写；达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
 - 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
 
@@ -150,7 +150,7 @@
 
 正式发布必须同时满足：
 
-- `CURRENT_TASK.md` 的目标、边界与验收项全部覆盖；未完成项已移出本版。
+- 当前单项任务书（`CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`）的目标、边界与验收项全部覆盖；未完成项已移出本版。
 - `dev` 每阶段已推，`git log origin/dev..dev` 为空；`main` 已 fast-forward 包含 `dev` 全部提交，不能缺开发提交就发版。
 - 版本号四处同步：`package.json` / `package-lock.json`、`js/services/app/version.js`、`sw.js`、`android/app/build.gradle`；`versionCode` 递增。
 - 新增静态 import 已加入 `sw.js` 的 `ASSETS_TO_CACHE`；`npm run check` 通过。
@@ -161,7 +161,7 @@
 - `CHANGELOG.md` 已补齐改动、验收、APK 校验、Release ID / asset ID。
 - tag 与 Release 标题严格为 `vX.Y.Z`；GitHub asset digest 与本地一致，不下载校验。
 - CI 的 `static-checks` / `build` / `deploy` 成功；Pages 已部署新版本。
-- 当前迭代结束后，`CURRENT_TASK.md` 归档为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`。
+- 当前单项任务结束后，任务书归档为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；本阶段全部结束后再新建 `CURRENT_TASK.md` 空闲模板或下一阶段入口。
 - 发布成功后 `dev` fast-forward 到 `main` 并推送；`main` / `dev` 没有互相缺失的提交。
 
 完整逐项清单见 [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
@@ -224,7 +224,7 @@ npm run apk:release
 | --- | --- | --- |
 | [README.md](README.md) | 产品定位、功能、下载安装、WebDAV 使用、目录结构 | 用户可见行为或目录变化 |
 | [CHANGELOG.md](CHANGELOG.md) | 逐版本改动、测试、验收、APK / Release 证据 | 每次版本收尾 |
-| [CURRENT_TASK.md](CURRENT_TASK.md) | 当前迭代目标、边界、代码落点、验收标准 | 每轮开发开始与收尾 |
+| `CURRENT_TASK.md` / 单项任务书 | 阶段任务表、当前迭代目标、边界、代码落点、验收标准 | 每轮开发开始与收尾 |
 | [docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md) | 全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件、页面外壳、已验收例外与迁移规则 | UI token、组件默认值或页面视觉规则变化 |
 | [docs/Standard/SHARE_CARD_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md) | 练习分享卡画布、版式、背景、预览与保存 / 分享契约 | 分享卡视觉或交互变化 |
 | [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) | 版本号、dev / 稳定快照、tag 与 GitHub Release 的唯一流程规则 | 版本或发布流程变化 |
