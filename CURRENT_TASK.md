@@ -1,19 +1,19 @@
 # 当前阶段任务表
 
-> 状态：已立项，待开始 A（2026-12-02）
+> 状态：A 已验收（浏览器），B 待开始（2026-12-02）
 > 基线：`0.2.1` · `dev` 最新提交
 > 目标版本：未定，不预占版本号
 > 更新：2026-12-02
-> 本文件只在讨论阶段 / 空闲阶段存在：开始 A 时直接把本文件改名为 `CURRENT_TASK-0.2.1-dev-gp-lite-note-volume.md`，补全该项进度，不再同时保留 `CURRENT_TASK.md`。长期路线与版本基线看 `TASK.md`。
+> 本文件只在讨论阶段 / 空闲阶段存在：本阶段 ABCD 作为一个批次推进，完成一项就更新状态；全部完成后归档到 `docs/archive/`，再重建空闲模板。长期路线与版本基线看 `TASK.md`。
 
 ## 阶段任务表
 
 | 顺序 | 任务 | 状态 | 依赖 | 单项任务书 |
 | --- | --- | --- | --- | --- |
-| A | GP-lite 音符音量 | 未开始 | — | `CURRENT_TASK-0.2.1-dev-gp-lite-note-volume.md` |
-| B | GTM 六线谱暗色适配 | 未开始 | — | `CURRENT_TASK-0.2.1-dev-gp-lite-dark-tab.md` |
-| C | 阅读器自动全屏与顶栏 | 未开始 | — | `CURRENT_TASK-0.2.1-dev-reader-immersive.md` |
-| D | 内置 5 份样谱 | 未开始 | C | `CURRENT_TASK-0.2.1-dev-builtin-samples.md` |
+| A | GP-lite 音符音量 | 已验收（浏览器） | — | 本文件 |
+| B | GTM 六线谱暗色适配 | 待开始 | — | 本文件 |
+| C | 阅读器自动全屏与顶栏 | 待开始 | — | 本文件 |
+| D | 内置 5 份样谱 | 待开始 | C | 本文件 |
 
 ## 本轮目标
 
@@ -155,7 +155,6 @@
 
 ## 流程
 
-1. 开始 A 时，把本文件改名为 `CURRENT_TASK-0.2.1-dev-gp-lite-note-volume.md`，补全 A 的进度与验收记录。
-2. A 完成并推送 `dev` 后，复制更新后的阶段任务表，新建 B 的单项任务书；依次推进 B、C、D。
-3. 每项完成后更新阶段任务表并归档到 `docs/archive/`；D 依赖 C，必须在 C 验收后开始。
-4. 四项全部完成后，若没有新任务，重建 `CURRENT_TASK.md` 空闲模板；是否发稳定版另开讨论，不预占版本号。
+1. ABCD 作为一个批次共用本任务表；每完成一项就更新状态、验收记录与 CHANGELOG，并立即推送 `dev`。
+2. B、C 独立推进；D 依赖 C，必须在 C 验收后开始。
+3. 四项全部完成后，把本文件归档为 `docs/archive/CURRENT_TASK-0.2.1-dev-gp-lite-reader-samples.md`，重建 `CURRENT_TASK.md` 空闲模板；是否发稳定版另开讨论，不预占版本号。

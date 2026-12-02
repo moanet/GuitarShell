@@ -234,6 +234,32 @@
     border-top: 1px solid var(--line);
   }
   .more-label { flex: none; min-width: 34px; color: var(--muted); font-size: 11px; letter-spacing: .04em; }
+  .note-volume {
+    flex: 1 1 150px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    min-height: 32px;
+  }
+  .note-volume-range {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 72px;
+    height: 32px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+  .note-volume-value {
+    flex: none;
+    min-width: 36px;
+    color: var(--ink);
+    font-size: 11px;
+    line-height: 1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
   .more-hint {
     margin-top: 2px;
     padding-top: 10px;
@@ -681,6 +707,13 @@
     <button class="ghost-btn" id="voice-demo" type="button" title="用 C–G–Am–F 试听当前音色">试听</button>
   </div>
   <div class="more-section tab-only">
+    <span class="more-label">音量</span>
+    <div class="note-volume" role="group" aria-label="音符音量">
+      <input class="note-volume-range" id="note-volume" type="range" min="0" max="100" step="1" value="75" aria-label="音符音量" title="只调整播放音符，不改变节拍器">
+      <span class="note-volume-value" id="note-volume-value">75%</span>
+    </div>
+  </div>
+  <div class="more-section tab-only">
     <span class="more-label">循环</span>
     <label class="check"><input id="loop" type="checkbox"> 开</label>
     <select class="select loop-select" id="loop-start" aria-label="循环起始小节" disabled></select>
@@ -701,7 +734,7 @@
     <a class="open-btn" id="edit" href="editor.html">编辑</a>
     <button class="open-btn" id="open" type="button">打开 .gtm / .cho</button>
   </div>
-  <div class="more-hint" id="hint">点开即读谱；播放线走，页面跟随。手动滚动会暂时接管，点“回到播放位置”恢复。预备拍只在新开始或重播时数，继续不重数。循环只支持不含反复的连续小节，跨入反复段会禁用。音色可选后点“试听”做 AB。变调夹只移播放音高，谱面和弦名不变。打开 `.cho` 进入 ChordPro 弹唱谱：一行按一小节、按 `{time: N/D}`（默认 4/4）计算，滚动 + 节拍器 / 预备拍；当前和弦起点高亮，不画区间横线 / 边界竖线 / 音符级光标，也不自动伴奏。</div>
+  <div class="more-hint" id="hint">点开即读谱；播放线走，页面跟随。手动滚动会暂时接管，点“回到播放位置”恢复。预备拍只在新开始或重播时数，继续不重数。循环只支持不含反复的连续小节，跨入反复段会禁用。音色可选后点“试听”做 AB。音量只调播放音符，不改变节拍器。变调夹只移播放音高，谱面和弦名不变。打开 `.cho` 进入 ChordPro 弹唱谱：一行按一小节、按 `{time: N/D}`（默认 4/4）计算，滚动 + 节拍器 / 预备拍；当前和弦起点高亮，不画区间横线 / 边界竖线 / 音符级光标，也不自动伴奏。</div>
 </div>
 
 <script>
@@ -6597,6 +6630,8 @@ const soundBox = $('sound');
 const metronomeBox = $('metronome');
 const voiceSelect = $('voice');
 const voiceDemoBtn = $('voice-demo');
+const noteVolumeInput = $('note-volume');
+const noteVolumeValue = $('note-volume-value');
 const bpmInput = $('bpm');
 const bpmDown = $('bpm-down');
 const bpmUp = $('bpm-up');
@@ -6727,6 +6762,7 @@ let rafId = 0;
 let starting = false;
 let audioCtx = null;
 let masterLimiter = null;
+let noteBus = null;
 let scheduler = null;
 let schedulerTimer = 0;
 let lastEventStats = { total: 0, clicks: 0, notes: 0 };
@@ -6735,6 +6771,7 @@ let demoSources = [];
 let demoTimer = 0;
 let currentVoice = DEFAULT_TONE_VOICE;
 let currentCapo = 0;
+let noteVolume = 75;
 let lastNoteMidi = null;
 let firstNoteMidi = null;
 let tempoFactor = 1;
@@ -7546,6 +7583,41 @@ function getMasterLimiter() {
   return masterLimiter;
 }
 
+// 50% 对齐旧版音符响度；0% 静音，100% 约 +12 dB。
+// 50% → 1.0、100% → 4.0，用平方曲线让中段变化不突兀。
+function noteVolumeGain(percent) {
+  const value = Math.max(0, Math.min(100, Number(percent) || 0));
+  if (value <= 0) return 0;
+  return Math.pow(value / 50, 2);
+}
+
+function getNoteBus() {
+  if (!audioCtx) return null;
+  if (!noteBus) {
+    noteBus = audioCtx.createGain();
+    noteBus.gain.value = noteVolumeGain(noteVolume);
+    noteBus.connect(getMasterLimiter());
+  }
+  return noteBus;
+}
+
+function applyNoteVolume(percent, immediate = false) {
+  const value = noteVolumeGain(percent);
+  if (!noteBus || !audioCtx) return;
+  const now = audioCtx.currentTime;
+  try {
+    noteBus.gain.cancelScheduledValues(now);
+    if (immediate) {
+      noteBus.gain.setValueAtTime(value, now);
+    } else {
+      noteBus.gain.setValueAtTime(noteBus.gain.value, now);
+      noteBus.gain.linearRampToValueAtTime(value, now + 0.02);
+    }
+  } catch (_) {
+    noteBus.gain.value = value;
+  }
+}
+
 function attachFadeOut(osc, gain) {
   osc.fadeOut = () => {
     const now = audioCtx.currentTime;
@@ -7589,7 +7661,7 @@ function makeNote(at, event) {
     at,
     midi,
     seconds,
-    destination: getMasterLimiter()
+    destination: getNoteBus()
   });
 }
 
@@ -7628,6 +7700,51 @@ function loadVoicePref() {
 
 const CAPO_PREF_KEY = 'gs-player-capo';
 const CAPO_MAX = 7;
+const NOTE_VOLUME_PREF_KEY = 'gs-player-note-volume';
+const NOTE_VOLUME_DEFAULT = 75;
+
+function clampNoteVolume(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return NOTE_VOLUME_DEFAULT;
+  return Math.max(0, Math.min(100, Math.round(number)));
+}
+
+function syncNoteVolumeUi() {
+  if (!noteVolumeInput || !noteVolumeValue) return;
+  noteVolumeInput.value = String(noteVolume);
+  noteVolumeValue.textContent = `${noteVolume}%`;
+}
+
+function saveNoteVolumePref() {
+  try {
+    localStorage.setItem(NOTE_VOLUME_PREF_KEY, String(noteVolume));
+  } catch (_) {
+    // file:// 或隐私模式下 localStorage 可能不可用，不影响本次播放。
+  }
+}
+
+function loadNoteVolumePref() {
+  try {
+    const saved = localStorage.getItem(NOTE_VOLUME_PREF_KEY);
+    if (saved != null) noteVolume = clampNoteVolume(saved);
+  } catch (_) {
+    // 读不到就用默认 75%。
+  }
+  syncNoteVolumeUi();
+}
+
+function setNoteVolume(value, { save = true, announce = false } = {}) {
+  const next = clampNoteVolume(value);
+  const changed = next !== noteVolume;
+  noteVolume = next;
+  syncNoteVolumeUi();
+  applyNoteVolume(next);
+  if (save) saveNoteVolumePref();
+  if (announce && changed) {
+    setStatus(`音符音量 ${next}% · ${playState ? '播放中' : paused ? '点继续' : '就绪'}`);
+  }
+  return next;
+}
 
 function capoMidi(midi) {
   const value = Number(midi);
@@ -7717,7 +7834,7 @@ async function playVoiceDemo() {
           at: chordAt + noteIndex * 0.012,
           midi,
           seconds: 0.72,
-          destination: getMasterLimiter()
+          destination: getNoteBus()
         });
         if (source) demoSources.push(source);
       });
@@ -7726,7 +7843,7 @@ async function playVoiceDemo() {
       at: base + 3.85,
       midi: 64,
       seconds: 0.7,
-      destination: getMasterLimiter()
+      destination: getNoteBus()
     });
     if (tail) demoSources.push(tail);
     demoTimer = setTimeout(() => {
@@ -8726,6 +8843,12 @@ metronomeBox.addEventListener('change', () => {
 
 voiceSelect.addEventListener('change', () => selectVoice(voiceSelect.value));
 voiceDemoBtn.addEventListener('click', () => { playVoiceDemo(); });
+noteVolumeInput.addEventListener('input', () => {
+  setNoteVolume(noteVolumeInput.value, { save: false });
+});
+noteVolumeInput.addEventListener('change', () => {
+  setNoteVolume(noteVolumeInput.value, { save: true, announce: true });
+});
 capoSelect.addEventListener('change', () => selectCapo(capoSelect.value));
 
 function commitBpmInput() {
@@ -8952,6 +9075,9 @@ window.__m1 = {
     voiceName: voiceLabel(),
     capo: currentCapo,
     capoLabel: capoText(),
+    noteVolume,
+    noteGain: noteVolumeGain(noteVolume),
+    noteBus: Boolean(noteBus),
     lastNoteMidi,
     firstNoteMidi,
     demoSources: demoSources.length,
@@ -9043,6 +9169,8 @@ window.__m1 = {
     selectCapo(value);
     return currentCapo;
   },
+  setNoteVolume: (value, options = {}) => setNoteVolume(value, options),
+  noteVolumeGain: (value) => noteVolumeGain(value),
   setBpm: (value) => setBpm(value),
   bpm: () => currentTempo(),
   capoMidi: (midi) => capoMidi(midi),
@@ -9119,6 +9247,7 @@ loadCountInPref();
 fillVoiceOptions();
 loadVoicePref();
 loadCapoPref();
+loadNoteVolumePref();
 let bootSource = EMBEDDED_SONG;
 let bootName = currentName;
 let bootFormat = '';
