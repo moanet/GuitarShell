@@ -110,7 +110,7 @@
 
 当前进行中：
 
-- GP-lite 练习交互阶段进行中：A 播放页谱面文字禁选代码完成、浏览器 360×900 / deep 通过，B 从头播放、C 点击谱面定位、D 编辑页语法帮助排队；见 [CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md](CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md)。A–D 期间不构建 APK、不测真机，D 完成后统一构建一个 dev APK 做真机验收。0.2.x 练习连续性 A/B/C/D/E/F 已全部完成，D 手动补记于 2026-12-02 真机验收通过。
+- GP-lite 练习交互阶段进行中：A 播放页谱面文字禁选、B 从头播放均代码完成并通过浏览器 360×900 / deep 回归，C 点击谱面定位、D 编辑页语法帮助排队；见 [CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md](CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md)。A–D 期间不构建 APK、不测真机，D 完成后统一构建一个 dev APK 做真机验收。0.2.x 练习连续性 A/B/C/D/E/F 已全部完成，D 手动补记于 2026-12-02 真机验收通过。
 
 下一轮：
 

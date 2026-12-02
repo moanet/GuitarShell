@@ -346,8 +346,115 @@ async function main() {
       && (chordGuard.callout === 'none' || !chordGuard.callout) && chordGuard.contextBlocked,
       JSON.stringify(chordGuard));
 
+    await evaluate(cdp, `(() => {
+      __m1.load(${JSON.stringify(eight)}, 'probe-b.gtm', 'gtm', 'probe-b');
+      const loop = document.getElementById('loop');
+      loop.checked = false; loop.dispatchEvent(new Event('change', { bubbles: true }));
+      const count = document.getElementById('countin-on');
+      count.checked = false; count.dispatchEvent(new Event('change', { bubbles: true }));
+      const accel = document.getElementById('accel');
+      accel.checked = false; accel.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(250);
+    const bStart = await evaluate(cdp, `__m1.state()`);
+    expect('从头：起点不显示', bStart.restartHidden === true && bStart.tick == null,
+      JSON.stringify({ hidden: bStart.restartHidden, tick: bStart.tick }));
+
+    await evaluate(cdp, `__m1.play(); 'started'`);
+    await sleep(700);
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+    const bPaused = await evaluate(cdp, `__m1.state()`);
+    expect('从头：暂停曲中显示，文案为“从头”',
+      bPaused.paused === true && bPaused.tick > 0
+      && bPaused.restartHidden === false && bPaused.restartText === '从头',
+      JSON.stringify({ paused: bPaused.paused, tick: bPaused.tick, hidden: bPaused.restartHidden, text: bPaused.restartText }));
+
+    await evaluate(cdp, `__m1.restart(); 'restarted'`);
+    await sleep(180);
+    const bRestarted = await evaluate(cdp, `__m1.state()`);
+    expect('从头：回到全曲起点并播放，播放中隐藏',
+      bRestarted.paused === false && bRestarted.playing === true
+      && bRestarted.tick < bPaused.tick && bRestarted.restartHidden === true,
+      JSON.stringify({ paused: bRestarted.paused, playing: bRestarted.playing, tick: bRestarted.tick, hidden: bRestarted.restartHidden }));
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+    await sleep(80);
+
+    const bLayout = await evaluate(cdp, `(() => {
+      const play = document.getElementById('play').getBoundingClientRect();
+      const restart = document.getElementById('restart').getBoundingClientRect();
+      return {
+        hidden: document.getElementById('restart').hidden,
+        playRight: play.right,
+        restartLeft: restart.left,
+        playCenter: (play.top + play.bottom) / 2,
+        restartCenter: (restart.top + restart.bottom) / 2,
+        docScroll: document.documentElement.scrollWidth,
+        bodyScroll: document.body.scrollWidth,
+        innerWidth: window.innerWidth
+      };
+    })()`);
+    expect('从头：暂停时按钮与播放按钮同排且不横向溢出',
+      bLayout.hidden === false && bLayout.restartLeft >= bLayout.playRight
+      && Math.abs(bLayout.restartCenter - bLayout.playCenter) < 2
+      && bLayout.docScroll <= bLayout.innerWidth && bLayout.bodyScroll <= bLayout.innerWidth,
+      JSON.stringify(bLayout));
+
+    await evaluate(cdp, `(() => {
+      const count = document.getElementById('countin-on');
+      count.checked = true; count.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await evaluate(cdp, `document.getElementById('play').click(); 'resumed'`);
+    await sleep(150);
+    const bResume = await evaluate(cdp, `__m1.state()`);
+    expect('从头：普通继续不重走预备拍',
+      bResume.playing === true && bResume.countInOn === true && bResume.countInRemaining === 0,
+      JSON.stringify({ playing: bResume.playing, countInOn: bResume.countInOn, remaining: bResume.countInRemaining }));
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+    await sleep(80);
+
+    await evaluate(cdp, `__m1.restart(); 'restarted-with-countin'`);
+    await sleep(180);
+    const bCountIn = await evaluate(cdp, `__m1.state()`);
+    expect('从头：按当前设置走预备拍',
+      bCountIn.countInOn === true && bCountIn.countInRemaining > 0 && bCountIn.restartHidden === true,
+      JSON.stringify({ countInOn: bCountIn.countInOn, remaining: bCountIn.countInRemaining, hidden: bCountIn.restartHidden }));
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+    await sleep(80);
+
+    const bLoopSetup = await evaluate(cdp, `(() => {
+      const count = document.getElementById('countin-on');
+      count.checked = false; count.dispatchEvent(new Event('change', { bubbles: true }));
+      const set = (id, value) => { const el = document.getElementById(id); el.value = String(value); el.dispatchEvent(new Event('change', { bubbles: true })); };
+      const loop = document.getElementById('loop');
+      loop.checked = true; loop.dispatchEvent(new Event('change', { bubbles: true }));
+      set('loop-start', 3); set('loop-end', 4);
+      return __m1.loopInfo();
+    })()`);
+    await evaluate(cdp, `__m1.play(); 'started-loop'`);
+    await sleep(700);
+    await evaluate(cdp, `__m1.pause(); 'paused-loop'`);
+    const bLoopPaused = await evaluate(cdp, `__m1.state()`);
+    expect('从头：循环暂停时显示且起点是循环起点',
+      bLoopSetup.start === 3 && bLoopSetup.end === 4
+      && bLoopPaused.restartHidden === false && bLoopPaused.playStartTick === bLoopSetup.startTick
+      && bLoopPaused.tick > bLoopSetup.startTick,
+      JSON.stringify({ loop: bLoopSetup, tick: bLoopPaused.tick, startTick: bLoopPaused.playStartTick, hidden: bLoopPaused.restartHidden }));
+
+    await evaluate(cdp, `__m1.restart(); 'restarted-loop'`);
+    await sleep(180);
+    const bLoopRestart = await evaluate(cdp, `__m1.state()`);
+    expect('从头：循环时从循环起点重新开始',
+      bLoopRestart.playing === true && bLoopRestart.paused === false
+      && bLoopRestart.playStartTick === bLoopSetup.startTick
+      && bLoopRestart.tick >= bLoopSetup.startTick
+      && bLoopRestart.tick < bLoopSetup.startTick + 960,
+      JSON.stringify({ playing: bLoopRestart.playing, tick: bLoopRestart.tick, startTick: bLoopRestart.playStartTick }));
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+
     expect('全程 0 个控制台 / 运行时错误', errors === 0, JSON.stringify({ errors }));
-    console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速、谱面禁选。');
+    console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速、谱面禁选、从头播放。');
   } finally {
     edge.kill();
   }

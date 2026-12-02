@@ -258,6 +258,8 @@
     cursor: pointer;
   }
   .play-btn:disabled { opacity: .55; cursor: default; }
+  .restart-btn { min-width: 48px; padding: 8px 10px; }
+  .restart-btn[hidden] { display: none; }
   .ghost-btn {
     border: 1px solid var(--line);
     background: transparent;
@@ -622,6 +624,7 @@
 
   <div class="toolbar" id="transport">
     <button class="play-btn" id="play" type="button">播放</button>
+    <button class="ghost-btn restart-btn" id="restart" type="button" aria-label="从头播放" title="回到起点播放" hidden>从头</button>
     <button class="ghost-btn" id="back" type="button" hidden>回到播放位置</button>
     <label class="check"><input id="follow" type="checkbox" checked> 跟随</label>
     <label class="check"><input id="metronome" type="checkbox"> 节拍器</label>
@@ -6576,6 +6579,7 @@ const spacer = $('spacer');
 const windowEl = $('window');
 const cpSheet = $('cp-sheet');
 const playBtn = $('play');
+const restartBtn = $('restart');
 const backBtn = $('back');
 const followBox = $('follow');
 const soundBox = $('sound');
@@ -6692,7 +6696,7 @@ transportToggle.addEventListener('click', (event) => {
 });
 transportEl.addEventListener('click', (event) => {
   if (!document.body.classList.contains('transport-collapsed')) return;
-  if (event.target.closest('#play') || event.target.closest('#transport-toggle')) return;
+  if (event.target.closest('#play') || event.target.closest('#restart') || event.target.closest('#transport-toggle')) return;
   setTransportCollapsed(false);
 });
 
@@ -7106,6 +7110,18 @@ function selectedLoop() {
   const endTick = Math.max(...steps.map((step) => step.playEndTick));
   if (!(endTick > startTick)) return { invalid: true, reason: '选段无效' };
   return { start, end, startTick, endTick, length: endTick - startTick };
+}
+
+function playbackStartTick() {
+  const loop = selectedLoop();
+  return loop?.startTick ?? 0;
+}
+
+function syncRestartButton() {
+  if (!restartBtn) return;
+  const start = playbackStartTick();
+  const tick = paused ? pausedTick : (lastTick ?? 0);
+  restartBtn.hidden = !paused || !currentTotalTicks() || tick <= start + 0.5;
 }
 
 function updateLoopControls() {
@@ -7926,6 +7942,7 @@ function drawPlayhead(playhead) {
 }
 
 function updatePlayhead(tick) {
+  syncRestartButton();
   if (playMode === 'chordpro') {
     const playhead = locateChordPlayhead(tick);
     if (!playhead) {
@@ -8088,6 +8105,7 @@ function stopPlayback(message = '', { keepLine = false, suspend = true, saveSess
   }
   playBtn.textContent = '播放';
   playBtn.disabled = false;
+  syncRestartButton();
   if (message) setStatus(message);
 }
 
@@ -8123,6 +8141,7 @@ function pausePlayback(message = '已暂停') {
   updatePlayhead(tick);
   playBtn.textContent = '继续';
   playBtn.disabled = false;
+  syncRestartButton();
   if (loop) {
     setStatus(`${message} ${loopStatusText(tick, tempo, loop)}`);
   } else {
@@ -8149,6 +8168,7 @@ function finishPlayback() {
   updatePlayhead(total);
   playBtn.textContent = '重播';
   playBtn.disabled = false;
+  syncRestartButton();
   setStatus(`播放结束 · ${progressLabel(total, tempo, total)}`);
   setTransportCollapsed(false);
 }
@@ -8199,7 +8219,7 @@ function playbackFrame() {
   rafId = requestAnimationFrame(playbackFrame);
 }
 
-async function startPlayback(fromTick = 0) {
+async function startPlayback(fromTick = 0, { fresh = false } = {}) {
   if ((!currentTab && !currentChordPro) || starting) return;
   stopVoiceDemo();
   const total = currentTotalTicks();
@@ -8216,7 +8236,7 @@ async function startPlayback(fromTick = 0) {
     return;
   }
   const loopBase = loop ? loop.startTick : 0;
-  const resuming = paused;
+  const resuming = paused && !fresh;
   initAcceleration(resuming);
   let from = Math.min(Math.max(Number(fromTick) || 0, 0), total);
   if (from >= total) from = 0;
@@ -8518,6 +8538,11 @@ playBtn.addEventListener('click', () => {
   }
 });
 
+restartBtn.addEventListener('click', () => {
+  if (!paused) return;
+  startPlayback(playbackStartTick(), { fresh: true });
+});
+
 backBtn.addEventListener('click', () => {
   followBox.checked = true;
   followPaused = false;
@@ -8808,6 +8833,9 @@ window.__m1 = {
       ? { start: playState.loop.start, end: playState.loop.end, startTick: playState.loop.startTick, endTick: playState.loop.endTick }
       : null,
     playButton: playBtn.textContent,
+    playStartTick: playbackStartTick(),
+    restartHidden: Boolean(restartBtn?.hidden),
+    restartText: restartBtn?.textContent || '',
     notes: (currentTab?.score?.tracks?.[0]?.measures?.[0]?.items || [])
       .map((item) => {
         const raw = item?.kind?.note?.fret;
@@ -8866,6 +8894,11 @@ window.__m1 = {
     height: window.innerHeight
   }),
   play: () => startPlayback(0),
+  restart: () => {
+    if (!paused) return false;
+    startPlayback(playbackStartTick(), { fresh: true });
+    return true;
+  },
   pause: () => pausePlayback(),
   loopInfo: () => selectedLoop(),
   pickLoop: (bar) => { applyLoopPick(bar); return selectedLoop(); },

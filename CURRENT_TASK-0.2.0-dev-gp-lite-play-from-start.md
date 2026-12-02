@@ -1,37 +1,46 @@
 # 当前阶段任务表
 
-> 状态：A 代码完成、浏览器通过；真机验证后置到 D 完成后统一进行（2026-12-02）
+> 状态：B 代码完成、浏览器通过；真机验证后置到 D 完成后统一进行（2026-12-02）
 > 基线：`0.2.0` · `dev` 最新提交
-> 本文件是阶段开发入口：讨论阶段目标、边界、代码落点和验收标准，并列出本阶段任务表。这里的「阶段任务表」就是本轮开发的任务总表，不是跨阶段长期 backlog；长期路线看 `TASK.md`。开始 A 时，本文件改名为 `CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md`，不再同时保留 `CURRENT_TASK.md`。
+> 本文件是阶段开发入口：讨论阶段目标、边界、代码落点和验收标准，并列出本阶段任务表。这里的「阶段任务表」就是本轮开发的任务总表，不是跨阶段长期 backlog；长期路线看 `TASK.md`。开始 B 时，本文件改名为 `CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md`，不再同时保留 `CURRENT_TASK.md`。
 
 ## 阶段任务表
 
 | 顺序 | 任务 | 状态 | 单项任务书 |
 | --- | --- | --- | --- |
-| A | 播放页谱面文字禁选 | 代码完成，待统一真机 | `CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
-| B | 从头播放 | 未开始 | `CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
+| A | 播放页谱面文字禁选 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
+| B | 从头播放 | 代码完成，待统一真机 | `CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
 | C | 点击谱面定位播放头 | 未开始 | `CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
 | D | 编辑页语法帮助 | 未开始 | `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
 
 **验证节奏**：A–D 逐项开发，每项只跑 `360×900 / deep` 单组回归；期间不构建 APK、不占用真机。D 完成并推送 `dev` 后，只构建一个 dev APK，一次覆盖 A–D 的真机验收；统一验证通过后再做阶段归档和后续版本决定。
 
-## 当前单项：A 播放页谱面文字禁选
+## 当前单项：B 从头播放
 
-**状态**：代码完成，浏览器 360×900 / deep 通过；真机长按验证后置到 D 完成后统一进行
+**状态**：代码完成，浏览器 360×900 / deep 通过；真机确认后置到 D 完成后统一进行
 
-**目标**：播放页 `#stage` 内的 GTM 六线谱和 ChordPro 谱面不再被长按、拖选或系统菜单选中；不改变播放、滚动、点击小节等既有交互，不影响编辑页源码选择。
+**目标**：暂停在曲中时，在播放按钮旁提供次要的「从头」入口；点击后回到当前起点、走预备拍并开始播放。原有「继续」语义不变。
 
-**实现口径**：
+**交互口径**：
 
-- 只在 `#stage` 及其子节点禁用 `user-select`，并关闭 WebKit 长按呼出；不使用全局样式。
-- 在 `#stage` 内拦截 `selectstart`、`dragstart`、`contextmenu` 的默认行为，范围可验证且不外溢。
-- 不修改 DOM 结构和渲染结果；不碰输入框、按钮、下拉框和 `#more-panel`。
+- 只在暂停且播放头不在起点时显示；播放中、启动中、已在起点、空谱或已播完时隐藏。
+- 循环未开启时，起点是全曲 0；循环开启时，起点是当前循环的起始 tick，不是全曲 0。
+- 点击「从头」按一次新的开始处理：重置本遍加速计数，按当前「预备拍」设置走预备拍，再播放。
+- 位置与按钮只做视觉和状态同步，不改变暂停 / 继续、循环选段、上次位置恢复的既有逻辑。
+- 按钮放在播放按钮旁，使用次要样式；窄屏与横屏工具栏仍按现有 `flex-wrap` 规则排布，不挤掉播放按钮。
+
+**代码落点**：
+
+- `gp-lite/engine/pages/player.template.html`：工具栏新增 `#restart`；补 `syncRestartButton()`、起点计算和点击处理；`startPlayback()` 增加“强制新开始”参数，避免暂停态被误判为继续而不走预备拍。
+- `gp-lite/bench/probe-v4-01.mjs`：补按钮显隐、全曲起点、循环起点、预备拍和普通继续不回退的断言。
+- `gp-lite/player.html` 由 `npm run build:gp-lite` 生成，不手改。
 
 **验收**：
 
-- GTM 与 ChordPro 下，`#stage` 计算样式为 `user-select: none`；浏览器内选择、长按事件被拦截。真机长按与系统菜单在 D 完成后统一确认。
-- 播放按钮、循环复选框、BPM 输入、更多面板不受影响；编辑页仍可正常选中源码。
-- `npm run check`、`npm run build:gp-lite` 通过；`probe-v4-01.mjs` 在 360×900 / deep 单组通过，补 A 的选择拦截断言。
+- 暂停在曲中时「从头」可见，点击后播放头回到全曲起点并开始播放；播放中、起点、空谱时隐藏。
+- 循环开启后「从头」从循环起点开始，预备拍按当前设置触发；普通「继续」仍从暂停位置恢复，不重复走预备拍。
+- 点击「从头」后当前遍加速从起点重新计数，旧暂停位置不会被接着使用。
+- `npm run check`、`npm run build:gp-lite` 通过；`probe-v4-01.mjs` 在 360×900 / deep 单组通过，原有 A 禁选与位置 / 循环 / 加速 / 记录断言不回退。
 
 ## 本轮目标
 
@@ -49,8 +58,8 @@
 
 ## 代码落点
 
-- A：`gp-lite/engine/pages/player.template.html` 的 `#stage` 样式与选择 / 长按事件；`gp-lite/engine/proto/build-player.mjs` 生成 `gp-lite/player.html`；补浏览器探针。
-- B：`gp-lite/engine/pages/player.template.html` 的播放控制区、`startPlayback()` 调用与状态文案；补暂停 / 循环 / 预备拍探针。
+- A：已归档，见 `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md`。
+- B：`gp-lite/engine/pages/player.template.html` 的工具栏、`startPlayback()`、暂停 / 恢复状态同步；补浏览器探针。
 - C：`gp-lite/engine/proto/tab-layout.js` 补 x → tick 的反算或辅助函数；`gp-lite/engine/pages/player.template.html` 的点击命中、`pausedTick` / `lastTick`、`updatePlayhead()` 与 ChordPro 和弦段映射；补布局单测和浏览器探针。
 - D：`gp-lite/engine/pages/editor.template.html` 的帮助入口与弹层；必要时新增帮助内容模块；`gp-lite/engine/proto/build-editor.mjs` 生成 `gp-lite/editor.html`；补编辑器探针。
 - 每个任务完成后按 `npm run build:gp-lite` 重新生成页面，不手改生成物。
