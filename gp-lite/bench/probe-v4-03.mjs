@@ -217,7 +217,7 @@ async function main() {
     const tapFocus = await evaluate(cdp, `(() => {
       const input = document.getElementById('note-volume');
       const s = getComputedStyle(input);
-      return { active: document.activeElement === input, focusVisible: input.matches(':focus-visible'), outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor };
+      return { active: document.activeElement === input, focusVisible: input.matches(':focus-visible'), outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor, tapHighlight: s.webkitTapHighlightColor };
     })()`);
 
     await evaluate(cdp, `document.getElementById('voice-demo').focus(); 'ready'`);
@@ -230,7 +230,7 @@ async function main() {
       return { active: document.activeElement === input, focusVisible: input.matches(':focus-visible'), outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor };
     })()`);
     console.log('  focus probe', JSON.stringify({ tapFocus, keyboardFocus }));
-    expect('点按音量滑杆不出现焦点环', tapFocus.active === true && tapFocus.focusVisible === false && tapFocus.outlineStyle === 'none', JSON.stringify(tapFocus));
+    expect('点按音量滑杆不出现焦点环', tapFocus.active === true && tapFocus.focusVisible === false && tapFocus.outlineStyle === 'none' && tapFocus.tapHighlight === 'rgba(0, 0, 0, 0)', JSON.stringify(tapFocus));
     expect('键盘 Tab 到音量滑杆保留暖色 2px 焦点环', keyboardFocus.active === true && keyboardFocus.focusVisible === true && keyboardFocus.outlineStyle === 'solid' && keyboardFocus.outlineWidth === '2px' && keyboardFocus.outlineColor === 'rgb(58, 42, 28)', JSON.stringify(keyboardFocus));
 
     const values = await evaluate(cdp, `(() => {

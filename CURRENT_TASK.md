@@ -78,6 +78,7 @@
 - 2026-12-02：GP-lite 音量探针 360×900 / deep 通过。点按滑杆 `:focus-visible=false` 且 `outline-style:none`；键盘 Tab 聚焦为 `2px solid rgb(58,42,28)` 暖色环；音量映射、持久化与 ChordPro 隐藏逻辑未回归。
 - 待真机：禅定顶栏、页面返回、系统边缘返回、更多禁用、音量焦点环。
 - 2026-12-02：dev 包 `dist/dev/GuitarShell-dev-20261202-1652-b947351.apk`，`5,015,696` 字节，SHA-256 `50BD2F1BB1D7405F70DEF89015EFE60630CEC62DC513F9CFAF6F6D8F44B58D3B`；`0.2.1-dev.20261202-1652` / `versionCode 142`，已 `adb install -r` 覆盖安装到真机 `ca14b16`，待用户复核。
+- 真机首轮：禅定通过；音量滑杆点按仍有不到 1 秒的蓝色框。判断为 Android WebView tap highlight，已补 `-webkit-tap-highlight-color: transparent` 及 `:focus:not(:focus-visible)` / `:active:not(:focus-visible)` 的 `outline:none !important`，待新包复测。
 
 ## 后续未立项
 
