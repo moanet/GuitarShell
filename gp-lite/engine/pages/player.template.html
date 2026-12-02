@@ -2316,10 +2316,28 @@ function renderWindow(force = false) {
     systems: win.systems,
     offsetY: win.offsetY,
     height: win.height,
-    loopRange: currentLoopRange()
+    loopRange: currentLoopRange(),
+    theme: currentTabTheme()
   });
   if (lastTick != null) updatePlayhead(lastTick);
 }
+
+function currentTabTheme() {
+  return document.documentElement.dataset.theme === 'deep' ? 'dark' : 'light';
+}
+
+function syncTabTheme() {
+  if (playMode !== 'tab' || !currentTab) return;
+  renderWindow(true);
+}
+
+window.addEventListener('gs-theme-changed', syncTabTheme);
+window.addEventListener('storage', (event) => {
+  if (event.key !== 'gs_theme') return;
+  const next = event.newValue === 'deep' ? 'deep' : 'light';
+  document.documentElement.dataset.theme = next;
+  syncTabTheme();
+});
 
 function measureBoxAtPoint(clientX, clientY) {
   if (!currentTab || !lastWindow || playMode !== 'tab') return null;
@@ -3220,6 +3238,7 @@ window.__m1 = {
   state: () => ({
     title: titleEl.textContent,
     mode: playMode,
+    theme: currentTabTheme(),
     measures: currentTab?.score?.tracks?.[0]?.measures?.length ?? 0,
     systems: currentTab?.layout?.systems?.length ?? 0,
     width: currentTab?.layout?.width ?? 0,

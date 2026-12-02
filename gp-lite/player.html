@@ -5495,20 +5495,20 @@ const THEMES = {
     diagramLabel: '#6b7280'
   },
   dark: {
-    surface: '#14171d',
-    chord: '#e8eaee',
-    lyric: '#c7cdd8',
-    staffLine: '#9aa1ad',
-    stringLabel: '#6b7280',
-    fret: '#e8eaee',
-    modifier: '#9aa1ad',
-    barline: '#c3c8d2',
-    muted: '#8a909c',
-    accent: '#e0784a',
-    diagramLine: '#9aa1ad',
-    diagramDot: '#e8eaee',
-    diagramMark: '#8a909c',
-    diagramLabel: '#9aa1ad'
+    surface: '#171411',
+    chord: '#EAE3D9',
+    lyric: '#CFC6BA',
+    staffLine: '#5A5046',
+    stringLabel: '#8F8376',
+    fret: '#EAE3D9',
+    modifier: '#B8AA9A',
+    barline: '#8A7663',
+    muted: '#9A8C7D',
+    accent: '#D99E6A',
+    diagramLine: '#6B5C4D',
+    diagramDot: '#EAE3D9',
+    diagramMark: '#A89683',
+    diagramLabel: '#B8AA9A'
   }
 };
 
@@ -8145,10 +8145,28 @@ function renderWindow(force = false) {
     systems: win.systems,
     offsetY: win.offsetY,
     height: win.height,
-    loopRange: currentLoopRange()
+    loopRange: currentLoopRange(),
+    theme: currentTabTheme()
   });
   if (lastTick != null) updatePlayhead(lastTick);
 }
+
+function currentTabTheme() {
+  return document.documentElement.dataset.theme === 'deep' ? 'dark' : 'light';
+}
+
+function syncTabTheme() {
+  if (playMode !== 'tab' || !currentTab) return;
+  renderWindow(true);
+}
+
+window.addEventListener('gs-theme-changed', syncTabTheme);
+window.addEventListener('storage', (event) => {
+  if (event.key !== 'gs_theme') return;
+  const next = event.newValue === 'deep' ? 'deep' : 'light';
+  document.documentElement.dataset.theme = next;
+  syncTabTheme();
+});
 
 function measureBoxAtPoint(clientX, clientY) {
   if (!currentTab || !lastWindow || playMode !== 'tab') return null;
@@ -9049,6 +9067,7 @@ window.__m1 = {
   state: () => ({
     title: titleEl.textContent,
     mode: playMode,
+    theme: currentTabTheme(),
     measures: currentTab?.score?.tracks?.[0]?.measures?.length ?? 0,
     systems: currentTab?.layout?.systems?.length ?? 0,
     width: currentTab?.layout?.width ?? 0,

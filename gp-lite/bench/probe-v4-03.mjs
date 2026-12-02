@@ -137,6 +137,52 @@ async function main() {
     expect('A 默认 75%，50% 对应旧响度基准', boot.noteVolume === 75 && boot.noteGain === 2.25, JSON.stringify({ volume: boot.noteVolume, gain: boot.noteGain }));
     expect('深色主题进入播放页', boot.theme === 'deep', boot.theme);
 
+    const darkTab = await evaluate(cdp, `(() => {
+      const svg = document.querySelector('#window svg');      const rect = svg?.querySelector(':scope > rect');
+      const line = svg?.querySelector('line');
+      const fills = [...new Set([...svg.querySelectorAll('[fill]')].map((el) => el.getAttribute('fill')))];
+      const strokes = [...new Set([...svg.querySelectorAll('[stroke]')].map((el) => el.getAttribute('stroke')))];
+      return {
+        theme: __m1.state().theme,
+        surface: rect?.getAttribute('fill') || '',
+        staff: line?.getAttribute('stroke') || '',
+        fills,
+        strokes,
+        hasBlueBlack: fills.includes('#14171d') || strokes.includes('#14171d'),
+        hasWhite: fills.includes('#ffffff') || strokes.includes('#ffffff')
+      };
+    })()`);
+    expect('GTM 暗色使用暖黑底与浅色谱面', darkTab.theme === 'dark' && darkTab.surface === '#171411' && darkTab.staff === '#5A5046' && darkTab.fills.includes('#EAE3D9') && darkTab.fills.includes('#CFC6BA'), JSON.stringify(darkTab));
+    expect('GTM 暗色无残留蓝黑 / 白底', darkTab.hasBlueBlack === false && darkTab.hasWhite === false, JSON.stringify(darkTab));
+
+    const darkShot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+    const darkShotPath = path.join(os.tmpdir(), `probe-v4-03-${VIEW_W}-dark-tab.png`);
+    writeFileSync(darkShotPath, Buffer.from(darkShot.data, 'base64'));
+
+
+    const lightTab = await evaluate(cdp, `(() => {
+      document.documentElement.dataset.theme = 'light';
+      window.dispatchEvent(new CustomEvent('gs-theme-changed', { detail: { theme: 'light' } }));
+      const svg = document.querySelector('#window svg');
+      return {
+        theme: __m1.state().theme,
+        surface: svg?.querySelector(':scope > rect')?.getAttribute('fill') || '',
+        staff: svg?.querySelector('line')?.getAttribute('stroke') || ''
+      };
+    })()`);
+    expect('切回浅色后谱面重绘为白底', lightTab.theme === 'light' && lightTab.surface === '#ffffff' && lightTab.staff === '#4b525c', JSON.stringify(lightTab));
+
+    const backToDark = await evaluate(cdp, `(() => {
+      document.documentElement.dataset.theme = 'deep';
+      window.dispatchEvent(new CustomEvent('gs-theme-changed', { detail: { theme: 'deep' } }));
+      const svg = document.querySelector('#window svg');
+      return {
+        theme: __m1.state().theme,
+        surface: svg?.querySelector(':scope > rect')?.getAttribute('fill') || ''
+      };
+    })()`);
+    expect('切回暗色后谱面重绘为暖黑底', backToDark.theme === 'dark' && backToDark.surface === '#171411', JSON.stringify(backToDark));
+
     const panel = await evaluate(cdp, `(() => {
       document.getElementById('more').click();
       const panel = document.getElementById('more-panel');
