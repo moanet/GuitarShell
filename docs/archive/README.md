@@ -2,6 +2,7 @@
 
 这里保存已完成的迭代任务书，只用于追溯当时的范围、验收和决策过程。
 
+- 2026-12-02：[CURRENT_TASK-0.2.1-dev-reader-zen-volume.md](CURRENT_TASK-0.2.1-dev-reader-zen-volume.md)：禅定顶栏固定 + GP-lite 音量焦点环，真机通过。
 - 当前标准与发布规则在 [`docs/Standard/`](../Standard/)。
 - 当前阶段任务表是 [`CURRENT_TASK.md`](../../CURRENT_TASK.md)；执行期间文件名保持不变，文件内 H1 写 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，阶段完成归档时再重命名为同名 `.md`。
 - 任务书里的 `docs/UI_DESIGN_SPEC.md`、`docs/VERSIONING.md` 等旧路径按当时目录记录，可能不再可点；不要按旧路径找当前标准。
