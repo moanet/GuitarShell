@@ -20,7 +20,8 @@ const items = [
   'icon-gShell-light-32.png',
   'icon-gShell-light-192.png',
   'icon-gShell-light-512.png',
-  'share-bg-snail-guitar.jpg'
+  'share-bg-snail-guitar.jpg',
+  'samples/builtin'
 ];
 
 for (const item of items) {

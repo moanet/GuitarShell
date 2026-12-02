@@ -7,6 +7,7 @@
 import { APP_VERSION, BUILD_STAMP } from '../services/app/version.js';
 import { showToast } from '../services/ui/toast.js';
 import { dbService } from '../services/storage/db.js';
+import { clearBuiltinSamplesSeed } from '../services/storage/builtin-samples.js';
 import { getTheme, setTheme, onThemeChange, syncThemeImages } from '../services/app/theme.js';
 import { showConfirm } from './app-dialog.js';
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
@@ -879,6 +880,7 @@ class GuitarSettings extends HTMLElement {
     this.setBusy(true, '正在清空…');
     try {
       await dbService.clearAllData();
+      clearBuiltinSamplesSeed();
       this.refreshStats();
       window.dispatchEvent(new CustomEvent('gs-data-changed', { detail: { source: 'settings', action: 'clear' } }));
       window.dispatchEvent(new CustomEvent('log-updated'));

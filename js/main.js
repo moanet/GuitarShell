@@ -2,6 +2,7 @@ import { APP_VERSION, BUILD_STAMP } from './services/app/version.js';
 import { showToast } from './services/ui/toast.js';
 import { initTheme } from './services/app/theme.js';
 import { dbService } from './services/storage/db.js';
+import { seedBuiltinSamples } from './services/storage/builtin-samples.js';
 import { flushPracticeRecordQueue } from './services/storage/practice-record-queue.js';
 import { showConfirm } from './components/app-dialog.js';
 import { closeTopLayer, syncNativeLayerDepth, setLayerScope, isNavigationBlocked } from './services/ui/ui-layer.js';
@@ -93,6 +94,13 @@ async function resolveInitialTab() {
 }
 
 async function boot() {
+  // 首次空库先注入示例谱；失败只记日志，不能阻塞启动。
+  try {
+    await seedBuiltinSamples();
+  } catch (err) {
+    console.warn('内置示例谱播种失败:', err);
+  }
+
   const initialTarget = await resolveInitialTab();
   if (!tabSelectedByUser) setActiveTab(initialTarget, { announce: false });
 

@@ -9,6 +9,7 @@ const ASSETS_TO_CACHE = [
   './css/layout.css',
   './js/main.js',
   './js/services/storage/db.js',
+  './js/services/storage/builtin-samples.js',
   './js/services/storage/webdav.js',
   './js/services/storage/practice-record-queue.js',
   './js/services/app/version.js',
@@ -62,7 +63,12 @@ const ASSETS_TO_CACHE = [
   './icon-gShell-light-32.png',
   './icon-gShell-light-192.png',
   './icon-gShell-light-512.png',
-  './share-bg-snail-guitar.jpg'
+  './share-bg-snail-guitar.jpg',
+  './samples/builtin/示例-八小节弹唱骨架.gtm',
+  './samples/builtin/示例-晨练和弦.cho',
+  './samples/builtin/示例-小星星.txt',
+  './samples/builtin/示例-两页和弦图.pdf',
+  './samples/builtin/示例-单页和弦图.png'
 ];
 
 // 1. 安装 Service Worker 并缓存文件
