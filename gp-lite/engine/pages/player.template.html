@@ -422,6 +422,13 @@
     -webkit-overflow-scrolling: touch;
     padding: 0 0 1px;
   }
+  /* 谱面只用于阅读和点击，长按 / 拖选不进入文字选择态。 */
+  #stage,
+  #stage * {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
   #spacer {
     position: relative;
     width: 1px;
@@ -2218,6 +2225,15 @@ stage.addEventListener('pointerup', (event) => {
 }, { passive: true });
 
 stage.addEventListener('pointercancel', () => { measurePointer = null; }, { passive: true });
+
+// iOS / Android WebView 的长按选词和系统菜单只在谱面区拦截，不影响控制条与编辑页。
+function blockStageTextSelection(event) {
+  if (!stage.contains(event.target)) return;
+  event.preventDefault();
+}
+for (const type of ['selectstart', 'dragstart', 'contextmenu']) {
+  stage.addEventListener(type, blockStageTextSelection, { passive: false });
+}
 
 function applyLoopPick(bar) {
   if (!canPickMeasure()) return;

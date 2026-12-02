@@ -1,6 +1,6 @@
 # 当前阶段任务表
 
-> 状态：已立项，待开始 A（2026-12-02）
+> 状态：A 进行中（2026-12-02）
 > 基线：`0.2.0` · `dev` 最新提交
 > 本文件是阶段开发入口：讨论阶段目标、边界、代码落点和验收标准，并列出本阶段任务表。这里的「阶段任务表」就是本轮开发的任务总表，不是跨阶段长期 backlog；长期路线看 `TASK.md`。开始 A 时，本文件改名为 `CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md`，不再同时保留 `CURRENT_TASK.md`。
 
@@ -12,6 +12,24 @@
 | B | 从头播放 | 未开始 | `CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
 | C | 点击谱面定位播放头 | 未开始 | `CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
 | D | 编辑页语法帮助 | 未开始 | `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
+
+## 当前单项：A 播放页谱面文字禁选
+
+**状态**：进行中
+
+**目标**：播放页 `#stage` 内的 GTM 六线谱和 ChordPro 谱面不再被长按、拖选或系统菜单选中；不改变播放、滚动、点击小节等既有交互，不影响编辑页源码选择。
+
+**实现口径**：
+
+- 只在 `#stage` 及其子节点禁用 `user-select`，并关闭 WebKit 长按呼出；不使用全局样式。
+- 在 `#stage` 内拦截 `selectstart`、`dragstart`、`contextmenu` 的默认行为，范围可验证且不外溢。
+- 不修改 DOM 结构和渲染结果；不碰输入框、按钮、下拉框和 `#more-panel`。
+
+**验收**：
+
+- GTM 与 ChordPro 下，`#stage` 计算样式为 `user-select: none`；长按、拖选不出现选择高亮和系统菜单。
+- 播放按钮、循环复选框、BPM 输入、更多面板不受影响；编辑页仍可正常选中源码。
+- `npm run check`、`npm run build:gp-lite` 通过；`probe-v4-01.mjs` 在 360×900 / deep 单组通过，补 A 的选择拦截断言。
 
 ## 本轮目标
 

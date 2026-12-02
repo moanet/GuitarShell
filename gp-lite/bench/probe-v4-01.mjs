@@ -308,8 +308,46 @@ async function main() {
       again.result.reason === 'already' && again.queued === 1,
       JSON.stringify(again));
 
+    const guard = await evaluate(cdp, `(() => {
+      const stage = document.getElementById('stage');
+      const target = document.querySelector('#window svg text') || document.getElementById('window');
+      const style = getComputedStyle(target);
+      const play = document.getElementById('play');
+      return {
+        stageSelect: getComputedStyle(stage).userSelect,
+        textSelect: style.userSelect,
+        callout: style.webkitTouchCallout,
+        playSelect: getComputedStyle(play).userSelect,
+        contextBlocked: !target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true })),
+        selectBlocked: !target.dispatchEvent(new Event('selectstart', { bubbles: true, cancelable: true })),
+        dragBlocked: !target.dispatchEvent(new Event('dragstart', { bubbles: true, cancelable: true }))
+      };
+    })()`);
+    expect('GTM 谱面文字禁选且选择 / 长按事件被拦截',
+      guard.stageSelect === 'none' && guard.textSelect === 'none'
+      && (guard.callout === 'none' || !guard.callout) && guard.playSelect !== 'none'
+      && guard.contextBlocked && guard.selectBlocked && guard.dragBlocked,
+      JSON.stringify(guard));
+
+    await evaluate(cdp, `__m1.loadChordPro('# title=Probe\\n# tempo=90\\n\\n[Am]Hello [C]world\\n[F]Second [G]line', 'probe-v4-01.cho'); 'loaded'`);
+    await sleep(300);
+    const chordGuard = await evaluate(cdp, `(() => {
+      const target = document.querySelector('#cp-sheet .cp-line') || document.getElementById('cp-sheet');
+      const style = getComputedStyle(target);
+      return {
+        mode: __m1.state().mode,
+        select: style.userSelect,
+        callout: style.webkitTouchCallout,
+        contextBlocked: !target.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }))
+      };
+    })()`);
+    expect('ChordPro 谱面同样禁选且不弹出长按菜单',
+      chordGuard.mode === 'chordpro' && chordGuard.select === 'none'
+      && (chordGuard.callout === 'none' || !chordGuard.callout) && chordGuard.contextBlocked,
+      JSON.stringify(chordGuard));
+
     expect('全程 0 个控制台 / 运行时错误', errors === 0, JSON.stringify({ errors }));
-    console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速。');
+    console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速、谱面禁选。');
   } finally {
     edge.kill();
   }
