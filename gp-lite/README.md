@@ -37,6 +37,8 @@ npm run build:gp-lite
 ## 探针
 
 ```text
+node "gp-lite/bench/probe-v4-02.mjs"
+node "gp-lite/bench/probe-v4-01.mjs"
 node "gp-lite/bench/probe-v3-06.mjs"
 node "gp-lite/bench/probe-v3-05.mjs"
 node "gp-lite/bench/probe-v3-04.mjs"

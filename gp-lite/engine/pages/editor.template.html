@@ -93,6 +93,22 @@
     letter-spacing: .03em;
   }
   .pane-head strong { color: var(--ink); font-weight: 600; }
+  .source-tools { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .source-tools #source-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .help-btn {
+    flex: none;
+    border: 1px solid #e6cdbf;
+    border-radius: 7px;
+    padding: 4px 9px;
+    background: var(--accent-soft);
+    color: #8d3a1d;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: .02em;
+    cursor: pointer;
+  }
+  .help-btn:hover { border-color: #d6a68e; background: #efd3c4; }
+  .help-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .code-wrap { flex: 1; min-height: 0; display: flex; overflow: hidden; background: #fbf8f1; }
   #lines {
     flex: none;
@@ -275,6 +291,91 @@
   }
   .import-error { min-height: 18px; color: var(--err); font-size: 12px; line-height: 1.45; }
   .import-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 16px; }
+  .syntax-dialog { width: min(760px, calc(100vw - 24px)); max-height: min(88vh, 820px); }
+  .syntax-dialog[open] { display: flex; flex-direction: column; }
+  .syntax-head {
+    flex: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .syntax-head strong { display: block; font-size: 16px; line-height: 1.3; }
+  .syntax-head span { display: block; margin-top: 4px; color: var(--muted); font-size: 11px; letter-spacing: .03em; }
+  .syntax-close {
+    flex: none;
+    width: 30px;
+    height: 30px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .syntax-close:hover { border-color: var(--line); color: var(--ink); background: #f8f4ec; }
+  .syntax-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .syntax-body { min-height: 0; overflow: auto; padding: 14px 18px 4px; }
+  .syntax-section + .syntax-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); }
+  .syntax-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 9px; }
+  .syntax-tag {
+    border-radius: 5px;
+    padding: 3px 7px;
+    background: var(--accent-soft);
+    color: #8d3a1d;
+    font: 10px/1.3 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    font-weight: 700;
+    letter-spacing: .08em;
+  }
+  .syntax-title strong { font-size: 14px; line-height: 1.3; }
+  .syntax-title span { color: var(--muted); font-size: 11px; }
+  .syntax-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; }
+  .syntax-card {
+    min-width: 0;
+    border: 1px solid #e9e1d4;
+    border-radius: 10px;
+    padding: 9px 11px 10px;
+    background: #fbf8f1;
+  }
+  .syntax-card.wide { grid-column: 1 / -1; }
+  .syntax-card h3 {
+    margin: 0 0 6px;
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: .1em;
+  }
+  .syntax-card ul { margin: 0; padding-left: 15px; color: #4d463d; font-size: 12px; line-height: 1.65; }
+  .syntax-card li + li { margin-top: 2px; }
+  .syntax-card code {
+    border-radius: 3px;
+    padding: 0 3px;
+    background: #f1e6da;
+    color: #8d3a1d;
+    font: 11px/1.5 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  }
+  .syntax-card pre {
+    margin: 0;
+    overflow: auto;
+    color: #3f3932;
+    font: 11px/1.6 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    white-space: pre;
+  }
+  .syntax-foot {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 18px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .syntax-foot span { color: var(--muted); font-size: 11px; line-height: 1.4; }
   @media (max-width: 900px) {
     html, body { height: auto; min-height: 100%; }
     body { overflow: auto; }
@@ -285,6 +386,18 @@
     .actions { justify-content: flex-start; }
     .import-head { align-items: flex-start; flex-direction: column; gap: 4px; }
     .import-field input { width: min(190px, calc(100vw - 72px)); }
+    .syntax-grid { grid-template-columns: 1fr; }
+    .syntax-card.wide { grid-column: auto; }
+  }
+  @media (max-width: 520px) {
+    .pane-head { gap: 8px; }
+    .source-tools { gap: 6px; }
+    .help-btn { padding: 4px 7px; }
+    .syntax-dialog { width: calc(100vw - 16px); max-height: 90vh; }
+    .syntax-head { padding: 14px 14px 10px; }
+    .syntax-body { padding: 12px 14px 2px; }
+    .syntax-foot { padding: 10px 14px 12px; }
+    .syntax-foot span { max-width: 190px; }
   }
 </style>
 </head>
@@ -310,7 +423,7 @@
 
 <main class="workspace">
   <section class="pane">
-    <div class="pane-head"><strong id="source-heading">源码</strong><span id="source-meta">first-study.gtm</span></div>
+    <div class="pane-head"><strong id="source-heading">源码</strong><span class="source-tools"><span id="source-meta">first-study.gtm</span><button class="help-btn" id="syntax-help" type="button" aria-haspopup="dialog" aria-controls="syntax-dialog">语法帮助</button></span></div>
     <div class="code-wrap">
       <pre id="lines" aria-hidden="true"></pre>
       <textarea id="source" spellcheck="false" wrap="off" aria-label="GTM 源码"></textarea>
@@ -347,6 +460,104 @@
   <div class="import-actions">
     <button class="btn" id="import-cancel" type="button">取消</button>
     <button class="btn primary" id="import-confirm" type="button">导入</button>
+  </div>
+</dialog>
+
+<dialog id="syntax-dialog" class="syntax-dialog" aria-labelledby="syntax-heading">
+  <div class="syntax-head">
+    <div>
+      <strong id="syntax-heading">语法帮助</strong>
+      <span>GTM 六线谱 / ChordPro 弹唱谱 · 内容内联，断网可用</span>
+    </div>
+    <button class="syntax-close" id="syntax-close" type="button" aria-label="关闭语法帮助">×</button>
+  </div>
+  <div class="syntax-body">
+    <section class="syntax-section" id="syntax-gtm" aria-labelledby="syntax-gtm-title">
+      <div class="syntax-title" id="syntax-gtm-title">
+        <span class="syntax-tag">GTM</span>
+        <strong>六线谱</strong>
+        <span>保存为 .gtm</span>
+      </div>
+      <div class="syntax-grid">
+        <div class="syntax-card">
+          <h3>支持项</h3>
+          <ul>
+            <li><code># title=</code> <code># tempo=</code> <code># time=</code> <code># key=</code> 头部元信息。</li>
+            <li><code># pickup=</code> 弱起拍数；<code># repeat=2</code> 反复次数，可填 2–4。</li>
+            <li><code># syntax=tab</code> + <code># mode=tab</code> 明确六线谱；<code>@</code> 和弦行、<code>L:</code> 歌词行。</li>
+            <li>六线按 <code>e B G D A E</code> 顺序；<code>|</code> 分小节，数字为品位，<code>-</code> 延长。</li>
+          </ul>
+        </div>
+        <div class="syntax-card">
+          <h3>最小示例</h3>
+          <pre># title=小练习
+# tempo=84
+# time=4/4
+# syntax=tab
+# mode=tab
+
+@ C       G
+L: 一 二 三 四 | 五 六 七 八
+e|0---0---|3---3---|
+B|1---1---|3---3---|
+G|0---0---|0---0---|
+D|2---2---|0---0---|
+A|3---3---|2---2---|
+E|--------|3---3---|</pre>
+        </div>
+        <div class="syntax-card wide">
+          <h3>常见错误</h3>
+          <ul>
+            <li>六线块缺行、重复或顺序不全：问题区会提示缺少 / 重复的弦。</li>
+            <li><code>(</code> 或 <code>{</code> 没有闭合：按第 N 行语法错误处理。</li>
+            <li><code># time=</code> 不是 <code>N/D</code>：回落到 4/4，并给出 warning。</li>
+            <li>两段六线直接粘成 12 行：每段必须正好 6 行，中间用空行、和弦行或歌词行分开。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="syntax-section" id="syntax-chordpro" aria-labelledby="syntax-chordpro-title">
+      <div class="syntax-title" id="syntax-chordpro-title">
+        <span class="syntax-tag">ChordPro</span>
+        <strong>弹唱谱</strong>
+        <span>保存为 .cho</span>
+      </div>
+      <div class="syntax-grid">
+        <div class="syntax-card">
+          <h3>支持项</h3>
+          <ul>
+            <li><code>{title:}</code> <code>{tempo:}</code> <code>{time:}</code> <code>{key:}</code> <code>{capo:}</code> 元信息。</li>
+            <li><code>[C]</code> 行内和弦；纯和弦行如 <code>C G Am F</code>；一行歌词按一小节。</li>
+            <li><code>{start_of_verse}</code> / <code>{soc}</code> 段落；<code>{comment: ...}</code> 注释；空行留间距。</li>
+            <li>和弦名支持 maj / min / m / dim / aug / sus / add、7 / 9 与转位。</li>
+          </ul>
+        </div>
+        <div class="syntax-card">
+          <h3>最小示例</h3>
+          <pre>{title: 小练习}
+{tempo: 84}
+{time: 4/4}
+
+{start_of_verse}
+[C]Hello [G]world
+[Am]Second [F]line</pre>
+        </div>
+        <div class="syntax-card wide">
+          <h3>常见错误</h3>
+          <ul>
+            <li><code>[C</code> 缺 <code>]</code> 或 <code>{title:</code> 缺 <code>}</code>：提示第 N 行缺少闭合。</li>
+            <li>整首没有 <code>[X]</code> 和弦：提示“没有识别到和弦”，歌词仍会显示。</li>
+            <li>中途用 <code>{time:}</code> 改拍号：只认第一个，后续给出 warning。</li>
+            <li><code>{</code> 与 <code>}</code> 必须成对；不要在指令中间换行。</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </div>
+  <div class="syntax-foot">
+    <span>帮助只说明当前解析器支持的写法，不会上传源码。</span>
+    <button class="btn primary" id="syntax-done" type="button">知道了</button>
   </div>
 </dialog>
 
@@ -864,6 +1075,10 @@ function applyImport(raw, title, tempo) {
 
 const importDialogEl = $('import-dialog');
 const importErrorEl = $('import-error');
+const syntaxDialogEl = $('syntax-dialog');
+const syntaxHelpBtn = $('syntax-help');
+const syntaxCloseBtn = $('syntax-close');
+let syntaxReturnFocus = null;
 
 function openImportDialog() {
   importErrorEl.textContent = '';
@@ -878,6 +1093,35 @@ function openImportDialog() {
 function closeImportDialog() {
   if (typeof importDialogEl.close === 'function') importDialogEl.close();
   else importDialogEl.removeAttribute('open');
+}
+
+function openSyntaxHelp() {
+  if (syntaxDialogEl.open) return;
+  syntaxReturnFocus = syntaxHelpBtn;
+  if (typeof syntaxDialogEl.showModal === 'function') syntaxDialogEl.showModal();
+  else syntaxDialogEl.setAttribute('open', '');
+  requestAnimationFrame(() => {
+    if (syntaxDialogEl.open) syntaxCloseBtn.focus();
+  });
+}
+
+function closeSyntaxHelp() {
+  if (!syntaxDialogEl.open) return;
+  if (typeof syntaxDialogEl.close === 'function') syntaxDialogEl.close();
+  else {
+    syntaxDialogEl.removeAttribute('open');
+    restoreSyntaxFocus();
+  }
+}
+
+function restoreSyntaxFocus() {
+  const target = syntaxReturnFocus;
+  syntaxReturnFocus = null;
+  if (!target || !target.isConnected || typeof target.focus !== 'function') return;
+  // 等 dialog 退出 top layer 后再还焦点，避免被浏览器默认恢复覆盖。
+  setTimeout(() => {
+    if (target.isConnected) target.focus();
+  }, 0);
 }
 
 function confirmImport() {
@@ -973,6 +1217,17 @@ $('import-confirm').addEventListener('click', confirmImport);
 importDialogEl.addEventListener('click', (event) => {
   if (event.target === importDialogEl) closeImportDialog();
 });
+syntaxHelpBtn.addEventListener('click', openSyntaxHelp);
+syntaxCloseBtn.addEventListener('click', closeSyntaxHelp);
+$('syntax-done').addEventListener('click', closeSyntaxHelp);
+syntaxDialogEl.addEventListener('click', (event) => {
+  if (event.target === syntaxDialogEl) closeSyntaxHelp();
+});
+syntaxDialogEl.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeSyntaxHelp();
+});
+syntaxDialogEl.addEventListener('close', restoreSyntaxFocus);
 fileEl.addEventListener('change', async () => {
   const file = fileEl.files?.[0];
   if (!file) return;
@@ -1038,6 +1293,8 @@ window.__editor = {
   importText: (text, title = '导入练习', tempo = 84) => applyImport(text, title, tempo),
   openImport: () => openImportDialog(),
   dialogOpen: () => Boolean(importDialogEl.open),
+  openHelp: () => openSyntaxHelp(),
+  helpOpen: () => Boolean(syntaxDialogEl.open),
   save: () => saveDownload(),
   jump: (line) => jumpToLine(line)
 };
