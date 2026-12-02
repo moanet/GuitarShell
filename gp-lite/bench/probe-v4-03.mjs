@@ -207,6 +207,32 @@ async function main() {
     expect('更多面板出现音量行，默认 75%', panel.rowDisplay !== 'none' && panel.inputValue === '75' && panel.valueText === '75%', JSON.stringify(panel));
     expect('360 宽面板与滑杆不溢出，触控高度可用', panel.panelRect.left >= -0.5 && panel.panelRect.right <= VIEW_W + 0.5 && panel.inputRect.height >= 28 && panel.docWidth <= VIEW_W && panel.bodyWidth <= VIEW_W, JSON.stringify(panel));
 
+    const focusBox = await evaluate(cdp, `(() => {
+      const rect = document.getElementById('note-volume').getBoundingClientRect();
+      return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    })()`);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: focusBox.x, y: focusBox.y, button: 'left', clickCount: 1 });
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: focusBox.x, y: focusBox.y, button: 'left', clickCount: 1 });
+    await sleep(120);
+    const tapFocus = await evaluate(cdp, `(() => {
+      const input = document.getElementById('note-volume');
+      const s = getComputedStyle(input);
+      return { active: document.activeElement === input, focusVisible: input.matches(':focus-visible'), outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor };
+    })()`);
+
+    await evaluate(cdp, `document.getElementById('voice-demo').focus(); 'ready'`);
+    await cdp.send('Input.dispatchKeyEvent', { type: 'rawKeyDown', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'Tab', code: 'Tab', windowsVirtualKeyCode: 9 });
+    await sleep(120);
+    const keyboardFocus = await evaluate(cdp, `(() => {
+      const input = document.getElementById('note-volume');
+      const s = getComputedStyle(input);
+      return { active: document.activeElement === input, focusVisible: input.matches(':focus-visible'), outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth, outlineColor: s.outlineColor };
+    })()`);
+    console.log('  focus probe', JSON.stringify({ tapFocus, keyboardFocus }));
+    expect('点按音量滑杆不出现焦点环', tapFocus.active === true && tapFocus.focusVisible === false && tapFocus.outlineStyle === 'none', JSON.stringify(tapFocus));
+    expect('键盘 Tab 到音量滑杆保留暖色 2px 焦点环', keyboardFocus.active === true && keyboardFocus.focusVisible === true && keyboardFocus.outlineStyle === 'solid' && keyboardFocus.outlineWidth === '2px' && keyboardFocus.outlineColor === 'rgb(58, 42, 28)', JSON.stringify(keyboardFocus));
+
     const values = await evaluate(cdp, `(() => {
       const input = document.getElementById('note-volume');
       const set = (v) => { input.value = String(v); input.dispatchEvent(new Event('input', { bubbles: true })); return __m1.state(); };

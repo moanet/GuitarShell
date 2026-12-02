@@ -113,7 +113,7 @@
 
 下一轮：
 
-- 新改动从 `dev` 开始：先把阶段任务表与目标、边界、代码落点、验收标准写进 `CURRENT_TASK.md`；执行单项时把该文件改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，完成后归档并为下一项续写；达到一定量或规划节点后再开稳定版，不预占版本号。
+- 新改动从 `dev` 开始：先把阶段任务表与目标、边界、代码落点、验收标准写进 `CURRENT_TASK.md`；任务确定后只在文件内把 H1 写成 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，文件名保持 `CURRENT_TASK.md`，执行期间不提前改名；完成归档时再把文件重命名为同名 `.md` 并移入 `docs/archive/`，随后重建空的 `CURRENT_TASK.md` 模板。达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
 - 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
 

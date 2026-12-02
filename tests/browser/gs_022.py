@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = os.environ.get("GS_BASE_URL", "http://127.0.0.1:8123/").rstrip("/") + "/"
 PORT = int(os.environ.get("GS_CDP_PORT", "9357"))
 WIDTH = int(os.environ.get("GS_WIDTH", "360"))
+HEIGHT = int(os.environ.get("GS_HEIGHT", "800"))
 
 BROWSERS = [
     os.environ.get("GS_BROWSER", ""),
@@ -134,7 +135,7 @@ def main():
         cdp = CDP(target["webSocketDebuggerUrl"])
         cdp.cmd("Runtime.enable")
         cdp.cmd("Emulation.setDeviceMetricsOverride", {
-            "width": WIDTH, "height": 800, "deviceScaleFactor": 1, "mobile": True,
+            "width": WIDTH, "height": HEIGHT, "deviceScaleFactor": 1, "mobile": True,
         })
         for _ in range(80):
             if cdp.ev("!!document.querySelector('guitar-sheet-reader')?.shadowRoot?.getElementById('shelfView')"):
@@ -399,6 +400,9 @@ def main():
   pdfCard.click();
   await waitFor(() => reader.classList.contains('reading'));
   await sleep(400);
+  const zenContentBefore = $('contentContainer').getBoundingClientRect();
+  const zenPageBefore = $('contentContainer').querySelector('.page-box')?.getBoundingClientRect();
+  const zenScrollBefore = $('viewer').scrollTop;
   $('btnZenLock').click();
   await sleep(250);
   out.zen = {
@@ -411,12 +415,24 @@ def main():
     panelOpacity: Number(getComputedStyle($('zenPanel')).opacity),
     panelPointer: getComputedStyle($('zenPanel')).pointerEvents,
     toolbarDisplay: getComputedStyle($('readerToolbar')).display,
+    toolbarHeight: Math.round($('readerToolbar').getBoundingClientRect().height),
+    contentTopDelta: Math.round($('contentContainer').getBoundingClientRect().top - zenContentBefore.top),
+    pageTopDelta: zenPageBefore ? Math.round($('contentContainer').querySelector('.page-box').getBoundingClientRect().top - zenPageBefore.top) : null,
+    scrollDelta: $('viewer').scrollTop - zenScrollBefore,
+    backDisabled: $('btnBack').disabled,
+    moreDisabled: $('btnMore').disabled,
+    moreOpacity: Number(getComputedStyle($('btnMore')).opacity),
+    moreHidden: $('readerMore').hidden,
     viewerOverflow: getComputedStyle($('viewer')).overflow,
     viewerTouchAction: getComputedStyle($('viewer')).touchAction,
     zoomVisibility: getComputedStyle($('zoomControls')).visibility,
     miniOpacity: Number(getComputedStyle($('miniMetronome')).opacity),
     navDisplay: getComputedStyle($('navPrev')).display
   };
+  // 「更多」在禅定中禁用：即使程序触发 click，也不能打开菜单
+  $('btnMore').click();
+  await sleep(120);
+  out.zen.moreStillHiddenAfterClick = $('readerMore').hidden;
   $('viewer').scrollTop = 120;
   out.zen.scrollTopBefore = $('viewer').scrollTop;
   $('viewer').dispatchEvent(new WheelEvent('wheel', { deltaY: 160, bubbles: true, cancelable: true }));
@@ -533,8 +549,16 @@ def main():
     })
   };
 
+  // 禅定中页面返回是明确逃生口：点击后直接回书架，不要求先长按解锁。
+  // 系统返回 / 边缘滑动已在上面验证无效。
+  $('btnZenLock').click();
+  await sleep(250);
+  out.zen.pageBackStartedLocked = reader.zenLocked && reader.classList.contains('reading');
   $('btnBack').click();
-  await sleep(400);
+  await waitFor(() => !reader.classList.contains('reading'));
+  await sleep(300);
+  out.zen.pageBackClosed = !reader.classList.contains('reading');
+  out.zen.pageBackUnlocked = !reader.zenLocked;
   out.shelfFinalOverflow = $('shelfView').scrollWidth > $('shelfView').clientWidth + 1;
   return out;
 })()
@@ -612,7 +636,16 @@ def main():
         assert out["zen"]["zenActive"] is True, out
         assert out["zen"]["background"] in ("rgba(0, 0, 0, 0)", "transparent"), out
         assert out["zen"]["pointerEvents"] == "none", out
-        assert out["zen"]["toolbarDisplay"] == "none", out
+        assert out["zen"]["toolbarDisplay"] == "flex", out
+        assert out["zen"]["toolbarHeight"] == 44, out
+        assert out["zen"]["contentTopDelta"] == 0, out
+        assert out["zen"]["pageTopDelta"] == 0, out
+        assert out["zen"]["scrollDelta"] == 0, out
+        assert out["zen"]["backDisabled"] is False, out
+        assert out["zen"]["moreDisabled"] is True, out
+        assert out["zen"]["moreOpacity"] < 0.5, out
+        assert out["zen"]["moreHidden"] is True, out
+        assert out["zen"]["moreStillHiddenAfterClick"] is True, out
         assert out["zen"]["viewerOverflow"] == "hidden", out
         assert out["zen"]["viewerTouchAction"] == "none", out
         assert out["zen"]["scrollTopAfterWheel"] == out["zen"]["scrollTopBefore"], out
@@ -628,6 +661,9 @@ def main():
         assert out["zen"]["shortHoldStillLocked"] is True, out
         assert out["zen"]["backStillReading"] is True and out["zen"]["backStillLocked"] is True, out
         assert out["zen"]["longHoldUnlocked"] is True, out
+        assert out["zen"]["pageBackStartedLocked"] is True, out
+        assert out["zen"]["pageBackClosed"] is True, out
+        assert out["zen"]["pageBackUnlocked"] is True, out
         assert out["keyboard"]["pageDown"] is True, out
         assert out["keyboard"]["zoom"] is True, out
         assert out["keyboard"]["autoFullscreen"] is True, out

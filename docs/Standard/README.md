@@ -11,7 +11,7 @@
 | [BRAND.md](BRAND.md) | 品牌定位、图标、名称使用与对外物料边界 |
 | [palette/](palette/) | 调色板图与 token 对照说明 |
 
-- 当前阶段任务表：[CURRENT_TASK.md](../../CURRENT_TASK.md)（执行单项时改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`）
+- 当前阶段任务表：[CURRENT_TASK.md](../../CURRENT_TASK.md)（执行期间文件名不变，文件内 H1 写 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`；归档时再重命名）
 - 长期维护手册：[TASK.md](../../TASK.md)
 - 逐版本记录：[CHANGELOG.md](../../CHANGELOG.md)
 - 旧任务书：[docs/archive/](../archive/)

@@ -169,7 +169,7 @@
 - [ ] README 下载入口、版本徽标、界面预览按需更新；目录变更同步 `项目目录结构.txt`。
 - [ ] `CHANGELOG.md` 补齐改动、验收、APK 校验与 Release ID / asset ID。
 - [ ] `TASK.md` 只更新当前基线、活跃待办与开放风险，不追加版本叙述。
-- [ ] 单项任务书归档为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；本阶段全部结束后新建 `CURRENT_TASK.md` 空闲模板或下一阶段入口。
+- [ ] 阶段全部完成后，把 `CURRENT_TASK.md` 重命名为 `docs/archive/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`（H1 同名）；随后新建 `CURRENT_TASK.md` 空闲模板或下一阶段入口。
 - [ ] 发布后 `git switch dev && git merge --ff-only main && git push origin dev`；确认 `main` / `dev` 没有互相缺失的提交。
 - [ ] CI 的 `static-checks` / `build` / `deploy` 成功；Pages 已部署新版本。
 - [ ] 清理临时测试文件、测试谱与临时截图；`git status` 干净。

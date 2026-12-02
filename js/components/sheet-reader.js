@@ -56,6 +56,7 @@ const readerCSS = `
   }
   .tool-btn::after { content: ''; position: absolute; inset: -2px 0; border-radius: inherit; }
   .tool-btn:active { background: var(--surface-hover); border-color: var(--line-warm); }
+  .tool-btn:disabled { opacity: .38; cursor: default; }
   .tool-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
   .tool-btn .ti { width: 18px; height: 18px; display: grid; place-items: center; flex: none; position: relative; pointer-events: none; }
   .tool-btn .ti svg { display: block; width: 18px; height: 18px; }
@@ -325,9 +326,7 @@ const readerCSS = `
   }
   .zen-lock.show { display: block; }
   :host(.reader-fullscreen) .zen-lock { position: fixed; }
-  :host(.zen-active) .toolbar { display: none !important; }
   :host(.zen-active) .viewer { overflow: hidden; touch-action: none; }
-  :host(.zen-active) .content-container { padding-top: 8px; padding-bottom: 8px; }
   :host(.zen-active) .zoom-controls,
   :host(.zen-active) .mini-metronome {
     opacity: 0 !important; visibility: hidden; pointer-events: none;
@@ -990,6 +989,7 @@ class SheetReader extends HTMLElement {
     };
     btnMore.addEventListener('click', (event) => {
       event.stopPropagation();
+      if (this.zenLocked) return;
       setReaderMoreOpen(readerMore.hidden);
     });
     readerMore.addEventListener('click', (event) => {
@@ -3081,6 +3081,8 @@ class SheetReader extends HTMLElement {
       hideZenControls();
       this.classList.toggle('zen-active', next);
       zenLock.classList.toggle('show', next);
+      btnMore.disabled = next;
+      if (next) setReaderMoreOpen(false);
       if (next) {
         trackLayer('zen-lock', () => {}, { blocksNavigation: true });
         wakeLock.acquire('reader');
