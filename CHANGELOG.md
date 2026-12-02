@@ -41,9 +41,6 @@
 **变更**
 
 - 网页版 GP-lite 的 `gp-lite/player.html` / `editor.html` 未入库导致 404；生成页已提交，并刷新 Service Worker 缓存，`.cho` 可从书架正常进入练习。
-
-**变更**
-
 - 文档目录重组：生效规范移入 `docs/Standard/`，旧 GP-lite 流水与制谱引擎资料归档到 `docs/history/`（仅本地参考，不入库）；根文档、目录树与链接同步更新。
 - 服务层按功能域拆分：`js/services/` 的 28 个文件移入 `storage / audio / share / score / app / ui` 六个子目录，只改路径与 import，不改业务行为。
 
@@ -55,6 +52,8 @@
 - C 通过：ChordPro 播放中点击 `520,760` 定位到第 1 小节第 3 拍并暂停；GTM 暂停态点击第 6 小节定位到第 6 小节第 1 拍。循环勾选时点小节选循环的分支本轮未复测。
 - D 通过：APK 的 `body.app-mode` 按设计隐藏编辑 / 打开入口，改在真机 Chrome 通过 `adb reverse` 打开编辑页；CDP 360 视口下 `innerWidth=360`、页面与正文 `scrollWidth` 分别为 `360` / `321`，弹层 `322×860.4`，卡网格单列 GTM 3 张 / ChordPro 3 张，无页面级横向溢出；关闭按钮、遮罩点击、Android 返回键均关闭并将焦点还给「语法帮助」；内容内联，无外部资源依赖。
 - 测试结束，设备已停在书架；本地 HTTP 服务、`adb reverse` 与 CDP forward 已清理。D 的 APK WebView 入口不在本阶段范围。
+- 正式版 `dist/GuitarShell-0.2.1.apk`，`4,879,021` 字节，SHA-256 `1FFE0A0CF7413B737B8F1B3871DFE6CE9171B65E8F04AA4EF39B967CA6A5B354`；`aapt` 校验 `com.guitarshell` / `0.2.1` / `142`，`apksigner` v1 / v2 校验通过；真机 `ca14b16` 覆盖安装后顶栏显示 `v0.2.1`，书架数据保留，恢复位置、播放 / 暂停、从头、点击定位、横屏与更多面板均复核通过。
+- GitHub Release [`v0.2.1`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.1) 已发布，ID `465924291`；asset `GuitarShell-0.2.1.apk`，asset ID `821032555`，`4,879,021` 字节，digest `sha256:1ffe0a0cf7413b737b8f1b3871dfe6ce9171b65e8f04aa4ef39b967ca6a5b354`；tag 指向 `6efa0f56031038f89787c7e877bd5c728a4beb7c`。
 
 ## [0.2.0] — 2026-12-01
 

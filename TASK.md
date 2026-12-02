@@ -10,15 +10,15 @@
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新正式版 | `0.2.0` / `versionCode 141`（2026-12-01） |
-| GitHub Release | [`v0.2.0`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.0)（2026-12-01，ID `464439176`） |
-| 最终 APK | `dist/GuitarShell-0.2.0.apk`，`4,857,060` 字节 |
-| APK SHA-256 | `83594AA605588F2071EA6AF22CBE4ADA782C59EA701343BE1634EC841B8BB7BE` |
-| 已覆盖构建 | `0.2.0` / `versionCode 141`、`0.1.30` / `140` 及更早已覆盖；只保留当前正式包 |
+| 最新正式版 | `0.2.1` / `versionCode 142`（2026-12-02） |
+| GitHub Release | [`v0.2.1`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.1)（2026-12-02，ID `465924291`） |
+| 最终 APK | `dist/GuitarShell-0.2.1.apk`，`4,879,021` 字节 |
+| APK SHA-256 | `1FFE0A0CF7413B737B8F1B3871DFE6CE9171B65E8F04AA4EF39B967CA6A5B354` |
+| 已覆盖构建 | `0.2.1` / `versionCode 142`、`0.2.0` / `141` 及更早已覆盖；只保留当前正式包 |
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；0.2.x 练习连续性 A/B/C/D/E/F 与 GP-lite 练习交互 A–D 均已真机验收。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
+| 当前阶段 | 0.2.1 已发布；GP-lite 练习交互 A–D 与练习连续性 A–F 已收口，服务层已按 `storage / audio / share / score / app / ui` 分域；文档统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -67,7 +67,7 @@
 
 当前处于 **E 之后的小步维护阶段**：不再按大阶段推进，按具体想法做小版本；每批完成即停下验收，不预支下一阶段。
 
-### 2.1 近期版本索引（2026-12-01 更新）
+### 2.1 近期版本索引（2026-12-02 更新）
 
 | 版本 | 方向 | 状态 |
 | --- | --- | --- |
@@ -91,6 +91,7 @@
 | `0.1.29` | 记录页筛选与顺序收口、分享卡 D2 与预览去黑边、PDF 导入兜底、Tab 胶囊、调音器指针与 Hz 读数、Android 竖屏锁定 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 | `0.1.30` | 分享卡第 5 套「蜗牛爬吉他」与页脚去线稿蜗牛、箭头统一、全局字体收口、趋势 / 日历双视图与日期下钻、色板选中环修复 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 | `0.2.0` | GP-lite 转正：书架 `.gtm` / `.cho` 直达练习、全屏播放、BPM / 变调夹 / 循环、内置离线；网页版 Pages 404 修复 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
+| `0.2.1` | GP-lite 练习交互 A–D（谱面禁选 / 从头播放 / 点击定位 / 编辑页语法帮助）与练习连续性（横屏、补记、常亮、上次位置、循环、加速） | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 
 ## 3. 能力地图与已知缺口
 
@@ -108,11 +109,10 @@
 
 ## 4. 活跃待办
 
-当前进行中：无。GP-lite 练习交互 A–D（谱面禁选 / 从头播放 / 点击定位 / 编辑页语法帮助）已于 2026-12-02 随统一 dev 包完成真机验收并归档，记录见 [CURRENT_TASK-0.2.0-dev-editor-syntax-help.md](docs/archive/CURRENT_TASK-0.2.0-dev-editor-syntax-help.md)。D 在真机 Chrome 360 视口验证；APK 内编辑入口按 app-mode 设计隐藏，不作为本阶段缺口。
+当前进行中：无。`0.2.1` 已于 2026-12-02 发布，GP-lite 练习交互 A–D 与练习连续性改动全部收口；发布记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 下一轮：
 
-- 0.2.1 发布评估：GP-lite 练习交互 A–D 与 0.2.x 练习连续性 A–F 均已真机通过，可考虑统一升版、构建正式包并发布；是否现在发、版本号是否用 `0.2.1` 待确认。
 - 新改动从 `dev` 开始：先把阶段任务表与目标、边界、代码落点、验收标准写进 `CURRENT_TASK.md`；执行单项时把该文件改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，完成后归档并为下一项续写；达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
 - 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
