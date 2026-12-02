@@ -1,6 +1,6 @@
 # 当前阶段任务表
 
-> 状态：B 代码完成、浏览器通过；真机验证后置到 D 完成后统一进行（2026-12-02）
+> 状态：B 已归档：代码完成、浏览器通过；真机验证后置到 D 完成后统一进行（2026-12-02）
 > 基线：`0.2.0` · `dev` 最新提交
 > 本文件是阶段开发入口：讨论阶段目标、边界、代码落点和验收标准，并列出本阶段任务表。这里的「阶段任务表」就是本轮开发的任务总表，不是跨阶段长期 backlog；长期路线看 `TASK.md`。开始 B 时，本文件改名为 `CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md`，不再同时保留 `CURRENT_TASK.md`。
 
@@ -9,7 +9,7 @@
 | 顺序 | 任务 | 状态 | 单项任务书 |
 | --- | --- | --- | --- |
 | A | 播放页谱面文字禁选 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
-| B | 从头播放 | 代码完成，待统一真机 | `CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
+| B | 从头播放 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
 | C | 点击谱面定位播放头 | 未开始 | `CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
 | D | 编辑页语法帮助 | 未开始 | `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
 

@@ -77,6 +77,21 @@ async function evaluate(cdp, expression) {
   return result.result.value;
 }
 
+async function clickPoint(cdp, point) {
+  const x = Math.round(point.x);
+  const y = Math.round(point.y);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', buttons: 0, clickCount: 1 });
+}
+
+async function dragPoint(cdp, point, dx = 24, dy = 0) {
+  const x = Math.round(point.x);
+  const y = Math.round(point.y);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', buttons: 1, clickCount: 1 });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: x + dx, y: y + dy, button: 'left', buttons: 1 });
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: x + dx, y: y + dy, button: 'left', buttons: 0, clickCount: 1 });
+}
+
 async function waitPlayer(cdp, query = '') {
   for (let i = 0; i < 150; i += 1) {
     try {
@@ -453,8 +468,124 @@ async function main() {
       JSON.stringify({ playing: bLoopRestart.playing, tick: bLoopRestart.tick, startTick: bLoopRestart.playStartTick }));
     await evaluate(cdp, `__m1.pause(); 'paused'`);
 
+    await evaluate(cdp, `(() => {
+      __m1.load(${JSON.stringify(eight)}, 'probe-c.gtm', 'gtm', 'probe-c');
+      const loop = document.getElementById('loop');
+      loop.checked = false; loop.dispatchEvent(new Event('change', { bubbles: true }));
+      const count = document.getElementById('countin-on');
+      count.checked = false; count.dispatchEvent(new Event('change', { bubbles: true }));
+      const accel = document.getElementById('accel');
+      accel.checked = false; accel.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await sleep(260);
+
+    const cPoint = await evaluate(cdp, `__m1.measurePoint(2, 0.37)`);
+    const cExpectedLocal = Math.min(1919, Math.max(0, Math.round(cPoint.localTick / 120) * 120));
+    const cExpected = 1920 + cExpectedLocal;
+    await clickPoint(cdp, cPoint);
+    await sleep(120);
+    const cPaused = await evaluate(cdp, `__m1.state()`);
+    expect('C：循环关闭时暂停点击定位到最近 1/4 拍且保持暂停',
+      cPaused.paused === true && cPaused.tick === cExpected && cPaused.measure === 1
+      && cPaused.playButton === '继续' && /已定位 第 2 小节 · 第 2 拍/.test(cPaused.status || ''),
+      JSON.stringify({ point: cPoint, expected: cExpected, state: cPaused }));
+
+    const cBeforeDrag = cPaused.tick;
+    const cDragPoint = await evaluate(cdp, `__m1.measurePoint(3, 0.5)`);
+    await dragPoint(cdp, cDragPoint);
+    await sleep(100);
+    const cAfterDrag = await evaluate(cdp, `__m1.state()`);
+    expect('C：拖动超过阈值不误触发定位',
+      cAfterDrag.tick === cBeforeDrag, JSON.stringify({ before: cBeforeDrag, after: cAfterDrag.tick }));
+
+    const cHoldPoint = await evaluate(cdp, `__m1.measurePoint(3, 0.7)`);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: Math.round(cHoldPoint.x), y: Math.round(cHoldPoint.y), button: 'left', buttons: 1, clickCount: 1 });
+    await sleep(760);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: Math.round(cHoldPoint.x), y: Math.round(cHoldPoint.y), button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(80);
+    const cAfterHold = await evaluate(cdp, `__m1.state()`);
+    expect('C：长按超过 700ms 不触发定位',
+      cAfterHold.tick === cBeforeDrag, JSON.stringify({ before: cBeforeDrag, after: cAfterHold.tick }));
+
+    const cScrollPoint = await evaluate(cdp, `__m1.measurePoint(4, 0.5)`);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: Math.round(cScrollPoint.x), y: Math.round(cScrollPoint.y), button: 'left', buttons: 1, clickCount: 1 });
+    await evaluate(cdp, `(() => { const stage = document.getElementById('stage'); stage.scrollTop += 24; return stage.scrollTop; })()`);
+    await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: Math.round(cScrollPoint.x), y: Math.round(cScrollPoint.y), button: 'left', buttons: 0, clickCount: 1 });
+    await sleep(100);
+    const cAfterScroll = await evaluate(cdp, `__m1.state()`);
+    expect('C：按压期间滚动不触发定位',
+      cAfterScroll.tick === cBeforeDrag, JSON.stringify({ before: cBeforeDrag, after: cAfterScroll.tick }));
+
+    await evaluate(cdp, `(() => {
+      const loop = document.getElementById('loop');
+      loop.checked = true; loop.dispatchEvent(new Event('change', { bubbles: true }));
+      const set = (id, value) => { const el = document.getElementById(id); el.value = String(value); el.dispatchEvent(new Event('change', { bubbles: true })); };
+      set('loop-start', 1); set('loop-end', 2);
+      return __m1.loopInfo();
+    })()`);
+    const cLoopPoint = await evaluate(cdp, `__m1.measurePoint(3, 0.5)`);
+    const cLoopBefore = await evaluate(cdp, `__m1.state()`);
+    await clickPoint(cdp, cLoopPoint);
+    await sleep(120);
+    const cLoopAfter = await evaluate(cdp, `({ loop: __m1.loopInfo(), state: __m1.state() })`);
+    expect('C：循环勾选时点击仍只选循环小节，不执行定位',
+      cLoopAfter.loop.start === 3 && cLoopAfter.loop.end === 3
+      && cLoopAfter.state.tick === cLoopAfter.loop.startTick
+      && cLoopAfter.state.tick !== Math.round(cLoopPoint.localTick),
+      JSON.stringify({ before: cLoopBefore, point: cLoopPoint, after: cLoopAfter }));
+
+    await evaluate(cdp, `(() => {
+      const loop = document.getElementById('loop');
+      loop.checked = false; loop.dispatchEvent(new Event('change', { bubbles: true }));
+      return true;
+    })()`);
+    await evaluate(cdp, `__m1.play(); 'started-c'`);
+    await sleep(260);
+    const cPlayingBefore = await evaluate(cdp, `__m1.state()`);
+    const cPlayPoint = await evaluate(cdp, `__m1.measurePoint(3, 0.25)`);
+    const cPlayExpected = 3840 + Math.round(cPlayPoint.localTick / 120) * 120;
+    await clickPoint(cdp, cPlayPoint);
+    await sleep(320);
+    const cPlayingAfter = await evaluate(cdp, `__m1.state()`);
+    expect('C：播放中点击定位后继续播放，不进入暂停',
+      cPlayingAfter.playing === true && cPlayingAfter.paused === false
+      && cPlayingAfter.tick >= cPlayExpected && cPlayingAfter.tick < cPlayExpected + 900,
+      JSON.stringify({ before: cPlayingBefore, point: cPlayPoint, expected: cPlayExpected, state: cPlayingAfter }));
+    await evaluate(cdp, `__m1.pause(); 'paused'`);
+
+    await evaluate(cdp, `__m1.loadChordPro('# title=Probe\\n# tempo=90\\n\\n[Am]Hello [C]world\\n[F]Second [G]line', 'probe-c.cho'); 'loaded'`);
+    await sleep(300);
+    const cpPoint = await evaluate(cdp, `__m1.chordProPoint(2, 0.7)`);
+    await clickPoint(cdp, cpPoint);
+    await sleep(100);
+    const cpAfter = await evaluate(cdp, `__m1.state()`);
+    expect('C：ChordPro 点击歌词空白吸附到最近和弦起点',
+      cpAfter.paused === true && cpAfter.tick === 4800 && cpAfter.bar === 2
+      && cpAfter.chord === 'C' && /已定位 第 3 小节 · 第 3 拍/.test(cpAfter.status || ''),
+      JSON.stringify({ point: cpPoint, state: cpAfter }));
+
+    const cpBlankPoint = await evaluate(cdp, `__m1.chordProPoint(2, 0.55)`);
+    await clickPoint(cdp, cpBlankPoint);
+    await sleep(100);
+    const cpBlankAfter = await evaluate(cdp, `__m1.state()`);
+    expect('C：ChordPro 同一和弦段内点击不离开当前和弦',
+      cpBlankAfter.tick === 4800 && cpBlankAfter.chord === 'C',
+      JSON.stringify({ point: cpBlankPoint, state: cpBlankAfter }));
+
+    await evaluate(cdp, `__m1.loadChordPro('# title=Probe\\n# tempo=90\\n\\n[Am]Hello\\nplain line', 'probe-c-no-chord.cho'); 'loaded'`);
+    await sleep(300);
+    const cpNoChordBefore = await evaluate(cdp, `__m1.state()`);
+    const cpNoChordPoint = await evaluate(cdp, `__m1.chordProPoint(3, 0.5)`);
+    await clickPoint(cdp, cpNoChordPoint);
+    await sleep(100);
+    const cpNoChordAfter = await evaluate(cdp, `__m1.state()`);
+    expect('C：ChordPro 无和弦小节点击不动作',
+      cpNoChordAfter.tick === cpNoChordBefore.tick,
+      JSON.stringify({ before: cpNoChordBefore.tick, after: cpNoChordAfter.tick, point: cpNoChordPoint }));
+
     expect('全程 0 个控制台 / 运行时错误', errors === 0, JSON.stringify({ errors }));
-    console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速、谱面禁选、从头播放。');
+    console.log('\nV4-01 通过：上次位置、点小节循环、逐步加速、谱面禁选、从头播放、点击谱面定位。');
   } finally {
     edge.kill();
   }

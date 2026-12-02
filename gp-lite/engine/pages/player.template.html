@@ -745,6 +745,8 @@ const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, cre
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 
 const $ = (id) => document.getElementById(id);
+const SEEK_MOVE_LIMIT = 8;
+const SEEK_HOLD_LIMIT = 700;
 const titleEl = $('title');
 const metaEl = $('meta');
 const metaChipsEl = $('meta-chips');
@@ -2202,7 +2204,7 @@ function renderWindow(force = false) {
   if (lastTick != null) updatePlayhead(lastTick);
 }
 
-function measureBarAtPoint(clientX, clientY) {
+function measureBoxAtPoint(clientX, clientY) {
   if (!currentTab || !lastWindow || playMode !== 'tab') return null;
   const rect = windowEl.getBoundingClientRect();
   const x = clientX - rect.left;
@@ -2210,7 +2212,114 @@ function measureBarAtPoint(clientX, clientY) {
   const system = (lastWindow.systems || []).find((item) => y >= item.y && y < item.y + item.height);
   if (!system) return null;
   const box = (system.measures || []).find((item) => x >= item.x && x < item.x + item.width);
-  return box ? (box.index ?? 0) + 1 : null;
+  return box ? { system, box, x } : null;
+}
+
+function measureBarAtPoint(clientX, clientY) {
+  const hit = measureBoxAtPoint(clientX, clientY);
+  return hit ? (hit.box.index ?? 0) + 1 : null;
+}
+
+function chordProLineAtPoint(clientX, clientY) {
+  if (playMode !== 'chordpro' || !currentChordPro) return null;
+  const lines = cpSheet?.querySelectorAll('.cp-line') || [];
+  for (const line of lines) {
+    const rect = line.getBoundingClientRect();
+    if (clientY < rect.top || clientY > rect.bottom) continue;
+    if (clientX < rect.left || clientX > rect.right) continue;
+    return { line, rect };
+  }
+  return null;
+}
+
+function chordProTickAtPoint(clientX, clientY) {
+  const hit = chordProLineAtPoint(clientX, clientY);
+  if (!hit || !currentChordPro) return null;
+  const bar = Math.max(0, Math.min(currentChordPro.barCount - 1, Number(hit.line.dataset.bar) || 0));
+  const barTicks = currentChordPro.barTicks || CHORDPRO_TICKS_PER_BAR;
+  const ratio = Math.min(1, Math.max(0, (clientX - hit.rect.left) / Math.max(1, hit.rect.width)));
+  const rawTick = bar * barTicks + ratio * barTicks;
+  const spans = (currentChordPro.chordSpans || []).filter((span) => span.bar === bar);
+  if (!spans.length) return null;
+  const chord = spans.reduce((best, span) => (
+    Math.abs(span.startTick - rawTick) < Math.abs(best.startTick - rawTick) ? span : best
+  ), spans[0]);
+  return { tick: chord.startTick, bar, chord };
+}
+
+function seekSnapTicks() {
+  const denominator = Math.max(1, Number(currentTimeSignature()?.denominator) || 4);
+  return Math.max(1, (480 * 4 / denominator) / 4);
+}
+
+function stepForMeasureLocal(measureIndex, localTick) {
+  const steps = (currentTab?.plan?.steps || []).filter((step) => step.measureIndex === measureIndex);
+  if (!steps.length) return null;
+  const current = currentTick();
+  const containing = steps.filter((step) => localTick >= step.fromTick && localTick < step.toTick);
+  const pool = containing.length ? containing : steps;
+  const step = pool.reduce((best, item) => (
+    Math.abs(item.playStartTick - current) < Math.abs(best.playStartTick - current) ? item : best
+  ), pool[0]);
+  const local = Math.min(Math.max(localTick, step.fromTick), Math.max(step.fromTick, step.toTick - 1));
+  return { step, tick: step.playStartTick + (local - step.fromTick) };
+}
+
+function seekStatusText(tick) {
+  const total = currentTotalTicks();
+  const clamped = Math.max(0, Math.min(Math.max(0, total - 1), Number(tick) || 0));
+  if (playMode === 'chordpro') {
+    const barTicks = currentChordPro?.barTicks || CHORDPRO_TICKS_PER_BAR;
+    const bar = chordProBarAtTick(clamped);
+    const beatTicks = Math.max(1, chordProBeatTicks());
+    const beat = Math.floor((clamped - bar * barTicks) / beatTicks) + 1;
+    return `已定位 第 ${bar + 1} 小节 · 第 ${beat} 拍`;
+  }
+  if (!currentTab) return '已定位';
+  const pos = locatePlayTick(currentTab.score, currentTab.layout, currentTab.plan, clamped);
+  if (!pos) return '已定位';
+  const denominator = Math.max(1, Number(currentTab.time?.denominator) || 4);
+  const beatTicks = Math.max(1, 480 * 4 / denominator);
+  const beat = Math.floor((Number(pos.localTick) || 0) / beatTicks) + 1;
+  return `已定位 第 ${pos.measure.index + 1} 小节 · 第 ${beat} 拍`;
+}
+
+function seekToTick(tick) {
+  const total = currentTotalTicks();
+  if (!total || starting) return false;
+  const target = Math.max(0, Math.min(total - 1, Number(tick) || 0));
+  if (playState) {
+    startPlayback(target, { countIn: false });
+    return true;
+  }
+  paused = true;
+  pausedTick = target;
+  playBtn.textContent = '继续';
+  playBtn.disabled = false;
+  updatePlayhead(target);
+  scheduleSessionSave();
+  setStatus(seekStatusText(target));
+  return true;
+}
+
+function seekAtPoint(clientX, clientY) {
+  if (playMode === 'chordpro') {
+    const hit = chordProTickAtPoint(clientX, clientY);
+    return hit ? seekToTick(hit.tick) : false;
+  }
+  if (playMode !== 'tab') return false;
+  const hit = measureBoxAtPoint(clientX, clientY);
+  if (!hit) return false;
+  const raw = currentTab.layout.xToTick
+    ? currentTab.layout.xToTick(hit.box, hit.x)
+    : 0;
+  const snapped = Math.round(raw / seekSnapTicks()) * seekSnapTicks();
+  const local = Math.min(
+    Math.max(snapped, hit.box.tickStart ?? 0),
+    Math.max(hit.box.tickStart ?? 0, (hit.box.tickEnd ?? hit.box.capacity) - 1)
+  );
+  const mapped = stepForMeasureLocal(hit.box.index ?? 0, local);
+  return mapped ? seekToTick(mapped.tick) : false;
 }
 
 let measurePointer = null;
@@ -2218,30 +2327,42 @@ function canPickMeasure() {
   return playMode === 'tab' && Boolean(currentTab) && Boolean(loopBox.checked);
 }
 
+function canSeekScorePoint() {
+  return playMode === 'tab' ? Boolean(currentTab) : playMode === 'chordpro' && Boolean(currentChordPro);
+}
+
 stage.addEventListener('pointerdown', (event) => {
-  if (!canPickMeasure() || event.button !== 0) return;
-  const bar = measureBarAtPoint(event.clientX, event.clientY);
-  if (!bar) return;
+  if (!canSeekScorePoint() || event.button !== 0) return;
+  const hit = playMode === 'tab'
+    ? measureBarAtPoint(event.clientX, event.clientY)
+    : chordProLineAtPoint(event.clientX, event.clientY);
+  if (!hit) return;
   measurePointer = {
     id: event.pointerId,
     x: event.clientX,
     y: event.clientY,
-    at: performance.now()
+    at: performance.now(),
+    mode: playMode
   };
 }, { passive: true });
 
 stage.addEventListener('pointerup', (event) => {
   const start = measurePointer;
   measurePointer = null;
-  if (!start || start.id !== event.pointerId || !canPickMeasure()) return;
+  if (!start || start.id !== event.pointerId || start.mode !== playMode || !canSeekScorePoint()) return;
   const dx = event.clientX - start.x;
   const dy = event.clientY - start.y;
-  if (Math.hypot(dx, dy) > 8 || performance.now() - start.at > 700) return;
-  const bar = measureBarAtPoint(event.clientX, event.clientY);
-  if (bar) applyLoopPick(bar);
+  if (Math.hypot(dx, dy) > SEEK_MOVE_LIMIT || performance.now() - start.at > SEEK_HOLD_LIMIT) return;
+  if (playMode === 'tab' && loopBox.checked) {
+    const bar = measureBarAtPoint(event.clientX, event.clientY);
+    if (bar) applyLoopPick(bar);
+    return;
+  }
+  seekAtPoint(event.clientX, event.clientY);
 }, { passive: true });
 
 stage.addEventListener('pointercancel', () => { measurePointer = null; }, { passive: true });
+stage.addEventListener('scroll', () => { measurePointer = null; }, { passive: true });
 
 // iOS / Android WebView 的长按选词和系统菜单只在谱面区拦截，不影响控制条与编辑页。
 function blockStageTextSelection(event) {
@@ -2399,7 +2520,7 @@ function playbackFrame() {
   rafId = requestAnimationFrame(playbackFrame);
 }
 
-async function startPlayback(fromTick = 0, { fresh = false } = {}) {
+async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountIn = true } = {}) {
   if ((!currentTab && !currentChordPro) || starting) return;
   stopVoiceDemo();
   const total = currentTotalTicks();
@@ -2434,7 +2555,7 @@ async function startPlayback(fromTick = 0, { fresh = false } = {}) {
     const now = audioCtx.currentTime;
     const countInBars = currentCountInBars();
     let countIn = null;
-    if (countInBars > 0 && from === loopBase && !resuming) {
+    if (allowCountIn && countInBars > 0 && from === loopBase && !resuming) {
       const time = currentTimeSignature();
       const numerator = Math.max(1, Number(time.numerator) || 4);
       const denominator = Math.max(1, Number(time.denominator) || 4);
@@ -3105,6 +3226,32 @@ window.__m1 = {
     return loadSource(text, name, format);
   },
   loadChordPro: (text, name = 'probe.cho') => loadSource(text, name, 'cho'),
+  measurePoint: (bar, ratio = 0.5) => {
+    if (!currentTab || !lastWindow) return null;
+    let picked = null;
+    for (const system of lastWindow.systems || []) {
+      const box = (system.measures || []).find((item) => item.index === bar - 1);
+      if (box) { picked = { system, box }; break; }
+    }
+    if (!picked) return null;
+    const { system, box } = picked;
+    const localTick = (box.tickStart ?? 0) + ((box.tickEnd ?? box.capacity) - (box.tickStart ?? 0)) * ratio;
+    const rect = windowEl.getBoundingClientRect();
+    return {
+      x: rect.left + currentTab.layout.tickToX(box, localTick),
+      y: rect.top + system.staffTop - (lastWindow.offsetY || 0) + 12,
+      ratio,
+      localTick,
+      boxTickStart: box.tickStart ?? 0,
+      boxTickEnd: box.tickEnd ?? box.capacity
+    };
+  },
+  chordProPoint: (bar, ratio = 0.5) => {
+    const line = cpSheet?.querySelector(`.cp-line[data-bar="${bar}"]`);
+    if (!line) return null;
+    const rect = line.getBoundingClientRect();
+    return { x: rect.left + rect.width * ratio, y: rect.top + rect.height / 2, ratio };
+  },
   wakeLock: () => practiceWakeLockState(),
   practiceLogInfo: () => ({
     durationSec: practiceSeconds(),

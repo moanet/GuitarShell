@@ -238,6 +238,15 @@ export function layoutTab(score, options = {}) {
       const inner = box.width - (box.padLeft ?? 6) - (box.padRight ?? 6);
       const pos = (Math.min(Math.max(tick, start), end) - start) / Math.max(1, end - start);
       return box.x + (box.padLeft ?? 6) + pos * inner;
+    },
+    // 点击谱面反算：只把横坐标映射回该 box 的本地 tick，repeat / 播放序列由调用方处理。
+    xToTick: (box, x) => {
+      const start = box.tickStart ?? 0;
+      const end = box.tickEnd ?? box.capacity;
+      const padLeft = box.padLeft ?? 6;
+      const inner = Math.max(1, box.width - padLeft - (box.padRight ?? 6));
+      const pos = Math.min(1, Math.max(0, (x - box.x - padLeft) / inner));
+      return start + pos * (Math.max(1, end - start));
     }
   };
 }

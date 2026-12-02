@@ -112,6 +112,17 @@ test('播放从弱起实际拍位起，不从空拍等待', () => {
   assert.equal(playbackStartTick(parsed.score), 1440);
 });
 
+test('xToTick 与 tickToX 在小节内可逆，边界夹紧', () => {
+  const { layout } = build(PICKUP_SIMPLE);
+  const [pickup] = layout.systems[0].measures;
+  for (const tick of [0, 120, 480, 1200, 1440, 1919]) {
+    const x = layout.tickToX(pickup, tick);
+    assert.ok(Math.abs(layout.xToTick(pickup, x) - tick) < 0.01, `tick=${tick} 往返偏差`);
+  }
+  assert.equal(layout.xToTick(pickup, pickup.x), 0);
+  assert.equal(layout.xToTick(pickup, pickup.x + pickup.width), pickup.tickEnd);
+});
+
 test('弱起拍数非法时 Warning，不阻断渲染', () => {
   const { parsed } = build(`# syntax=tab
 # time=4/4
