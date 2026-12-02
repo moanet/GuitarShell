@@ -1,6 +1,6 @@
 # 当前阶段任务表
 
-> 状态：D 代码完成，360×900 / deep 通过；待统一 dev APK 真机验收（2026-12-02）
+> 状态：A–D 已随统一 dev 包完成真机验收（2026-12-02），本阶段归档
 > 基线：`0.2.0` · `dev` 最新提交
 > 本文件是阶段开发入口：讨论阶段目标、边界、代码落点和验收标准，并列出本阶段任务表。这里的「阶段任务表」就是本轮开发的任务总表，不是跨阶段长期 backlog；长期路线看 `TASK.md`。开始 D 时，本文件改名为 `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md`，不再同时保留 `CURRENT_TASK.md`。
 
@@ -8,16 +8,16 @@
 
 | 顺序 | 任务 | 状态 | 单项任务书 |
 | --- | --- | --- | --- |
-| A | 播放页谱面文字禁选 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
-| B | 从头播放 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
-| C | 点击谱面定位播放头 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
-| D | 编辑页语法帮助 | 代码完成，待统一真机 | `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
+| A | 播放页谱面文字禁选 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
+| B | 从头播放 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
+| C | 点击谱面定位播放头 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
+| D | 编辑页语法帮助 | 已真机验收，归档于本文件 | `docs/archive/CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
 
-**验证节奏**：A–D 逐项开发，每项只跑 `360×900 / deep` 单组回归；期间不构建 APK、不占用真机。D 完成并推送 `dev` 后，只构建一个 dev APK，一次覆盖 A–D 的真机验收；统一验证通过后再做阶段归档和后续版本决定。
+**验证节奏**：A–D 逐项开发，每项只跑 `360×900 / deep` 单组回归；期间不构建 APK、不占用真机。D 完成并推送 `dev` 后，只构建一个 dev APK，一次覆盖 A–D 的真机验收；统一验证已在 2026-12-02 通过，本阶段归档，版本决定留给下一轮。
 
 ## 当前单项：D 编辑页语法帮助
 
-**状态**：代码完成，360×900 / deep 通过；待统一真机
+**状态**：代码完成，浏览器 360×900 / deep 与真机 360 视口均通过
 
 **目标**：在 GP-lite 编辑页源码栏提供一个不占常驻空间的「语法帮助」入口，用内置弹层快速查看 GTM 与 ChordPro 的支持项、最小示例和常见错误；断网可用，窄窗口不溢出。
 
@@ -54,4 +54,15 @@
 - 弹层宽度 `min(760px, 100vw - 24px)`，窄屏单列、宽屏双列；正文独立滚动，不改变编辑页常驻面板尺寸。
 - `probe-v4-02.mjs` 在 360×900 / deep 通过 18 项断言；960 宽双列检查通过；`probe-v2-02`、`probe-v2-04` 编辑器回归通过；`npm run check`、`npm run build:gp-lite` 通过。
 - 帮助中的两个最小示例实际喂给解析器校验：GTM 得到 2 小节、0 问题；ChordPro 得到 2 行正文、4 个和弦、0 问题。
-- 本项未构建 APK、未测真机。
+- 本项代码与浏览器回归完成后，随统一 dev 包在真机浏览器 360 视口完成 D 验收。
+
+## 统一真机验收（2026-12-02）
+
+**构建**：`npm run apk:dev`，`0.2.0-dev.20261202-1423` / `versionCode 141`，产物 `dist/dev/GuitarShell-dev-20261202-1423-54401f8.apk`，`4,878,720` 字节，SHA-256 `C7FD0171E22C5809725D766C015292060EB5397DB895303827880A61EA15CBBF`；`adb install -r` 覆盖安装到真机 `ca14b16`（`23049RAD8C` / Android 13），顶栏与包信息均为 `dev 1423`。
+
+- A：ChordPro「F 无后缀弹唱」歌词行与 GTM「八小节弹唱骨架」六线谱区域分别长按滑动 1.3 秒，均未出现文本选择手柄或系统选择菜单，状态文案不变；播放按钮、下拉框不受影响。通过。
+- B：播放到 `2/2` 小节后点击暂停，界面显示「继续」「从头」「已暂停 1/2 小节」；点「从头」重新进入「预备拍 1/4」，重走预备拍并从起点开始。通过。实测暂停按钮有效命中在 `163,400` 附近，`163,367`、`150,360` 未触发；仅记录坐标偏差，未判定为代码缺陷。
+- C：ChordPro 播放中点击 `520,760`，变为「已定位 第 1 小节 · 第 3 拍」并暂停；GTM 暂停态点击第 6 小节 `330,640`，显示「已定位 第 6 小节 · 第 1 拍」。通过。循环勾选时点小节选循环的分支本轮未在真机复测。
+- D：APK 的 `body.app-mode` 按设计隐藏「编辑」「打开」入口，Android 内不提供 `editor.html` 入口；在真机 Chrome 通过 `adb reverse` 打开编辑页，CDP 360 视口实测 `innerWidth=360`、页面 `scrollWidth=360`、弹层 `322×860.4`、正文 `scrollWidth=321`、卡网格单列，GTM 3 张 / ChordPro 3 张，无页面级横向溢出；关闭按钮、遮罩点击、Android 返回键均能关闭，焦点回到「语法帮助」；帮助内容内联，除浏览器请求 `favicon.ico` 外无外部资源。通过。
+
+**边界**：D 的验收环境是真机上的 Chrome 360 视口，不是 APK WebView；Android 编辑入口是否开放属于后续独立需求，本阶段不扩 scope。测试结束，设备已停在书架；本地 HTTP 服务、`adb reverse` 与 CDP forward 已清理。

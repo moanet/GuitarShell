@@ -1,6 +1,6 @@
 # 当前阶段任务表
 
-> 状态：C 代码完成，浏览器 360×900 / deep 通过；真机待 D 后统一（2026-12-02）
+> 状态：C 已真机验收并归档（2026-12-02）；真机记录见 `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` 的「统一真机验收」
 > 基线：`0.2.0` · `dev` 最新提交
 > 本文件是阶段开发入口：讨论阶段目标、边界、代码落点和验收标准，并列出本阶段任务表。这里的「阶段任务表」就是本轮开发的任务总表，不是跨阶段长期 backlog；长期路线看 `TASK.md`。开始 C 时，本文件改名为 `CURRENT_TASK-0.2.0-dev-gp-lite-seek.md`，不再同时保留 `CURRENT_TASK.md`。
 
@@ -8,16 +8,16 @@
 
 | 顺序 | 任务 | 状态 | 单项任务书 |
 | --- | --- | --- | --- |
-| A | 播放页谱面文字禁选 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
-| B | 从头播放 | 代码完成，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
-| C | 点击谱面定位播放头 | 代码完成，待统一真机 | `CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
-| D | 编辑页语法帮助 | 未开始 | `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
+| A | 播放页谱面文字禁选 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
+| B | 从头播放 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
+| C | 点击谱面定位播放头 | 已真机验收，归档于本文件 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
+| D | 编辑页语法帮助 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
 
-**验证节奏**：A–D 逐项开发，每项只跑 `360×900 / deep` 单组回归；期间不构建 APK、不占用真机。D 完成并推送 `dev` 后，只构建一个 dev APK，一次覆盖 A–D 的真机验收；统一验证通过后再做阶段归档和后续版本决定。
+**验证节奏**：A–D 逐项开发，每项只跑 `360×900 / deep` 单组回归；期间不构建 APK、不占用真机。D 完成后构建一个 dev APK 统一覆盖 A–D 真机验收，2026-12-02 已通过并归档。
 
 ## 当前单项：C 点击谱面定位播放头
 
-**状态**：代码完成，浏览器 360×900 / deep 通过；真机待 D 后统一
+**状态**：代码完成，浏览器 360×900 / deep 与真机统一验收均通过
 
 **目标**：在未开启循环时，单击谱面把播放头定位到点击位置；暂停时只移动播放头并保持暂停，播放中定位后继续播放。开启循环时，单击仍执行现有“点小节选循环”，不改变 B 的手势。
 
@@ -79,4 +79,4 @@
 - 播放页把 `#stage` 指针手势拆成“选循环”和“定位”：循环勾选时仍走 `applyLoopPick`；未勾选时 GTM 按 box 反算并吸附 `1/4` 拍，ChordPro 按行内横坐标取最近和弦起点。
 - 暂停定位只设置 `pausedTick`、播放头和状态，不启动音频；播放中定位调用 `startPlayback(target, { countIn: false })` 继续播放；按压期间滚动、位移超过 8px 或按住超过 700ms 取消。
 - `probe-v4-01.mjs` 在 `360×900 / deep` 单组通过，新增 9 项 C 断言，总计 35 项；`sheet-b7b` 补 `xToTick` 可逆断言，8 项通过；`npm run check`、`npm run build:gp-lite` 通过。
-- 本项只做代码与浏览器回归，未构建 APK、未测真机。
+- 本项代码与浏览器回归完成后，随统一 dev 包完成真机验收；记录见 `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` 的「统一真机验收」。

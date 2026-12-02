@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；0.2.x 练习连续性 A/B/C/D/E/F 已全部完成并真机验收。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
+| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；0.2.x 练习连续性 A/B/C/D/E/F 与 GP-lite 练习交互 A–D 均已真机验收。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -108,13 +108,11 @@
 
 ## 4. 活跃待办
 
-当前进行中：
-
-- GP-lite 练习交互阶段进行中：A 播放页谱面文字禁选、B 从头播放、C 点击谱面定位、D 编辑页语法帮助均代码完成并通过浏览器 360×900 / deep 回归；见 [CURRENT_TASK-0.2.0-dev-editor-syntax-help.md](CURRENT_TASK-0.2.0-dev-editor-syntax-help.md)。A–D 期间不构建 APK、不测真机，下一步统一构建一个 dev APK 做真机验收。0.2.x 练习连续性 A/B/C/D/E/F 已全部完成，D 手动补记于 2026-12-02 真机验收通过。
+当前进行中：无。GP-lite 练习交互 A–D（谱面禁选 / 从头播放 / 点击定位 / 编辑页语法帮助）已于 2026-12-02 随统一 dev 包完成真机验收并归档，记录见 [CURRENT_TASK-0.2.0-dev-editor-syntax-help.md](docs/archive/CURRENT_TASK-0.2.0-dev-editor-syntax-help.md)。D 在真机 Chrome 360 视口验证；APK 内编辑入口按 app-mode 设计隐藏，不作为本阶段缺口。
 
 下一轮：
 
-- 0.2.1 发布评估：A–F 均已真机通过，可考虑统一升版、构建正式包并发布；是否现在发、版本号是否用 `0.2.1` 待确认。
+- 0.2.1 发布评估：GP-lite 练习交互 A–D 与 0.2.x 练习连续性 A–F 均已真机通过，可考虑统一升版、构建正式包并发布；是否现在发、版本号是否用 `0.2.1` 待确认。
 - 新改动从 `dev` 开始：先把阶段任务表与目标、边界、代码落点、验收标准写进 `CURRENT_TASK.md`；执行单项时把该文件改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，完成后归档并为下一项续写；达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
 - 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。

@@ -1,6 +1,6 @@
 # 当前阶段任务表
 
-> 状态：A 已归档：代码完成、浏览器通过；真机验证后置到 D 完成后统一进行（2026-12-02）
+> 状态：A 已真机验收并归档（2026-12-02）；真机记录见 `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` 的「统一真机验收」
 > 基线：`0.2.0` · `dev` 最新提交
 > 本文件是阶段开发入口：讨论阶段目标、边界、代码落点和验收标准，并列出本阶段任务表。这里的「阶段任务表」就是本轮开发的任务总表，不是跨阶段长期 backlog；长期路线看 `TASK.md`。开始 A 时，本文件改名为 `CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md`，不再同时保留 `CURRENT_TASK.md`。
 
@@ -8,12 +8,12 @@
 
 | 顺序 | 任务 | 状态 | 单项任务书 |
 | --- | --- | --- | --- |
-| A | 播放页谱面文字禁选 | 代码完成，已归档 | `CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
-| B | 从头播放 | 未开始 | `CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
-| C | 点击谱面定位播放头 | 未开始 | `CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
-| D | 编辑页语法帮助 | 未开始 | `CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
+| A | 播放页谱面文字禁选 | 已真机验收，归档于本文件 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-text-selection.md` |
+| B | 从头播放 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-play-from-start.md` |
+| C | 点击谱面定位播放头 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-gp-lite-seek.md` |
+| D | 编辑页语法帮助 | 已真机验收，已归档 | `docs/archive/CURRENT_TASK-0.2.0-dev-editor-syntax-help.md` |
 
-**验证节奏**：A–D 逐项开发，每项只跑 `360×900 / deep` 单组回归；期间不构建 APK、不占用真机。D 完成并推送 `dev` 后，只构建一个 dev APK，一次覆盖 A–D 的真机验收；统一验证通过后再做阶段归档和后续版本决定。
+**验证节奏**：A–D 逐项开发，每项只跑 `360×900 / deep` 单组回归；期间不构建 APK、不占用真机。D 完成后构建一个 dev APK 统一覆盖 A–D 真机验收，2026-12-02 已通过并归档。
 
 ## 当前单项：A 播放页谱面文字禁选
 
