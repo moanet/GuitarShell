@@ -291,6 +291,28 @@ def main():
     sheetHeight: sheet.offsetHeight
   };
 
+  const hostRect = reader.getBoundingClientRect();
+  const toolbarRect = $('readerToolbar').getBoundingClientRect();
+  const backRect = $('btnBack').getBoundingClientRect();
+  const titleRect = $('readerTitle').getBoundingClientRect();
+  out.readerShell = {
+    fullscreenClass: reader.classList.contains('reader-fullscreen'),
+    hostTop: Math.round(hostRect.top),
+    hostHeight: Math.round(hostRect.height),
+    viewportHeight: window.innerHeight,
+    nativeFullscreen: !!document.fullscreenElement,
+    toolbarDisplay: getComputedStyle($('readerToolbar')).display,
+    toolbarHeight: Math.round(toolbarRect.height),
+    titleAlign: getComputedStyle($('readerTitle')).textAlign,
+    backRight: Math.round(backRect.right),
+    titleLeft: Math.round(titleRect.left),
+    titleGap: Math.round(titleRect.left - backRect.right),
+    titleOverflow: $('readerTitle').scrollWidth > $('readerTitle').clientWidth + 1,
+    fullscreenBtn: !!$('btnFullscreen'),
+    moreTop: getComputedStyle($('readerMore')).top,
+    moreRight: getComputedStyle($('readerMore')).right
+  };
+
   $('viewer').scrollTop = Math.round(($('viewer').scrollHeight - $('viewer').clientHeight) * 0.58);
   $('viewer').dispatchEvent(new Event('scroll'));
   await sleep(350);
@@ -356,6 +378,22 @@ def main():
     format: longScore?.format || '',
     meta: longCard?.querySelector('.score-meta')?.textContent || ''
   };
+
+  // 超长标题：顶栏标题必须左对齐并省略，不能把右侧更多按钮挤出去
+  longCard.click();
+  await waitFor(() => reader.classList.contains('reading'));
+  await sleep(350);
+  out.longShell = {
+    titleOverflow: $('readerTitle').scrollWidth > $('readerTitle').clientWidth + 1,
+    titleLength: $('readerTitle').textContent.length,
+    toolbarHeight: Math.round($('readerToolbar').getBoundingClientRect().height),
+    backRight: Math.round($('btnBack').getBoundingClientRect().right),
+    moreRight: parseFloat(getComputedStyle($('readerMore')).right)
+  };
+  $('btnBack').click();
+  await waitFor(() => !reader.classList.contains('reading'));
+  await sleep(300);
+  out.longShell.returned = !reader.classList.contains('reading');
 
   // 禅定模式：透明阅读锁
   pdfCard.click();
@@ -437,19 +475,24 @@ def main():
   keydown('+');
   await sleep(200);
   out.keyboard.zoom = reader.scale > beforeZoom;
+  out.keyboard.autoFullscreen = reader.fullscreen && reader.classList.contains('reader-fullscreen');
   keydown('f');
-  await sleep(300);
-  out.keyboard.fullscreen = reader.fullscreen;
+  await sleep(250);
+  out.keyboard.fNoOp = reader.classList.contains('reading') && reader.fullscreen;
   keydown('Escape');
-  await sleep(300);
-  out.keyboard.exitFullscreen = !reader.fullscreen;
+  await sleep(500);
+  out.keyboard.escClosed = !reader.classList.contains('reading') && !reader.fullscreen;
+  pdfCard.click();
+  await waitFor(() => reader.classList.contains('reading'));
+  await sleep(350);
+  out.keyboard.reopened = reader.fullscreen && getComputedStyle($('readerToolbar')).display === 'flex';
   $('mmPlay').click();
   await sleep(300);
   out.keyboard.metronomePlaying = reader.mmPlaying;
   $('mmPlay').click();
   await sleep(200);
 
-  // L 短按进入；锁定期间其他快捷键全部失效；长按 L 解锁
+  // L 短按进入；锁定期间其他快捷键全部失效；Esc 先解锁，长按 L 也能解锁
   keydown('l');
   await sleep(250);
   out.keyboard.lock = reader.zenLocked;
@@ -468,8 +511,8 @@ def main():
   await sleep(200);
   out.keyboard.lockedSpaceBlocked = reader.mmPlaying === false;
   keydown('Escape');
-  await sleep(200);
-  out.keyboard.lockedEscBlocked = reader.classList.contains('reading') && reader.zenLocked;
+  await sleep(250);
+  out.keyboard.lockedEscUnlocked = !reader.zenLocked && reader.classList.contains('reading');
   keydown('l');
   await sleep(1200);
   out.keyboard.longLUnlocked = !reader.zenLocked;
@@ -536,6 +579,17 @@ def main():
         assert out["textRender"]["bookmarkVisible"] == "none", out
         assert out["textRender"]["splitVisible"] == "none", out
         assert out["textRender"]["viewerClient"] > 0, out
+        assert out["readerShell"]["fullscreenClass"] is True, out
+        assert out["readerShell"]["hostTop"] == 0, out
+        assert abs(out["readerShell"]["hostHeight"] - out["readerShell"]["viewportHeight"]) <= 1, out
+        assert out["readerShell"]["nativeFullscreen"] is False, out
+        assert out["readerShell"]["toolbarDisplay"] == "flex", out
+        assert out["readerShell"]["toolbarHeight"] == 44, out
+        assert out["readerShell"]["titleAlign"] == "left", out
+        assert 2 <= out["readerShell"]["titleGap"] <= 8, out
+        assert out["readerShell"]["fullscreenBtn"] is False, out
+        assert out["readerShell"]["moreTop"] == "50px", out
+        assert out["readerShell"]["moreRight"] == "8px", out
         assert out["textScroll"]["top"] > 0, out
         assert out["textScroll"]["changed"] is True, out
         assert out["textRestore"]["bannerShown"] is True, out
@@ -548,6 +602,12 @@ def main():
         assert out["longPdf"]["imported"] is True, out
         assert out["longPdf"]["format"] == "pdf", out
         assert out["longPdf"]["meta"].startswith("PDF"), out
+        assert out["longShell"]["titleOverflow"] is True, out
+        assert out["longShell"]["titleLength"] > 100, out
+        assert out["longShell"]["toolbarHeight"] == 44, out
+        assert out["longShell"]["backRight"] == 48, out
+        assert out["longShell"]["moreRight"] == 8, out
+        assert out["longShell"]["returned"] is True, out
         assert out["zen"]["locked"] is True and out["zen"]["mask"] is True, out
         assert out["zen"]["zenActive"] is True, out
         assert out["zen"]["background"] in ("rgba(0, 0, 0, 0)", "transparent"), out
@@ -570,14 +630,16 @@ def main():
         assert out["zen"]["longHoldUnlocked"] is True, out
         assert out["keyboard"]["pageDown"] is True, out
         assert out["keyboard"]["zoom"] is True, out
-        assert out["keyboard"]["fullscreen"] is True, out
-        assert out["keyboard"]["exitFullscreen"] is True, out
+        assert out["keyboard"]["autoFullscreen"] is True, out
+        assert out["keyboard"]["fNoOp"] is True, out
+        assert out["keyboard"]["escClosed"] is True, out
+        assert out["keyboard"]["reopened"] is True, out
         assert out["keyboard"]["lock"] is True, out
         assert out["keyboard"]["quickLStillLocked"] is True, out
         assert out["keyboard"]["lockedPageDownBlocked"] is True, out
         assert out["keyboard"]["lockedZoomBlocked"] is True, out
         assert out["keyboard"]["lockedSpaceBlocked"] is True, out
-        assert out["keyboard"]["lockedEscBlocked"] is True, out
+        assert out["keyboard"]["lockedEscUnlocked"] is True, out
         assert out["keyboard"]["longLUnlocked"] is True, out
         assert out["keyboard"]["unlocked"] is True, out
         assert out["registry"]["dbVersion"]["version"] == 4, out

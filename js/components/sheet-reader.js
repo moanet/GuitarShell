@@ -33,9 +33,8 @@ const readerCSS = `
     width: 100vw; height: 100vh; height: 100dvh;
     background: var(--viewer);
   }
-  :host(.reader-fullscreen) .toolbar { display: none !important; }
+  :host(.reader-fullscreen) .toolbar { display: flex; }
   :host(.reader-fullscreen) .content-container {
-    padding-top: calc(20px + env(safe-area-inset-top, 0px));
     padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   }
   :host(.reader-fullscreen.single-page-fullscreen) .content-container {
@@ -46,7 +45,7 @@ const readerCSS = `
   button, label, input, select { outline: none !important; -webkit-tap-highlight-color: transparent !important; }
   :host, * { -webkit-tap-highlight-color: transparent !important; }
   
-  .toolbar { display: none; gap: 6px; padding: 3px 12px; background: var(--viewer); border-bottom: 1px solid var(--line); align-items: center; z-index: 10; flex-wrap: nowrap; min-height: 47px; box-sizing: border-box; }
+  .toolbar { display: none; gap: 4px; padding: 1px 8px; background: var(--viewer); border-bottom: 1px solid var(--line); align-items: center; z-index: 10; flex-wrap: nowrap; min-height: 44px; box-sizing: border-box; }
   :host(.reading) .toolbar { display: flex; }
   .tool-btn {
     position: relative; flex: 1 1 0; min-width: 0; height: 40px; padding: 0 2px; box-sizing: border-box;
@@ -69,13 +68,13 @@ const readerCSS = `
   .tool-btn .tl { font-size: 11px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
   .tool-btn.icon-only { flex: 0 0 40px; width: 40px; min-width: 40px; height: 40px; padding: 0; }
   .reader-title {
-    flex: 1 1 auto; min-width: 0; padding: 0 4px;
+    flex: 1 1 auto; min-width: 0; padding: 0 2px;
     font-size: 14px; font-weight: 700; line-height: 1.2;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    text-align: center;
+    text-align: left;
   }
   .reader-more {
-    position: absolute; top: 47px; right: 12px; z-index: 30;
+    position: absolute; top: calc(44px + 6px); right: 8px; z-index: 30;
     width: min(220px, calc(100vw - 24px)); padding: 6px; box-sizing: border-box;
     display: flex; flex-direction: column; gap: 2px;
     border: 1px solid var(--line); border-radius: 14px;
@@ -642,7 +641,6 @@ const readerHTML = `
   <div class="zoom-controls" id="zoomControls">
     <button class="zoom-btn" id="zoomIn" aria-label="放大">${icon('plus', 20)}</button>
     <button class="zoom-btn" id="zoomOut" aria-label="缩小">${icon('minus', 20)}</button>
-    <button class="zoom-btn" id="btnFullscreen" aria-label="进入全屏" title="全屏">${icon('maximize', 18)}</button>
     <button class="zoom-btn lock-btn" id="btnZenLock" aria-label="锁定阅读页" title="禅定锁定">${icon('lock', 18)}</button>
   </div>
 
@@ -844,12 +842,10 @@ class SheetReader extends HTMLElement {
     this.bannerTimer = null;
     this.bookmarks = [];             // 当前谱的页级书签 [{ page, at }]
     this.fullscreen = false;
-    this.nativeFullscreenActive = false;
     this.currentFormat = '';
     this.coverUrls = new Map();
     this.coverSeq = 0;
     this.zenLocked = false;
-    this.zenPrevFullscreen = false;
     this.zenHoldTimer = null;
     this.zenHoldSource = '';
     this.zenTapStart = null;
@@ -867,12 +863,13 @@ class SheetReader extends HTMLElement {
     this.handleTabChange = (e) => {
       if (!e.detail || e.detail.target !== 'view-reader') {
         if (this.stopMiniMetronome) this.stopMiniMetronome();
-        if (this.fullscreen && this.setReaderFullscreen) this.setReaderFullscreen(false);
         wakeLock.release('reader');
       } else {
-        // 回到读谱页且仍有打开的谱面时，重新申请常亮
-        const viewer = this.shadowRoot.getElementById('viewer');
-        if (this.currentScoreId && viewer && viewer.style.display !== 'none') wakeLock.acquire('reader');
+        // 回到读谱页且仍有打开的谱面时，重新申请常亮并保持应用内全屏
+        if (this.currentScoreId && this.classList.contains('reading')) {
+          if (this.setReaderFullscreen) this.setReaderFullscreen(true);
+          wakeLock.acquire('reader');
+        }
         if (this.updatePdfWindow) {
           // 回到读谱页：隐藏期间容器尺寸为 0，窗口可能被算歪，按当前尺寸重建一次
           requestAnimationFrame(() => this.updatePdfWindow());
@@ -894,20 +891,6 @@ class SheetReader extends HTMLElement {
     this.handleDataChanged = () => this.loadShelf();
     window.addEventListener('gs-data-changed', this.handleDataChanged);
     this.offTheme = onThemeChange(() => { if (this.drawMmKnob) this.drawMmKnob(); });
-
-    // 浏览器原生全屏被 Esc / 系统手势退出时，同步收回 CSS 全屏状态
-    // 只有「确实进过原生全屏」才响应退出，避免 requestFullscreen 失败时误判
-    this.handleFullscreenChange = () => {
-      if (document.fullscreenElement) {
-        if (document.fullscreenElement === this) this.nativeFullscreenActive = true;
-        return;
-      }
-      if (!this.nativeFullscreenActive) return;
-      this.nativeFullscreenActive = false;
-      if (this.fullscreen) this.setReaderFullscreen(false);
-    };
-    document.addEventListener('fullscreenchange', this.handleFullscreenChange);
-    document.addEventListener('webkitfullscreenchange', this.handleFullscreenChange);
   }
 
   disconnectedCallback() {
@@ -935,14 +918,6 @@ class SheetReader extends HTMLElement {
     if (this.handleMetronomeSettings) window.removeEventListener('metronome-settings', this.handleMetronomeSettings);
     if (this.handleDataChanged) window.removeEventListener('gs-data-changed', this.handleDataChanged);
     if (this.offTheme) { this.offTheme(); this.offTheme = null; }
-    if (this.handleFullscreenChange) document.removeEventListener('fullscreenchange', this.handleFullscreenChange);
-    if (this.handleFullscreenChange) document.removeEventListener('webkitfullscreenchange', this.handleFullscreenChange);
-    if (document.fullscreenElement && document.exitFullscreen) {
-      try {
-        const p = document.exitFullscreen();
-        if (p && p.catch) p.catch(() => {});
-      } catch (err) {}
-    }
     if (this.handlePdfResize) window.removeEventListener('resize', this.handlePdfResize);
     if (this.positionNavZones) window.removeEventListener('resize', this.positionNavZones);
     clearTimeout(this.mmAutoCollapseTimer);
@@ -2622,6 +2597,8 @@ class SheetReader extends HTMLElement {
       $('btnSavePos').style.display = 'flex';
       $('btnBookmarks').style.display = isText ? 'none' : 'flex';
       $('navPrev').classList.add('show'); $('navNext').classList.add('show');
+      // 阅读器进入即铺满应用视口；Android 返回直接回书架，不再保留第二层全屏返回。
+      this.setReaderFullscreen(true);
       
       if (miniMetronome.classList.contains('advanced')) miniMetronome.classList.remove('advanced');
       miniMetronome.classList.remove('faded'); // 刚打开文件时保持实体化
@@ -2637,6 +2614,7 @@ class SheetReader extends HTMLElement {
       this.totalPages = 0;
       this.lastKnownPosition = null;
       hideProgressBanner();
+      this.updateSinglePageFullscreen();
 
       // 关键修复：向数据库要「最新」记录，不要用书架里的旧快照
       let fresh = null;
@@ -3104,17 +3082,11 @@ class SheetReader extends HTMLElement {
       this.classList.toggle('zen-active', next);
       zenLock.classList.toggle('show', next);
       if (next) {
-        // 禅定默认进入全屏；先记住进入前的状态，解锁时只恢复被禅定带出来的全屏
-        this.zenPrevFullscreen = this.classList.contains('reader-fullscreen');
-        if (!this.zenPrevFullscreen) this.setReaderFullscreen(true);
         trackLayer('zen-lock', () => {}, { blocksNavigation: true });
         wakeLock.acquire('reader');
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       } else {
         untrackLayer('zen-lock');
-        const restoreFullscreen = !this.zenPrevFullscreen;
-        this.zenPrevFullscreen = false;
-        if (restoreFullscreen && this.classList.contains('reader-fullscreen')) this.setReaderFullscreen(false);
         if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
       }
     };
@@ -3169,59 +3141,19 @@ class SheetReader extends HTMLElement {
       this.classList.toggle('single-page-fullscreen', !!single);
     };
 
-    // 全屏：CSS 先覆盖整个视口（兼容 WebView），再尽量申请浏览器原生全屏隐藏地址栏 / 状态栏
+    // 应用内全屏：只覆盖 GuitarShell 自己的标题栏与 Tab，保留 Android 状态栏。
+    // 不接原生 fullscreen API，也不注册第二层返回，Android 返回直接回书架。
     this.setReaderFullscreen = (on) => {
       const next = !!on;
       if (this.fullscreen === next) {
-        if (!next) {
-          untrackLayer('reader-fullscreen');
-          this.classList.remove('single-page-fullscreen');
-        }
+        if (!next) this.classList.remove('single-page-fullscreen');
         return;
       }
       this.fullscreen = next;
       this.classList.toggle('reader-fullscreen', next);
       this.updateSinglePageFullscreen();
-
-      if (next) {
-        trackLayer('reader-fullscreen', () => this.setReaderFullscreen(false), { blocksNavigation: true });
-      } else {
-        untrackLayer('reader-fullscreen');
-      }
-
-      const btn = $('btnFullscreen');
-      if (btn) {
-        btn.innerHTML = icon(next ? 'minimize' : 'maximize', 18);
-        btn.title = next ? '退出全屏' : '全屏';
-        btn.setAttribute('aria-label', next ? '退出全屏' : '进入全屏');
-      }
       setMmFaded(false);
       setZoomFaded(false);
-
-      if (next) {
-        // 壳内 WebView 不折腾原生 fullscreen：CSS 固定层已覆盖整个应用视口，
-        // 原生 API 在部分 WebView 会直接 reject / 闪退，反而打断阅读。
-        const isNativeShell = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-        const request = isNativeShell ? null : (this.requestFullscreen || this.webkitRequestFullscreen);
-        if (request) {
-          try {
-            const p = request.call(this);
-            if (p && p.catch) p.catch(() => {}); // 不支持就留在 CSS 全屏，不影响阅读
-          } catch (err) {}
-        }
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        this.nativeFullscreenActive = false;
-        try {
-          const p = document.exitFullscreen();
-          if (p && p.catch) p.catch(() => {});
-        } catch (err) {}
-      }
-    };
-
-    $('btnFullscreen').onclick = (e) => {
-      e.stopPropagation();
-      setZoomFaded(false);
-      this.setReaderFullscreen(!this.fullscreen);
     };
 
     // 桌面键盘：只在阅读页、无弹窗、未聚焦输入框时接管
@@ -3240,8 +3172,11 @@ class SheetReader extends HTMLElement {
       const lower = key.length === 1 ? key.toLowerCase() : key;
 
       if (this.zenLocked) {
-        // 锁定期间只允许长按 L 解锁，翻页 / 缩放 / Esc 等一律不执行
-        if (lower === 'l' && !e.repeat) {
+        // 锁定期间只允许长按 L 解锁；Esc 先退出禅定，其余翻页 / 缩放不执行
+        if (key === 'Escape' && !e.repeat) {
+          this.setZenLock(false);
+          showToast('已解锁');
+        } else if (lower === 'l' && !e.repeat) {
           revealZenControls();
           startZenHold('key', true);
         }
@@ -3269,8 +3204,6 @@ class SheetReader extends HTMLElement {
         this.scale = Math.max(1, this.scale - 0.25);
         applyScale();
         setZoomFaded(false);
-      } else if (lower === 'f' && !e.repeat) {
-        this.setReaderFullscreen(!this.fullscreen);
       } else if (lower === 'l' && !e.repeat) {
         this.setZenLock(true);
         startZenHold('key', false);
@@ -3279,8 +3212,7 @@ class SheetReader extends HTMLElement {
         const mmPlay = $('mmPlay');
         if (mmPlay) mmPlay.click();
       } else if (key === 'Escape' && !e.repeat) {
-        if (this.fullscreen) this.setReaderFullscreen(false);
-        else closeReader();
+        closeReader();
       } else {
         handled = false;
       }
