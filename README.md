@@ -160,7 +160,7 @@ Guitar Shell
 │  ├─ icon/ · posters/ · qr_code/  品牌与发布素材
 ├─ 项目目录结构.txt              项目目录速览
 ├─ CHANGELOG.md                逐版本迭代记录
-├─ CURRENT_TASK.md             当前迭代简报
+├─ CURRENT_TASK.md             当前迭代简报（有进行中任务时）
 ├─ TASK.md                     长期工程维护手册
 └─ package.json · capacitor.config.json
 ```
@@ -175,7 +175,7 @@ Guitar Shell
 ## 文档
 
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
-- [CURRENT_TASK.md](CURRENT_TASK.md)：当前迭代的目标、范围、验收与发布检查。
+- CURRENT_TASK.md：当前迭代的目标、范围、验收与发布检查；只在有进行中任务时存在，完成后归档到 `docs/archive/`。
 - [docs/Standard/README.md](docs/Standard/README.md)：当前生效规范的总索引（版本、发布、UI、分享卡、品牌）。
 - [docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)：全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件与页面外壳。
 - [docs/Standard/SHARE_CARD_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md)：练习分享卡的画布、版式、背景、预览与保存 / 分享契约。

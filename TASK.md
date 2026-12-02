@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；0.2.x 练习连续性 A/B/C/E/F 已完成，D 手动补记因暂无 60 秒以上谱面暂缓真机。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
+| 当前阶段 | 0.2.0 已发布；GP-lite V3 转正并收口；服务层已按 `storage / audio / share / score / app / ui` 分域；0.2.x 练习连续性 A/B/C/D/E/F 已全部完成并真机验收。文档已统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -110,18 +110,18 @@
 
 当前进行中：
 
-- 无。0.2.x 练习连续性 F（MIME 兜底）已完成：无扩展名 / 通用 MIME 的 GTM、ChordPro 可按前 8 KB 内容识别，补 `.gtm` / `.cho` 后入库，已通过单测、浏览器回归与真机导入。
+- 无。0.2.x 练习连续性 A/B/C/D/E/F 已全部完成，D 手动补记于 2026-12-02 真机验收通过。
 
 下一轮：
 
-- D 手动补记待补真机验收：当前设备暂无 60 秒以上可播放谱面，代码与浏览器已通过。
+- 0.2.1 发布评估：A–F 均已真机通过，可考虑统一升版、构建正式包并发布；是否现在发、版本号是否用 `0.2.1` 待确认。
 - 新改动从 `dev` 开始，动代码前先写 `CURRENT_TASK.md`；达到一定量或规划节点后再开稳定版，不预占版本号。
 - 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
 - 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
 
 未立项 / backlog：
 
-- D 练习记录：代码与浏览器探针通过，真机因暂无 60 秒以上谱面暂缓，待补。
+- 暂无已立项任务；C6 AI 识谱仍悬置，不进主线。
 
 用户自测项（不进助手任务队列）：
 
