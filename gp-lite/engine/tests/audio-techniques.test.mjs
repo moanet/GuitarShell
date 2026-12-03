@@ -63,11 +63,12 @@ test('hammer：目标音不重复拨弦，在目标 tick 改到目标音高', ()
   assert.equal(events[0].bends.length, 1);
   assert.equal(events[0].bends[0].midi, 47);
   assert.equal(events[0].bends[0].mode, 'step');
+  assert.equal(events[0].bends[0].touch, 'hammer');
   assert.equal(events[0].bends[0].glideSeconds, 0);
   assert.ok(Math.abs(events[0].bends[0].atSeconds - 0.6) < 1e-6);
 });
 
-test('slide：从源音 tick 连续滑到目标音高，目标音不重复拨弦', () => {
+test('slide：短过渡，源音和目标音各保留更长时间', () => {
   const score = scoreOf([{
     index: 0,
     start_tick: 0,
@@ -82,10 +83,11 @@ test('slide：从源音 tick 连续滑到目标音高，目标音不重复拨弦
   assert.equal(events.length, 1);
   assert.equal(events[0].duration, 960);
   assert.equal(events[0].bends.length, 1);
-  assert.equal(events[0].bends[0].atSeconds, 0);
   assert.equal(events[0].bends[0].mode, 'glide');
   assert.equal(events[0].bends[0].midi, 57);
-  assert.ok(Math.abs(events[0].bends[0].glideSeconds - 0.6) < 1e-6);
+  assert.ok(Math.abs(events[0].bends[0].glideSeconds - 0.09) < 1e-6);
+  assert.ok(Math.abs(events[0].bends[0].atSeconds - 0.51) < 1e-6);
+  assert.ok(events[0].bends[0].atSeconds > events[0].bends[0].glideSeconds, '滑音前应稳定在源音');
 });
 
 test('createToneNote：按 bends 在目标时间改频，长音不被 0.9 秒截断', () => {
@@ -145,6 +147,27 @@ test('createToneNote：step bend 直接切频，不产生频率 ramp', () => {
   assert.ok(step, '应在目标时间设置目标频率');
   assert.ok(Math.abs(step.time - 0.25) < 1e-6, `step.time=${step.time}`);
   assert.equal(frequencyCalls.filter((call) => call.kind === 'ramp').length, 0, '击勾弦不应有频率滑音');
+});
+
+test('createToneNote：hammer touch 在目标 tick 生成短噪声瞬态', () => {
+  const starts = [];
+  const context = mockContext([]);
+  context.createBufferSource = () => ({
+    buffer: null,
+    connect() {},
+    start(time) { starts.push(time); },
+    stop() {}
+  });
+
+  createToneNote(context, 'tri', {
+    at: 0,
+    midi: 45,
+    seconds: 1,
+    destination: {},
+    bends: [{ atSeconds: 0.25, mode: 'step', glideSeconds: 0, touch: 'hammer', midi: 47 }]
+  });
+
+  assert.deepEqual(starts, [0.25], '瞬态应落在击弦目标 tick，不改变音高');
 });
 
 test('createToneNote：延音长音保留平台，不在目标音前衰减到听不见', () => {

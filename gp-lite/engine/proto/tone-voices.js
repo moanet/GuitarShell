@@ -89,11 +89,44 @@ function normalizeBends(bends, duration) {
         atSeconds: Math.max(0, Number(bend?.atSeconds) || 0),
         mode: bend?.mode === 'step' || glideSeconds <= 0.001 ? 'step' : 'glide',
         glideSeconds,
+        touch: bend?.touch === 'hammer' || bend?.touch === 'pull' ? bend.touch : '',
         midi: Number(bend?.midi)
       };
     })
     .filter((bend) => Number.isFinite(bend.midi) && bend.atSeconds < duration)
     .sort((a, b) => a.atSeconds - b.atSeconds);
+}
+
+// 击弦 / 勾弦的指尖瞬态：极短噪声 click，不改音高，也不是重新拨弦。
+function scheduleTouch(context, destination, atTime, touch) {
+  if (touch !== 'hammer' && touch !== 'pull') return null;
+  const hammer = touch === 'hammer';
+  const seconds = hammer ? 0.01 : 0.007;
+  const peak = hammer ? 0.22 : 0.15;
+  const samples = Math.max(1, Math.round(seconds * context.sampleRate));
+  const buffer = context.createBuffer(1, samples, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < samples; i += 1) {
+    const decay = Math.pow(1 - i / samples, hammer ? 2.2 : 3);
+    data[i] = (Math.random() * 2 - 1) * decay;
+  }
+
+  const noise = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  noise.buffer = buffer;
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(hammer ? 1100 : 2000, atTime);
+  filter.Q.setValueAtTime(hammer ? 0.9 : 1.1, atTime);
+  gain.gain.setValueAtTime(0.0001, atTime);
+  gain.gain.exponentialRampToValueAtTime(peak, atTime + 0.0008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, atTime + seconds);
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(destination);
+  noise.start(atTime);
+  noise.stop(atTime + seconds + 0.004);
+  return noise;
 }
 
 // 创建一个音；返回可 fadeOut / stop 的组，调度器可以把它当成单个 source。
@@ -164,6 +197,13 @@ export function createToneNote(context, voiceId, {
     nodes.push(osc);
     return osc;
   });
+
+  for (const bend of bendPlan) {
+    if (bend.touch) {
+      const touch = scheduleTouch(context, out, start + bend.atSeconds, bend.touch);
+      if (touch) nodes.push(touch);
+    }
+  }
 
   if (voice.noise) {
     const samples = Math.max(1, Math.round((voice.noise.duration || 0.028) * context.sampleRate));

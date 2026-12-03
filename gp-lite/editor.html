@@ -5366,19 +5366,27 @@ function buildNoteEvents(score) {
         seen.add(target.key);
         claimed.add(target.key);
         const gapSeconds = tickToSeconds(target.tick - current.tick, tempo);
-        event.bends.push(legato.type === 'slide'
-          ? {
-              atSeconds: tickToSeconds(current.tick - note.tick, tempo),
-              mode: 'glide',
-              glideSeconds: Math.max(0.004, gapSeconds),
-              midi: target.midi
-            }
-          : {
-              atSeconds: tickToSeconds(target.tick - note.tick, tempo),
-              mode: 'step',
-              glideSeconds: 0,
-              midi: target.midi
-            });
+        if (legato.type === 'slide') {
+          const targetAt = tickToSeconds(target.tick - note.tick, tempo);
+          const glideSeconds = Math.min(
+            gapSeconds * 0.8,
+            Math.min(0.09, Math.max(0.03, gapSeconds * 0.18))
+          );
+          event.bends.push({
+            atSeconds: Math.max(0, targetAt - glideSeconds),
+            mode: 'glide',
+            glideSeconds,
+            midi: target.midi
+          });
+        } else {
+          event.bends.push({
+            atSeconds: tickToSeconds(target.tick - note.tick, tempo),
+            mode: 'step',
+            glideSeconds: 0,
+            touch: legato.type,
+            midi: target.midi
+          });
+        }
         endTick = Math.max(endTick, target.tick + target.duration);
         event.legato = true;
         current = target;
