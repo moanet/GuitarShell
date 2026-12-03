@@ -72,7 +72,7 @@
 
 * M7 已归档到 `docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M7.md`。
 
-* M8 修改文件：`model.js`、`gpif.js`、`tab-render-svg.js`、`audio-scheduler.js`、`tone-voices.js`、`player.template.html`，新增 `gpif-slide-loop.test.mjs`；待提交。
+* M8 修改文件：`model.js`、`gpif.js`、`tab-render-svg.js`、`audio-scheduler.js`、`tone-voices.js`、`player.template.html`，新增 `gpif-slide-loop.test.mjs`；已提交 `c82302a`，文档提交 `b4251c8` / `24c7afc`，均已推送 `origin/dev`。
 
 * 测试：`gpif-slide-loop.test.mjs` 7/7，全量 `node --test` 78/78，`npm run check` 通过，`npm run build:gp-lite` 已重生成页面。
 
