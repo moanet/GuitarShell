@@ -8,7 +8,7 @@
 
 `0.2.3` 已发布，GP 导入 M2–M9 收口，正式版隐藏 Info，17 bars 样本已归档到 `gp-lite/samples/gp/17-bars-test/`。
 
-当前没有进行中的开发批次。GP 导入首版方案已随 `0.2.3` 冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`；下一版专项从 [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) 的议题讨论开始，定稿前不进入实现。新任务从 `dev` 开始，先在本文档写阶段任务表、目标、边界、代码落点与验收标准，确定后再把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`；文件名保持 `CURRENT_TASK.md`，阶段完成后再归档。
+当前没有进行中的开发批次。GP 导入首版方案已随 `0.2.3` 冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`；下一版任务池已收进 [TASK.md](TASK.md) 的「GP 导入 v2 任务池」，启动新版本时再从中调取，定稿前不进入实现。新任务从 `dev` 开始，先在本文档写阶段任务表、目标、边界、代码落点与验收标准，确定后再把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`；文件名保持 `CURRENT_TASK.md`，阶段完成后再归档。
 
 ## 阶段任务表
 
