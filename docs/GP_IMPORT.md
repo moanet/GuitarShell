@@ -313,7 +313,7 @@
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M2 扫弦证据版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的证据；M2 已补扫弦的下扫、上扫、闷扫、箭头与播放顺序。歌词、重音、切音仍是缺实现。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M3 歌词证据版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的证据；M2 已补扫弦的下扫、上扫、闷扫、箭头与播放顺序；M3 已补逐拍歌词、延音、无词空行与播放器可见。重音、切音、手掌闷音、休止符绘制、附点 / 三连音记号仍是缺口。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -334,7 +334,7 @@
 | 切音 | GPIF `Staccato`（待确认） | 无 | 短音记号与时值正确 | 新样本 + 单测 | 缺实现 | 7.1 要求切音，`gpif.js` 未读 `Staccato`；本轮样本未找到可用切音样本 |
 | 简单反复 | `Repeat` / `count` | `metadata.play_order` | 2 遍顺序正确 | 现有单测 + `10-repeat` | 已验 | 2 遍已测；repeat count > 2 列入 M7 |
 | 一二结尾 | `AlternateEndings` | `play_order` + `measure.ending` | 1/2 结尾顺序与括号正确 | 现有单测 + 真实样本 | 已验 | 简单 1/2 已测；`1 3`、跨小节结尾列入 M7 |
-| 歌词 | GPIF `Lyrics` / `Line` / `Text` | 无 `measure.lyrics` | 歌词按拍对齐并渲染 | 新样本 + 360×900 截图 | 缺实现 | 模板样本 `guitarpro7__lyrics-template.gp` 导入后 `measure.lyrics = 0`；`gpif.js` 未读 `<Lyrics>` 块；M3 需要真实带词样本 |
+| 歌词 | Beat `Lyrics` / `Line` | `measure.lyrics` | 歌词按拍对齐并渲染 | `gpif-lyrics.test.mjs` + `guitarpro8__lyrics-placement-below-tab.gp` + 360×900 播放器截图 | 已验 | 入口是 Beat 级 `<Lyrics><Line>`，不是 Track 级整行副本；真实样本 4 拍 `A/B/C/D` 对齐 `tick 0/480/960/1440`，`techStats.lyrics = 4`；`-` 延音由合成样本覆盖；无歌词谱 `lyricRowHeight = 0`；播放器截图 `dist/gp-import-samples/extracted/render/lyrics-player-360x900.png`；多行歌词首版只取第一非空行，`Offset` 非零语义待样本 |
 | 调弦 | `Tuning/Pitches` | `track.tuning.strings` | 弦名与特殊调弦类型正确 | Drop D 样本 + 单测 | 已验 | 已测 Drop D |
 | 变调夹 | `CapoFret` | `metadata.capo` | 谱面 capo 与播放初始化一致 | capo 2 样本 + 单测 | 已验 | 已有测试 |
 | 初始 BPM | `Tempo` | `metadata.tempo_bpm` | 初始速度正确 | 100 BPM 样本 + 单测 | 已验 | 已有测试 |
@@ -356,7 +356,8 @@
 * 附点 / 三连音：必须画附点与三连音记号，不能只保证时值。
 * 自然泛音：首版只显示泛音标记，声音统一处理；标记要保留，便于统计。
 * 闷音：`Muted` 死音与手掌闷音必须分开表达。
-* 扫弦：使用 `I:\吉他\三套二节奏练习.gp`，覆盖三连音与拍首重音；歌词暂无真实样本。
+* 扫弦：使用 `I:\吉他\三套二节奏练习.gp`，覆盖三连音与拍首重音。
+* 歌词：使用仓库内 `guitarpro8__lyrics-placement-below-tab.gp` 的 `A/B/C/D` 逐拍样本；Beat 级 `<Lyrics><Line>` 是逐拍入口，Track 级 `<Lyrics>` 不重复计数；多行首版只取第一非空行，`Offset` 非零语义待样本。
 
 ### 7.2 降级为普通音符
 
@@ -903,6 +904,21 @@ M2 新增证据：
 * 真实样本没有闷扫；闷扫由合成最小样本覆盖，`Muted` 与手掌闷音的细分仍留 M5；重音仍留 M4。
 * 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release。
 
+### 16.10 直接映射验收（2026-12-03，M3 歌词）
+
+结论：**整体仍未通过，歌词单项通过**。M3 只补歌词，不改变休止、附点、三连音、泛音、手掌闷音、重音与切音的现状。
+
+M3 新增证据：
+
+* 真实逐拍歌词入口是 Beat 级 `<Lyrics><Line>`；Track 级 `<Lyrics>` 是整行文本副本，不参与逐拍计数。
+* `gpif.js` 新增 `beatLyricText()` 与 `buildBeatLyrics()`：按 Beat 的 `tick` 与 `duration` 写入 `measure.lyrics`，`tick / end_tick / text` 与现有 `drawLyrics()` 直接兼容；`-` / `_` 等延音 token 延长前一个字的 `end_tick`。
+* `techStats` 新增 `lyrics` 计数，进入 `技巧映射` Info；真实样本显示“歌词 4”。
+* `gpif-lyrics.test.mjs` 3/3 通过：逐拍写入与延音、360×900 歌词行 + 无歌词谱不产生空行、真实样本 `A/B/C/D` 对齐；全量 `node --test` 58/58，`npm run check` 通过（46 个 JS 文件）。
+* 真实样本 `guitarpro8__lyrics-placement-below-tab.gp`：1 小节 4/4，4 个 Beat，`measure.lyrics` 为 `tick 0/480/960/1440` 的 `A/B/C/D`；`techStats.lyrics = 4`。
+* 播放器验证：用 Edge CDP 把真实样本写入 IndexedDB，从 `player.html?format=gp&scoreId=...` 打开；360×900 截图 `dist/gp-import-samples/extracted/render/lyrics-player-360x900.png` 可见歌词行与“技巧映射：歌词 4”，无 NaN。
+* 合成样本覆盖 `-` 延音；真实样本没有多行非空歌词与非零 `Offset`，这两项留后续样本。
+* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release。
+
 ## 17. 变更记录
 
 
@@ -917,5 +933,7 @@ M2 新增证据：
 | 2026-12-03 | 落地正式 JS GPIF 解析器 `gpif.js`：ZIP/BCFZ 容器、轻量 XML、首轨 6 弦、`play_order`、容量溢出拒绝；真实样本与 `.gpx` 全部跑通，新增 5 条导入测试。               |
 | 2026-12-03 | 接入书架导入与播放器：原始 Blob + `gpMeta` 入库、`scoreId` 交接、GP 只读标识与载入错误页；`www` / SW 同步解析器最小模块集。                                   |
 | 2026-12-03 | 直接映射验收未通过：建立 `7.1.1` 验收矩阵骨架，标记扫弦 / 歌词 / 重音 / 切音缺实现，自然泛音不发声，报告计数与 GP4/GP5 样本仍缺；版本保持 `0.2.2` dev。 |
+| 2026-12-03 | M2：补齐 `Brush/Direction` 扫弦映射、箭头与音频展开；真实样本 32 个扫弦；新增 `gpif-strum.test.mjs` 3 条；矩阵增加扫弦证据。 |
+| 2026-12-03 | M3：补齐 Beat 级 `<Lyrics><Line>` 逐拍歌词、延音与 `measure.lyrics`；真实样本 `A/B/C/D`；新增 `gpif-lyrics.test.mjs` 3 条与 360×900 播放器截图；矩阵歌词改为已验。 |
 | 2026-12-03 | M1 补齐矩阵证据：新增 `gpif-mapping.test.mjs` 4 条（休止 / 和弦跨度、附点 / 三连音、泛音 / 闷音、3/4 与 6/8）；真实样本确认附点 720、三连音 160、泛音与闷音字段；矩阵改为 `note.fret.harmonic` / `note.fret.muted`，扫弦 / 歌词 / 重音 / 切音仍缺实现。 |
 | 2026-12-03 | M2 扫弦：确认 GPIF 使用 `Brush/Direction`，落 `kind.strum`；真实样本 32 个扫弦（16 下 / 16 上），音频 12ms 展开且不重复拨弦，`techStats.strum` 计数；新增 `gpif-strum.test.mjs` 3 条，全量 55/55，360×900 截图可见箭头；歌词 / 重音 / 切音仍缺实现。 |

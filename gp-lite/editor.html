@@ -2775,6 +2775,45 @@ function beatStrum(beat, entries) {
   return { direction, muted, accent };
 }
 
+const LYRIC_EXTEND_TOKENS = new Set(['-', '—', '–', '_']);
+
+function beatLyricText(beat) {
+  const block = kid(beat, 'Lyrics');
+  if (!block) return '';
+  for (const line of kids(block, 'Line')) {
+    const text = (line.text || '').trim() || textOf(line, 'Text', '').trim();
+    if (text) return text;
+  }
+  return '';
+}
+
+// GPIF 的逐拍歌词挂在 Beat/Lyrics/Line；首版只画第一条非空歌词行。
+// “-” 视为延音，把前一个字的 end_tick 延长到本拍结束。
+function buildBeatLyrics(events, capacity, issues) {
+  const lyrics = [];
+  for (const event of [...events].sort((a, b) => a.tick - b.tick)) {
+    const text = event.text;
+    if (!text) continue;
+    const tick = Math.min(event.tick, capacity - 1);
+    const endTick = Math.min(capacity, event.tick + event.duration);
+    if (LYRIC_EXTEND_TOKENS.has(text)) {
+      if (!lyrics.length) {
+        issues.push({
+          level: 'Warning',
+          code: 'lyrics',
+          message: `第 ${event.tick} tick 的歌词延音 "${text}" 前面没有字，已忽略`
+        });
+        continue;
+      }
+      const last = lyrics[lyrics.length - 1];
+      last.end_tick = Math.max(last.end_tick, endTick);
+      continue;
+    }
+    lyrics.push({ tick, end_tick: endTick, text });
+  }
+  return lyrics;
+}
+
 function noteTie(note) {
   const tie = kid(note, 'Tie');
   const truthy = (value) => value === 'true' || value === '1';
@@ -2983,7 +3022,7 @@ function addTieItem(measures, source, target, stats, seen) {
 // GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
-  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, skipped: 0 };
+  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, lyrics: 0, skipped: 0 };
   const seenTies = new Set();
   const byString = new Map();
 
@@ -3048,9 +3087,10 @@ function applyTechniques(measures, entries, issues) {
     for (const item of measure.items || []) {
       if (item.kind?.strum) stats.strum += 1;
     }
+    stats.lyrics += (measure.lyrics || []).length;
   }
 
-  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum;
+  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum + stats.lyrics;
   if (mapped || stats.skipped) {
     const parts = [];
     if (stats.tie) parts.push(`延音线 ${stats.tie}`);
@@ -3058,6 +3098,7 @@ function applyTechniques(measures, entries, issues) {
     if (stats.pull) parts.push(`勾弦 ${stats.pull}`);
     if (stats.slide) parts.push(`滑音 ${stats.slide}`);
     if (stats.strum) parts.push(`扫弦 ${stats.strum}`);
+    if (stats.lyrics) parts.push(`歌词 ${stats.lyrics}`);
     const skipped = stats.skipped ? `；${stats.skipped} 处缺少同弦目标音，已保留为普通音符` : '';
     issues.push({
       level: 'Info',
@@ -3224,6 +3265,12 @@ function parseGpif(xml, { trackIndex = null } = {}) {
       if (!byTick.has(event.tick)) byTick.set(event.tick, []);
       byTick.get(event.tick).push(event);
     }
+    const lyricEvents = [];
+    for (const event of voiceEvents) {
+      if (event.voiceOrder !== 0) continue;
+      const text = beatLyricText(event.beat);
+      if (text) lyricEvents.push({ tick: event.tick, duration: event.duration, text });
+    }
     const items = [];
     let conflicts = 0;
     for (const tick of [...byTick.keys()].sort((a, b) => a - b)) {
@@ -3309,6 +3356,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
 
     const measure = makeMeasure(index, startTick, measureCapacity);
     measure.chords = chords;
+    measure.lyrics = buildBeatLyrics(lyricEvents, measureCapacity, issues);
     measure.items = sortItems(items);
     const repeat = kid(masterBar, 'Repeat');
     if (repeat) {

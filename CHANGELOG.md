@@ -12,12 +12,14 @@
 - GP 技巧谱面映射：GPIF 的 `Tie`、`HopoOrigin` / `HopoDestination`、`Slide` 映射为现有 `kind.tie` 与 `modifier.hammer` / `pull` / `slide`，六线谱恢复延音弧、`h` / `p` 与滑音 `s`；`kind.tie` 支持弦号，`findTieSource()` 按弦过滤，和弦内同 tick 多弦 tie 不再报 `ambiguous`。`gpif-import.test.mjs` 9/9 通过；`白色公路` 360×900 与 Android 13 真机 `12-faulty`（Marooned）技巧显示复核通过。
 - GP 技巧发声映射：播放层按 `tie -> legato -> tie` 发声链生成事件，tie 延长时值且目标音不重复拨弦，h/p 目标音不重新拨弦、在同一条振荡器上改音高，slide 从源音连续滑到目标音高；`model.js` 的 h/p/slide 支持显式 `target_tick` / `target_string`，`tone-voices.js` 支持 `bends`、8 秒长音与延音平台包络。新增 `audio-techniques.test.mjs` 6 条，全部 32 个测试入口通过，`npm run check` 通过；`白色公路` 360×900 实际播放无 console error，Android 13 `dev 1729` 播放 Marooned 的 m27 勾弦与后续滑音、延音路径无 WebAudio 异常。
 - GP 扫弦映射：GPIF 的 Beat `Brush/Direction` 映射为 `kind.strum`，真实样本 `三套二节奏练习.gp` 解析出 32 个扫弦（16 下 / 16 上）；谱面画箭头，音频按方向以 12ms 展开且被扫弦覆盖的 note 不重复拨弦；`techStats` 增加扫弦计数。新增 `gpif-strum.test.mjs` 3 条。
+- GP 歌词映射：GPIF 的 Beat 级 `<Lyrics><Line>` 写入 `measure.lyrics`，按 Beat `tick` / `duration` 对齐，`-` / `_` 延音延长前字；真实样本 `guitarpro8__lyrics-placement-below-tab.gp` 解析出 `A/B/C/D` 四拍，`techStats` 增加歌词计数并进入 `技巧映射` Info；无歌词谱不增加歌词行。新增 `gpif-lyrics.test.mjs` 3 条。
 
 **验证**
 
 - dev 包 `dist/dev/GuitarShell-dev-20261203-1729-cc84f2a-dirty.apk`，`5,065,632` 字节，SHA-256 `0B2F45C8E1888147949307BF7039146D38869B08645E0135E9C445893E9A14F4`；`versionName 0.2.2-dev.20261203-1729` / `versionCode 143`，已覆盖安装到 Android 13 真机 `ca14b16`。
 - 2026-12-03 GP 导入直接映射 M1：新增 `gpif-mapping.test.mjs` 4 条（休止 / 和弦跨度、附点 / 三连音、泛音 / 闷音、3/4 与 6/8），4/4 通过；全量 `node --test` 52/52，`npm run check` 通过（46 个 JS 文件）。矩阵确认附点 720、三连音 160、泛音 `note.fret.harmonic`、闷音 `note.fret.muted`；扫弦 / 歌词 / 重音 / 切音仍缺实现，版本保持 `0.2.2` dev。
 - 2026-12-03 GP 导入直接映射 M2：`gpif-strum.test.mjs` 3/3 通过；全量 `node --test` 55/55，`npm run check` 通过（46 个 JS 文件）。真实样本 `三套二节奏练习.gp` 3 小节、99 音符、32 扫弦（16 下 / 16 上），`techStats.strum = 32`；360×900 截图可见箭头。歌词 / 重音 / 切音仍缺实现，版本保持 `0.2.2` dev。
+- 2026-12-03 GP 导入直接映射 M3：`gpif-lyrics.test.mjs` 3/3 通过；全量 `node --test` 58/58，`npm run check` 通过（46 个 JS 文件）。真实样本 `guitarpro8__lyrics-placement-below-tab.gp` 1 小节 4 拍，歌词 `A/B/C/D` 对齐 `tick 0/480/960/1440`，`techStats.lyrics = 4`；360×900 播放器截图可见歌词行与“技巧映射：歌词 4”。重音 / 切音仍缺实现，版本保持 `0.2.2` dev。
 
 ## [0.2.2] — 2026-12-03
 

@@ -2,6 +2,7 @@
 
 这里保存已完成的迭代任务书，只用于追溯当时的范围、验收和决策过程。
 
+- 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M3.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M3.md)：M3 歌词；确认 Beat 级 `<Lyrics><Line>` 并写入 `measure.lyrics`，真实样本 A/B/C/D、播放器截图与 3 条新测。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M2.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M2.md)：M2 扫弦；确认 `Brush/Direction` 并落 `kind.strum`，真实样本 32 扫弦、音频不重复拨弦、360×900 截图与 3 条新测。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md)：M1 直接映射矩阵证据；新增 4 条映射测试与真实样本统计，扫弦 / 歌词 / 重音 / 切音仍缺实现。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import.md](CURRENT_TASK-0.2.2-dev-gp-import.md)：GP 导入解析、导入链路与 S5 技巧发声；整体验收未通过，转直接映射验收档。
