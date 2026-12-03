@@ -1,6 +1,6 @@
 # CURRENT\_TASK-0.2.2-dev-gp-import-mapping-M9
 
-> 状态：M9 代码完成，待真机验收（2026-12-03）
+> 状态：M9 真机验收通过，待版本决定（2026-12-03）
 > 基线：`0.2.2` / `versionCode 143` dev
 > 目标版本：未定，不预占版本号
 > 更新：2026-12-03
@@ -25,17 +25,17 @@
 - 滑音本轮只验收现有 1 个滑出；滑入音频细改留到后续音频优化，不作为 M9 真机门禁。
 - `17 bars test.gp5`：有效 GP3–GP5 旧格式，作为专用拒绝路径样本。
 
-## 当前结论
+## 初始判断与修正
 
 * M8 已归档到 `docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M8.md`；M8 dev 包真机验收并入本档批次，不再单独开档。
 
-* `Accent` 是位掩码，不是布尔值：`0x01` = Staccato，`0x04` = Heavy，`0x08` = Normal，`0x10` = Tenuto。当前 `noteAccent()` 用 `intText > 0`，把 `Accent=1` 的 12 个断音误计为重音，且没有把它们映射成 `modifier.cut`。
+* 修正前 `Accent` 被当成布尔值：`noteAccent()` 用 `intText > 0`，把 `Accent=1` 的 12 个断音误计为重音，且没有把它们映射成 `modifier.cut`。M9-A 已改为位掩码。
 
-* 第 9、10 小节已有正确的小节容量 1440，但 `metadata.time_signature` 仍是 4/4；谱面没有变拍号标识；`buildClickEvents()` 使用全局拍号分母，6/8 小节只产生 3 个四分拍 click。
+* 修正前第 9、10 小节容量已是 1440，但 `metadata.time_signature` 仍是 4/4；谱面没有变拍号标识；`buildClickEvents()` 使用全局拍号分母，6/8 小节只产生 3 个四分拍 click。M9-B 已改为逐小节拍号。
 
-* 真实 `.gp5` 首字节为长度前缀 `0x18`，当前 magic 从第 0 字节匹配 `FICHIER GUITAR`，因此误报 `gp_container`，没有进入 `gp_old_format`。
+* 修正前真实 `.gp5` 首字节为长度前缀 `0x18`，magic 从第 0 字节匹配 `FICHIER GUITAR`，误报 `gp_container`；M9-C 已改为前 64 字节查找。
 
-* M8 统一 dev 包仍为 `dist/dev/GuitarShell-dev-20261203-2147-b4251c8-dirty.apk`，尚未真机验收。
+* 以上三项已在 M9-A/B/C 修正并真机验收；M8/M9 合并 dev 包为 `dist/dev/GuitarShell-dev-20261203-2250-3617aca-dirty.apk`。
 
 ## 阶段任务表
 
@@ -43,8 +43,8 @@
 | --- | --- | --- | --- | --- |
 | M9-A | Accent 位掩码与切音 | 按位区分 staccato / heavy / normal / tenuto；`Accent=1` 写 `modifier.cut`，不再计重音；`Accent=8` 继续计重音 | 合成样本 `accent=1`、`cut=12`；`三套二节奏练习.gp` 仍为 `accent=12`；17 bars 第 4 小节 `accent=0` | 完成 |
 | M9-B | 小节级拍号与节拍器 | 每小节写 `time_signature`；第 9、10 小节谱面显示 3/4、6/8；click 按所在小节拍号计算拍长与拍数；报告不再把变拍号列为忽略 | 17 bars 第 9 小节 3 个四分拍、第 10 小节 6 个八分拍；`3/4` / `6/8` 标记可见；`.gp` / `.gpx` 一致 | 完成 |
-| M9-C | GP3–GP5 拒绝路径 | 跳过 GP5 文件头长度前缀，真实旧格式返回 `gp_old_format` | `17 bars test.gp5` 提示“GP3–GP5 暂不支持”，不再报 `gp_container` | 完成 |
-| M9-D | 批次验收与版本决定 | 全量测试、check、bundle、360×900/deep、Android 13 真机；M8/M9 同包验收 | 17 bars 整曲导入、播放、节拍器、断音 / 闷音、一个滑出、`.gp5` 拒绝均通过；再决定是否发正式版 | 进行中 |
+| M9-C | GP3–GP5 拒绝路径 | 跳过 GP5 文件头长度前缀，真实旧格式返回 `gp_old_format`；`.gp3/.gp4/.gp5` 扩展名与文件选择器 allowlist 进入 GP 分支，不再被当成未知格式静默失败 | `17 bars test.gp5` 提示“检测到 GP3–GP5 旧格式”，不再报 `gp_container`，也不再落入“没有找到支持的格式” | 完成 |
+| M9-D | 批次验收与版本决定 | 全量测试、check、bundle、360×900/deep、Android 13 真机；M8/M9 同包验收 | 17 bars 整曲导入、播放、节拍器、断音 / 闷音、一个滑出、`.gp5` 拒绝均通过；再决定是否发正式版 | 完成 |
 
 ## M9-A 验收口径
 
@@ -64,7 +64,8 @@
 ## M9-C 验收口径
 
 * `decodeGpContainer()` 在 ZIP / BCFZ 判断之后，允许 `FICHIER GUITAR` 前存在 1 字节长度前缀；命中即抛 `gp_old_format`。
-* 不使用扩展名判断，避免把伪造扩展名的文件误判。
+* 容器判断仍只看文件头，不看扩展名；扩展名只负责把 `.gp3/.gp4/.gp5` 路由到 GP 解析分支，避免被 `detectScoreFormat()` 判为未知格式后静默失败。
+* 文件选择器的 `accept` 必须包含 `.gp3/.gp4/.gp5`；否则真实 `.gp5` 在 Android 选择器里无法进入导入链路。
 
 ## 当前结果
 
@@ -74,9 +75,13 @@
 
 * 谱面标签为第 9 小节 `3/4`、第 10 小节 `6/8`、第 11 小节 `4/4`；第 11 小节是回到初始拍号，保留标识用于明确恢复 4/4。顶栏 chip 为“变拍 3/4、6/8”。
 
-* M9-C：`gpif-import.test.mjs` 12/12；合成旧格式与真实 `17 bars test.gp5` 均返回 `gp_old_format`，不再误报 `gp_container`。
+* M9-C：`gpif-import.test.mjs` 12/12；合成旧格式与真实 `17 bars test.gp5` 均返回 `gp_old_format`，不再误报 `gp_container`。真机首次复测发现 `.gp5` 被 `detectScoreFormat()` 判为未知格式，只弹出“没有找到支持的格式”，专用拒绝路径不可达；已把 `gp3/gp4/gp5` 加入 `GP_EXTENSIONS` 与文件输入 `accept`，新增 `score-format.test.mjs` 2 条并复测通过。
 
-* 全量 `node --test` 83/83 通过；`npm run check` 通过（v0.2.2，46 个 JS 文件）；`npm run build:gp-lite` 已重生成 `player.html` / `editor.html`。
+* 真机验收（dev 2250，Android 13 `ca14b16`）：17 bars 成功导入，书架首卡为 `17 bars test.gp`，播放器显示 `90 BPM`、`4/4`、`变拍 3/4、6/8`、`17 小节`；第 4 小节第 1、5 个八分为 `x`，第 3、7 个八分为品数上方切音点，无重音；第 9 小节 `9 3/4`、第 10 小节 `10 6/8`、第 11 小节 `11 4/4`；第 10 小节按 3 组两音连梁显示 6/8。打开节拍器并从第 9 小节播放，播放到 26.8/52.0 s 时位于第 10/11 小节，拍号与分组一致。
+
+* 真机 `.gp5`：选择 `17-bars-test.gp5` 后弹出“部分 GP 谱无法导入 / 17-bars-test.gp5：检测到 GP3–GP5 旧格式，当前版本只支持 GP6（.gpx）与 GP7/8（.gp）”，确认专用拒绝路径可达。截图 `gs-m9-gp5-alert.png`。
+
+* 全量 `node --test` **85/85 通过**；`npm run check` 通过（v0.2.2，46 个 JS 文件）；`npm run build:gp-lite` 已重生成 `player.html` / `editor.html`。
 
 * 浏览器截图：`m9-accent-720.png`（第 4 小节 `x` 与切音点）、`m9-meter-720.png`（第 9–11 小节拍号标签）、`m9-meter-player-360x900.png`、`m9-meter-player-m9-360x900.png` 无 NaN。360 宽顶栏标题完整；5 条 Info 占 268px，谱面视口约 468px，未做折叠。
 
@@ -86,16 +91,14 @@
 
 ## 当前状态
 
-* M9-A / B / C 代码、单测、bundle 与浏览器截图已完成，树内门禁为 83/83 与 check 通过。
+* M9-A / B / C / D 全部完成；代码、单测、bundle、真机验收均通过。M9 dev 包为 `dist/dev/GuitarShell-dev-20261203-2250-3617aca-dirty.apk`，`5,087,776` 字节，SHA-256 `81DC3A0BB7197F8DB6B3FCF0E1E617CEF3402FC86A39C2BCF0D99DD2B10A16EF`，`versionName 0.2.2-dev.20261203-2250` / `versionCode 143`，已覆盖安装到 `ca14b16`。
 
-* 待办：构建 M9 dev APK，真机验收 M8/M9 批次；通过后回写本档、CHANGELOG 与 GP_IMPORT 的验收结论，再决定是否转正式版。
+* M8/M9 批次真机结论：17 bars 整曲导入、播放、断音 / 闷音、变拍标识、节拍器开关与 `.gp5` 专用拒绝均通过；滑音只验收现有 1 个滑出，滑入细改留到后续音频优化。版本仍为 `0.2.2` dev，未 bump、未发 Release。
 
 ## 下一步
 
-1. 构建 dev APK，覆盖安装到真机 `ca14b16`。
+1. 决定是否把 M2–M9 收口为正式版；若要发布，按 `VERSIONING.md` bump 版本并出正式包。
 
-2. 真机导入 `17 bars test.gp`，核对第 4 小节闷音 / 断音、第 9/10 小节拍号与节拍器、现有 1 个滑出。
+2. 若继续 dev，下一档优先处理两件体验项：360 宽播放器 5 条 Info 折叠、顶栏 chip 横向裁切是否接受。
 
-3. 真机导入 `17 bars test.gp5`，确认专用拒绝提示。
-
-4. 记录验收结果并提交推送 `dev`。
+3. 滑入等滑音听感细改并入后续音频优化，不阻塞本轮收口。

@@ -15,7 +15,9 @@ export const SCORE_FORMAT = {
 
 const TEXT_EXTENSIONS = ['txt', 'md', 'markdown', 'cho', 'chordpro', 'pro', 'gtm'];
 const PLAYABLE_EXTENSIONS = ['gtm', 'cho', 'chordpro', 'pro', 'gp', 'gpx'];
-const GP_EXTENSIONS = ['gp', 'gpx'];
+// gp3/gp4/gp5 是旧版 Guitar Pro 容器，必须在导入阶段进入 GP 解析器，
+// 由解析器给出“仅支持 GP6/GP7”的专用拒绝提示，而不是静默当作未知格式。
+const GP_EXTENSIONS = ['gp', 'gpx', 'gp3', 'gp4', 'gp5'];
 const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'heic', 'heif'];
 
 export function fileExtension(name = '') {

@@ -314,7 +314,7 @@
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M9 Accent / 变拍 / GP5 拒绝版）：未通过（待 M8/M9 真机批次）。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`；M7 已补 `1 3`、repeat count > 2、跨小节结尾括号与真实双声部冲突；M8 已补 `Slide Flags` 滑入 / 滑出、循环起点 tie 目标与循环变速后的长音 / bend 重算；M9 已补 `Accent` 位掩码、真实 17 bars 的 `cut = 12` / `accent = 1`、小节级 3/4 与 6/8、按小节节拍器、第 11 小节回到 4/4 的标识，以及真实 `.gp5` 的 `gp_old_format` 拒绝路径。剩余缺口是和弦指法图专项断言；真机批次通过后再把相关项改为最终已验。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M8/M9 真机批次）：已通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`；M7 已补 `1 3`、repeat count > 2、跨小节结尾括号与真实双声部冲突；M8 已补 `Slide Flags` 滑入 / 滑出、循环起点 tie 目标与循环变速后的长音 / bend 重算；M9 已补 `Accent` 位掩码、真实 17 bars 的 `cut = 12` / `accent = 1`、小节级 3/4 与 6/8、按小节节拍器、第 11 小节回到 4/4 的标识，以及真实 `.gp5` 的 `gp_old_format` 拒绝路径；同时把 `.gp3/.gp4/.gp5` 纳入文件选择器 allowlist 与 GP 分支，真机上可直接选中旧格式文件并看到专用拒绝提示。剩余缺口是和弦指法图专项断言；真机批次已通过。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -329,8 +329,8 @@
 | 勾弦 | `HopoDestination` | `modifier.pull` | `p` 标记，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 瞬时跳频与瞬态 |
 | 滑音 | `Slide`、`Slide Flags` | `modifier.slide` / `modifier.slideIn` | 滑出画 `s` 并 20–50ms 滑到目标；滑入在目标音左侧画进入线，起音滑到目标 | `gpif-slide-loop.test.mjs` + `难忘的一天 尾奏solo 原速.gp` + 720 / 360×900 截图 | 已验 | Flags 按位解析：`1` shift、`2` legato、`4` OutDown、`8` OutUp、`64` PickSlideDown、`128` PickSlideUp；`16` / `32` 只滑入，不再配对下一个音；`难忘的一天` 为 `slide = 11`、`slideIn = 6`、`technique_target = 0`；截图 `m8-slide-720.png`、`m8-slide-player-360x900.png`；`8/64/128` 只有合成覆盖，真实样本未出现 |
 | 简单自然泛音 | `HarmonicType` / `HType != noHarmonic` | `note.fret.harmonic` + 菱形 + 可听普通品音高 | 泛音标记可见，按统一口径发声 | `gpif-notation.test.mjs` + `白色公路.gp` + 360×900 截图 | 已验 | 渲染器品数取 `fret ?? harmonic`，泛音画 `harmonic-marker` 菱形；音频 `numericFret()` 支持 `{harmonic:n}`，按同品普通音高发声，`harmonic=true` 保留统计；`白色公路` 泛音 >= 6，合成样本 `techStats.harmonic = 1`；不合成泛音音色、不升八度，用户听感口径待真机确认 |
-| 重音 | GPIF `Accent` 位掩码 | `0x04` Heavy / `0x08` Normal → `modifier.accent`；扫弦 `kind.strum.accent` | 谱面重音记号，播放有力度差异 | `gpif-accent.test.mjs` + `三套二节奏练习.gp` + `17 bars test.gp` + 720 截图 | 已验 | `Accent` 不是布尔值；`noteAccent()` 只看 `Accent & 0x04` 或 `Accent & 0x08`，`0x01` 不再误计重音；普通音符写 `modifier.accent()`，扫弦拍首重音写 `kind.strum.accent`；真实 `三套二节奏练习.gp` 12 个重音扫弦、32 个扫弦；17 bars 只剩第 1 小节首音 1 个重音，第 4 小节 `accent = 0`；截图 `accent-player-360x900.png`、`accent-note-360x900.png`、`m9-accent-720.png` |
-| 断音 | `Accent & 0x01` / `Staccato` | `modifier.cut` + 品数上方点 + 短音 | 短音记号与时值正确 | `gpif-accent.test.mjs` + `17 bars test.gp` + `m5-notation.gp` + 720 截图 | 已验 | `noteStaccato()` 识别 `Accent & 0x01`，并兼容原有 `<Staccato>` 节点；17 bars 第 4 小节第 3、7 个八分各 6 弦写入 `cut`，共 12 个；SVG 画 `staccato-mark` 小点；音频 `cut=true`、`velocity` 乘 0.92、时长上限 0.12s；截图 `m9-accent-720.png` |
+| 重音 | GPIF `Accent` 位掩码 | `0x04` Heavy / `0x08` Normal → `modifier.accent`；扫弦 `kind.strum.accent` | 谱面重音记号，播放有力度差异 | `gpif-accent.test.mjs` + `三套二节奏练习.gp` + `17 bars test.gp` + 720 截图 | 已验 | `Accent` 不是布尔值；`noteAccent()` 只看 `Accent & 0x04` 或 `Accent & 0x08`，`0x01` 不再误计重音；普通音符写 `modifier.accent()`，扫弦拍首重音写 `kind.strum.accent`；真实 `三套二节奏练习.gp` 12 个重音扫弦、32 个扫弦；17 bars 只剩第 1 小节首音 1 个重音，第 4 小节 `accent = 0`；真机 17 bars 第 4 小节无重音；截图 `accent-player-360x900.png`、`accent-note-360x900.png`、`m9-accent-720.png` |
+| 断音 | `Accent & 0x01` / `Staccato` | `modifier.cut` + 品数上方点 + 短音 | 短音记号与时值正确 | `gpif-accent.test.mjs` + `17 bars test.gp` + `m5-notation.gp` + 720 截图 | 已验 | `noteStaccato()` 识别 `Accent & 0x01`，并兼容原有 `<Staccato>` 节点；17 bars 第 4 小节第 3、7 个八分各 6 弦写入 `cut`，共 12 个；SVG 画 `staccato-mark` 小点；音频 `cut=true`、`velocity` 乘 0.92、时长上限 0.12s；真机第 4 小节第 1、5 个八分为 `x`、第 3、7 个八分为切音点；截图 `m9-accent-720.png` |
 | 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 已验 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；与手掌闷音分开表达，`Muted` 不参与 PM 标记与弱音力度 |
 | 手掌闷音 | `PalmMute` | `note.fret.palm_muted` + `PM` + 弱短音 | PM 标记，与 `Muted` 死音分开 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验（合成） | `noteFlagOn()` 同时兼容 Property 子节点与直接节点，`0/false/no/none/off` 判 false；保留品数、画 `palm-mute` 的 `PM`，`isMuted` 不把它当 `x`；音频 `palm_mute=true`、`velocity=0.55`、时长上限 0.18s，扫弦整拍全 palm 时同步降力度；真实 GP 的 `<PalmMute>` 基本是 Track 级设置，Note 级目前只有合成样本 |
 | 双声部同弦冲突 | `Bar/Voices` 多声部 + 同弦同 tick | 合并事件流，主声部优先 + `Warning · voice_conflict` | 冲突有 Warning，不静默丢音，报告计数 | `gpif-repeat.test.mjs` + `诗人的眼泪.gp` + 360×900 截图 | 已验 | 合成样本冲突音符保留主声部、第二声部其余音符进入事件流；真实样本第 1–4 小节冲突 1/2/2/1，共 6 个被覆盖音符，`report.degraded = [{key:'voice_conflict', count:6}]`，4 条 issue 均为 `Warning`；计数单位是音符数，不是小节数；截图 `m7-voice-360x900.png` |
@@ -341,7 +341,7 @@
 | 变调夹 | `CapoFret` | `metadata.capo` | 谱面 capo 与播放初始化一致 | capo 2 样本 + 单测 | 已验 | 已有测试 |
 | 初始 BPM | `Tempo` | `metadata.tempo_bpm` | 初始速度正确 | 100 BPM 样本 + 单测 | 已验 | 已有测试 |
 | 初始拍号 | `MasterBar/Time` | `metadata.time_signature` | 初始拍号与布局一致 | `gpif-mapping.test.mjs` + `m5-notation.gp` + 真实 6/8 样本 + 360×900 播放器截图 | 已验 | 3/4 与 6/8 的 `metadata.time_signature`、`capacity = 1440`、6/8 末拍 `tick = 1200` 与 SVG 无 NaN 已断言；真实样本 `再见了 最爱的人.gp` 播放器 chip 为 `6/8`、2 小节、`total = 2880`、无 NaN，截图 `m5-sixeight-player-360x900.png` |
-| 曲中变拍号 | `MasterBar/Time` 逐小节 | `measure.time_signature` + 谱面标签 + 小节级 click | 第 9、10 小节标识与播放、节拍器一致；回到初始拍号有标识 | `gpif-meter.test.mjs` + `17 bars test.gp` + 720 / 360×900 截图 | 已验 | 17 bars 第 9 小节 3/4、第 10 小节 6/8、第 11 小节回到 4/4；第 9 小节 3 个四分 click `15360 / 15840 / 16320`，第 10 小节 6 个八分 click `16800…18000`；`report.structure.timeSignatureChanges` 记录 9/10/11，`ignored = []`；谱面 `time-signature-change` 标签为 `3/4` / `6/8` / `4/4`，顶栏 chip 为“变拍 3/4、6/8”；截图 `m9-meter-720.png`、`m9-meter-player-m9-360x900.png` |
+| 曲中变拍号 | `MasterBar/Time` 逐小节 | `measure.time_signature` + 谱面标签 + 小节级 click | 第 9、10 小节标识与播放、节拍器一致；回到初始拍号有标识 | `gpif-meter.test.mjs` + `17 bars test.gp` + 720 / 360×900 截图 | 已验 | 17 bars 第 9 小节 3/4、第 10 小节 6/8、第 11 小节回到 4/4；第 9 小节 3 个四分 click `15360 / 15840 / 16320`，第 10 小节 6 个八分 click `16800…18000`；`report.structure.timeSignatureChanges` 记录 9/10/11，`ignored = []`；谱面 `time-signature-change` 标签为 `3/4` / `6/8` / `4/4`，顶栏 chip 为“变拍 3/4、6/8”；真机第 9/10/11 小节标签可见，第 10 小节按 3 组两音连梁显示 6/8，打开节拍器从第 9 小节播放到第 10/11 小节拍号与分组一致；截图 `m9-meter-720.png`、`m9-meter-player-m9-360x900.png` |
 | 导入报告 | `parseGpif().report` / `Info · import_report` | 11.2 基础字段 + 已映射 / 降级 / 忽略 / 不支持 | 字段与源文件一致，四类计数能对上 `techStats` 与发声事件 | `gpif-import.test.mjs` + `gpif-notation.test.mjs` + `17 bars test.gp` + `Marooned` / `m5-notation.gp` + 360×900 截图 | 已验 | 报告含轨号 / 轨名、6 弦调弦、capo、初始 BPM、初始拍号、小节数、原始音符数、首末发声 tick、反复结构、`structure.timeSignatureChanges`；`mapped` 从 `techStats` 与 note / chord / muted 生成，`degraded` 扫 note 级推弦、揉弦、`LetRing`、`Ghost`、`Tap`、`Slap`、`Pop`、`Trill`、`GraceNote` 与泛音发声口径，`ignored` 汇总变速 / 非采用轨，变拍号不再计入忽略；`Marooned` 报告为 98 小节 / 708 音符 / 已映射 1176 / 降级 163 / 忽略 5，17 bars 为 17 小节 / 170 音符 / 已映射 14 类 236 项 / 降级自然泛音 1 / 忽略 0；截图 `m6-report-360x900.png`、`m6-report-real-360x900.png`、`m9-meter-player-360x900.png`；原 `technique_map` Info 已由该报告取代 |
 
 维护规则：
@@ -513,7 +513,7 @@
 
 | 场景                       | 用户提示                       | 处理                                      |
 | ------------------------ | -------------------------- | --------------------------------------- |
-| `.gp3` / `.gp4` / `.gp5` | 当前版本暂不支持 GP3–GP5，后续版本单独支持。 | 不解析，不生成卡片。                              |
+| `.gp3` / `.gp4` / `.gp5` | 检测到 GP3–GP5 旧格式，当前版本只支持 GP6（.gpx）与 GP7/8（.gp）。 | 不解析，不生成卡片；弹出“部分 GP 谱无法导入”并列出文件名。                              |
 | 未知格式                     | 这个文件不是可识别的 GPX/GP 文件。      | 不解析，不生成卡片。                              |
 | ZIP / BCFZ 损坏            | 文件压缩包损坏，无法读取。              | 不解析，不生成卡片。                              |
 | ZIP / BCFZ 截断            | 文件不完整，可能下载或传输中断。           | 不解析；BCFZ 声明长度与实际解出长度差超过 1 字节即拒绝。        |
@@ -529,6 +529,8 @@
 | 空谱 / 无音符                 | 选中的轨没有可播放音符。               | 不生成卡片，报告原因。                             |
 
 错误提示必须区分 “格式不支持”“文件损坏”“没有可用轨”，不能统一成 “导入失败”。
+
+`.gp3/.gp4/.gp5` 的专用提示要求两段链路同时成立：文件选择器 `accept` 包含这三类扩展名，`detectScoreFormat()` 把它们路由到 GP 分支；否则文件会在进入 `decodeGpContainer()` 前被当成未知格式，只弹“没有找到支持的格式”。容器格式仍只按文件头判断，扩展名不参与 GP7/8 与 GPX 的真伪判定。
 
 ## 11. 验收标准
 
@@ -1045,6 +1047,27 @@ M8 新增证据：
 * 循环边界把长音截到 `loopEndTick`，最后一个小节的延音可能比原谱短；这是为避免跨遍叠音的当前口径。
 * 循环起点 tie 目标只在 `loopStartTick` 等于目标 tick 时生效；更复杂的循环内 tie 链尚无样本。
 
+### 16.16 直接映射验收（2026-12-03，M9 重音 / 变拍 / GP5）
+
+结论：**M9 收口通过，7.1 直接映射整体通过**。`Accent` 位掩码、曲中变拍号、按小节节拍器与 GP3–GP5 专用拒绝均已进入代码、报告、单测与真机；M8/M9 批次在 Android 13 `ca14b16` 上通过。
+
+M9 新增证据：
+
+* `Accent` 改为位掩码：`0x01` staccato、`0x04` heavy、`0x08` normal、`0x10` tenuto；`noteAccent()` 只看 `0x04 | 0x08`，`noteStaccato()` 看 `0x01` 并兼容 `<Staccato>`；断音写 `modifier.cut` 并画品数上方小点。
+* 17 bars 实测 `accent = 1`、`cut = 12`、`muted = 12`；第 4 小节第 1、5 个八分为 `x`，第 3、7 个八分为切音点，`accent = 0`；真实 `三套二节奏练习.gp` 仍为 `accent = 12`、`strum = 32`。
+* `measure.time_signature` 逐小节写入；`buildClickEvents()` 按小节拍号生成 click；`tab-render-svg.js` 在变化小节起点画 `time-signature-change` 标签；播放器 chip 显示“变拍 3/4、6/8”；`report.structure.timeSignatureChanges` 记录变化小节，`ignored` 不再包含变拍号。
+* 17 bars 第 9 小节 3/4（3 个四分 click `15360 / 15840 / 16320`）、第 10 小节 6/8（6 个八分 click `16800…18000`）、第 11 小节回到 4/4；谱面标签为 `9 3/4`、`10 6/8`、`11 4/4`。
+* `decodeGpContainer()` 允许 `FICHIER GUITAR` 前存在 1 字节长度前缀，真实 `.gp5` 返回 `gp_old_format`。首次真机复测发现 `.gp5` 被 `detectScoreFormat()` 判为未知格式，专用提示不可达；已把 `gp3/gp4/gp5` 加入 `GP_EXTENSIONS` 与文件输入 `accept`，新增 `score-format.test.mjs` 2 条，真机可选中 `.gp5` 并弹出“部分 GP 谱无法导入 / 检测到 GP3–GP5 旧格式”。
+* 新增 `gpif-meter.test.mjs` 2 条，扩充 `gpif-accent.test.mjs` 与 `gpif-import.test.mjs`；全量 `node --test` **85/85 通过**，`npm run check` 通过（v0.2.2，46 个 JS 文件），`npm run build:gp-lite` 重新生成 `player.html` / `editor.html`。
+* 真机 dev 2250：17 bars 导入、播放、第 4 小节闷音 / 断音、第 9/10/11 小节拍号、节拍器开关、`.gp5` 拒绝均通过；顶栏与 Info 显示一致。截图 `m9-accent-720.png`、`m9-meter-720.png`、`m9-meter-player-360x900.png`、`m9-meter-player-m9-360x900.png`、`gs-m9-gp5-alert.png`。
+
+保留边界：
+
+* 第 11 小节回到 4/4 的额外标签保留，用于明确恢复初始拍号；用户原话只点名第 9、10 小节，如后续视觉验收认为冗余可去掉。
+* 360 宽播放器 5 条 Info 占约 198 dp，谱面视口被挤压；是否折叠 Info 留到下一档体验项。
+* 滑入等滑音听感细改留到后续音频优化，不作为 M9 门禁。
+* 和弦指法图专项断言仍是唯一未纳入 7.1 矩阵的工程缺口，不影响本轮真机验收。
+
 ## 17. 变更记录
 
 
@@ -1068,3 +1091,4 @@ M8 新增证据：
 | 2026-12-03 | M6 导入报告：`parseGpif()` 返回 `report`，Info 改为 `import_report`，统一 11.2 基础字段与已映射 / 降级 / 忽略 / 不支持四类计数；`Bended` / `VibratoWTremBar` 等 note 级降级项与 `tempo_change` / `time_change` / 非采用轨忽略项入报告；原 `technique_map` 删除；新增报告对账测试，全量 65/65；`Marooned` 与 `m5-notation.gp` 360×900 截图入档。 |
 | 2026-12-03 | M7 结尾 / 反复 / 双声部：`1 3` 结尾、repeat count > 2 与跨小节结尾组进入 `play_order` / `report.structure`；结尾括号按组绘制并支持跨 system；双声部同弦冲突改 `Warning` 并计入 `degraded.voice_conflict`；新增 `gpif-repeat.test.mjs` 6 条，全量 71/71；真实反复、`白色公路` 与 `诗人的眼泪` 截图入档。 |
 | 2026-12-03 | M8 滑音 / 循环边界：`Slide@Flags` 按位拆分滑入（16 / 32）与滑出（1 / 2 / 4 / 8 / 64 / 128），滑入独立计入 `mapped.slideIn`；循环起点 tie 目标独立起音；`materializeEventForTempo()` 按当前遍 tempo 重算长音、bend、slide 并在循环边界截断；新增 `gpif-slide-loop.test.mjs` 7 条，全量 78/78；`难忘的一天` 的 `滑音 11 / 滑入 6` 与 `m8-slide-720.png`、`m8-slide-player-360x900.png` 入档。 |
+| 2026-12-03 | M9 重音 / 变拍 / GP5：`Accent` 位掩码拆分重音与断音；`measure.time_signature` + 小节级 click + 谱面变拍标签；GP3–GP5 文件头长度前缀识别；`.gp3/.gp4/.gp5` 纳入格式判定与选择器 allowlist；新增 `gpif-meter.test.mjs` 2 条、`score-format.test.mjs` 2 条，全量 85/85；真机 17 bars 与真实 `.gp5` 拒绝通过。 |

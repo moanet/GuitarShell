@@ -581,11 +581,11 @@ const readerHTML = `
     </button>
   </div>
   
-  <input type="file" id="inputSingleFile" accept="image/*,application/pdf,.txt,.md,.markdown,.cho,.chordpro,.gtm,.gp,.gpx,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
+  <input type="file" id="inputSingleFile" accept="image/*,application/pdf,.txt,.md,.markdown,.cho,.chordpro,.gtm,.gp,.gpx,.gp3,.gp4,.gp5,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
   <input type="file" id="inputFolder" webkitdirectory multiple style="display:none">
   <input type="file" id="inputCamera" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="inputGallery" accept="image/*" multiple style="display:none">
-  <input type="file" id="inputMobileFile" accept=".pdf,application/pdf,image/*,.txt,.md,.markdown,.cho,.chordpro,.gtm,.gp,.gpx,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
+  <input type="file" id="inputMobileFile" accept=".pdf,application/pdf,image/*,.txt,.md,.markdown,.cho,.chordpro,.gtm,.gp,.gpx,.gp3,.gp4,.gp5,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
 
   <div class="filter-bar" id="filterBar">
     <div class="search-row">
