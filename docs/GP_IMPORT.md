@@ -1032,6 +1032,8 @@ M8 新增证据：
 * 真实 `难忘的一天 尾奏solo 原速.gp`：33 小节、283 音符；`report.mapped` 为 `滑音 11`、`滑入 6`、`technique_target = 0`；滑入落在第 3、16、19、24、31 小节。360×900 播放器截图 `m8-slide-player-360x900.png` 的 Info 显示“滑音 11、滑入 6”，第 3 小节可见滑入进入线；720 宽截图 `m8-slide-720.png` 同时可见第 3 小节滑入与第 7 小节滑出。
 * `Marooned` 保持 `slide = 28`、`technique_target = 1`；`白色公路.gp` 保持 `slide = 12`，M7 已冻结的滑音听感不变。
 
+* 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2147-b4251c8-dirty.apk`，`5,084,791` 字节，SHA-256 `7DD92B86EBADF0E603997D7D847C9480C6900689DFC1FE7B83191E28D45019D9`；`versionName 0.2.2-dev.20261203-2147` / `versionCode 143`，已包含 M2–M8，尚未做本轮真机验收。文件名带 `-dirty` 是因为工作区存在未跟踪的 `gp-lite/17 bars test/`，构建内容来自 `b4251c8`。
+
 保留边界：
 
 * 真实样本只出现 `Slide Flags` 的 `1`、`2`、`4`、`16`；`8`、`64`、`128` 目前只有合成覆盖，没有真实样本。
