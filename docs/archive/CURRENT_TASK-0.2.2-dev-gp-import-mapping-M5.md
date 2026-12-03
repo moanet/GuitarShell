@@ -32,6 +32,7 @@
 * 剩余缺口：和弦指法图专项断言；真实 3/4 歌曲样本；Note 级 `PalmMute` / `Staccato` 真实样本；自然泛音听感口径与手掌闷音 / 切音真机听感仍待确认。
 
 * 版本保持 `0.2.2` / `143` dev；未 bump、未发 `v0.2.3`、未发 Release。
+* 统一 dev 包：`dist/dev/GuitarShell-dev-20261203-2022-1d7faf2.apk`，5,074,520 字节，`versionName 0.2.2-dev.20261203-2022` / `versionCode 143`，已包含 M2–M5，尚未真机验收。
 
 ## 阶段任务表
 

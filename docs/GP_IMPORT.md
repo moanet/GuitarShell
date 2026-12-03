@@ -957,7 +957,7 @@ M5 新增证据：
 * 合成样本 `m5-notation.gp`：4 小节，前两节 4/4、第三节 3/4、第四节 6/8；`techStats` 为休止 2、附点 1、三连音 3、泛音 1、手掌闷音 1、切音 1；360×900 截图 `m5-notation-360x900.png` 可见休止折线、`5·`、三连音括号、菱形 12、`PM`、切音点、3/4 三音与 6/8 六音；播放器截图 `m5-notation-player-360x900.png` 的 Info 与上述计数一致。
 * 真实样本 `白色公路.gp` 泛音 >= 6，解析与发声通过；真实 6/8 样本 `再见了 最爱的人.gp` 播放器 chip `6/8`、2 小节、`total = 2880`、无 NaN，截图 `m5-sixeight-player-360x900.png`。
 * 真实 GP 的 `<PalmMute>` 基本是 Track 级演奏设置，Note 级 `PalmMute` / `Staccato` 目前只有合成样本；3/4 目前只有合成小节，尚无真实 3/4 歌曲样本。
-* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release。
+* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-2022-1d7faf2.apk`，5,074,520 字节，`versionName 0.2.2-dev.20261203-2022` / `versionCode 143`，已包含 M2–M5，尚未做本轮真机验收。
 
 ## 17. 变更记录
 

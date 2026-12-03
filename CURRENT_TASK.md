@@ -32,7 +32,7 @@
 
 * 版本保持 `0.2.2` / `143` dev；未 bump、未发 `v0.2.3`、未发 Release。
 
-* M2–M4 已进入统一 dev 包 `dist/dev/GuitarShell-dev-20261203-1949-f203d59.apk`（`0.2.2-dev.20261203-1949` / `versionCode 143`）；M5 尚未进包，尚未做本轮真机验收。
+* M2–M5 已进入统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2022-1d7faf2.apk`（`0.2.2-dev.20261203-2022` / `versionCode 143`，5,074,520 字节，SHA-256 `70D24AED0C75C43DF631CD39C1603C87DDCA824D77656120B613F024BB7E375C`）；尚未做本轮真机验收。
 
 ## 阶段任务表
 
@@ -80,6 +80,7 @@
 * M1–M5 已分别归档到 `docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md` 至 `-M5.md`；`docs/GP_IMPORT.md` 的 `7.1.1` 已更新到 M5 记号收口版。
 * M5 新增 `gpif-notation.test.mjs` 3 条，全量 `node --test` 64/64 通过，`npm run check` 通过（46 个 JS 文件）；合成样本、真实泛音与真实 6/8 截图见 `dist/gp-import-samples/extracted/render/m5-notation-360x900.png`、`m5-notation-player-360x900.png`、`m5-sixeight-player-360x900.png`。
 * 和弦指法图仍缺专项断言；真实 3/4 歌曲样本、Note 级手掌闷音 / 切音真实样本仍缺；导入报告尚未按全部类型统一计数。
+* M5 统一 dev 包已重建：`dist/dev/GuitarShell-dev-20261203-2022-1d7faf2.apk`，已包含 M2–M5，尚未真机验收。
 
 ## 下一步
 

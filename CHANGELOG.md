@@ -25,6 +25,7 @@
 - 2026-12-03 GP 导入直接映射 M4：`gpif-accent.test.mjs` 3/3 通过；全量 `node --test` 61/61，`npm run check` 通过（46 个 JS 文件）。真实样本 `三套二节奏练习.gp` 32 个扫弦、12 个重音扫弦，`techStats.accent = 12`；合成样本覆盖普通单音重音与扫弦拍内多弦只计一次；360×900 播放器截图可见加粗扫弦与“技巧映射：扫弦 32、重音 12”。切音仍缺实现，版本保持 `0.2.2` dev。
 - 2026-12-03 GP 导入直接映射 M5：`gpif-notation.test.mjs` 3/3 通过；旧测试改为新行为断言后全量 `node --test` 64/64，`npm run check` 通过（46 个 JS 文件）。合成样本 `m5-notation.gp` 的 `techStats` 为休止 2、附点 1、三连音 3、泛音 1、手掌闷音 1、切音 1，360×900 截图可见全部记号；真实 `白色公路.gp` 泛音 >= 6，真实 `再见了 最爱的人.gp` 播放器 chip 为 `6/8`、2 小节、`total = 2880`、无 NaN。Note 级手掌闷音 / 切音与 3/4 目前只有合成样本，版本保持 `0.2.2` dev。
 - 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-1949-f203d59.apk`，`versionName 0.2.2-dev.20261203-1949` / `versionCode 143`，已包含 M2 扫弦、M3 歌词、M4 重音；尚未做本轮真机验收。
+- 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2022-1d7faf2.apk`，`5,074,520` 字节，SHA-256 `70D24AED0C75C43DF631CD39C1603C87DDCA824D77656120B613F024BB7E375C`；`versionName 0.2.2-dev.20261203-2022` / `versionCode 143`，已包含 M2–M5，尚未做本轮真机验收。
 
 ## [0.2.2] — 2026-12-03
 
