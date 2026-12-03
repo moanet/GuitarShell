@@ -1,6 +1,12 @@
-# 历史任务书
+# 历史任务书与冻结专项
 
-这里保存已完成的迭代任务书，只用于追溯当时的范围、验收和决策过程。
+这里保存已完成的迭代任务书和已冻结的专项方案，只用于追溯当时的范围、验收和决策过程。
+
+## 已冻结专项
+
+- 2026-12-03：[GP_IMPORT-2026-12-03.md](GP_IMPORT-2026-12-03.md)：首版 GP 导入专项；随 `0.2.3` 发布，7.1 直接映射整体通过；和弦指法图的自动化专项断言作为测试覆盖缺口保留，不影响首版门禁。后续议题转入 [`GP_IMPORT v2.md`](../GP_IMPORT%20v2.md)。
+
+## 历史任务书
 
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md)：M9 收口 `v0.2.3`；`Accent` 位掩码、断音 / 切音、小节级 3/4 与 6/8、按小节节拍器、GP3–GP5 专用拒绝，正式版隐藏 Info，17 bars 样本归档并发布。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md)：M6 导入报告；`parseGpif().report` 统一轨号 / 调弦 / capo / BPM / 拍号 / 小节数 / 首末 tick 与已映射 / 降级 / 忽略 / 不支持四类计数，Info 改为 `import_report`，全量 65/65。

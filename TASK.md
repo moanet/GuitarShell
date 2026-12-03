@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.3 已发布；GP 导入 M2–M9 收口（GP6/GP7/8、技巧、歌词、扫弦、反复结尾、变拍、GP5 拒绝），正式版隐藏 Info；GP-lite UI 统一仍待立项。 |
+| 当前阶段 | 0.2.3 已发布；GP 导入 M2–M9 收口（GP6/GP7/8、技巧、歌词、扫弦、反复结尾、变拍、GP5 拒绝），正式版隐藏 Info；首版专项已冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`，下一版从 `docs/GP_IMPORT v2.md` 讨论；GP-lite UI 统一仍待立项。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -106,10 +106,11 @@
 | 练习记录 | 打卡、累计统计、趋势、TOP5、连续打卡、1080×1440 分享卡、自定义背景、近 5 周日历与日期下钻 | 不做按曲目下钻 |
 | 数据与同步 | IndexedDB、完整备份、WebDAV 手动同步、可恢复写入、哈希去重、封面 / 孤儿缓存清理 | 不做自动同步；备份 JSON 本身不额外加密，需用户自行保管 |
 | 原生壳 | BackGuard、GalleryPicker、KeepAwake、SaveBackup、ShareCard、ThemeBars | Android 12 以下不验证；长时 Doze 不专项测试 |
+| GP 导入 / GP-lite | GP6 `.gpx`、GP7/8 `.gp` 只读首轨 6 弦；扫弦、歌词、重音、断音、附点、休止、三连音、泛音、击勾滑、延音线、反复 / 结尾、曲中变拍、GP3–GP5 专用拒绝；正式版隐藏 Info | 和弦指法图只有截图人工核对，无自动化专项断言；双附点、混合 / 跨小节 tuplet、真实 Note 级 PalmMute / Staccato、真实 3/4 歌曲、trailing ending、多行歌词 Offset 未覆盖；不做编辑 / 回写、多轨、7/8 弦 |
 
 ## 4. 活跃待办
 
-当前进行中：无。`0.2.3` 已于 2026-12-03 发布，GP 导入 M2–M9 收口；正式版隐藏 Info，17 bars 样本归档。
+当前进行中：无。`0.2.3` 已于 2026-12-03 发布，GP 导入 M2–M9 收口；正式版隐藏 Info，17 bars 样本归档。首版专项已冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`；下一版 GP 导入从 `docs/GP_IMPORT v2.md` 的议题讨论开始，未定稿前不进入实现。
 
 下一轮：
 
@@ -231,6 +232,8 @@ npm run apk:release
 | [docs/archive/UI_UNIFICATION_PLAN.md](docs/archive/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
+| [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | 下一版 GP 导入专项方案（占位，任务待讨论） | 讨论定稿后补范围与验收 |
+| [docs/archive/GP_IMPORT-2026-12-03.md](docs/archive/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |
 | [docs/archive](docs/archive) | 已完成的 `CURRENT_TASK` 与一次性专项记录 | 每次迭代归档 |
 | [项目目录结构.txt](项目目录结构.txt) | 目录树速览 | 目录结构变化 |
 | [proxy/cloudflare-worker.js](proxy/cloudflare-worker.js) | 自建 WebDAV 代理参考 | WebDAV 通道变化 |

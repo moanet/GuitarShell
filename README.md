@@ -146,16 +146,18 @@ Guitar Shell
 │  └─ lib/                     PDF.js、pdf-lib、拼音字典
 ├─ scripts/                    build-www.mjs、build-apk.mjs、check.mjs
 ├─ tests/browser/              gs_015–gs_030 浏览器回归
-├─ gp-lite/                    正式乐谱练习模块（模板、引擎、探针、样谱）
+├─ gp-lite/                    正式乐谱练习模块（模板、引擎、探针、样谱；GP 样谱在 samples/gp/17-bars-test）
 ├─ lab/                        后续实验区（不参与正式构建）
 ├─ android/                    Capacitor Android 壳与原生插件
 ├─ www/                        构建产物（Git 忽略）
 ├─ proxy/                      Node / Cloudflare WebDAV 代理
 ├─ samples/trial-scores/       TXT / ChordPro / Markdown 试用谱例
 ├─ docs/
+│  ├─ GP_IMPORT v2.md           下一版 GP 导入专项（占位，任务待讨论）
 │  ├─ Standard/                当前规范：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
+│  ├─ dev/                     开发流程与一次性设计记录
 │  ├─ history/                 历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（仅本地，不入库）
-│  ├─ archive/                 历史任务书
+│  ├─ archive/                 历史任务书 + 已冻结专项（GP_IMPORT-2026-12-03）
 │  ├─ screenshots/             实机界面截图
 │  ├─ icon/ · posters/ · qr_code/  品牌与发布素材
 ├─ 项目目录结构.txt              项目目录速览
@@ -176,6 +178,8 @@ Guitar Shell
 
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
 - [CURRENT_TASK.md](CURRENT_TASK.md)：当前阶段任务表与开发入口，含阶段任务、目标、边界、代码落点和验收标准；开发时改名为单项任务书，完成后归档到 `docs/archive/`。
+- [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)：下一版 GP 导入专项方案，当前为占位，任务待讨论。
+- [docs/archive/GP_IMPORT-2026-12-03.md](docs/archive/GP_IMPORT-2026-12-03.md)：首版 GP 导入专项方案，已随 `0.2.3` 发布并冻结。
 - [docs/Standard/README.md](docs/Standard/README.md)：当前生效规范的总索引（版本、发布、UI、分享卡、品牌）。
 - [docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)：全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件与页面外壳。
 - [docs/Standard/SHARE_CARD_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md)：练习分享卡的画布、版式、背景、预览与保存 / 分享契约。

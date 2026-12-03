@@ -1,4 +1,4 @@
-Guitar Shell · 项目目录速览（与 README.md「项目结构」同步维护 · 2026-12-01 · v0.2.0）
+Guitar Shell · 项目目录速览（与 README.md「项目结构」同步维护 · 2026-12-03 · v0.2.3）
 说明：只列主干与常用落点；node_modules、www、dist、Android 构建产物与签名材料按 .gitignore 排除在本机。
 
 GuitarShell/
@@ -15,7 +15,7 @@ GuitarShell/
 ├─ js/
 │  ├─ main.js                    入口：Tab 切换、组件动态加载、SW 注册
 │  ├─ components/
-│  │  ├─ sheet-reader.js         书架、导入、标签、搜索、读谱、书签、PDF 拆分
+│  │  ├─ sheet-reader.js         书架、导入、标签、搜索、读谱、书签、PDF 拆分、GP-lite 入口
 │  │  ├─ metronome.js            节拍器、拍号、细分、音色、变速、倒计时、音频跟练
 │  │  ├─ tuner.js                调音器、YIN 基频、A4 校准、音分曲线
 │  │  ├─ practice-log.js         练习打卡、统计、趋势、今日练习卡片入口
@@ -23,7 +23,7 @@ GuitarShell/
 │  │  ├─ share-preview.js        今日练习卡片预览与保存 / 分享
 │  │  ├─ share-bg-crop.js        自定义背景 3:4 裁切
 │  │  └─ app-dialog.js           统一确认弹窗
-│  ├─ services/                 服务层（28 个文件，按功能域分目录）
+│  ├─ services/                  服务层（28 个文件，按功能域分目录）
 │  │  ├─ storage/               db、backup、webdav、vault、sync-state、cover-cache、storage-stats
 │  │  ├─ audio/                 audio、audio-analysis、pitch、tunings
 │  │  ├─ share/                 share-card、share-bg、quotes
@@ -54,18 +54,31 @@ GuitarShell/
 │  └─ cloudflare-worker.js       Cloudflare Worker 代理参考
 ├─ samples/
 │  └─ trial-scores/              试用谱例：TXT / ChordPro / Markdown
-├─ gp-lite/                      正式乐谱练习模块（模板、引擎、探针、样谱）
+├─ gp-lite/                      正式乐谱练习模块
+│  ├─ engine/                    模板、解析、渲染、播放与测试
+│  │  ├─ proto/                  GPIF / GP-lite 解析器
+│  │  ├─ tests/                  GP 导入与谱面测试
+│  │  └─ pages/                  player / editor 模板
+│  ├─ samples/
+│  │  ├─ gp/17-bars-test/        17 bars 真实样谱（.gp / .gpx / .gp5 与 README）
+│  │  └─ *.gtm / *.cho           内置与回归用样谱
+│  ├─ songs/                     曲目资源
+│  ├─ bench/                     性能基准
+│  └─ player.html / editor.html  构建产物
 ├─ lab/                          后续实验区（不参与正式构建）
 ├─ docs/
+│  ├─ GP_IMPORT v2.md            下一版 GP 导入专项方案（占位，任务待讨论）
 │  ├─ Standard/                  当前规范区：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
+│  ├─ dev/                       开发流程与一次性设计记录（DEVELOPMENT_WORKFLOW 等）
 │  ├─ history/                   历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（仅本地，不入库）
-│  ├─ archive/                   历史迭代简报（CURRENT_TASK-<版本>.md）
+│  ├─ archive/                   历史任务书与已冻结专项（含 GP_IMPORT-2026-12-03.md）
 │  ├─ screenshots/               实机界面截图
+│  ├─ share-card-backgrounds/    分享卡背景素材
 │  ├─ icon/                      品牌图标源文件
 │  ├─ posters/                   发布海报
 │  └─ qr_code/                   二维码素材
 ├─ README.md                     项目说明、功能、同步方法与目录结构
 ├─ CHANGELOG.md                  逐版本交付、测试与决策记录
-├─ CURRENT_TASK.md               当前迭代目标、范围与验收
+├─ CURRENT_TASK.md               当前迭代目标、范围与验收（当前空闲）
 ├─ TASK.md                       长期工程维护手册：基线、路线、待办、风险、门禁与避坑
 └─ 项目目录结构.txt              本文件
