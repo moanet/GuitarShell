@@ -1,91 +1,87 @@
-# CURRENT\_TASK-0.2.2-dev-gp-import-mapping-M8
+# CURRENT\_TASK-0.2.2-dev-gp-import-mapping-M9
 
-> 状态：M8 进行中（2026-12-03）
+> 状态：M9 进行中（2026-12-03）
 > 基线：`0.2.2` / `versionCode 143` dev
 > 目标版本：未定，不预占版本号
 > 更新：2026-12-03
 > 关联方案：[docs/GP_IMPORT.md](docs/GP_IMPORT.md)
 > 前档：
 >
-> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import.md)
-> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md)
-> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M2.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M2.md)
-> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M3.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M3.md)
-> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M4.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M4.md)
-> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M5.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M5.md)
-> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md)
+> - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M8.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M8.md)
 > - [docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M7.md](docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M7.md)
 
 ## 本档目标
 
-收口 M8 滑音与循环边界：`Slide Flags` 的滑入 / 滑出按位映射，循环起点落在 tie 目标时目标音独立起音，循环加速后长音与 bend 按当前 tempo 重算，且不改变已冻结的 h / p / slide 听感。
+用 `gp-lite/17 bars test/` 作为真实综合样本，把 GP 导入从“逐项能映射”推进到“整曲可验收”：修正 `Accent` 位掩码导致的假重音，补齐第 9、10 小节曲中变拍号的谱面标识与节拍器拍长，修正真实 GP5 文件的拒绝路径，然后完成 M8/M9 批次真机验收。
 
-本档不 bump 版本、不发 Release。只有 7.1 直接映射没有 “待验 / 部分实现 / 缺实现”，且 M9 批次验收通过后，才讨论 `v0.2.3`。
+本档不 bump 版本、不发 Release。真机验收通过后，才讨论是否把 M2–M9 收口为正式版。
+
+## 样本口径
+
+`gp-lite/17 bars test/` 仍为本地样本目录，不提交、不删除、不整理。
+
+- `17 bars test.gp` / `.gpx`：17 小节、170 音符、capo 2、90 BPM、标准调弦；第 9 小节 3/4，第 10 小节 6/8，其余 4/4。
+- 第 4 小节：第 1、5 个八分为闷音（6 弦 `Muted`）；第 3、7 个八分为断音 / 切音（6 弦 `<Accent>1</Accent>`）；本小节无重音。
+- 滑音本轮只验收现有 1 个滑出；滑入音频细改留到后续音频优化，不作为 M9 真机门禁。
+- `17 bars test.gp5`：有效 GP3–GP5 旧格式，作为专用拒绝路径样本。
 
 ## 当前结论
 
-* M7 已完成并归档：`1 3` 结尾、repeat count > 2、跨小节结尾组进入 `metadata.play_order` 与 `report.structure`；双声部同弦冲突改 `Warning · voice_conflict` 并计入 `report.degraded`；全量 `node --test` 71/71，`npm run check` 通过，M7 dev 包已构建但尚未真机验收。
+* M8 已归档到 `docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M8.md`；M8 dev 包真机验收并入本档批次，不再单独开档。
 
-* M8 代码已写入：`Slide Flags` 增加滑入位 16/32 与滑出位 1/2/4/8/64/128 的按位解析；循环起点 tie 目标不再被源音吞掉；`materializeEventForTempo()` 在每遍播放前按当前 tempo 重算长音、bend 与 slide，并在循环边界截断跨遍长音。
+* `Accent` 是位掩码，不是布尔值：`0x01` = Staccato，`0x04` = Heavy，`0x08` = Normal，`0x10` = Tenuto。当前 `noteAccent()` 用 `intText > 0`，把 `Accent=1` 的 12 个断音误计为重音，且没有把它们映射成 `modifier.cut`。
 
-* `gpif-slide-loop.test.mjs` 7 条已全部通过；全量 `node --test` 78/78 通过，`npm run check` 通过（46 个 JS 文件），`npm run build:gp-lite` 已重生成 `player.html` / `editor.html`。
+* 第 9、10 小节已有正确的小节容量 1440，但 `metadata.time_signature` 仍是 4/4；谱面没有变拍号标识；`buildClickEvents()` 使用全局拍号分母，6/8 小节只产生 3 个四分拍 click。
 
-* 真实样本核对：`难忘的一天 尾奏solo 原速.gp` 现为 `slide = 11`、`slideIn = 6`、`technique_target = 0`；`Marooned` 仍为 `slide = 28`、`technique_target = 1`；`白色公路.gp` 为 `slide = 12`。截图 `m8-slide-720.png`、`m8-slide-player-360x900.png` 已入档。
+* 真实 `.gp5` 首字节为长度前缀 `0x18`，当前 magic 从第 0 字节匹配 `FICHIER GUITAR`，因此误报 `gp_container`，没有进入 `gp_old_format`。
 
-* M8 文档已回写 `docs/GP_IMPORT.md` 的 `7.1.1` 与 `16.15`、`CHANGELOG.md`。
-
-* M8 统一 dev 包：`dist/dev/GuitarShell-dev-20261203-2147-b4251c8-dirty.apk`，`5,084,791` 字节，SHA-256 `7DD92B86EBADF0E603997D7D847C9480C6900689DFC1FE7B83191E28D45019D9`，`versionName 0.2.2-dev.20261203-2147` / `versionCode 143`，已包含 M2–M8，尚未真机验收。
-
-* 版本保持 `0.2.2` / `143` dev；未 bump、未发 `v0.2.3`、未发 Release。
+* M8 统一 dev 包仍为 `dist/dev/GuitarShell-dev-20261203-2147-b4251c8-dirty.apk`，尚未真机验收。
 
 ## 阶段任务表
 
 | ID | 任务 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- |
-| M1 | 直接映射验收矩阵 | 把 7.1 全项拆成逐行矩阵，列含项目、GPIF 字段、当前映射、期望谱面、期望播放、样本、验收方式、状态、证据 | 每项都有状态与证据；没有证据不能写 “已验”；矩阵可作为发布门禁 | 完成（2026-12-03，4 条新测 + 真实样本统计） |
-| M2 | 扫弦 | 确认 GPIF 扫弦字段，映射为 `kind.strum`；方向、弦范围、闷扫、重音；谱面箭头；播放顺序；报告计数 | 下扫 / 上扫 / 闷扫至少各 1 个样本；不重复拨弦；360×900 可见；单测与报告通过 | 完成（2026-12-03，3 条新测 + 真实样本 32 扫弦 + 360×900 截图） |
-| M3 | 歌词 | 确认 GPIF 歌词节点，写入 `measure.lyrics`；按 tick / 音符对齐；播放器可见；报告计数 | 至少 1 份真实带歌词样本；歌词位置正确；无歌词谱不产生空行或错位 | 完成（2026-12-03，3 条新测 + 真实样本 A/B/C/D + 播放器截图） |
-| M4 | 重音 | 确认 `Accent` 字段，接 `modifier.accent`；谱面标记；播放力度或明确降级；报告计数 | 重音样本谱面可见；播放有可辨差异，或按 7.2 / 7.3 明确降级并计数 | 完成（2026-12-03，3 条新测 + 真实样本 12 重音 + 合成单音 + 360×900 截图） |
-| M5 | 其余待验项收口 | 休止、附点、三连音、3/4 与 6/8 拍号、自然泛音（视觉与发声决策）、闷音 / 切音 | 每项至少 1 条单测或 1 张截图；泛音与切音的支持口径写进 GP\_IMPORT | 完成（2026-12-03，3 条新测 + 合成样本 + 真实泛音 / 6/8 + 360×900 截图） |
-| M6 | 导入报告统一口径 | 输出已映射 / 降级 / 忽略 / 不支持的类型与数量；导入报告与 Info 可见 | 满足 11.2；报告数字能与矩阵、`buildNoteEvents()` 统计对上 | 完成（2026-12-03，报告对账测试 + `Marooned` / 合成样本 + 360×900 截图） |
-| M7 | 结尾、反复、双声部 | 结尾跨度、`1 3`、repeat count > 2、真实双声部冲突样本 | 跨小节结尾画成完整括号；`1 3` 与 3/4 遍顺序正确；冲突样本有警告且不静默丢音 | 完成并归档（2026-12-03，6 条新测 + 真实反复 / 白色公路 / 诗人的眼泪 + 截图 + dev 包） |
-| M8 | 滑音与循环边界 | `Slide Flags` 滑入 / 滑出、循环起点落在 tie 目标、循环加速后的长音 / bend 重算 | 每项有最小样本；播放时间与音高不漂移；不影响已冻结的 h / p / slide 听感 | 完成（2026-12-03，7 条新测 + 全量 78/78 + check / bundle + 真实样本截图 + dev APK；待真机验收） |
-| M9 | 批次验收与版本 | 360×900/deep 回归、Android 13 真机、GP3/4/5 样本补齐、文档与 CHANGELOG 同步 | 全量测试、`npm run check`、真机路径通过；再决定是否发 `v0.2.3` | 待开始 |
+| M9-A | Accent 位掩码与切音 | 按位区分 staccato / heavy / normal / tenuto；`Accent=1` 写 `modifier.cut`，不再计重音；`Accent=8` 继续计重音 | 合成样本 `accent=1`、`cut=12`；`三套二节奏练习.gp` 仍为 `accent=12`；17 bars 第 4 小节 `accent=0` | 进行中 |
+| M9-B | 小节级拍号与节拍器 | 每小节写 `time_signature`；第 9、10 小节谱面显示 3/4、6/8；click 按所在小节拍号计算拍长与拍数；报告不再把变拍号列为忽略 | 17 bars 第 9 小节 3 个四分拍、第 10 小节 6 个八分拍；`3/4` / `6/8` 标记可见；`.gp` / `.gpx` 一致 | 待开始 |
+| M9-C | GP3–GP5 拒绝路径 | 跳过 GP5 文件头长度前缀，真实旧格式返回 `gp_old_format` | `17 bars test.gp5` 提示“GP3–GP5 暂不支持”，不再报 `gp_container` | 待开始 |
+| M9-D | 批次验收与版本决定 | 全量测试、check、bundle、360×900/deep、Android 13 真机；M8/M9 同包验收 | 17 bars 整曲导入、播放、节拍器、断音 / 闷音、一个滑出、`.gp5` 拒绝均通过；再决定是否发正式版 | 待开始 |
 
-## M8 收口口径
+## M9-A 验收口径
 
-* `Slide Flags` 16 / 32 只表示滑入，不得再配对下一个音；1 / 2 / 4 / 8 / 64 / 128 才表示滑出，其中 1 / 2 由前后品数决定方向，4 / 8 强制 Down / Up。
+* `noteAccent(note)` 只看 `Accent & (0x04 | 0x08)`；`0x01` 不得进入重音计数。
+* `noteStaccato(note)` 看 `Accent & 0x01`，并兼容已有的 `<Staccato>` 节点。
+* 断音音符写 `modifier.cut`，谱面沿用现有切音短横线；发声时值可按现有 `cut` 口径缩短，不新增听感变化。
+* `0x10` tenuto 本轮只识别、不新增播放变化；报告不把它算作重音。
 
-* 滑入与滑出分开计数：`report.mapped.slideIn` 与 `report.mapped.slide`；报告总项数变化需同步 `docs/GP_IMPORT.md`。
+## M9-B 验收口径
 
-* 循环起点落在 tie 目标时，目标音必须独立起音；循环外源音不得把目标音 `claimed` 掉。
+* 每个 `measure.time_signature` 写 `{ numerator, denominator }`；`capacity` 必须与拍号一致。
+* 谱面只在拍号变化的小节起点标注 `3/4`、`6/8`；不重复标注未变化的 4/4。
+* `buildClickEvents()` 按小节拍号取 `beatTicks = PPQ * 4 / denominator`，按 `numerator` 生成 click；第一拍重音。
+* 播放、节拍器与谱面标识三处必须一致；顶栏 chip 至少保留初始拍号，变拍标识以谱面为准。
+* `report.ignored` 不再包含 `time_change`；`report.structure.timeSignatureChanges` 记录变化小节。
 
-* 循环变速后，长音、bend、slide 一律按当前遍的 tempo 重算；长音在循环边界截断，避免跨遍叠音。
+## M9-C 验收口径
 
-* 滑入音频先偏移 2 个半音，在 `min(0.05s, duration * 0.25)` 内滑到目标；最终听感需真机确认。
+* `decodeGpContainer()` 在 ZIP / BCFZ 判断之后，允许 `FICHIER GUITAR` 前存在 1 字节长度前缀；命中即抛 `gp_old_format`。
+* 不使用扩展名判断，避免把伪造扩展名的文件误判。
 
 ## 首版范围外
 
-多轨切换、7/8 弦、GP3–GP5、编辑回写、自定义和弦图、D.S. / D.C. / Coda / Fine 仍不做。它们不进入 M1–M9 的完成定义，只在报告或文档中保留说明。
+多轨切换、7/8 弦、GP3–GP5 解析、编辑回写、自定义和弦图、D.S. / D.C. / Coda / Fine 仍不做。M9 只修拒绝路径，不实现旧格式解析。
 
 ## 当前状态
 
-* M7 已归档到 `docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M7.md`。
+* M8 已归档，CURRENT_TASK 已切换到 M9。
 
-* M8 修改文件：`model.js`、`gpif.js`、`tab-render-svg.js`、`audio-scheduler.js`、`tone-voices.js`、`player.template.html`，新增 `gpif-slide-loop.test.mjs`；已提交 `c82302a`，文档提交 `b4251c8` / `24c7afc`，均已推送 `origin/dev`。
-
-* 测试：`gpif-slide-loop.test.mjs` 7/7，全量 `node --test` 78/78，`npm run check` 通过，`npm run build:gp-lite` 已重生成页面。
-
-* 已回写 `docs/GP_IMPORT.md` 的 `7.1.1` 与 `16.15`、`CHANGELOG.md`；截图 `m8-slide-720.png`、`m8-slide-player-360x900.png` 已入档。
-
-* 待办：真机验收 M8 dev 包；M9 批次验收与版本决定。
-
-* 和弦指法图仍缺专项断言；真实 3/4 歌曲样本、Note 级手掌闷音 / 切音真实样本仍缺。
+* 待办：完成 M9-A / B / C 代码与测试，构建 dev APK，真机验收 17 bars 样本。
 
 ## 下一步
 
-1. 提交 M8 代码与文档，推送 dev。
+1. 修正 `Accent` 位掩码与 `cut`，补单测并核对 `三套二节奏练习.gp`。
 
-2. 构建 M8 dev APK，交给真机验收。
+2. 增加小节级拍号、谱面变拍标识与按小节节拍器，补单测。
 
-3. M9：批次验收与版本决定。
+3. 修正 GP5 magic，补拒绝路径单测。
+
+4. 跑全量测试与 check，构建 dev APK，真机验收 17 bars 样本。
