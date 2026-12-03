@@ -9839,7 +9839,8 @@ async function loadGpScore(scoreId) {
     playBtn.disabled = true;
     titleEl.textContent = 'GP 谱载入失败';
     document.title = 'GP 谱载入失败 · 播放';
-    stage.innerHTML = `<div style="padding:48px 24px;text-align:center;color:var(--err);font-size:14px;line-height:1.8">${escapeHtml(err.message || String(err))}</div>`;
+    windowEl.innerHTML = `<div style="padding:48px 24px;text-align:center;color:var(--err);font-size:14px;line-height:1.8">${escapeHtml(err.message || String(err))}</div>`;
+    spacer.style.height = 'auto';
     showIssues([{ level: 'Error', code: 'GP_IMPORT', message: err.message || String(err) }]);
     setStatus(`载入失败：${err.message || err}`);
     return null;
