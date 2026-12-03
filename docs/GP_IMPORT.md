@@ -329,7 +329,7 @@
 | 滑音 | `Slide`、`Slide Flags` | `modifier.slide` | `s` 标记，20–50ms 滑到目标 | `audio-techniques` + `Marooned` | 已验 | 基本滑音已验；`Slide Flags` 滑入 / 滑出语义列入 M8 |
 | 简单自然泛音 | `HarmonicType` | `note.fret.harmonic` | 泛音标记正确，是否发声需明确 | `gpif-mapping.test.mjs` + `世外桃源` / `白色公路` | 部分实现 | 解析结果确认是 `note.fret.harmonic`，不是 `kind.harmonic`；`世外桃源` 5 处、`白色公路` 6 处；渲染器无 `harmonic` 分支，音频 `numericFret()` 对泛音返回 null，既不显示也不发声 |
 | 重音 | GPIF `Accent` | 无 `modifier.accent` | 谱面重音记号，播放有力度差异 | 新样本 + 单测 + 截图 | 缺实现 | 模型有 `modifier.accent` 与绘制能力，`gpif.js` 未读 `Accent`；M4 补样本 |
-| 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 部分实现 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；手掌闷音与 `Muted` 死音是否分开表达未拍板 |
+| 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 部分实现 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；已拍板与手掌闷音分开表达，M5 补细分 |
 | 手掌闷音 | `PalmMute` | 未映射（计划 `note.fret.palm_muted`） | PM 标记，与 `Muted` 死音分开 | 新样本 + 单测 | 缺实现 | `gpif.js` 未读 `PalmMute`；用户已拍板必须与 `Muted` 分开表达，M5 补字段、标记与播放口径；不再按 7.2 降级为普通音符 |
 | 切音 | GPIF `Staccato`（待确认） | 无 | 短音记号与时值正确 | 新样本 + 单测 | 缺实现 | 7.1 要求切音，`gpif.js` 未读 `Staccato`；本轮样本未找到可用切音样本 |
 | 简单反复 | `Repeat` / `count` | `metadata.play_order` | 2 遍顺序正确 | 现有单测 + `10-repeat` | 已验 | 2 遍已测；repeat count > 2 列入 M7 |
