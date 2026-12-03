@@ -9,11 +9,13 @@ import { icon } from '../ui/icons.js';
 export const SCORE_FORMAT = {
   PDF: 'pdf',
   IMAGE: 'image',
-  TEXT: 'text'
+  TEXT: 'text',
+  GP: 'gp'
 };
 
 const TEXT_EXTENSIONS = ['txt', 'md', 'markdown', 'cho', 'chordpro', 'pro', 'gtm'];
-const PLAYABLE_EXTENSIONS = ['gtm', 'cho', 'chordpro', 'pro'];
+const PLAYABLE_EXTENSIONS = ['gtm', 'cho', 'chordpro', 'pro', 'gp', 'gpx'];
+const GP_EXTENSIONS = ['gp', 'gpx'];
 const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'heic', 'heif'];
 
 export function fileExtension(name = '') {
@@ -30,11 +32,16 @@ export function isGpLiteScore(name = '') {
   return PLAYABLE_EXTENSIONS.includes(fileExtension(name));
 }
 
+export function isGpScore(name = '') {
+  return GP_EXTENSIONS.includes(fileExtension(name));
+}
+
 export function isGtmScore(name = '') {
   return fileExtension(name) === 'gtm';
 }
 
 export function gpLiteFormat(name = '') {
+  if (isGpScore(name)) return 'gp';
   return isGtmScore(name) ? 'gtm' : 'cho';
 }
 
@@ -67,10 +74,10 @@ export async function isPdfBlob(blob) {
  * @param {string} name 文件名
  * @param {string} mime Blob / File 的 type
  * @param {string} storedFormat 记录里已有的 format
- * @returns {'pdf'|'image'|'text'|''}
+ * @returns {'pdf'|'image'|'text'|'gp'|''}
  */
 export function detectScoreFormat(name = '', mime = '', storedFormat = '') {
-  if (storedFormat === SCORE_FORMAT.PDF || storedFormat === SCORE_FORMAT.IMAGE || storedFormat === SCORE_FORMAT.TEXT) {
+  if (storedFormat === SCORE_FORMAT.PDF || storedFormat === SCORE_FORMAT.IMAGE || storedFormat === SCORE_FORMAT.TEXT || storedFormat === SCORE_FORMAT.GP) {
     return storedFormat;
   }
 
@@ -79,6 +86,7 @@ export function detectScoreFormat(name = '', mime = '', storedFormat = '') {
 
   if (type === 'application/pdf' || ext === 'pdf') return SCORE_FORMAT.PDF;
   if (type.startsWith('image/') || IMAGE_EXTENSIONS.includes(ext)) return SCORE_FORMAT.IMAGE;
+  if (GP_EXTENSIONS.includes(ext)) return SCORE_FORMAT.GP;
   if (isTextMime(type) || TEXT_EXTENSIONS.includes(ext)) return SCORE_FORMAT.TEXT;
   return '';
 }
@@ -96,11 +104,16 @@ export function textFormatLabel(name = '') {
   return 'TEXT';
 }
 
-export function formatDisplay(format, name = '', pageCount = 0) {
+export function formatDisplay(format, name = '', pageCount = 0, gpMeta = null) {
   if (format === SCORE_FORMAT.PDF) {
     return pageCount > 0 ? `PDF · ${pageCount} 页` : 'PDF';
   }
   if (format === SCORE_FORMAT.IMAGE) return '图片';
+  if (format === SCORE_FORMAT.GP) {
+    const ext = fileExtension(name) === 'gpx' ? 'GPX' : 'GP';
+    const measures = Number(gpMeta?.measures) || 0;
+    return measures > 0 ? `${ext} · ${measures} 小节 · 只读` : `${ext} · 只读`;
+  }
   if (format === SCORE_FORMAT.TEXT) return textFormatLabel(name);
   return '未知';
 }
@@ -108,5 +121,6 @@ export function formatDisplay(format, name = '', pageCount = 0) {
 export function formatIcon(format, name = '') {
   if (format === SCORE_FORMAT.PDF) return icon('file', 24);
   if (format === SCORE_FORMAT.TEXT) return icon(textFormatLabel(name) === 'TXT' ? 'text' : 'music', 24);
+  if (format === SCORE_FORMAT.GP) return icon('music', 24);
   return icon('image', 24);
 }

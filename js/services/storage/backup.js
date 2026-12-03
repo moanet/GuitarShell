@@ -56,6 +56,7 @@ export async function buildBackupPayload() {
       bookmarks: Array.isArray(item.bookmarks) ? item.bookmarks : [],
       fileHash: item.fileHash || '',
       format: item.format || '',
+      gpMeta: item.gpMeta || null,
       pageCount: item.pageCount || 0
     });
   }
@@ -156,6 +157,7 @@ export async function restoreBackup(payload) {
       lastReadAt: item.lastReadAt || 0,
       bookmarks: Array.isArray(item.bookmarks) ? item.bookmarks : [],
       format: item.format || '',
+      gpMeta: item.gpMeta || null,
       pageCount: item.pageCount || 0
     });
   }

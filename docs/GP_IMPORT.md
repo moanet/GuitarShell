@@ -387,6 +387,7 @@
 代码落点参考：
 
 - 导入识别与书架入口：`js/components/sheet-reader.js`
+- 导入前校验：`js/services/score/gp-import.js`
 - 容器识别、ZIP / BCFZ 解包、XML、GPIF→`Score`：`gp-lite/engine/proto/gpif.js`
 - GP-lite 页面与 `loadSource`：`gp-lite/engine/pages/player.template.html`
 - 内部模型与校验：`gp-lite/engine/proto/model.js`
@@ -516,7 +517,17 @@
 
 `世外桃源` 解析耗时约 69 ms，其余真实文件 8–71 ms；`validate()` 无 Error，SVG 无 `NaN`/`undefined`。`.gpx` 的和弦、反复样本与 `.gp` 的 ZIP 路径均已跑通。
 
-未完成：原始 Blob 入库、`scoreId` 交接、导入 UI、错误页、Android 真机 WebView / IndexedDB 验证。
+未完成：Android 真机 WebView / IndexedDB 验证、真实双声部冲突与结尾跨度渲染。
+
+### 16.7 导入链路与播放器交接（2026-12-03）
+
+- 书架导入：`.gp` / `.gpx` 已在文件选择、文件夹导入和移动端选择器中放行；`score-format.js` 新增 `gp` 格式，卡片显示 `GP / GPX · N 小节 · 只读`。
+- 导入前校验：`js/services/score/gp-import.js` 动态加载正式解析器，解析成功才入库；失败按文件名汇总，弹窗展示具体原因，不产生坏卡。
+- 原始文件入库：`dbService.addScore()` 保留原始 `File` Blob，新增 `gpMeta`（格式、标题、小节数、调弦、`play_order` 长度）；备份 / 恢复同步保留该字段。
+- 播放器交接：书架点击 GP 谱时带 `scoreId` 与 `format=gp` 打开 `gp-lite/player.html`；播放器从 `GuitarShellDB.scores` 读取 Blob，调用 `importGpBytes()`，再走现有 `applyTabScore()`。载入失败在谱面区显示错误并禁用播放。
+- 构建：`scripts/build-www.mjs` 把 `gpif.js` 及其 `model / tuning / play-plan` 依赖复制到 `www/gp-lite/engine/proto/`；`sw.js` 缓存导入服务与解析器模块，保证离线可用。
+
+未完成：Android 真机 IndexedDB Blob、冷启动重开、WebView `DecompressionStream` 与导入 UI 实机交互。
 
 ## 17. 变更记录
 
@@ -527,4 +538,5 @@
 | 2026-12-03 | 完成第一轮技术 spike：GPX/GP 解码、真实文件映射、现有渲染/播放、错误路径与性能验证；结论 Go，补第 16 节。 |
 | 2026-12-03 | 拍板首版范围：GPX 保留；反复改 `metadata.play_order`；capo 由谱面初始化；动态弦名 + 特殊调弦类型；20 MB 不做专项验证；容量溢出不静默丢音符。 |
 | 2026-12-03 | 完成基础适配：`tuning.js` 动态弦名/类型识别、`metadata.capo` 与 `resolveCapo()` 初始化、`play_order` 优先消费；新增调弦/play_order/capo 9 条测试。 |
-| 2026-12-03 | 落地正式 JS GPIF 解析器 `gpif.js`：ZIP/BCFZ 容器、轻量 XML、首轨 6 弦、`play_order`、容量溢出拒绝；真实样本与 `.gpx` 全部跑通，新增 4 条导入测试。 |
+| 2026-12-03 | 落地正式 JS GPIF 解析器 `gpif.js`：ZIP/BCFZ 容器、轻量 XML、首轨 6 弦、`play_order`、容量溢出拒绝；真实样本与 `.gpx` 全部跑通，新增 5 条导入测试。 |
+| 2026-12-03 | 接入书架导入与播放器：原始 Blob + `gpMeta` 入库、`scoreId` 交接、GP 只读标识与载入错误页；`www` / SW 同步解析器最小模块集。 |

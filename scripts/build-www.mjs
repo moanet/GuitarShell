@@ -57,5 +57,14 @@ for (const page of ['player.html', 'editor.html']) {
   console.log(`gp-lite: gp-lite/${page}`);
 }
 
+// 书架导入校验复用正式 GP 解析器；播放器页面本身是自包含的，
+// 这里只复制 GPIF → Score 所需的最小模块集。
+const gpProtoOut = join(gpLiteOut, 'engine', 'proto');
+mkdirSync(gpProtoOut, { recursive: true });
+for (const file of ['model.js', 'tuning.js', 'play-plan.js', 'gpif.js']) {
+  cpSync(join(gpLiteRoot, 'engine', 'proto', file), join(gpProtoOut, file));
+  console.log(`gp-lite: gp-lite/engine/proto/${file}`);
+}
+
 console.log(`www/ ready: ${items.join(', ')}`);
 console.log(`BUILD_STAMP=${buildStamp || '(stable/empty)'}`);

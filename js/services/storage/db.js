@@ -47,6 +47,7 @@ export const dbService = {
         lastReadAt: extraData.lastReadAt || 0,
         fileHash: extraData.fileHash || '',
         format: extraData.format || '',
+        gpMeta: extraData.gpMeta || null,
         pageCount: extraData.pageCount || 0,
         coverAssetId: extraData.coverAssetId || null
       };

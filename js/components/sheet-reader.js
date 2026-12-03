@@ -12,9 +12,10 @@ import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectT
 import { splitPdfPages } from '../services/score/pdf-split.js';
 import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/app/gallery-picker.js';
 import { ensureCoverForScore } from '../services/storage/cover-cache.js';
-import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGtmScore, gpLiteFormat } from '../services/score/score-format.js';
+import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGtmScore, isGpScore, gpLiteFormat } from '../services/score/score-format.js';
 import { sniffScoreText, withScoreExtension } from '../services/score/score-text-sniff.js';
 import { parseTextScore, readTextBlob } from '../services/score/text-score.js';
+import { inspectGpFile } from '../services/score/gp-import.js';
 import { icon } from '../services/ui/icons.js';
 
 let pdfjsLib = null;
@@ -580,11 +581,11 @@ const readerHTML = `
     </button>
   </div>
   
-  <input type="file" id="inputSingleFile" accept="image/*,application/pdf,.txt,.md,.markdown,.cho,.chordpro,.gtm,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
+  <input type="file" id="inputSingleFile" accept="image/*,application/pdf,.txt,.md,.markdown,.cho,.chordpro,.gtm,.gp,.gpx,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
   <input type="file" id="inputFolder" webkitdirectory multiple style="display:none">
   <input type="file" id="inputCamera" accept="image/*" capture="environment" style="display:none">
   <input type="file" id="inputGallery" accept="image/*" multiple style="display:none">
-  <input type="file" id="inputMobileFile" accept=".pdf,application/pdf,image/*,.txt,.md,.markdown,.cho,.chordpro,.gtm,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
+  <input type="file" id="inputMobileFile" accept=".pdf,application/pdf,image/*,.txt,.md,.markdown,.cho,.chordpro,.gtm,.gp,.gpx,text/plain,text/markdown,application/octet-stream" multiple style="display:none">
 
   <div class="filter-bar" id="filterBar">
     <div class="search-row">
@@ -1323,7 +1324,7 @@ class SheetReader extends HTMLElement {
           <div class="empty-state">
             <div class="empty-mark" aria-hidden="true">${icon('metronome', 36)}</div>
             <h3 class="empty-title">还没有乐谱</h3>
-            <p class="empty-desc">导入 PDF、图片、TXT / Markdown、.gtm / ChordPro，或拍照，建立你的练琴书架。也可以先用节拍器热身。</p>
+            <p class="empty-desc">导入 PDF、图片、TXT / Markdown、.gtm / ChordPro / GP 谱，或拍照，建立你的练琴书架。也可以先用节拍器热身。</p>
             <div class="empty-actions">
               <button class="empty-action primary" id="emptyImport" type="button">导入第一份乐谱</button>
               <button class="empty-action secondary" id="emptyMetronome" type="button">先用节拍器</button>
@@ -1350,7 +1351,7 @@ class SheetReader extends HTMLElement {
         card.dataset.scoreId = String(score.id);
         const format = detectScoreFormat(score.name, score.fileBlob && score.fileBlob.type, score.format);
         const formatSvg = formatIcon(format, score.name);
-        const metaText = formatDisplay(format, score.name, score.pageCount);
+        const metaText = formatDisplay(format, score.name, score.pageCount, score.gpMeta);
         const playable = isGpLiteScore(score.name);
         const sourceLabel = isGtmScore(score.name) ? '源码' : '原谱';
         const tags = uniqueTags(score.tags || []);
@@ -2544,11 +2545,23 @@ class SheetReader extends HTMLElement {
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
+    const openGpLiteRecord = (score) => {
+      const id = score?.id || score?.scoreId || '';
+      if (id === '' || id == null) { showToast('乐谱记录不可用'); return; }
+      const params = new URLSearchParams({ scoreId: String(id), format: 'gp' });
+      if (BUILD_STAMP) params.set('v', BUILD_STAMP);
+      location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
+    };
+
     this.openGpLiteFromScore = async (score) => {
       if (!score || !score.fileBlob) { showToast('乐谱文件不可用'); return; }
+      const rawName = score.name || score.fileBlob.name || '';
+      if (isGpScore(rawName)) {
+        openGpLiteRecord(score);
+        return;
+      }
       try {
         const text = await readTextBlob(score.fileBlob);
-        const rawName = score.name || score.fileBlob.name || '';
         const format = gpLiteFormat(rawName);
         openGpLiteDraft(text, rawName || `未命名.${format}`, format, score.id || score.scoreId || '');
       } catch (err) {
@@ -2880,6 +2893,7 @@ class SheetReader extends HTMLElement {
       let addedCount = 0;
       let dupCount = 0;
       let failCount = 0;
+      const importErrors = [];
       
       try {
         const existingScores = await dbService.getAllScores();
@@ -2900,6 +2914,26 @@ class SheetReader extends HTMLElement {
           }
           const storedName = sniffedKind ? withScoreExtension(importName, sniffedKind) : importName;
           if (format) {
+            let gpMeta = null;
+            if (format === SCORE_FORMAT.GP) {
+              loading.textContent = `正在解析 GP 谱 ${importName}...`;
+              try {
+                const inspected = await inspectGpFile(file);
+                gpMeta = {
+                  format: inspected.format,
+                  title: inspected.title,
+                  measures: inspected.measures,
+                  tuning: inspected.tuning,
+                  playOrder: inspected.playOrder,
+                  trackIndex: inspected.trackIndex
+                };
+              } catch (gpErr) {
+                console.error('GP 解析失败:', importName, gpErr);
+                importErrors.push(`${importName}：${gpErr.message}`);
+                failCount++;
+                continue;
+              }
+            }
             let fileHash = '';
             try {
               loading.textContent = `正在校验 ${importName}...`;
@@ -2916,8 +2950,8 @@ class SheetReader extends HTMLElement {
             }
             
             try {
-              const id = await dbService.addScore(storedName, file, { fileHash, format });
-              existingScores.push({ id, name: storedName, fileBlob: file, fileHash, format });
+              const id = await dbService.addScore(storedName, file, { fileHash, format, gpMeta });
+              existingScores.push({ id, name: storedName, fileBlob: file, fileHash, format, gpMeta });
               addedCount++;
             } catch (err) {
               console.error('保存文件失败:', importName, err);
@@ -2936,6 +2970,9 @@ class SheetReader extends HTMLElement {
           showToast(msg + extraNotice);
         } else {
           showToast('没有找到支持的格式或全部导入失败' + extraNotice);
+        }
+        if (importErrors.length) {
+          await showAlert(importErrors.join('\n'), { title: '部分 GP 谱无法导入' });
         }
         
         this.loadShelf();

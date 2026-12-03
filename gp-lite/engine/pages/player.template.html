@@ -643,7 +643,7 @@
     <div class="head-actions">
       <button class="icon-btn" id="more" type="button" aria-label="更多" aria-expanded="false">⋯</button>
     </div>
-    <input id="file" type="file" accept=".gtm,.cho,.chordpro,.pro,.txt,text/plain,application/octet-stream" hidden>
+    <input id="file" type="file" accept=".gtm,.cho,.chordpro,.pro,.txt,.gp,.gpx,text/plain,application/octet-stream" hidden>
   </header>
 
   <div class="meta" id="meta">
@@ -753,6 +753,7 @@ const EMBEDDED_SONG = /*__SAMPLE__*/;
 const { parse } = MODULES['parser.js'];
 const { buildPlayPlan } = MODULES['play-plan.js'];
 const { resolveCapo } = MODULES['model.js'];
+const { importGpBytes } = MODULES['gpif.js'];
 const { layoutTab } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
@@ -929,6 +930,7 @@ transportEl.addEventListener('click', (event) => {
 
 let currentTab = null;
 let currentChordPro = null;
+let currentGpScore = null;
 let playMode = 'tab';
 let currentSource = '';
 let currentName = 'first-study.gtm';
@@ -2771,15 +2773,13 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function buildTab(text, name = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
-  const parsed = parse(text);
-  const score = parsed.score;
+function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
   const measures = score.tracks[0]?.measures || [];
   const width = currentWidth();
   const layout = layoutTab(score, { width, showChordDiagrams: true });
   const plan = buildPlayPlan(score);
   const issues = [
-    ...parsed.issues,
+    ...baseIssues,
     ...(layout.issues || []),
     ...(plan.issues || [])
   ];
@@ -2793,7 +2793,8 @@ function buildTab(text, name = '', { resetSpeed = true, restore = true, useScore
   setTransportCollapsed(false);
   currentChordPro = null;
   cpSheet.innerHTML = '';
-  currentFingerprint = fingerprintFor(currentScoreId, text);
+  currentSource = sourceKey;
+  currentFingerprint = fingerprintFor(currentScoreId, sourceKey);
   if (resetSpeed) {
     tempoFactor = 1;
   }
@@ -2805,7 +2806,9 @@ function buildTab(text, name = '', { resetSpeed = true, restore = true, useScore
     tempo,
     time,
     measures: measures.length,
-    total: plan.totalTicks
+    total: plan.totalTicks,
+    issues,
+    baseIssues
   };
   if (resetSpeed) resetBpmToScore();
   syncLoopOptions(resetSpeed);
@@ -2825,9 +2828,14 @@ function buildTab(text, name = '', { resetSpeed = true, restore = true, useScore
   renderWindow(true);
   playBtn.textContent = '播放';
   playBtn.disabled = !measures.length;
-  setStatus(measures.length ? '就绪 · 点击播放' : '没有可显示的小节');
+  setStatus(measures.length ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
   if (measures.length && restore) restorePracticeSession();
-  return parsed;
+  return { score, issues };
+}
+
+function buildTab(text, name = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
+  const parsed = parse(text);
+  return applyTabScore(parsed.score, name, parsed.issues, text, { resetSpeed, restore, useScoreCapo });
 }
 
 function chordProMetaText(parsed) {
@@ -2969,10 +2977,75 @@ function buildChordPro(text, name = '', { resetSpeed = true, restore = true } = 
   return parsed;
 }
 
+function readScoreRecord(scoreId) {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('当前环境不支持本地乐谱库'));
+      return;
+    }
+    const request = indexedDB.open('GuitarShellDB');
+    request.onerror = () => reject(request.error || new Error('打开本地乐谱库失败'));
+    request.onupgradeneeded = () => {
+      // 正常由主应用先建库；直接打开播放页时不要留下半成品库。
+      request.transaction.abort();
+    };
+    request.onsuccess = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('scores')) {
+        db.close();
+        reject(new Error('本地乐谱库还未建立，请先从书架导入'));
+        return;
+      }
+      const tx = db.transaction('scores', 'readonly');
+      const getReq = tx.objectStore('scores').get(Number(scoreId));
+      getReq.onsuccess = () => resolve(getReq.result || null);
+      getReq.onerror = () => reject(getReq.error || new Error('读取乐谱失败'));
+      tx.oncomplete = () => db.close();
+    };
+  });
+}
+
+async function loadGpScore(scoreId) {
+  stopVoiceDemo();
+  stopPlayback('');
+  resetPracticeRecord();
+  currentScoreId = String(scoreId);
+  currentGpScore = null;
+  currentTab = null;
+  setStatus('正在载入 GP 谱…');
+  try {
+    const record = await readScoreRecord(scoreId);
+    if (!record?.fileBlob) throw new Error('乐谱文件不在本地，请重新导入');
+    currentName = record.name || currentName || '未命名.gp';
+    const bytes = new Uint8Array(await record.fileBlob.arrayBuffer());
+    const result = await importGpBytes(bytes);
+    currentGpScore = result.score;
+    applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
+      resetSpeed: true,
+      restore: true
+    });
+    setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
+    return result;
+  } catch (err) {
+    console.error('GP 谱载入失败', err);
+    currentTab = null;
+    currentGpScore = null;
+    lastWindow = null;
+    playBtn.disabled = true;
+    titleEl.textContent = 'GP 谱载入失败';
+    document.title = 'GP 谱载入失败 · 播放';
+    stage.innerHTML = `<div style="padding:48px 24px;text-align:center;color:var(--err);font-size:14px;line-height:1.8">${escapeHtml(err.message || String(err))}</div>`;
+    showIssues([{ level: 'Error', code: 'GP_IMPORT', message: err.message || String(err) }]);
+    setStatus(`载入失败：${err.message || err}`);
+    return null;
+  }
+}
+
 function loadSource(text, name = '', format = '', { resetSpeed = true, restore = true } = {}) {
   stopVoiceDemo();
   stopPlayback('');
   resetPracticeRecord();
+  currentGpScore = null;
   currentSource = text;
   currentName = name || currentName;
   const forced = String(format || '').toLowerCase();
@@ -3198,6 +3271,16 @@ fileInput.addEventListener('change', async () => {
   const file = fileInput.files?.[0];
   if (!file) return;
   try {
+    if (/\.(gp|gpx)$/i.test(file.name || '')) {
+      setStatus('正在解析 GP 谱…');
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      const result = await importGpBytes(bytes);
+      currentScoreId = '';
+      currentGpScore = result.score;
+      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`);
+      setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
+      return;
+    }
     const text = await file.text();
     currentScoreId = '';
     loadSong(text, file.name);
@@ -3239,7 +3322,13 @@ window.addEventListener('resize', () => {
       return;
     }
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
-    buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
+    if (currentGpScore) {
+      applyTabScore(currentGpScore, currentName, currentTab?.baseIssues || [], `gp:${currentScoreId}`, {
+        resetSpeed: false, restore: false, useScoreCapo: false
+      });
+    } else {
+      buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
+    }
     if (anchor) {
       const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
       stage.scrollTop = Math.min(max, scrollTopForAnchor(currentTab.layout, anchor, stage.clientHeight));
@@ -3467,8 +3556,12 @@ loadNoteVolumePref();
 let bootSource = EMBEDDED_SONG;
 let bootName = currentName;
 let bootFormat = '';
+let bootScoreId = currentScoreId;
+let bootOpenGp = false;
 try {
-  if (new URLSearchParams(location.search).get('draft') === '1') {
+  const bootParams = new URLSearchParams(location.search);
+  if (bootParams.get('format') === 'gp' && bootScoreId) bootOpenGp = true;
+  if (bootParams.get('draft') === '1') {
     const draft = localStorage.getItem('gs-gp-lite-source');
     const draftName = localStorage.getItem('gs-gp-lite-name');
     const draftFormat = localStorage.getItem('gs-gp-lite-format');
@@ -3476,10 +3569,12 @@ try {
       bootSource = draft;
       bootName = draftName || '编辑草稿.gtm';
       bootFormat = draftFormat || '';
+      bootOpenGp = false;
     }
   }
 } catch { /* file:// 下 localStorage 不可用时退回内置样本 */ }
-loadSource(bootSource, bootName, bootFormat);
+if (bootOpenGp) loadGpScore(bootScoreId);
+else loadSource(bootSource, bootName, bootFormat);
 startPracticeWakeLock();
 </script>
 </body>
