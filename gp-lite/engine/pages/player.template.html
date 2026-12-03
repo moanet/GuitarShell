@@ -751,7 +751,7 @@ const EMBEDDED_SONG = /*__SAMPLE__*/;
 /*__CHORDPRO_CORE__*/
 
 const { parse } = MODULES['parser.js'];
-const { buildPlayPlan } = MODULES['play-plan.js'];
+const { buildPlayPlan, playTickToScoreTick } = MODULES['play-plan.js'];
 const { resolveCapo } = MODULES['model.js'];
 const { importGpBytes } = MODULES['gpif.js'];
 const { layoutTab } = MODULES['tab-layout.js'];
@@ -1859,6 +1859,7 @@ function makeNote(at, event) {
     destination: getNoteBus(),
     level: Number(event.velocity) || 1,
     bends,
+    slideIn: event.slideIn || null,
     sustain: Boolean(event.sustain)
   });
 }
@@ -2102,10 +2103,14 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   lastEventStats = { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 };
   if (!audioCtx || !currentTab) return;
   if (!soundBox.checked && !metronomeBox.checked) return;
+  const loopStartScoreTick = loop && currentTab.plan
+    ? playTickToScoreTick(currentTab.plan, loop.startTick)
+    : null;
   let events = buildAudioEvents(currentTab.score, {
     click: metronomeBox.checked,
     notes: soundBox.checked,
-    playPlan: currentTab.plan
+    playPlan: currentTab.plan,
+    loopStartScoreTick
   });
   if (loop) {
     events = events.filter((event) => event.tick >= loop.startTick && event.tick < loop.endTick);

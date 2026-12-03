@@ -700,6 +700,9 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
         out.push(`<circle class="staccato-mark" cx="${round(x)}" cy="${round(y - size - 7)}" r="1.35" fill="${color.modifier}"/>`);
       }
 
+      // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
+      const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
+      if (slideIn) drawSlideIn(out, { x, size }, y, slideIn, metrics, color);
       const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
       previous.set(stringNo, { x, y, size, tech, fret: fretObj?.fret });
     }
@@ -810,8 +813,25 @@ function drawSlide(out, prev, next, y, tech, metrics, color) {
   const up = slide?.direction !== 'Down';
   const y1 = up ? y + 2 : y - 3;
   const y2 = up ? y - 3 : y + 2;
-  out.push(`<line x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(`<line class="slide-out-mark" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
   out.push(text((x1 + x2) / 2, Math.min(y1, y2) - 5, 's', {
+    size: metrics.modifierFontSize,
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'middle'
+  }));
+}
+
+// 滑入：在目标音左侧画一小段进入线，编号仍在音上。
+function drawSlideIn(out, note, y, slideIn, metrics, color) {
+  const half = note.size * 0.34;
+  const above = slideIn?.direction === 'above';
+  const x1 = note.x - half - 10;
+  const x2 = note.x - half - 1;
+  const y1 = y + (above ? -7 : 7);
+  const y2 = y;
+  out.push(`<line class="slide-in-mark" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(text((x1 + x2) / 2 - 3, Math.min(y1, y2) - 4, 's', {
     size: metrics.modifierFontSize,
     weight: 600,
     fill: color.modifier,

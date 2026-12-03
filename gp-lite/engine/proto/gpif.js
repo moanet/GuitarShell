@@ -711,11 +711,31 @@ function addTieItem(measures, source, target, stats, seen) {
   stats.tie += 1;
 }
 
+// GPIF Slide@Flags 位：1 移滑、2 连滑、4 下滑、8 上滑、16 由下进入、32 由上进入、
+// 64 拨片下滑、128 拨片上滑。滑入与滑出可以同时存在（例如 17 = 16 + 1）。
+function slideOutKind(flags) {
+  const bits = Number(flags) || 0;
+  if (bits & 1) return 'shift';
+  if (bits & 2) return 'legato';
+  if (bits & 4) return 'outDown';
+  if (bits & 8) return 'outUp';
+  if (bits & 64) return 'pickDown';
+  if (bits & 128) return 'pickUp';
+  return '';
+}
+
+function slideInKind(flags) {
+  const bits = Number(flags) || 0;
+  if (bits & 16) return 'below';
+  if (bits & 32) return 'above';
+  return '';
+}
+
 // GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
   const stats = {
-    tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, lyrics: 0, accent: 0,
+    tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, lyrics: 0, accent: 0,
     rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, skipped: 0
   };
   const seenTies = new Set();
@@ -763,12 +783,24 @@ function applyTechniques(measures, entries, issues) {
         stats.skipped += 1;
       }
 
-      if (prev.tech.slide) {
+      const slideIn = slideInKind(prev.tech.slideFlags);
+      if (slideIn) {
+        prev.item.modifiers.push(modifier.slideIn(slideIn, { flags: prev.tech.slideFlags }));
+        stats.slideIn += 1;
+      }
+      const slideOut = slideOutKind(prev.tech.slideFlags);
+      if (slideOut) {
         if (next.tech.tie.destination || prev.fret === next.fret) {
           stats.skipped += 1;
         } else {
-          const direction = next.fret > prev.fret ? 'Up' : 'Down';
+          // 4/8 的走向以 Flags 为准；1/2 由前后品数决定。
+          const direction = slideOut === 'outDown'
+            ? 'Down'
+            : slideOut === 'outUp'
+              ? 'Up'
+              : next.fret > prev.fret ? 'Up' : 'Down';
           prev.item.modifiers.push(modifier.slide(next.fret, direction, {
+            kind: slideOut,
             target_tick: next.absTick,
             target_string: prev.stringNo
           }));
@@ -801,6 +833,7 @@ const MAPPED_LABELS = [
   ['hammer', '击弦'],
   ['pull', '勾弦'],
   ['slide', '滑音'],
+  ['slideIn', '滑入'],
   ['strum', '扫弦'],
   ['lyrics', '歌词'],
   ['accent', '重音'],

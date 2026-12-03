@@ -137,6 +137,7 @@ export function createToneNote(context, voiceId, {
   destination = context.destination,
   level = 1,
   bends = [],
+  slideIn = null,
   sustain = false
 } = {}) {
   const midiNumber = Number(midi);
@@ -178,6 +179,15 @@ export function createToneNote(context, voiceId, {
     const gain = context.createGain();
     osc.type = spec.type;
     osc.frequency.setValueAtTime(frequency, start);
+    if (slideIn) {
+      const semitones = slideIn.direction === 'above' ? 2 : -2;
+      const from = frequency * Math.pow(2, semitones / 12);
+      osc.frequency.setValueAtTime(from, start);
+      osc.frequency.exponentialRampToValueAtTime(
+        frequency,
+        start + Math.min(0.05, Math.max(0.012, duration * 0.25))
+      );
+    }
     osc.detune.setValueAtTime(spec.detune || 0, start);
     for (const bend of bendPlan) {
       const atTime = start + bend.atSeconds;

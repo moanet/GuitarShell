@@ -52,7 +52,7 @@ export function midiForNote(stringNo, fretValue, tuning = DEFAULT_TUNING) {
 // - tie 延长时值，不重新拨弦；
 // - 击弦 / 勾弦在目标 tick 改音高，不重新拨弦；
 // - 滑音从源音 tick 起连续滑到目标音高，目标音不重新拨弦。
-export function buildNoteEvents(score) {
+export function buildNoteEvents(score, { loopStartTick = null } = {}) {
   const track = score?.tracks?.[0];
   const measures = track?.measures || [];
   const tuning = Array.isArray(track?.tuning?.strings) ? track.tuning.strings : DEFAULT_TUNING;
@@ -61,8 +61,8 @@ export function buildNoteEvents(score) {
   if (!notes.length) return [];
 
   const byKey = new Map(notes.map((note) => [note.key, note]));
-  const ties = collectTieLinks(measures, notes, byKey);
-  const legatos = collectLegatoLinks(notes, byKey, ties.suppressed);
+  const ties = collectTieLinks(measures, notes, byKey, loopStartTick);
+  const legatos = collectLegatoLinks(notes, byKey, ties.suppressed, loopStartTick);
   const suppressed = new Set([...ties.suppressed, ...legatos.suppressed]);
   const claimed = new Set();
   const events = [];
@@ -72,6 +72,7 @@ export function buildNoteEvents(score) {
     const accented = note.modifiers.some((mod) => mod.accent);
     const palmMute = Boolean(note.palmMute);
     const cut = Boolean(note.cut);
+    const slideIn = modifierOf(note, 'slideIn');
     const event = {
       tick: note.tick,
       duration: note.duration,
@@ -86,6 +87,7 @@ export function buildNoteEvents(score) {
       cut,
       velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
       measureIndex: note.measureIndex,
+      slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
       bends: []
     };
     let current = note;
@@ -98,6 +100,8 @@ export function buildNoteEvents(score) {
       if (tieTarget) {
         const target = byKey.get(tieTarget);
         if (!target || seen.has(target.key)) break;
+        // 循环起点是 tie 目标时，源音不能把循环内的目标音并入上一遍。
+        if (Number.isFinite(loopStartTick) && current.tick < loopStartTick && target.tick <= loopStartTick) break;
         seen.add(target.key);
         claimed.add(target.key);
         endTick = Math.max(endTick, target.tick + target.duration);
@@ -121,6 +125,8 @@ export function buildNoteEvents(score) {
           );
           event.bends.push({
             atSeconds: Math.max(0, targetAt - glideSeconds),
+            targetTicks: Math.max(1, target.tick - note.tick),
+            gapTicks: Math.max(1, target.tick - current.tick),
             mode: 'glide',
             glideSeconds,
             midi: target.midi
@@ -128,6 +134,8 @@ export function buildNoteEvents(score) {
         } else {
           event.bends.push({
             atSeconds: tickToSeconds(target.tick - note.tick, tempo),
+            targetTicks: Math.max(1, target.tick - note.tick),
+            gapTicks: 0,
             mode: 'step',
             glideSeconds: 0,
             touch: legato.type,
@@ -160,6 +168,49 @@ function eventSeconds(ticks, tempo, { palmMute = false, cut = false, sustain = f
   if (sustain) return seconds;
   const cap = cut ? 0.12 : palmMute ? 0.18 : 0.5;
   return Math.min(cap, seconds);
+}
+
+// 事件按 tick 存储，排程时再按当前 tempo 换算秒。循环加速后每种技巧的
+// 目标时间与滑音窗口都会重算，不会沿用上一遍的秒数。
+export function materializeEventForTempo(event, tempo, { loopEndTick = null } = {}) {
+  if (!event || event.role !== 'note') return event;
+  let durationSeconds = eventSeconds(event.duration, tempo, {
+    palmMute: event.palm_mute,
+    cut: event.cut,
+    sustain: Boolean(event.sustain)
+  });
+  if (
+    Number.isFinite(loopEndTick) &&
+    loopEndTick > event.tick
+  ) {
+    const remain = tickToSeconds(loopEndTick - event.tick, tempo);
+    durationSeconds = Math.min(durationSeconds, Math.max(0.02, remain));
+  }
+
+  const bends = (Array.isArray(event.bends) ? event.bends : []).map((bend) => {
+    const targetAt = Number.isFinite(bend.targetTicks)
+      ? tickToSeconds(bend.targetTicks, tempo)
+      : Math.max(0, Number(bend.atSeconds) || 0);
+    if (bend.mode === 'glide' && Number.isFinite(bend.gapTicks) && bend.gapTicks > 0) {
+      const gapSeconds = tickToSeconds(bend.gapTicks, tempo);
+      const glideSeconds = Math.min(
+        gapSeconds * 0.8,
+        Math.min(0.05, Math.max(0.02, gapSeconds * 0.1))
+      );
+      return {
+        ...bend,
+        atSeconds: Math.max(0, targetAt - glideSeconds),
+        glideSeconds
+      };
+    }
+    return {
+      ...bend,
+      atSeconds: targetAt,
+      glideSeconds: 0
+    };
+  }).filter((bend) => bend.atSeconds < durationSeconds);
+
+  return { ...event, durationSeconds, bends };
 }
 
 function collectNoteHeads(measures, tuning) {
@@ -196,7 +247,7 @@ function collectNoteHeads(measures, tuning) {
   return notes.sort((a, b) => a.tick - b.tick || a.string - b.string);
 }
 
-function collectTieLinks(measures, notes, byKey) {
+function collectTieLinks(measures, notes, byKey, loopStartTick = null) {
   const next = new Map();
   const notesAt = new Map();
   for (const note of notes) {
@@ -241,10 +292,18 @@ function collectTieLinks(measures, notes, byKey) {
     }
   }
 
+  // 循环从 tie 目标起播时，目标音必须重新起音，不能因源音在循环外被静音。
+  if (Number.isFinite(loopStartTick)) {
+    for (const targetKey of next.values()) {
+      const target = byKey.get(targetKey);
+      if (target && target.tick === loopStartTick) suppressed.delete(targetKey);
+    }
+  }
+
   return { next, suppressed };
 }
 
-function collectLegatoLinks(notes, byKey, tieSuppressed) {
+function collectLegatoLinks(notes, byKey, tieSuppressed, loopStartTick = null) {
   const next = new Map();
   const suppressed = new Set();
   const byString = new Map();
@@ -275,6 +334,8 @@ function collectLegatoLinks(notes, byKey, tieSuppressed) {
     }
     if (!target || target.fret !== Number(wanted)) continue;
     if (tieSuppressed.has(target.key)) continue;
+    // 循环起点上的目标音独立起音，不能继续被循环外的源音“连”掉。
+    if (Number.isFinite(loopStartTick) && target.tick <= loopStartTick) continue;
     if (!next.has(note.key)) {
       next.set(note.key, { targetKey: target.key, type });
       suppressed.add(target.key);
@@ -310,14 +371,14 @@ function validFret(value) {
 
 // P3-c 第一版：把同一 tick 的 note/pluck 按扫弦方向串起来，相邻弦固定 12 ms。
 // 只改变起音顺序，不改变音色/力度；没有实际发声弦的 strum 不生成事件。
-export function buildStrumEvents(score) {
-  const base = buildNoteEvents(score);
+export function buildStrumEvents(score, options = {}) {
+  const base = buildNoteEvents(score, options);
   return collectStrumEvents(score, base).events;
 }
 
 // P3-c 的演奏事件：普通单音 + 扫弦展开后的单音；被 strum 覆盖的原始 note 不再重复发声。
-export function buildPerformanceEvents(score) {
-  const base = buildNoteEvents(score);
+export function buildPerformanceEvents(score, options = {}) {
+  const base = buildNoteEvents(score, options);
   const { events: strums, covered } = collectStrumEvents(score, base);
   const notes = base.filter((event) => !covered.has(noteKey(event)));
   return [...notes, ...strums].sort(compareNoteEvent);
@@ -395,10 +456,10 @@ function compareNoteEvent(a, b) {
 }
 
 // P3 的统一事件表：click 与演奏事件按 tick 合并；同一 tick 先 click、再按扫弦/弦号排单音。
-export function buildAudioEvents(score, { click = true, notes = true, playPlan = null } = {}) {
+export function buildAudioEvents(score, { click = true, notes = true, playPlan = null, loopStartScoreTick = null } = {}) {
   const events = [];
   if (click) events.push(...buildClickEvents(score));
-  if (notes) events.push(...buildPerformanceEvents(score));
+  if (notes) events.push(...buildPerformanceEvents(score, { loopStartTick: loopStartScoreTick }));
   const rank = (event) => (event.role === 'note' ? 1 : 0);
   const ranked = events.sort((a, b) => (
     a.tick - b.tick ||
@@ -515,8 +576,11 @@ export class AudioScheduler {
         // 起播/恢复时，窗口内已经过去几十毫秒的拍点仍然补一声，但不补更早的。
         if (at < now - 0.02) continue;
         const when = Math.max(at, now + 0.003);
+        const runtimeEvent = event.role === 'note'
+          ? materializeEventForTempo(event, this.tempo, { loopEndTick: this.loop?.endTick })
+          : event;
         const create = event.role === 'note' ? this.createNote : this.createClick;
-        const source = create ? create(when, event) : null;
+        const source = create ? create(when, runtimeEvent) : null;
         if (source) {
           this.sources.add(source);
           const release = () => this.sources.delete(source);

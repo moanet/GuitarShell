@@ -667,6 +667,7 @@ const modifier = {
   hammer: (target, meta = {}) => ({ hammer: { target_fret: target, ...meta } }),
   pull: (target, meta = {}) => ({ pull: { target_fret: target, ...meta } }),
   slide: (toFret, direction, meta = {}) => ({ slide: { to_fret: toFret, direction, ...meta } }),
+  slideIn: (direction = 'below', meta = {}) => ({ slideIn: { direction, ...meta } }),
   tuplet: (num, den) => ({ tuplet: { num, den } })
 };
 
@@ -3102,11 +3103,31 @@ function addTieItem(measures, source, target, stats, seen) {
   stats.tie += 1;
 }
 
+// GPIF Slide@Flags 位：1 移滑、2 连滑、4 下滑、8 上滑、16 由下进入、32 由上进入、
+// 64 拨片下滑、128 拨片上滑。滑入与滑出可以同时存在（例如 17 = 16 + 1）。
+function slideOutKind(flags) {
+  const bits = Number(flags) || 0;
+  if (bits & 1) return 'shift';
+  if (bits & 2) return 'legato';
+  if (bits & 4) return 'outDown';
+  if (bits & 8) return 'outUp';
+  if (bits & 64) return 'pickDown';
+  if (bits & 128) return 'pickUp';
+  return '';
+}
+
+function slideInKind(flags) {
+  const bits = Number(flags) || 0;
+  if (bits & 16) return 'below';
+  if (bits & 32) return 'above';
+  return '';
+}
+
 // GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
   const stats = {
-    tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, lyrics: 0, accent: 0,
+    tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, lyrics: 0, accent: 0,
     rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, skipped: 0
   };
   const seenTies = new Set();
@@ -3154,12 +3175,24 @@ function applyTechniques(measures, entries, issues) {
         stats.skipped += 1;
       }
 
-      if (prev.tech.slide) {
+      const slideIn = slideInKind(prev.tech.slideFlags);
+      if (slideIn) {
+        prev.item.modifiers.push(modifier.slideIn(slideIn, { flags: prev.tech.slideFlags }));
+        stats.slideIn += 1;
+      }
+      const slideOut = slideOutKind(prev.tech.slideFlags);
+      if (slideOut) {
         if (next.tech.tie.destination || prev.fret === next.fret) {
           stats.skipped += 1;
         } else {
-          const direction = next.fret > prev.fret ? 'Up' : 'Down';
+          // 4/8 的走向以 Flags 为准；1/2 由前后品数决定。
+          const direction = slideOut === 'outDown'
+            ? 'Down'
+            : slideOut === 'outUp'
+              ? 'Up'
+              : next.fret > prev.fret ? 'Up' : 'Down';
           prev.item.modifiers.push(modifier.slide(next.fret, direction, {
+            kind: slideOut,
             target_tick: next.absTick,
             target_string: prev.stringNo
           }));
@@ -3192,6 +3225,7 @@ const MAPPED_LABELS = [
   ['hammer', '击弦'],
   ['pull', '勾弦'],
   ['slide', '滑音'],
+  ['slideIn', '滑入'],
   ['strum', '扫弦'],
   ['lyrics', '歌词'],
   ['accent', '重音'],
@@ -5643,7 +5677,7 @@ function midiForNote(stringNo, fretValue, tuning = DEFAULT_TUNING) {
 // - tie 延长时值，不重新拨弦；
 // - 击弦 / 勾弦在目标 tick 改音高，不重新拨弦；
 // - 滑音从源音 tick 起连续滑到目标音高，目标音不重新拨弦。
-function buildNoteEvents(score) {
+function buildNoteEvents(score, { loopStartTick = null } = {}) {
   const track = score?.tracks?.[0];
   const measures = track?.measures || [];
   const tuning = Array.isArray(track?.tuning?.strings) ? track.tuning.strings : DEFAULT_TUNING;
@@ -5652,8 +5686,8 @@ function buildNoteEvents(score) {
   if (!notes.length) return [];
 
   const byKey = new Map(notes.map((note) => [note.key, note]));
-  const ties = collectTieLinks(measures, notes, byKey);
-  const legatos = collectLegatoLinks(notes, byKey, ties.suppressed);
+  const ties = collectTieLinks(measures, notes, byKey, loopStartTick);
+  const legatos = collectLegatoLinks(notes, byKey, ties.suppressed, loopStartTick);
   const suppressed = new Set([...ties.suppressed, ...legatos.suppressed]);
   const claimed = new Set();
   const events = [];
@@ -5663,6 +5697,7 @@ function buildNoteEvents(score) {
     const accented = note.modifiers.some((mod) => mod.accent);
     const palmMute = Boolean(note.palmMute);
     const cut = Boolean(note.cut);
+    const slideIn = modifierOf(note, 'slideIn');
     const event = {
       tick: note.tick,
       duration: note.duration,
@@ -5677,6 +5712,7 @@ function buildNoteEvents(score) {
       cut,
       velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
       measureIndex: note.measureIndex,
+      slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
       bends: []
     };
     let current = note;
@@ -5689,6 +5725,8 @@ function buildNoteEvents(score) {
       if (tieTarget) {
         const target = byKey.get(tieTarget);
         if (!target || seen.has(target.key)) break;
+        // 循环起点是 tie 目标时，源音不能把循环内的目标音并入上一遍。
+        if (Number.isFinite(loopStartTick) && current.tick < loopStartTick && target.tick <= loopStartTick) break;
         seen.add(target.key);
         claimed.add(target.key);
         endTick = Math.max(endTick, target.tick + target.duration);
@@ -5712,6 +5750,8 @@ function buildNoteEvents(score) {
           );
           event.bends.push({
             atSeconds: Math.max(0, targetAt - glideSeconds),
+            targetTicks: Math.max(1, target.tick - note.tick),
+            gapTicks: Math.max(1, target.tick - current.tick),
             mode: 'glide',
             glideSeconds,
             midi: target.midi
@@ -5719,6 +5759,8 @@ function buildNoteEvents(score) {
         } else {
           event.bends.push({
             atSeconds: tickToSeconds(target.tick - note.tick, tempo),
+            targetTicks: Math.max(1, target.tick - note.tick),
+            gapTicks: 0,
             mode: 'step',
             glideSeconds: 0,
             touch: legato.type,
@@ -5751,6 +5793,49 @@ function eventSeconds(ticks, tempo, { palmMute = false, cut = false, sustain = f
   if (sustain) return seconds;
   const cap = cut ? 0.12 : palmMute ? 0.18 : 0.5;
   return Math.min(cap, seconds);
+}
+
+// 事件按 tick 存储，排程时再按当前 tempo 换算秒。循环加速后每种技巧的
+// 目标时间与滑音窗口都会重算，不会沿用上一遍的秒数。
+function materializeEventForTempo(event, tempo, { loopEndTick = null } = {}) {
+  if (!event || event.role !== 'note') return event;
+  let durationSeconds = eventSeconds(event.duration, tempo, {
+    palmMute: event.palm_mute,
+    cut: event.cut,
+    sustain: Boolean(event.sustain)
+  });
+  if (
+    Number.isFinite(loopEndTick) &&
+    loopEndTick > event.tick
+  ) {
+    const remain = tickToSeconds(loopEndTick - event.tick, tempo);
+    durationSeconds = Math.min(durationSeconds, Math.max(0.02, remain));
+  }
+
+  const bends = (Array.isArray(event.bends) ? event.bends : []).map((bend) => {
+    const targetAt = Number.isFinite(bend.targetTicks)
+      ? tickToSeconds(bend.targetTicks, tempo)
+      : Math.max(0, Number(bend.atSeconds) || 0);
+    if (bend.mode === 'glide' && Number.isFinite(bend.gapTicks) && bend.gapTicks > 0) {
+      const gapSeconds = tickToSeconds(bend.gapTicks, tempo);
+      const glideSeconds = Math.min(
+        gapSeconds * 0.8,
+        Math.min(0.05, Math.max(0.02, gapSeconds * 0.1))
+      );
+      return {
+        ...bend,
+        atSeconds: Math.max(0, targetAt - glideSeconds),
+        glideSeconds
+      };
+    }
+    return {
+      ...bend,
+      atSeconds: targetAt,
+      glideSeconds: 0
+    };
+  }).filter((bend) => bend.atSeconds < durationSeconds);
+
+  return { ...event, durationSeconds, bends };
 }
 
 function collectNoteHeads(measures, tuning) {
@@ -5787,7 +5872,7 @@ function collectNoteHeads(measures, tuning) {
   return notes.sort((a, b) => a.tick - b.tick || a.string - b.string);
 }
 
-function collectTieLinks(measures, notes, byKey) {
+function collectTieLinks(measures, notes, byKey, loopStartTick = null) {
   const next = new Map();
   const notesAt = new Map();
   for (const note of notes) {
@@ -5832,10 +5917,18 @@ function collectTieLinks(measures, notes, byKey) {
     }
   }
 
+  // 循环从 tie 目标起播时，目标音必须重新起音，不能因源音在循环外被静音。
+  if (Number.isFinite(loopStartTick)) {
+    for (const targetKey of next.values()) {
+      const target = byKey.get(targetKey);
+      if (target && target.tick === loopStartTick) suppressed.delete(targetKey);
+    }
+  }
+
   return { next, suppressed };
 }
 
-function collectLegatoLinks(notes, byKey, tieSuppressed) {
+function collectLegatoLinks(notes, byKey, tieSuppressed, loopStartTick = null) {
   const next = new Map();
   const suppressed = new Set();
   const byString = new Map();
@@ -5866,6 +5959,8 @@ function collectLegatoLinks(notes, byKey, tieSuppressed) {
     }
     if (!target || target.fret !== Number(wanted)) continue;
     if (tieSuppressed.has(target.key)) continue;
+    // 循环起点上的目标音独立起音，不能继续被循环外的源音“连”掉。
+    if (Number.isFinite(loopStartTick) && target.tick <= loopStartTick) continue;
     if (!next.has(note.key)) {
       next.set(note.key, { targetKey: target.key, type });
       suppressed.add(target.key);
@@ -5901,14 +5996,14 @@ function validFret(value) {
 
 // P3-c 第一版：把同一 tick 的 note/pluck 按扫弦方向串起来，相邻弦固定 12 ms。
 // 只改变起音顺序，不改变音色/力度；没有实际发声弦的 strum 不生成事件。
-function buildStrumEvents(score) {
-  const base = buildNoteEvents(score);
+function buildStrumEvents(score, options = {}) {
+  const base = buildNoteEvents(score, options);
   return collectStrumEvents(score, base).events;
 }
 
 // P3-c 的演奏事件：普通单音 + 扫弦展开后的单音；被 strum 覆盖的原始 note 不再重复发声。
-function buildPerformanceEvents(score) {
-  const base = buildNoteEvents(score);
+function buildPerformanceEvents(score, options = {}) {
+  const base = buildNoteEvents(score, options);
   const { events: strums, covered } = collectStrumEvents(score, base);
   const notes = base.filter((event) => !covered.has(noteKey(event)));
   return [...notes, ...strums].sort(compareNoteEvent);
@@ -5986,10 +6081,10 @@ function compareNoteEvent(a, b) {
 }
 
 // P3 的统一事件表：click 与演奏事件按 tick 合并；同一 tick 先 click、再按扫弦/弦号排单音。
-function buildAudioEvents(score, { click = true, notes = true, playPlan = null } = {}) {
+function buildAudioEvents(score, { click = true, notes = true, playPlan = null, loopStartScoreTick = null } = {}) {
   const events = [];
   if (click) events.push(...buildClickEvents(score));
-  if (notes) events.push(...buildPerformanceEvents(score));
+  if (notes) events.push(...buildPerformanceEvents(score, { loopStartTick: loopStartScoreTick }));
   const rank = (event) => (event.role === 'note' ? 1 : 0);
   const ranked = events.sort((a, b) => (
     a.tick - b.tick ||
@@ -6106,8 +6201,11 @@ class AudioScheduler {
         // 起播/恢复时，窗口内已经过去几十毫秒的拍点仍然补一声，但不补更早的。
         if (at < now - 0.02) continue;
         const when = Math.max(at, now + 0.003);
+        const runtimeEvent = event.role === 'note'
+          ? materializeEventForTempo(event, this.tempo, { loopEndTick: this.loop?.endTick })
+          : event;
         const create = event.role === 'note' ? this.createNote : this.createClick;
-        const source = create ? create(when, event) : null;
+        const source = create ? create(when, runtimeEvent) : null;
         if (source) {
           this.sources.add(source);
           const release = () => this.sources.delete(source);
@@ -6164,7 +6262,7 @@ function normalizeLoop(loop) {
   return { startTick: Math.max(0, start), endTick: end, length: end - Math.max(0, start) };
 }
 
-return { buildClickEvents, midiForNote, buildNoteEvents, buildStrumEvents, buildPerformanceEvents, buildAudioEvents, firstEventAtOrAfter, AudioScheduler };
+return { buildClickEvents, midiForNote, buildNoteEvents, materializeEventForTempo, buildStrumEvents, buildPerformanceEvents, buildAudioEvents, firstEventAtOrAfter, AudioScheduler };
 })();
 MODULES['tab-render-svg.js'] = (function () {
 // 六线谱渲染（TabView v0.1）：弦线、品数字、技巧记号、和弦行、和弦指法图
@@ -6874,6 +6972,9 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
         out.push(`<circle class="staccato-mark" cx="${round(x)}" cy="${round(y - size - 7)}" r="1.35" fill="${color.modifier}"/>`);
       }
 
+      // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
+      const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
+      if (slideIn) drawSlideIn(out, { x, size }, y, slideIn, metrics, color);
       const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
       previous.set(stringNo, { x, y, size, tech, fret: fretObj?.fret });
     }
@@ -6984,8 +7085,25 @@ function drawSlide(out, prev, next, y, tech, metrics, color) {
   const up = slide?.direction !== 'Down';
   const y1 = up ? y + 2 : y - 3;
   const y2 = up ? y - 3 : y + 2;
-  out.push(`<line x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(`<line class="slide-out-mark" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
   out.push(text((x1 + x2) / 2, Math.min(y1, y2) - 5, 's', {
+    size: metrics.modifierFontSize,
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'middle'
+  }));
+}
+
+// 滑入：在目标音左侧画一小段进入线，编号仍在音上。
+function drawSlideIn(out, note, y, slideIn, metrics, color) {
+  const half = note.size * 0.34;
+  const above = slideIn?.direction === 'above';
+  const x1 = note.x - half - 10;
+  const x2 = note.x - half - 1;
+  const y1 = y + (above ? -7 : 7);
+  const y2 = y;
+  out.push(`<line class="slide-in-mark" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(text((x1 + x2) / 2 - 3, Math.min(y1, y2) - 4, 's', {
     size: metrics.modifierFontSize,
     weight: 600,
     fill: color.modifier,
