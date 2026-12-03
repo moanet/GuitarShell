@@ -25,6 +25,7 @@ export const fret = {
   at: (value) => ({ fret: clampFret(value) }),
   muted: () => ({ muted: {} }),
   harmonic: (value) => ({ harmonic: clampFret(value) }),
+  palmMuted: (value) => ({ fret: clampFret(value), palm_muted: {} }),
   unknown: () => ({ unknown: {} })
 };
 

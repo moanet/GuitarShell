@@ -371,6 +371,19 @@ function noteFlag(note, name) {
   return Boolean(noteProp(note, name));
 }
 
+// GPIF 的布尔属性有时写空节点，有时写 0/1；不能只看节点是否存在。
+function noteFlagOn(note, name) {
+  const prop = noteProp(note, name);
+  const directNode = kid(note, name);
+  if (!prop && !directNode) return false;
+  const child = prop ? kid(prop, name) : directNode;
+  const direct = String(prop?.text ?? '').trim();
+  const childText = String(child?.text ?? '').trim();
+  const raw = (direct || childText).toLowerCase();
+  if (!raw) return true;
+  return !['0', 'false', 'no', 'none', 'off'].includes(raw);
+}
+
 function noteAccent(note) {
   return intText(note, 'Accent', 0) > 0;
 }
@@ -444,8 +457,14 @@ function noteTech(note) {
 }
 
 function kindFret(kindValue) {
-  const value = kindValue?.note?.fret;
-  return typeof value?.fret === 'number' ? Math.round(value.fret) : null;
+  const value = kindFretBody(kindValue);
+  if (typeof value?.fret === 'number') return Math.round(value.fret);
+  if (typeof value?.harmonic === 'number') return Math.round(value.harmonic);
+  return null;
+}
+
+function kindFretBody(kindValue) {
+  return kindValue?.note?.fret || kindValue?.pluck?.fret || null;
 }
 
 function noteCountForTrack(masterBars, barById, voiceById, beatById, trackIndex) {
@@ -481,26 +500,40 @@ const NOTE_VALUES = {
   '256th': 8
 };
 
-function rhythmTicks(rhythm) {
-  if (!rhythm) return PPQ;
-  let value = NOTE_VALUES[textOf(rhythm, 'NoteValue', 'Quarter')] || PPQ;
+function rhythmMarks(rhythm) {
   const dot = kid(rhythm, 'AugmentationDot');
   const dots = Number.parseInt(dot?.attrs?.count || '0', 10) || 0;
-  if (dots) value *= 2 - 0.5 ** dots;
   const tuplet = kid(rhythm, 'PrimaryTuplet');
   const num = Number.parseFloat(tuplet?.attrs?.num || '0') || 0;
   const den = Number.parseFloat(tuplet?.attrs?.den || '0') || 0;
-  if (num > 0 && den > 0) value *= den / num;
+  return { dots, tuplet: num > 0 && den > 0 ? { num, den } : null };
+}
+
+function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
+  if (!rhythm) return PPQ;
+  let value = NOTE_VALUES[textOf(rhythm, 'NoteValue', 'Quarter')] || PPQ;
+  if (marks.dots) value *= 2 - 0.5 ** marks.dots;
+  if (marks.tuplet) value *= marks.tuplet.den / marks.tuplet.num;
   return Math.max(1, Math.round(value));
 }
 
 function fretOf(note) {
-  if (noteProp(note, 'Muted')) return { muted: {} };
-  const harmonic = noteProp(note, 'HarmonicType');
-  if (harmonic && textOf(harmonic, 'HType', '').toLowerCase() !== 'noharmonic') {
-    return { harmonic: intText(noteProp(note, 'Fret'), 'Fret', 0) };
+  const palmMuted = noteFlagOn(note, 'PalmMute');
+  const staccato = noteFlagOn(note, 'Staccato');
+  let value;
+  if (noteFlagOn(note, 'Muted')) {
+    value = { muted: {} };
+  } else {
+    const harmonic = noteProp(note, 'HarmonicType');
+    if (harmonic && textOf(harmonic, 'HType', '').toLowerCase() !== 'noharmonic') {
+      value = { harmonic: intText(noteProp(note, 'Fret'), 'Fret', 0) };
+    } else {
+      value = { fret: intText(noteProp(note, 'Fret'), 'Fret', 0) };
+    }
   }
-  return { fret: intText(noteProp(note, 'Fret'), 'Fret', 0) };
+  if (palmMuted) value.palm_muted = {};
+  if (staccato) value.staccato = {};
+  return value;
 }
 
 function noteKind(note, stringCount = 6) {
@@ -631,7 +664,10 @@ function addTieItem(measures, source, target, stats, seen) {
 // GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
-  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, lyrics: 0, accent: 0, skipped: 0 };
+  const stats = {
+    tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, lyrics: 0, accent: 0,
+    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, skipped: 0
+  };
   const seenTies = new Set();
   const byString = new Map();
 
@@ -694,13 +730,21 @@ function applyTechniques(measures, entries, issues) {
 
   for (const measure of measures) {
     for (const item of measure.items || []) {
+      if (item.kind?.rest) stats.rest += 1;
       if (item.kind?.strum) stats.strum += 1;
       if (item.kind?.strum?.accent || (item.modifiers || []).some((m) => m.accent)) stats.accent += 1;
+      if ((item.modifiers || []).some((m) => m.dotted)) stats.dotted += 1;
+      if ((item.modifiers || []).some((m) => m.tuplet)) stats.tuplet += 1;
+      if ((item.modifiers || []).some((m) => m.cut)) stats.cut += 1;
+      const fretBody = kindFretBody(item.kind);
+      if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
+      if (fretBody?.palm_muted) stats.palmMute += 1;
     }
     stats.lyrics += (measure.lyrics || []).length;
   }
 
-  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum + stats.lyrics + stats.accent;
+  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum + stats.lyrics + stats.accent +
+    stats.rest + stats.dotted + stats.tuplet + stats.harmonic + stats.palmMute + stats.cut;
   if (mapped || stats.skipped) {
     const parts = [];
     if (stats.tie) parts.push(`延音线 ${stats.tie}`);
@@ -710,6 +754,12 @@ function applyTechniques(measures, entries, issues) {
     if (stats.strum) parts.push(`扫弦 ${stats.strum}`);
     if (stats.lyrics) parts.push(`歌词 ${stats.lyrics}`);
     if (stats.accent) parts.push(`重音 ${stats.accent}`);
+    if (stats.rest) parts.push(`休止 ${stats.rest}`);
+    if (stats.dotted) parts.push(`附点 ${stats.dotted}`);
+    if (stats.tuplet) parts.push(`三连音 ${stats.tuplet}`);
+    if (stats.harmonic) parts.push(`泛音 ${stats.harmonic}`);
+    if (stats.palmMute) parts.push(`手掌闷音 ${stats.palmMute}`);
+    if (stats.cut) parts.push(`切音 ${stats.cut}`);
     const skipped = stats.skipped ? `；${stats.skipped} 处缺少同弦目标音，已保留为普通音符` : '';
     issues.push({
       level: 'Info',
@@ -857,10 +907,14 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         const beat = beatById.get(beatId);
         if (!beat) continue;
         const rhythmRef = kid(beat, 'Rhythm')?.attrs?.ref || '';
-        const duration = rhythmTicks(rhythmById.get(rhythmRef));
+        const rhythm = rhythmById.get(rhythmRef);
+        const marks = rhythmMarks(rhythm);
+        const duration = rhythmTicks(rhythm, marks);
         voiceEvents.push({
           tick,
           duration,
+          dots: marks.dots,
+          tuplet: marks.tuplet,
           beat,
           noteIds: textOf(beat, 'Notes').split(/\s+/).filter(Boolean),
           voice: voiceId,
@@ -911,12 +965,17 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       }
       for (const entry of eventNotes.sort((a, b) => a.stringNo - b.stringNo)) {
         const accented = !strumEvent && noteAccent(entry.note);
+        const modifiers = [];
+        if (accented) modifiers.push(modifier.accent());
+        if (entry.event.dots) modifiers.push(modifier.dotted(entry.event.dots));
+        if (entry.event.tuplet) modifiers.push(modifier.tuplet(entry.event.tuplet.num, entry.event.tuplet.den));
+        if (kindFretBody(entry.kind)?.staccato) modifiers.push(modifier.cut());
         const item = {
           tick,
           duration: entry.event.duration,
           voice: 0,
           kind: entry.kind,
-          modifiers: accented ? [modifier.accent()] : []
+          modifiers
         };
         items.push(item);
         noteEntries.push({

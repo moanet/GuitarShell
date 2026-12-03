@@ -178,7 +178,7 @@ test('P3-b：弦号+品数转 MIDI，保留全局 tick 与时长', () => {
   assert.equal(midiForNote(1, 25), null);
 });
 
-test('P3-b：x、闷音、泛音、裸拨弦和不支持的事件不发声', () => {
+test('P3-b：x、闷音、裸拨弦和不支持的事件不发声；泛音按普通品发声', () => {
   const score = makeScore(measures4_4(1));
   score.tracks[0].measures[0].items = [
     { tick: 0, duration: 480, kind: { pluck: { string: 1, fret: null } } },
@@ -190,7 +190,10 @@ test('P3-b：x、闷音、泛音、裸拨弦和不支持的事件不发声', () 
     { tick: 0, duration: 480, kind: { rest: {} } },
     { tick: 0, duration: 480, kind: { strum: { direction: 'Down', strings: { from: 6, to: 1 } } } }
   ];
-  assert.deepEqual(buildNoteEvents(score), []);
+  const events = buildNoteEvents(score);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].fret, 12);
+  assert.equal(events[0].harmonic, true);
 });
 
 test('P3-b：click 与单音按 tick 合并，同 tick 先 click 再 note', () => {

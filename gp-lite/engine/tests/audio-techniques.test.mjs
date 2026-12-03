@@ -42,6 +42,7 @@ test('tie：目标音不重复拨弦，源音时值延长到目标音结束', ()
   assert.equal(events[0].duration, 2400);
   assert.equal(events[0].tieExtended, true);
   assert.equal(events[0].sustain, true);
+  assert.ok(events[0].durationSeconds > 0.5, 'tie 长音不应被 0.5s 上限截断');
   assert.deepEqual(events[0].bends, []);
 });
 

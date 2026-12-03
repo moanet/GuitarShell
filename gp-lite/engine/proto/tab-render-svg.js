@@ -81,6 +81,7 @@ export function renderTabSVG(score, layout, options = {}) {
     drawBarlines(out, system, color);
     drawRepeatMarks(out, system, color);
     drawMeasureNumbers(out, system, color);
+    drawRests(out, system, layout, color);
     drawStrumArrows(out, system, layout, color, tieTargets);
     drawRhythmStems(out, system, layout, color, tieTargets);
     const anchors = drawChordDiagrams(out, system, layout, color);
@@ -89,6 +90,8 @@ export function renderTabSVG(score, layout, options = {}) {
       keySignature: score.metadata.key_signature
     });
     drawNotes(out, system, layout, color);
+    drawTuplets(out, system, layout, color);
+    drawPalmMutes(out, system, layout, color);
     drawLyrics(out, system, layout, color);
   }
 
@@ -489,6 +492,117 @@ function attackX(box, tick, layout) {
   return layout.tickToX(box, tick);
 }
 
+// 休止：用矢量符号画在谱面中线上，不再留空白占位。
+// 全休止 / 二分休止用横块，四分及更短用折线；首版只求可辨，不追求 SMuFL 字形。
+function drawRests(out, system, layout, color) {
+  const gap = Number(layout.metrics?.stringGap) || 18;
+  const mid = ((system.stringY[3] || 0) + (system.stringY[4] || 0)) / 2;
+  for (const box of system.measures) {
+    for (const item of box.measure.items || []) {
+      if (Object.keys(item.kind || {})[0] !== 'rest') continue;
+      if (!inSegment(box, item.tick)) continue;
+      const x = attackX(box, item.tick, layout);
+      const duration = Math.max(1, Number(item.duration) || 480);
+      const kindName = duration >= 1920 ? 'whole' : duration >= 960 ? 'half' : duration >= 240 ? 'quarter' : 'eighth';
+      out.push(`<g class="rest rest-${kindName}" data-rest-duration="${Math.round(duration)}">`);
+      if (kindName === 'whole') {
+        out.push(`<rect x="${round(x - 5)}" y="${round(mid - 2)}" width="10" height="4" rx="0.8" fill="${color.fret}"/>`);
+      } else if (kindName === 'half') {
+        out.push(`<rect x="${round(x - 5)}" y="${round(mid - 6)}" width="10" height="4" rx="0.8" fill="${color.fret}"/>`);
+      } else {
+        const top = mid - gap * 0.55;
+        const bottom = mid + gap * 0.55;
+        out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(mid - gap * 0.18)} L ${round(x + 2)} ${round(mid)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
+      }
+      out.push('</g>');
+    }
+  }
+}
+
+// 三连音：连续同 tuplet 的音符合并成一条括号，避免每个音都重复写“3”。
+function drawTuplets(out, system, layout, color) {
+  for (const box of system.measures) {
+    const entries = [];
+    const seenTicks = new Set();
+    for (const item of box.measure.items || []) {
+      const name = Object.keys(item.kind || {})[0];
+      if (name !== 'note' && name !== 'pluck') continue;
+      if (!inSegment(box, item.tick)) continue;
+      const tuplet = (item.modifiers || []).find((mod) => mod.tuplet)?.tuplet;
+      if (!tuplet || seenTicks.has(item.tick)) continue;
+      seenTicks.add(item.tick);
+      entries.push({
+        tick: item.tick,
+        duration: Math.max(1, Number(item.duration) || 1),
+        x: attackX(box, item.tick, layout),
+        num: Number(tuplet.num) || 3,
+        den: Number(tuplet.den) || 2
+      });
+    }
+    entries.sort((a, b) => a.tick - b.tick);
+
+    const drawRun = (run) => {
+      if (!run.length) return;
+      const first = run[0];
+      const last = run[run.length - 1];
+      const y = system.staffTop - 18;
+      const x1 = first.x - 5;
+      const x2 = Math.max(first.x + 5, last.x + 5);
+      const label = String(first.num);
+      const labelX = (x1 + x2) / 2;
+      const rectW = label.length * 5 + 6;
+      out.push(`<g class="tuplet-mark" data-tuplet="${first.num}:${first.den}">`);
+      out.push(`<rect x="${round(labelX - rectW / 2)}" y="${round(y - 6)}" width="${round(rectW)}" height="11" fill="${color.surface}"/>`);
+      out.push(`<path d="M ${round(x1)} ${round(y + 4)} L ${round(x1)} ${round(y)} L ${round(x2)} ${round(y)} L ${round(x2)} ${round(y + 4)}" fill="none" stroke="${color.modifier}" stroke-width="0.9"/>`);
+      out.push(text(labelX, y - 5, label, {
+        size: 8.5,
+        weight: 600,
+        fill: color.modifier,
+        anchor: 'middle'
+      }));
+      out.push('</g>');
+    };
+
+    let run = [];
+    for (const entry of entries) {
+      const prev = run[run.length - 1];
+      if (prev && (prev.num !== entry.num || prev.den !== entry.den || entry.tick - (prev.tick + prev.duration) > 2)) {
+        drawRun(run);
+        run = [];
+      }
+      run.push(entry);
+    }
+    drawRun(run);
+  }
+}
+
+// 手掌闷音：每个发声 tick 只标一次，放在谱表上方，和 x 死音区分。
+function drawPalmMutes(out, system, layout, color) {
+  for (const box of system.measures) {
+    const ticks = new Set();
+    for (const item of box.measure.items || []) {
+      const name = Object.keys(item.kind || {})[0];
+      if (name !== 'note' && name !== 'pluck') continue;
+      if (!inSegment(box, item.tick)) continue;
+      if (!item.kind?.[name]?.fret?.palm_muted) continue;
+      ticks.add(item.tick);
+    }
+    for (const tick of ticks) {
+      const x = attackX(box, tick, layout);
+      const y = system.staffTop - 6;
+      out.push(`<g class="palm-mute" data-tick="${tick}">`);
+      out.push(`<rect x="${round(x - 8)}" y="${round(y - 5)}" width="16" height="10" rx="2" fill="${color.surface}"/>`);
+      out.push(text(x, y, 'PM', {
+        size: 7.5,
+        weight: 700,
+        fill: color.modifier,
+        anchor: 'middle'
+      }));
+      out.push('</g>');
+    }
+  }
+}
+
 function drawNotes(out, system, layout, color) {  const metrics = layout.metrics;
   const previous = new Map();
 
@@ -505,8 +619,10 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
 
       const y = system.stringY[stringNo];
       const fretObj = body.fret;
-      const isMuted = Boolean(fretObj?.muted) || (name === 'pluck' && fretObj?.fret == null);
-      const label = isMuted ? 'x' : String(fretObj?.fret ?? '');
+      const isMuted = Boolean(fretObj?.muted) || (name === 'pluck' && fretObj?.fret == null && fretObj?.harmonic == null);
+      const fretValue = fretObj?.fret ?? fretObj?.harmonic;
+      const label = isMuted ? 'x' : (fretValue == null ? '' : String(fretValue));
+      const harmonic = fretObj?.harmonic !== undefined;
       const twoDigit = label.length > 1;
       const size = twoDigit ? metrics.twoDigitFontSize : metrics.fretFontSize;
       const prev = previous.get(stringNo);
@@ -532,13 +648,27 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
         anchor: 'middle'
       }));
 
+      // 自然泛音：首版用菱形外框保留标记，音高仍按品数发声。
+      if (harmonic) {
+        const r = Math.max(5.5, size * 0.62) + (twoDigit ? 2 : 0);
+        out.push(`<path class="harmonic-marker" d="M ${round(x)} ${round(y - r)} L ${round(x + r)} ${round(y)} L ${round(x)} ${round(y + r)} L ${round(x - r)} ${round(y)} Z" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+      }
+
       // 重音：品数字上方短横线
       if ((item.modifiers || []).some((m) => m.accent)) {
         out.push(`<line x1="${round(x - 4)}" y1="${round(y - size - 3)}" x2="${round(x + 4)}" y2="${round(y - size - 3)}" stroke="${color.accent}" stroke-width="1.5"/>`);
       }
-      // 附点：右侧小圆点
-      if ((item.modifiers || []).some((m) => m.dotted)) {
-        out.push(`<circle cx="${round(x + halfW + 2)}" cy="${round(y - 6)}" r="1" fill="${color.fret}"/>`);
+      // 附点：右侧小圆点；双附点按 count 叠加
+      const dotted = (item.modifiers || []).find((m) => m.dotted);
+      if (dotted) {
+        const count = Math.max(1, Number(dotted.dotted?.count) || 1);
+        for (let i = 0; i < count; i += 1) {
+          out.push(`<circle class="dotted-mark" cx="${round(x + halfW + 2 + i * 3)}" cy="${round(y - 6)}" r="1" fill="${color.fret}"/>`);
+        }
+      }
+      // 切音：品数字上方的短促点
+      if ((item.modifiers || []).some((m) => m.cut)) {
+        out.push(`<circle class="staccato-mark" cx="${round(x)}" cy="${round(y - size - 7)}" r="1.35" fill="${color.modifier}"/>`);
       }
 
       const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;

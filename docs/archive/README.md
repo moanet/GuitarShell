@@ -2,6 +2,7 @@
 
 这里保存已完成的迭代任务书，只用于追溯当时的范围、验收和决策过程。
 
+- 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M5.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M5.md)：M5 记号收口；休止符、附点 / 三连音、自然泛音、手掌闷音、切音与 3/4 / 6/8 视觉补证，新增 3 条测试并全量 64/64。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M4.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M4.md)：M4 重音；普通音符写 `modifier.accent`，扫弦箭头加粗，播放力度 1.25 / 1 接入 `createToneNote()`，真实样本 12 个重音扫弦与 3 条新测。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M3.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M3.md)：M3 歌词；确认 Beat 级 `<Lyrics><Line>` 并写入 `measure.lyrics`，真实样本 A/B/C/D、播放器截图与 3 条新测。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M2.md](CURRENT_TASK-0.2.2-dev-gp-import-mapping-M2.md)：M2 扫弦；确认 `Brush/Direction` 并落 `kind.strum`，真实样本 32 扫弦、音频不重复拨弦、360×900 截图与 3 条新测。

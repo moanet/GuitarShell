@@ -313,32 +313,32 @@
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M4 重音证据版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的证据；M2 已补扫弦的下扫、上扫、闷扫、箭头与播放顺序；M3 已补逐拍歌词、延音、无词空行与播放器可见；M4 已补普通音符与扫弦拍首重音、力度差异和报告计数。切音、手掌闷音、休止符绘制、附点 / 三连音记号仍是缺口。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M5 记号收口版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 普通音符 | `Notes` | `kind.note` / `pluck` | 谱面音高与播放音高一致 | 真实样本 + 现有单测 | 已验 | `gpif-import.test.mjs` 基础样本 + `Marooned` 播放路径 |
-| 休止 | 空 `Beat` / 无 `Notes` | `kind.rest` | 该拍留空，不发声 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 部分实现 | 休止拍生成 `kind.rest`，`tick` / `duration` 正确；`Marooned` 50 处、`白色公路` 1 处；`tab-render-svg.js` 无 `rest` 分支，目前是空白占位，未画休止符；是否接受空白需拍板 |
+| 休止 | 空 `Beat` / 无 `Notes` | `kind.rest` + `drawRests()` | 该拍画休止符，不发声 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验 | 休止拍生成 `kind.rest`，按 `duration` 画全 / 二分横块、四分 / 八分折线；合成样本 `techStats.rest = 2`，SVG 有 `rest rest-quarter`；音频层不发声；`Marooned` 50 处、`白色公路` 1 处走同一分支；截图为矢量近似，不是 SMuFL 字形 |
 | 和弦名 | `Beat/Chord`、`DiagramCollection` | 和弦名 + 指法图 | 名与图正确，时间跨度正确 | `gpif-mapping.test.mjs` + `guitarpro7__chords.gp` + 既有真机截图 | 部分实现 | D 0–960、Am 960–1920 已断言；真实样本 8 个和弦名；`guitarpro7__chords.svg` 与真机 `gs-chord-fixed2.png` 可见名称与指法图；指法图尚未纳入 M1 专项断言；自定义 Voicing 按 7.3 不做 |
-| 扫弦 | `Beat/Properties/Property name="Brush"` → `Direction` | `kind.strum` | 箭头、方向、弦范围、播放顺序 | `gpif-strum.test.mjs` + `三套二节奏练习.gp` + 360×900 截图 | 已验 | 入口是 `Brush/Direction`，不是 `<Strum>`；真实样本 3 小节 99 音符 + 32 个扫弦（16 下 / 16 上），音频按方向以 12ms 展开且原 note 不重复发声；合成分支覆盖闷扫；`techStats.strum` 计数；截图 `dist/gp-import-samples/extracted/render/strum-360x900.png`；闷扫真实样本与手掌闷音细分留 M5 |
-| 附点 | `AugmentationDot` | `rhythmTicks()` 乘时值 | 附点时值正确 | `gpif-mapping.test.mjs` + `Marooned` | 部分实现 | 附点四分 `duration = 720` 已断言；`Marooned` 有 28 个 720 tick 项目；未写入 `modifier.dotted`，谱面不画附点 |
+| 扫弦 | `Beat/Properties/Property name="Brush"` → `Direction` | `kind.strum` | 箭头、方向、弦范围、播放顺序 | `gpif-strum.test.mjs` + `三套二节奏练习.gp` + 360×900 截图 | 已验 | 入口是 `Brush/Direction`，不是 `<Strum>`；真实样本 3 小节 99 音符 + 32 个扫弦（16 下 / 16 上），音频按方向以 12ms 展开且原 note 不重复发声；合成分支覆盖闷扫；`techStats.strum` 计数；截图 `dist/gp-import-samples/extracted/render/strum-360x900.png`；手掌闷音已在 M5 拆分 |
+| 附点 | `AugmentationDot@count` | `modifier.dotted(count)` + `drawNotes()` | 时值正确，谱面画附点 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验 | 附点四分 `duration = 720`，`modifier.dotted` 计数已写入；SVG 画 `dotted-mark`；合成样本 `techStats.dotted = 1`、截图可见 `5·`；真实 `Marooned` 有 28 个 720 tick 项目；双附点真实样本未验证，`count` 叠加已支持 |
 | 连音 | `Tie` | `kind.tie` + 延长时值 | 弧线正确，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 发声与谱面已验证 |
-| 三连音 | `PrimaryTuplet` | `rhythmTicks()` 缩放时值 | 三连音时值与布局正确 | `gpif-mapping.test.mjs` + `Marooned` | 部分实现 | 三连音八分 `duration = 160` 已断言；`Marooned` 有 59 个 160 tick 项目；未写入 `modifier.tuplet`，谱面不画三连音记号 |
+| 三连音 | `PrimaryTuplet@num/den` | `modifier.tuplet(num, den)` + `drawTuplets()` | 时值与布局正确，谱面画三连音记号 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验 | 三连音八分 `duration = 160`，`modifier.tuplet(3, 2)` 已写入；SVG 合并连续同 tuplet 为一条括号并只写一个数字，`class="tuplet-mark"`；合成样本 `techStats.tuplet = 3`、括号覆盖 7-9-7；混合 tuplet 与跨小节 tuplet 未覆盖 |
 | 击弦 | `HopoOrigin` | `modifier.hammer` | `h` 标记，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 瞬时跳频与瞬态 |
 | 勾弦 | `HopoDestination` | `modifier.pull` | `p` 标记，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 瞬时跳频与瞬态 |
 | 滑音 | `Slide`、`Slide Flags` | `modifier.slide` | `s` 标记，20–50ms 滑到目标 | `audio-techniques` + `Marooned` | 已验 | 基本滑音已验；`Slide Flags` 滑入 / 滑出语义列入 M8 |
-| 简单自然泛音 | `HarmonicType` | `note.fret.harmonic` | 泛音标记正确，是否发声需明确 | `gpif-mapping.test.mjs` + `世外桃源` / `白色公路` | 部分实现 | 解析结果确认是 `note.fret.harmonic`，不是 `kind.harmonic`；`世外桃源` 5 处、`白色公路` 6 处；渲染器无 `harmonic` 分支，音频 `numericFret()` 对泛音返回 null，既不显示也不发声 |
+| 简单自然泛音 | `HarmonicType` / `HType != noHarmonic` | `note.fret.harmonic` + 菱形 + 可听普通品音高 | 泛音标记可见，按统一口径发声 | `gpif-notation.test.mjs` + `白色公路.gp` + 360×900 截图 | 已验 | 渲染器品数取 `fret ?? harmonic`，泛音画 `harmonic-marker` 菱形；音频 `numericFret()` 支持 `{harmonic:n}`，按同品普通音高发声，`harmonic=true` 保留统计；`白色公路` 泛音 >= 6，合成样本 `techStats.harmonic = 1`；不合成泛音音色、不升八度，用户听感口径待真机确认 |
 | 重音 | GPIF `Accent` | 普通音符 `modifier.accent`；扫弦 `kind.strum.accent` | 谱面重音记号，播放有力度差异 | `gpif-accent.test.mjs` + `三套二节奏练习.gp` + 合成单音样本 + 360×900 截图 | 已验 | 普通音符在无扫弦拍写 `modifier.accent()`，沿用品数上方短横线；扫弦拍首重音只写 `kind.strum.accent`，避免每根弦重复标记；扫弦箭头由 2.6 加粗到 4.2，箭头同步加宽；音频 `velocity` 重音 1.25 / 普通 1，`makeNote()` 已把 `velocity` 传给 `createToneNote()` 的 `level`；真实样本 12 个重音扫弦、32 个扫弦，`techStats.accent = 12`；合成样本覆盖普通单音重音与扫弦拍内多弦只计一次；截图 `dist/gp-import-samples/extracted/render/accent-player-360x900.png`、`accent-note-360x900.png` |
-| 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 部分实现 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；已拍板与手掌闷音分开表达，M5 补细分 |
-| 手掌闷音 | `PalmMute` | 未映射（计划 `note.fret.palm_muted`） | PM 标记，与 `Muted` 死音分开 | 新样本 + 单测 | 缺实现 | `gpif.js` 未读 `PalmMute`；用户已拍板必须与 `Muted` 分开表达，M5 补字段、标记与播放口径；不再按 7.2 降级为普通音符 |
-| 切音 | GPIF `Staccato`（待确认） | 无 | 短音记号与时值正确 | 新样本 + 单测 | 缺实现 | 7.1 要求切音，`gpif.js` 未读 `Staccato`；本轮样本未找到可用切音样本 |
+| 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 已验 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；与手掌闷音分开表达，`Muted` 不参与 PM 标记与弱音力度 |
+| 手掌闷音 | `PalmMute` | `note.fret.palm_muted` + `PM` + 弱短音 | PM 标记，与 `Muted` 死音分开 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验（合成） | `noteFlagOn()` 同时兼容 Property 子节点与直接节点，`0/false/no/none/off` 判 false；保留品数、画 `palm-mute` 的 `PM`，`isMuted` 不把它当 `x`；音频 `palm_mute=true`、`velocity=0.55`、时长上限 0.18s，扫弦整拍全 palm 时同步降力度；真实 GP 的 `<PalmMute>` 基本是 Track 级设置，Note 级目前只有合成样本 |
+| 切音 | `Staccato` | `modifier.cut` + 品数上方点 + 短音 | 短音记号与时值正确 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验（合成） | `fretOf()` 读 `Staccato` 写 `staccato`，note item 写 `modifier.cut()`；SVG 画 `staccato-mark` 小点；音频 `cut=true`、`velocity` 乘 0.92、时长上限 0.12s；真实样本未找到 Note 级 `Staccato`，目前只有合成样本 |
 | 简单反复 | `Repeat` / `count` | `metadata.play_order` | 2 遍顺序正确 | 现有单测 + `10-repeat` | 已验 | 2 遍已测；repeat count > 2 列入 M7 |
 | 一二结尾 | `AlternateEndings` | `play_order` + `measure.ending` | 1/2 结尾顺序与括号正确 | 现有单测 + 真实样本 | 已验 | 简单 1/2 已测；`1 3`、跨小节结尾列入 M7 |
 | 歌词 | Beat `Lyrics` / `Line` | `measure.lyrics` | 歌词按拍对齐并渲染 | `gpif-lyrics.test.mjs` + `guitarpro8__lyrics-placement-below-tab.gp` + 360×900 播放器截图 | 已验 | 入口是 Beat 级 `<Lyrics><Line>`，不是 Track 级整行副本；真实样本 4 拍 `A/B/C/D` 对齐 `tick 0/480/960/1440`，`techStats.lyrics = 4`；`-` 延音由合成样本覆盖；无歌词谱 `lyricRowHeight = 0`；播放器截图 `dist/gp-import-samples/extracted/render/lyrics-player-360x900.png`；多行歌词首版只取第一非空行，`Offset` 非零语义待样本 |
 | 调弦 | `Tuning/Pitches` | `track.tuning.strings` | 弦名与特殊调弦类型正确 | Drop D 样本 + 单测 | 已验 | 已测 Drop D |
 | 变调夹 | `CapoFret` | `metadata.capo` | 谱面 capo 与播放初始化一致 | capo 2 样本 + 单测 | 已验 | 已有测试 |
 | 初始 BPM | `Tempo` | `metadata.tempo_bpm` | 初始速度正确 | 100 BPM 样本 + 单测 | 已验 | 已有测试 |
-| 初始拍号 | `MasterBar/Time` | `metadata.timeSignature` | 初始拍号与布局一致 | `gpif-mapping.test.mjs` + 真实样本 | 部分实现 | 3/4 与 6/8 的 `metadata.time_signature`、`capacity = 1440`、6/8 末拍 `tick = 1200` 与 SVG 无 NaN 已断言；尚无真实 3/4 / 6/8 样本视觉验收 |
+| 初始拍号 | `MasterBar/Time` | `metadata.timeSignature` | 初始拍号与布局一致 | `gpif-mapping.test.mjs` + `m5-notation.gp` + 真实 6/8 样本 + 360×900 播放器截图 | 已验（3/4 仅合成） | 3/4 与 6/8 的 `metadata.time_signature`、`capacity = 1440`、6/8 末拍 `tick = 1200` 与 SVG 无 NaN 已断言；合成 4 小节样本前两节 4/4、第三节 3/4、第四节 6/8，截图可见 3/4 三音与 6/8 六音；真实样本 `再见了 最爱的人.gp` 播放器 chip 为 `6/8`、2 小节、`total = 2880`、无 NaN，截图 `m5-sixeight-player-360x900.png`；尚无真实 3/4 歌曲样本 |
 
 维护规则：
 
@@ -356,6 +356,9 @@
 * 附点 / 三连音：必须画附点与三连音记号，不能只保证时值。
 * 自然泛音：首版只显示泛音标记，声音统一处理；标记要保留，便于统计。
 * 闷音：`Muted` 死音与手掌闷音必须分开表达。
+* 手掌闷音：保留品数，谱面标 `PM`，播放弱且短；`Muted` 仍是 `x` 且静音，两者不混用。
+* 切音：谱面在品数上方标小点，播放时长压短。
+* 自然泛音发声：首版按同品普通音高发声，不合成泛音音色、不升八度；`harmonic` 标记保留统计。
 * 扫弦：使用 `I:\吉他\三套二节奏练习.gp`，覆盖三连音与拍首重音。
 * 歌词：使用仓库内 `guitarpro8__lyrics-placement-below-tab.gp` 的 `A/B/C/D` 逐拍样本；Beat 级 `<Lyrics><Line>` 是逐拍入口，Track 级 `<Lyrics>` 不重复计数；多行首版只取第一非空行，`Offset` 非零语义待样本。
 * 重音：普通音符与扫弦拍首重音都算重音；扫弦拍内多根弦都带 `Accent` 时只按一个扫弦重音计数；重音播放力度必须与普通音符有可辨差异，不做静默降级。
@@ -937,6 +940,25 @@ M4 新增证据：
 * 播放器验证：Edge CDP 写入真实样本后，360×900 截图 `dist/gp-import-samples/extracted/render/accent-player-360x900.png` 显示“技巧映射：扫弦 32、重音 12”，可见 10 个首屏重音扫弦；完整渲染 `accent-360x900.png` 共 12 个。
 * 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-1949-f203d59.apk`，已包含 M2–M4，尚未做本轮真机验收。
 
+### 16.12 直接映射验收（2026-12-03，M5 记号收口）
+
+结论：**整体仍未通过，M5 本批记号项通过**。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。
+
+M5 新增证据：
+
+* `model.js` 新增 `fret.palmMuted(value)`；`gpif.js` 新增 `noteFlagOn()`，同时兼容 Property 子节点与直接节点，并把 `0 / false / no / none / off` 判为 false，避免 `<Muted>0</Muted>` 被误判。
+* `fretOf()` 新增 `PalmMute → palm_muted`、`Staccato → staccato`；`Muted` 仍只写 `muted`，`HarmonicType` 仍写 `harmonic`。
+* 新增 `rhythmMarks()` / `rhythmTicks()`：`AugmentationDot@count` 与 `PrimaryTuplet@num/den` 同时供时值与 modifier 使用；note item 写 `modifier.dotted(count)`、`modifier.tuplet(num, den)`，切音写 `modifier.cut()`。
+* `applyTechniques()` stats 扩展为休止、附点、三连音、泛音、手掌闷音、切音六项，并进入“技巧映射”Info。
+* `tab-render-svg.js` 新增 `drawRests()`、`drawTuplets()`、`drawPalmMutes()`；`drawNotes()` 支持 `harmonic` 品数、菱形外框、附点叠加与切音小点；连续同 tuplet 合并成一条括号。
+* `audio-scheduler.js` 的 `numericFret()` 支持 `{harmonic:n}`，泛音按同品普通音高发声并保留 `harmonic=true`；`palm_mute` 力度 0.55、时长上限 0.18s；`cut` 力度 0.92、时长上限 0.12s；扫弦整拍全 palm / cut 时同步处理。
+* `gpif-notation.test.mjs` 3/3 通过：模型与 SVG 记号、发声口径、真实样本泛音与 6/8 布局。
+* 旧测试已改为新行为断言：`gpif-mapping.test.mjs` 的附点 / 三连音 modifier 与泛音可听、`sheet-p3.test.mjs` 的泛音可听。全量 `node --test` 64/64 通过，`npm run check` 通过（46 个 JS 文件）。
+* 合成样本 `m5-notation.gp`：4 小节，前两节 4/4、第三节 3/4、第四节 6/8；`techStats` 为休止 2、附点 1、三连音 3、泛音 1、手掌闷音 1、切音 1；360×900 截图 `m5-notation-360x900.png` 可见休止折线、`5·`、三连音括号、菱形 12、`PM`、切音点、3/4 三音与 6/8 六音；播放器截图 `m5-notation-player-360x900.png` 的 Info 与上述计数一致。
+* 真实样本 `白色公路.gp` 泛音 >= 6，解析与发声通过；真实 6/8 样本 `再见了 最爱的人.gp` 播放器 chip `6/8`、2 小节、`total = 2880`、无 NaN，截图 `m5-sixeight-player-360x900.png`。
+* 真实 GP 的 `<PalmMute>` 基本是 Track 级演奏设置，Note 级 `PalmMute` / `Staccato` 目前只有合成样本；3/4 目前只有合成小节，尚无真实 3/4 歌曲样本。
+* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release。
+
 ## 17. 变更记录
 
 
@@ -956,3 +978,4 @@ M4 新增证据：
 | 2026-12-03 | M1 补齐矩阵证据：新增 `gpif-mapping.test.mjs` 4 条（休止 / 和弦跨度、附点 / 三连音、泛音 / 闷音、3/4 与 6/8）；真实样本确认附点 720、三连音 160、泛音与闷音字段；矩阵改为 `note.fret.harmonic` / `note.fret.muted`，扫弦 / 歌词 / 重音 / 切音仍缺实现。 |
 | 2026-12-03 | M2 扫弦：确认 GPIF 使用 `Brush/Direction`，落 `kind.strum`；真实样本 32 个扫弦（16 下 / 16 上），音频 12ms 展开且不重复拨弦，`techStats.strum` 计数；新增 `gpif-strum.test.mjs` 3 条，全量 55/55，360×900 截图可见箭头；歌词 / 重音 / 切音仍缺实现。 |
 | 2026-12-03 | M4 重音：普通音符写 `modifier.accent`，扫弦保留 `kind.strum.accent`；箭头 2.6→4.2 加粗；音频 velocity 1.25 / 1 并接入 `makeNote()` 的 `level`；真实样本 12 个重音扫弦，合成样本覆盖普通单音；新增 `gpif-accent.test.mjs` 3 条，全量 61/61，矩阵重音改为已验。 |
+| 2026-12-03 | M5 记号收口：休止符、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音、3/4 与 6/8 视觉补证落地；新增 `gpif-notation.test.mjs` 3 条，旧测试改为新行为，全量 64/64；合成样本与真实 6/8 播放器截图入档，矩阵对应项改为已验。 |

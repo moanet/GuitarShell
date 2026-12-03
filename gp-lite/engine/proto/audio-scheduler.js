@@ -70,16 +70,21 @@ export function buildNoteEvents(score) {
   for (const note of notes) {
     if (suppressed.has(note.key) || claimed.has(note.key)) continue;
     const accented = note.modifiers.some((mod) => mod.accent);
+    const palmMute = Boolean(note.palmMute);
+    const cut = Boolean(note.cut);
     const event = {
       tick: note.tick,
       duration: note.duration,
-      durationSeconds: Math.min(0.5, Math.max(0.08, tickToSeconds(note.duration, tempo))),
+      durationSeconds: eventSeconds(note.duration, tempo, { palmMute, cut }),
       midi: note.midi,
       string: note.string,
       fret: note.fret,
       role: 'note',
       accent: accented,
-      velocity: accented ? 1.25 : 1,
+      harmonic: Boolean(note.harmonic),
+      palm_mute: palmMute,
+      cut,
+      velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
       measureIndex: note.measureIndex,
       bends: []
     };
@@ -138,16 +143,23 @@ export function buildNoteEvents(score) {
     }
 
     event.duration = Math.max(1, endTick - note.tick);
-    if (event.tieExtended || event.legato) {
-      event.durationSeconds = Math.max(0.08, tickToSeconds(event.duration, tempo));
-      event.sustain = true;
-    } else {
-      event.durationSeconds = Math.min(0.5, Math.max(0.08, tickToSeconds(event.duration, tempo)));
-    }
+    event.durationSeconds = eventSeconds(event.duration, tempo, {
+      palmMute: event.palm_mute,
+      cut: event.cut,
+      sustain: Boolean(event.tieExtended || event.legato)
+    });
+    if (event.tieExtended || event.legato) event.sustain = true;
     events.push(event);
   }
 
   return events;
+}
+
+function eventSeconds(ticks, tempo, { palmMute = false, cut = false, sustain = false } = {}) {
+  const seconds = Math.max(0.08, tickToSeconds(ticks, tempo));
+  if (sustain) return seconds;
+  const cap = cut ? 0.12 : palmMute ? 0.18 : 0.5;
+  return Math.min(cap, seconds);
 }
 
 function collectNoteHeads(measures, tuning) {
@@ -173,6 +185,9 @@ function collectNoteHeads(measures, tuning) {
         midi,
         string: stringNo,
         fret,
+        harmonic: Boolean(body.fret && body.fret.harmonic !== undefined),
+        palmMute: Boolean(body.fret?.palm_muted),
+        cut: (item.modifiers || []).some((modifier) => modifier.cut),
         measureIndex: measure.index,
         modifiers: Array.isArray(item.modifiers) ? item.modifiers : []
       });
@@ -279,8 +294,11 @@ function numericFret(fret) {
   if (typeof fret === 'number' && Number.isFinite(fret)) {
     return validFret(fret);
   }
-  if (fret && typeof fret === 'object' && Number.isFinite(fret.fret)) {
-    return validFret(fret.fret);
+  if (fret && typeof fret === 'object') {
+    // 自然泛音首版按普通品发声，保留 harmonic 标记供报告统计。
+    // palm_muted 仍带 fret，不能被当成死音。
+    if (Number.isFinite(fret.fret)) return validFret(fret.fret);
+    if (Number.isFinite(fret.harmonic)) return validFret(fret.harmonic);
   }
   return null;
 }
@@ -335,6 +353,9 @@ function collectStrumEvents(score, baseEvents) {
       if (!candidates.length) return;
 
       const direction = strum.direction === 'Up' ? 1 : -1;
+      const palmMuted = candidates.every((event) => event.palm_mute);
+      const cut = candidates.every((event) => event.cut);
+      const baseVelocity = (strum.accent ? 1.25 : 1) * (palmMuted ? 0.55 : 1) * (cut ? 0.92 : 1);
       candidates.sort((a, b) => direction * (a.string - b.string));
       candidates.forEach((event, index) => {
         covered.add(noteKey(event));
@@ -342,8 +363,11 @@ function collectStrumEvents(score, baseEvents) {
           ...event,
           strum: true,
           accent: Boolean(strum.accent),
+          palm_mute: palmMuted,
+          cut,
           offsetSeconds: index * STRUM_STEP_SECONDS,
-          velocity: strum.accent ? 1.25 : 1
+          durationSeconds: Math.min(event.durationSeconds, cut ? 0.12 : palmMuted ? 0.18 : 0.5),
+          velocity: baseVelocity
         });
       });
     });

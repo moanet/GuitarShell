@@ -61,7 +61,7 @@ test('GPIF 直接映射：休止占时值，和弦名与时间跨度正确', () 
   assert.ok(!issues.some((issue) => issue.level === 'Error'));
 });
 
-test('GPIF 直接映射：附点与三连音时值正确，谱面记号当前未写入 modifier', () => {
+test('GPIF 直接映射：附点与三连音时值正确，并写入谱面 modifier', () => {
   const { score } = parseGpif(scoreXml({
     beats: [
       { rhythm: 1, notes: '100' },
@@ -78,11 +78,11 @@ test('GPIF 直接映射：附点与三连音时值正确，谱面记号当前未
   assert.equal(items.get(720).duration, 160);
   assert.equal(items.get(880).duration, 480);
   assert.equal(items.get(1360).duration, 480);
-  assert.ok(!items.get(0).modifiers.some((modifier) => modifier.dotted));
-  assert.ok(!items.get(720).modifiers.some((modifier) => modifier.tuplet));
+  assert.ok(items.get(0).modifiers.some((modifier) => modifier.dotted?.count === 1));
+  assert.ok(items.get(720).modifiers.some((modifier) => modifier.tuplet?.num === 3 && modifier.tuplet?.den === 2));
 });
 
-test('GPIF 直接映射：自然泛音写入 fret.harmonic，闷音写入 fret.muted；音频层当前不发声', () => {
+test('GPIF 直接映射：自然泛音写入 fret.harmonic，闷音写入 fret.muted；泛音可听、死音静音', () => {
   const { score } = parseGpif(scoreXml({
     beats: [
       { notes: '100' },
@@ -106,13 +106,17 @@ test('GPIF 直接映射：自然泛音写入 fret.harmonic，闷音写入 fret.m
   assert.deepEqual(normal.kind.note.fret, { fret: 3 });
 
   const events = buildNoteEvents(score);
-  assert.equal(events.length, 1);
-  assert.equal(events[0].fret, 3);
-  assert.equal(events[0].tick, 960);
+  assert.equal(events.length, 2);
+  assert.equal(events[0].tick, 0);
+  assert.equal(events[0].harmonic, true);
+  assert.equal(events[1].tick, 960);
+  assert.equal(events[1].fret, 3);
+  assert.ok(!events.some((event) => event.tick === 480), '闷音不应发声');
 
   const svg = renderTabSVG(score, layoutTab(score, { width: 720 }));
   assert.ok(!svg.includes('NaN'));
   assert.ok(svg.includes('>x</text>'), '闷音应显示为 x');
+  assert.ok(svg.includes('harmonic-marker'), '泛音应画菱形标记');
 });
 
 test('GPIF 直接映射：3/4 与 6/8 初始拍号进入 metadata 与小节容量', () => {
