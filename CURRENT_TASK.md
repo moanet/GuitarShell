@@ -31,7 +31,7 @@
 
 * 版本保持 `0.2.2` / `143` dev；未 bump、未发 `v0.2.3`、未发 Release。
 
-* M2 / M3 / M4 的代码尚未进入 APK；最新 `dist/dev/GuitarShell-dev-20261203-1809-ecf8d8f-dirty.apk` 仍是 M2 之前的构建，M4 完成后需要统一构建新 dev 包。
+* M2 / M3 / M4 已进入统一 dev 包 `dist/dev/GuitarShell-dev-20261203-1949-f203d59.apk`（`0.2.2-dev.20261203-1949` / `versionCode 143`）；尚未做本轮真机验收。
 
 ## 阶段任务表
 

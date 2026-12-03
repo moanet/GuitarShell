@@ -22,6 +22,7 @@
 - 2026-12-03 GP 导入直接映射 M2：`gpif-strum.test.mjs` 3/3 通过；全量 `node --test` 55/55，`npm run check` 通过（46 个 JS 文件）。真实样本 `三套二节奏练习.gp` 3 小节、99 音符、32 扫弦（16 下 / 16 上），`techStats.strum = 32`；360×900 截图可见箭头。歌词 / 重音 / 切音仍缺实现，版本保持 `0.2.2` dev。
 - 2026-12-03 GP 导入直接映射 M3：`gpif-lyrics.test.mjs` 3/3 通过；全量 `node --test` 58/58，`npm run check` 通过（46 个 JS 文件）。真实样本 `guitarpro8__lyrics-placement-below-tab.gp` 1 小节 4 拍，歌词 `A/B/C/D` 对齐 `tick 0/480/960/1440`，`techStats.lyrics = 4`；360×900 播放器截图可见歌词行与“技巧映射：歌词 4”。重音 / 切音仍缺实现，版本保持 `0.2.2` dev。
 - 2026-12-03 GP 导入直接映射 M4：`gpif-accent.test.mjs` 3/3 通过；全量 `node --test` 61/61，`npm run check` 通过（46 个 JS 文件）。真实样本 `三套二节奏练习.gp` 32 个扫弦、12 个重音扫弦，`techStats.accent = 12`；合成样本覆盖普通单音重音与扫弦拍内多弦只计一次；360×900 播放器截图可见加粗扫弦与“技巧映射：扫弦 32、重音 12”。切音仍缺实现，版本保持 `0.2.2` dev。
+- 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-1949-f203d59.apk`，`versionName 0.2.2-dev.20261203-1949` / `versionCode 143`，已包含 M2 扫弦、M3 歌词、M4 重音；尚未做本轮真机验收。
 
 ## [0.2.2] — 2026-12-03
 

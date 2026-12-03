@@ -935,7 +935,7 @@ M4 新增证据：
 * 真实样本 `三套二节奏练习.gp`：3 小节、131 个项目、32 个扫弦，其中 12 个拍首重音；`techStats.accent = 12`；真实样本没有普通单音重音，普通音符分支由合成样本覆盖。
 * 合成样本 `accent-sample.gp`：2 小节，第一小节两个普通单音重音 + 两个普通音，第二小节一个重音下扫 + 一个普通上扫；`techStats.accent = 3`，360×900 截图可见普通音符短横线与加粗扫弦箭头。
 * 播放器验证：Edge CDP 写入真实样本后，360×900 截图 `dist/gp-import-samples/extracted/render/accent-player-360x900.png` 显示“技巧映射：扫弦 32、重音 12”，可见 10 个首屏重音扫弦；完整渲染 `accent-360x900.png` 共 12 个。
-* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release。
+* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-1949-f203d59.apk`，已包含 M2–M4，尚未做本轮真机验收。
 
 ## 17. 变更记录
 
