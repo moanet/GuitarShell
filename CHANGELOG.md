@@ -15,6 +15,7 @@
 - GP 歌词映射：GPIF 的 Beat 级 `<Lyrics><Line>` 写入 `measure.lyrics`，按 Beat `tick` / `duration` 对齐，`-` / `_` 延音延长前字；真实样本 `guitarpro8__lyrics-placement-below-tab.gp` 解析出 `A/B/C/D` 四拍，`techStats` 增加歌词计数并进入 `技巧映射` Info；无歌词谱不增加歌词行。新增 `gpif-lyrics.test.mjs` 3 条。
 - GP 重音映射：普通音符 `<Accent>` 写 `modifier.accent`，扫弦拍首重音保留 `kind.strum.accent`；谱面普通音符画品数上方短横线，扫弦箭头加粗到 `4.2`；播放层重音 `velocity 1.25`、普通 `1`，`makeNote()` 把力度传给 `createToneNote()` 的 `level`；`techStats` 增加重音计数。真实样本 `三套二节奏练习.gp` 解析出 12 个重音扫弦。新增 `gpif-accent.test.mjs` 3 条。
 - GP 记号收口：休止按 `duration` 画全 / 二分横块与四分 / 八分折线；`AugmentationDot` 与 `PrimaryTuplet` 写入 `modifier.dotted` / `tuplet` 并画附点与三连音括号；自然泛音显示菱形并按同品普通音高发声；`PalmMute` 写入 `fret.palm_muted`，画 `PM`、力度 0.55、时长上限 0.18s；`Staccato` 写入 `modifier.cut`，画品数上方小点、时长上限 0.12s；`Muted` 仍是 `x` 且静音。新增 `gpif-notation.test.mjs` 3 条，合成样本覆盖 3/4 与 6/8，真实 6/8 样本 `再见了 最爱的人.gp` 播放器 chip 与布局通过。
+- GP 导入报告：`parseGpif()` 新增 `report`，统一给出轨号 / 轨名、6 弦调弦、capo、初始 BPM、初始拍号、小节数、原始音符数、首末发声 tick、反复结构，以及已映射 / 降级 / 忽略 / 不支持四类类型与数量；播放器 Info 改为 `Info · import_report`，原 `technique_map` 不再单独输出。`mapped` 与 `techStats` 对账，`degraded` 扫 note 级推弦、揉弦、`LetRing`、`Ghost`、`Tap`、`Slap`、`Pop`、`Trill`、`GraceNote`、泛音发声口径与技巧目标缺失，`ignored` 汇总变速 / 变拍 / 非采用轨，`Muted` 死音与手掌闷音分开计数。新增 `gpif-import.test.mjs` 报告对账断言，`gpif-notation.test.mjs` 补合成样本报告字段。
 
 **验证**
 
@@ -24,6 +25,8 @@
 - 2026-12-03 GP 导入直接映射 M3：`gpif-lyrics.test.mjs` 3/3 通过；全量 `node --test` 58/58，`npm run check` 通过（46 个 JS 文件）。真实样本 `guitarpro8__lyrics-placement-below-tab.gp` 1 小节 4 拍，歌词 `A/B/C/D` 对齐 `tick 0/480/960/1440`，`techStats.lyrics = 4`；360×900 播放器截图可见歌词行与“技巧映射：歌词 4”。重音 / 切音仍缺实现，版本保持 `0.2.2` dev。
 - 2026-12-03 GP 导入直接映射 M4：`gpif-accent.test.mjs` 3/3 通过；全量 `node --test` 61/61，`npm run check` 通过（46 个 JS 文件）。真实样本 `三套二节奏练习.gp` 32 个扫弦、12 个重音扫弦，`techStats.accent = 12`；合成样本覆盖普通单音重音与扫弦拍内多弦只计一次；360×900 播放器截图可见加粗扫弦与“技巧映射：扫弦 32、重音 12”。切音仍缺实现，版本保持 `0.2.2` dev。
 - 2026-12-03 GP 导入直接映射 M5：`gpif-notation.test.mjs` 3/3 通过；旧测试改为新行为断言后全量 `node --test` 64/64，`npm run check` 通过（46 个 JS 文件）。合成样本 `m5-notation.gp` 的 `techStats` 为休止 2、附点 1、三连音 3、泛音 1、手掌闷音 1、切音 1，360×900 截图可见全部记号；真实 `白色公路.gp` 泛音 >= 6，真实 `再见了 最爱的人.gp` 播放器 chip 为 `6/8`、2 小节、`total = 2880`、无 NaN。Note 级手掌闷音 / 切音与 3/4 目前只有合成样本，版本保持 `0.2.2` dev。
+- 2026-12-03 GP 导入直接映射 M6：`gpif-import.test.mjs` 报告对账 1 条 + `gpif-notation.test.mjs` 报告字段断言通过；全量 `node --test` **65/65 通过**，`npm run check` 通过（46 个 JS 文件）。真实 `Marooned` 报告为轨 1「David Gilmour」、98 小节、708 音符、发声 `17280–183360`、已映射 1176 / 降级 163 / 忽略 5 / 不支持 0；合成 `m5-notation.gp` 为 4 小节、17 音符、已映射 26 / 降级 1 / 忽略 2。360×900 截图 `dist/gp-import-samples/extracted/render/m6-report-360x900.png`、`m6-report-real-360x900.png` 可见报告全文，无 NaN。版本保持 `0.2.2` dev。
+- 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2042-df31265-dirty.apk`，`5,078,681` 字节，SHA-256 `1F8CFFA2A81F2E255BB6F13B678ED54F1C95506C5127153CA9C6F0A4F88B1387`；`versionName 0.2.2-dev.20261203-2042` / `versionCode 143`，已包含 M2–M6，尚未做本轮真机验收。文件名带 `-dirty` 来自未跟踪的 `gp-lite/17 bars test/`，构建内容为 `df31265`。
 - 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-1949-f203d59.apk`，`versionName 0.2.2-dev.20261203-1949` / `versionCode 143`，已包含 M2 扫弦、M3 歌词、M4 重音；尚未做本轮真机验收。
 - 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2022-1d7faf2.apk`，`5,074,520` 字节，SHA-256 `70D24AED0C75C43DF631CD39C1603C87DDCA824D77656120B613F024BB7E375C`；`versionName 0.2.2-dev.20261203-2022` / `versionCode 143`，已包含 M2–M5，尚未做本轮真机验收。
 

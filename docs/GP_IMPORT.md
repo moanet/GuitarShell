@@ -313,7 +313,7 @@
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M5 记号收口版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M6 导入报告版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -339,6 +339,7 @@
 | 变调夹 | `CapoFret` | `metadata.capo` | 谱面 capo 与播放初始化一致 | capo 2 样本 + 单测 | 已验 | 已有测试 |
 | 初始 BPM | `Tempo` | `metadata.tempo_bpm` | 初始速度正确 | 100 BPM 样本 + 单测 | 已验 | 已有测试 |
 | 初始拍号 | `MasterBar/Time` | `metadata.timeSignature` | 初始拍号与布局一致 | `gpif-mapping.test.mjs` + `m5-notation.gp` + 真实 6/8 样本 + 360×900 播放器截图 | 已验（3/4 仅合成） | 3/4 与 6/8 的 `metadata.time_signature`、`capacity = 1440`、6/8 末拍 `tick = 1200` 与 SVG 无 NaN 已断言；合成 4 小节样本前两节 4/4、第三节 3/4、第四节 6/8，截图可见 3/4 三音与 6/8 六音；真实样本 `再见了 最爱的人.gp` 播放器 chip 为 `6/8`、2 小节、`total = 2880`、无 NaN，截图 `m5-sixeight-player-360x900.png`；尚无真实 3/4 歌曲样本 |
+| 导入报告 | `parseGpif().report` / `Info · import_report` | 11.2 基础字段 + 已映射 / 降级 / 忽略 / 不支持 | 字段与源文件一致，四类计数能对上 `techStats` 与发声事件 | `gpif-import.test.mjs` + `gpif-notation.test.mjs` + `Marooned` / `m5-notation.gp` + 360×900 截图 | 已验 | 报告含轨号 / 轨名、6 弦调弦、capo、初始 BPM、初始拍号、小节数、原始音符数、首末发声 tick、反复结构；`mapped` 从 `techStats` 与 note / chord / muted 生成，`degraded` 扫 note 级推弦、揉弦、`LetRing`、`Ghost`、`Tap`、`Slap`、`Pop`、`Trill`、`GraceNote` 与泛音发声口径，`ignored` 汇总变速 / 变拍 / 非采用轨，`unsupported` 汇总近似结尾；`Marooned` 报告为 98 小节 / 708 音符 / 已映射 1176 / 降级 163 / 忽略 5，`m5-notation.gp` 为 4 小节 / 17 音符 / 降级自然泛音 1；截图 `m6-report-360x900.png`、`m6-report-real-360x900.png`；原 `technique_map` Info 已由该报告取代 |
 
 维护规则：
 
@@ -563,6 +564,22 @@
 * 简单反复与一二结尾的结构。
 
 允许降级项存在，但报告中必须列出类型与数量。
+
+#### 11.2.1 导入报告口径
+
+`parseGpif()` 返回 `report`，播放器 Info 用 `Info · import_report` 显示同一份报告；原 `technique_map` Info 不再单独输出。
+
+* `track`：`index` / `number` / `name` / `totalTracks`；轨号从 1 开始。
+* 基础字段：`tuning`（6 根弦与标签）、`capo`、`tempo`、`timeSignature`、`measures`、`noteCount`、`firstTick`、`lastTick`、`structure.repeatCount` / `playOrder`。
+* `noteCount` 按 `noteEntries.length` 计原始音符节点，不按 `buildNoteEvents()` 的发声事件计；`buildNoteEvents()` 会合并扫弦、tie / h / p 目标音，数量应小于等于 `noteCount`。
+* `firstTick` / `lastTick` 只取非 `Muted` 的死音；`lastTick` 含该音自身 `duration`，休止不参与。
+* `mapped`：音符、和弦名、`techStats` 的 tie / hammer / pull / slide / strum / lyrics / accent / rest / dotted / tuplet / harmonic / palmMute / cut，以及 `Muted` 死音。
+* `degraded`：推弦 / 预推弦 / 释放（`Bended` / `Bend`）、揉弦 / 摇把颤音（`Vibrato` / `VibratoWTremBar`）、`LetRing`、`Ghost`、`Tap` / `Tapping`、`Slap`、`Pop`、`Trill`、`GraceNote` / `Grace`、自然泛音按同品普通音高、人工 / pinch 泛音按自然泛音口径、技巧目标缺失。
+* `ignored`：曲中变速（`tempo_change.count`）、曲中变拍号（`time_change.count`）、非采用轨（`totalTracks - 1`）。
+* `unsupported`：`ending_unsupported` 的近似结尾。
+* 降级 flag 按 note 节点扫描，一个 note 命中多个 flag 时只计第一个；同一个泛音可以同时进入 `mapped.harmonic`（谱面与发声已处理）和 `degraded.harmonic_pitch`（音色未合成）。
+* 四类计数不要求相加等于音符数：`mapped` 按项目计，`degraded` / `ignored` 按 note 或事件计；同一个 note 可以同时算“音符已映射”和“推弦降级”。
+* `Muted` 死音只进 `mapped.muted`，不得与手掌闷音混为一类。
 
 7.1 直接映射的逐项证据见 `7.1.1`。发布前该表不得留有 `待验 / 部分实现 / 缺实现`；否则继续 dev，不 bump 版本。
 
@@ -891,7 +908,7 @@ M1 新增证据：
 * 闷音：实际字段是 `note.fret.muted`；`Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频静音；手掌闷音与 `Muted` 死音未细分。
 * 拍号：3/4、6/8 的 `metadata.time_signature`、`capacity = 1440`、6/8 末拍 `tick = 1200` 与 SVG 无 NaN 已断言；尚无真实 3/4 / 6/8 样本视觉验收。
 * 扫弦、歌词、重音、切音仍未实现：`gpif.js` 未读 `Strum` / `Lyrics` / `Accent` / `Staccato`；`guitarpro7__lyrics-template.gp` 导入后 `measure.lyrics = 0`。
-* 导入报告仍只统计 tie / hammer / pull / slide，未满足 11.2 的“按类型计数”。
+* M1 当时导入报告仍只统计 tie / hammer / pull / slide，未满足 11.2 的“按类型计数”；该缺口已在 M6 收口。
 * 版本保持 `0.2.2` / `143` dev，未 bump、未发 `v0.2.3`、未发 Release；后续任务转入 `CURRENT_TASK-0.2.2-dev-gp-import-mapping-M2`。
 
 ### 16.9 直接映射验收（2026-12-03，M2 扫弦）
@@ -959,6 +976,24 @@ M5 新增证据：
 * 真实 GP 的 `<PalmMute>` 基本是 Track 级演奏设置，Note 级 `PalmMute` / `Staccato` 目前只有合成样本；3/4 目前只有合成小节，尚无真实 3/4 歌曲样本。
 * 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-2022-1d7faf2.apk`，5,074,520 字节，`versionName 0.2.2-dev.20261203-2022` / `versionCode 143`，已包含 M2–M5，尚未做本轮真机验收。
 
+### 16.13 直接映射验收（2026-12-03，M6 导入报告）
+
+结论：**M6 报告口径通过，整体仍未通过**。11.2 的字段与四类统计已收进 `report`，剩余缺口仍是和弦指法图专项断言与真实 3/4 歌曲样本。
+
+M6 新增证据：
+
+* `gpif.js` 新增 `buildImportReport()`；`parseGpif()` 返回值增加 `report`，`Info · import_report` 与 `report.message` 共用同一份数据。
+* 选中轨对象增加 `name`，报告写 `track.number` / `track.name` / `track.totalTracks`；同时在 `report` 写 `tuning`、`capo`、`tempo`、`timeSignature`、`measures`、`noteCount`、`firstTick` / `lastTick`、`structure.repeatCount` / `playOrder`。
+* `mapped` 由 `techStats`、`noteEntries.length`、和弦数、`Muted` 死音生成；`degraded` 扫 note 级 `Bended` / `Bend`、`Vibrato` / `VibratoWTremBar`、`LetRing`、`Ghost`、`Tap` / `Tapping`、`Slap`、`Pop`、`Trill`、`GraceNote` / `Grace`，并单列自然泛音同品发声、人工泛音口径与 `skipped`；`ignored` 用 `tempo_change.count`、`time_change.count` 与非采用轨数；`unsupported` 汇总 `ending_unsupported`。
+* `Bended` 是 Marooned 的实际推弦入口，`Bend` 只是兼容写法；`VibratoWTremBar` 是摇把颤音，不能只匹配 `Vibrato`。
+* `noteCount` 明确为原始 `noteEntries` 数，不是 `buildNoteEvents()` 的发声事件数；报告的首末 tick 只取非 `Muted` 的死音，末 tick 含音符自身时值。
+* 原 `technique_map` Info 删除，避免与 `import_report` 两份统计源并存；`gpif-import.test.mjs` 的断言改为 `import_report`。
+* `gpif-import.test.mjs` 新增“GP 导入报告：四类统计与音符、技巧、发声对得上”，断言 `mapped.note = noteCount`、各技巧计数等于 `techStats`、`Bended` 降级、非采用轨数、`buildNoteEvents()` 数量不超过 `noteCount`、首末 tick 覆盖事件；`gpif-notation.test.mjs` 增加合成样本 `report` 字段断言。全量 `node --test` **65/65 通过**，`npm run check` 通过（46 个 JS 文件）。
+* 真实样本 `Marooned`：`轨 1「David Gilmour」`、98 小节、708 音符、发声 `17280–183360` tick、已映射 9 类 / 1176 项、降级 2 类 / 163 项（推弦 162 + 技巧目标缺失 1）、忽略 1 类 / 5 项（非采用轨 5）、不支持 0。
+* 合成样本 `m5-notation.gp`：4 小节、17 音符、已映射 7 类 / 26 项、降级 1 类 / 1 项（自然泛音同品）、忽略 1 类 / 2 项（变拍号 2）、不支持 0。
+* 360×900 播放器截图：`dist/gp-import-samples/extracted/render/m6-report-360x900.png`、`m6-report-real-360x900.png`；Info 高 142px，报告全文可见，无 NaN。
+* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-2042-df31265-dirty.apk`，5,078,681 字节，SHA-256 `1F8CFFA2A81F2E255BB6F13B678ED54F1C95506C5127153CA9C6F0A4F88B1387`，`versionName 0.2.2-dev.20261203-2042` / `versionCode 143`，已包含 M2–M6，尚未做本轮真机验收。文件名带 `-dirty` 是因为工作区存在未跟踪的 `gp-lite/17 bars test/`，构建内容来自 `df31265`。
+
 ## 17. 变更记录
 
 
@@ -979,3 +1014,4 @@ M5 新增证据：
 | 2026-12-03 | M2 扫弦：确认 GPIF 使用 `Brush/Direction`，落 `kind.strum`；真实样本 32 个扫弦（16 下 / 16 上），音频 12ms 展开且不重复拨弦，`techStats.strum` 计数；新增 `gpif-strum.test.mjs` 3 条，全量 55/55，360×900 截图可见箭头；歌词 / 重音 / 切音仍缺实现。 |
 | 2026-12-03 | M4 重音：普通音符写 `modifier.accent`，扫弦保留 `kind.strum.accent`；箭头 2.6→4.2 加粗；音频 velocity 1.25 / 1 并接入 `makeNote()` 的 `level`；真实样本 12 个重音扫弦，合成样本覆盖普通单音；新增 `gpif-accent.test.mjs` 3 条，全量 61/61，矩阵重音改为已验。 |
 | 2026-12-03 | M5 记号收口：休止符、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音、3/4 与 6/8 视觉补证落地；新增 `gpif-notation.test.mjs` 3 条，旧测试改为新行为，全量 64/64；合成样本与真实 6/8 播放器截图入档，矩阵对应项改为已验。 |
+| 2026-12-03 | M6 导入报告：`parseGpif()` 返回 `report`，Info 改为 `import_report`，统一 11.2 基础字段与已映射 / 降级 / 忽略 / 不支持四类计数；`Bended` / `VibratoWTremBar` 等 note 级降级项与 `tempo_change` / `time_change` / 非采用轨忽略项入报告；原 `technique_map` 删除；新增报告对账测试，全量 65/65；`Marooned` 与 `m5-notation.gp` 360×900 截图入档。 |
