@@ -15,6 +15,7 @@
 **验证**
 
 - dev 包 `dist/dev/GuitarShell-dev-20261203-1729-cc84f2a-dirty.apk`，`5,065,632` 字节，SHA-256 `0B2F45C8E1888147949307BF7039146D38869B08645E0135E9C445893E9A14F4`；`versionName 0.2.2-dev.20261203-1729` / `versionCode 143`，已覆盖安装到 Android 13 真机 `ca14b16`。
+- 2026-12-03 GP 导入直接映射 M1：新增 `gpif-mapping.test.mjs` 4 条（休止 / 和弦跨度、附点 / 三连音、泛音 / 闷音、3/4 与 6/8），4/4 通过；全量 `node --test` 52/52，`npm run check` 通过（46 个 JS 文件）。矩阵确认附点 720、三连音 160、泛音 `note.fret.harmonic`、闷音 `note.fret.muted`；扫弦 / 歌词 / 重音 / 切音仍缺实现，版本保持 `0.2.2` dev。
 
 ## [0.2.2] — 2026-12-03
 
