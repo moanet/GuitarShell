@@ -98,13 +98,21 @@ ${note(16, 1, 3)}
 }
 
 test('GPIF 记号：休止、附点、三连音、泛音、手掌闷音、切音进入模型与 SVG', () => {
-  const { score, techStats } = parseGpif(scoreXml());
+  const { score, techStats, report } = parseGpif(scoreXml());
   assert.equal(techStats.rest, 2);
   assert.equal(techStats.dotted, 1);
   assert.equal(techStats.tuplet, 3);
   assert.equal(techStats.harmonic, 1);
   assert.equal(techStats.palmMute, 1);
   assert.equal(techStats.cut, 1);
+  assert.equal(report.noteCount, 17);
+  assert.equal(report.track.name, 'Guitar');
+  assert.equal(report.tuning.strings.length, 6);
+  assert.equal(report.mapped.find((item) => item.key === 'rest').count, techStats.rest);
+  assert.equal(report.mapped.find((item) => item.key === 'tuplet').count, techStats.tuplet);
+  assert.equal(report.degraded.find((item) => item.key === 'harmonic_pitch').count, 1);
+  assert.ok(report.firstTick <= 480);
+  assert.ok(report.lastTick >= 6720);
 
   const measures = score.tracks[0].measures;
   assert.equal(measures[0].capacity, 1920);

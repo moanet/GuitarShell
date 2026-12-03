@@ -6,6 +6,7 @@ import { importGpBytes, parseGpif } from '../proto/gpif.js';
 import { validate } from '../proto/model.js';
 import { layoutTab } from '../proto/tab-layout.js';
 import { renderTabSVG } from '../proto/tab-render-svg.js';
+import { buildNoteEvents } from '../proto/audio-scheduler.js';
 
 function scoreXml({ overflow = false, diagramChords = false } = {}) {
   const bars = overflow ? 1 : 4;
@@ -168,7 +169,7 @@ test('.gpx BCFZ 样本可选回归', { skip: !existsSync('dist/gp-import-samples
 });
 
 test('GPIF 技巧：Tie、击弦、滑音映射到现有 kind / modifier', () => {
-  const { score, techStats, issues } = parseGpif(techniqueXml());
+  const { score, techStats, issues, report } = parseGpif(techniqueXml());
   assert.ok(score);
   assert.equal(techStats.tie, 2);
   assert.equal(techStats.hammer, 1);
@@ -196,7 +197,8 @@ test('GPIF 技巧：Tie、击弦、滑音映射到现有 kind / modifier', () =>
   assert.equal(slide.modifiers[0].slide.direction, 'Up');
   assert.equal(slide.modifiers[0].slide.target_tick, 2880);
   assert.equal(slide.modifiers[0].slide.target_string, 5);
-  assert.ok(issues.some((issue) => issue.code === 'technique_map'));
+  assert.equal(report.mapped.find((item) => item.key === 'tie').count, 2);
+  assert.ok(issues.some((issue) => issue.code === 'import_report'));
 });
 
 test('GPIF 技巧：谱面能画出 tie 弧、h 和 s，不产生 NaN', () => {
@@ -207,6 +209,43 @@ test('GPIF 技巧：谱面能画出 tie 弧、h 和 s，不产生 NaN', () => {
   assert.ok(svg.includes('class="tie-arc"'));
   assert.ok(svg.includes('>h</text>'));
   assert.ok(svg.includes('>s</text>'));
+});
+
+test('GP 导入报告：四类统计与音符、技巧、发声对得上', {
+  skip: !existsSync('dist/gp-import-samples/guitarpro8__faulty.gp')
+}, async () => {
+  const result = await importGpBytes(readFileSync('dist/gp-import-samples/guitarpro8__faulty.gp'));
+  const { score, report, techStats } = result;
+
+  assert.equal(report.track.number, 1);
+  assert.equal(report.track.name, 'David Gilmour');
+  assert.equal(report.measures, 98);
+  assert.equal(report.tuning.strings.length, 6);
+  assert.equal(report.timeSignature, '4/4');
+  assert.ok(report.tempo > 0);
+
+  const mapped = new Map(report.mapped.map((item) => [item.key, item.count]));
+  assert.equal(mapped.get('note'), report.noteCount);
+  assert.equal(mapped.get('tie'), techStats.tie);
+  assert.equal(mapped.get('hammer'), techStats.hammer);
+  assert.equal(mapped.get('pull'), techStats.pull);
+  assert.equal(mapped.get('slide'), techStats.slide);
+  assert.ok(mapped.get('muted') >= 1);
+
+  const degraded = new Map(report.degraded.map((item) => [item.key, item.count]));
+  assert.ok(degraded.get('bend') > 100, '推弦应进入降级统计');
+  assert.equal(degraded.get('technique_target'), techStats.skipped);
+
+  const ignored = new Map(report.ignored.map((item) => [item.key, item.count]));
+  assert.equal(ignored.get('other_tracks'), report.track.totalTracks - 1);
+  assert.ok(!report.unsupported.some((item) => item.key === 'note'));
+
+  const events = buildNoteEvents(score);
+  assert.ok(events.length > 0);
+  assert.ok(events.length <= report.noteCount, '发声事件不应多于原始音符');
+  assert.ok(report.firstTick <= Math.min(...events.map((event) => event.tick)));
+  assert.ok(report.lastTick >= Math.max(...events.map((event) => event.tick)));
+  assert.match(report.message, /已映射 .+降级 .+忽略 .+不支持/);
 });
 
 test('GP3–GP5 旧格式给出专用提示', async () => {

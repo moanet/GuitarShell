@@ -743,31 +743,138 @@ function applyTechniques(measures, entries, issues) {
     stats.lyrics += (measure.lyrics || []).length;
   }
 
-  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum + stats.lyrics + stats.accent +
-    stats.rest + stats.dotted + stats.tuplet + stats.harmonic + stats.palmMute + stats.cut;
-  if (mapped || stats.skipped) {
-    const parts = [];
-    if (stats.tie) parts.push(`延音线 ${stats.tie}`);
-    if (stats.hammer) parts.push(`击弦 ${stats.hammer}`);
-    if (stats.pull) parts.push(`勾弦 ${stats.pull}`);
-    if (stats.slide) parts.push(`滑音 ${stats.slide}`);
-    if (stats.strum) parts.push(`扫弦 ${stats.strum}`);
-    if (stats.lyrics) parts.push(`歌词 ${stats.lyrics}`);
-    if (stats.accent) parts.push(`重音 ${stats.accent}`);
-    if (stats.rest) parts.push(`休止 ${stats.rest}`);
-    if (stats.dotted) parts.push(`附点 ${stats.dotted}`);
-    if (stats.tuplet) parts.push(`三连音 ${stats.tuplet}`);
-    if (stats.harmonic) parts.push(`泛音 ${stats.harmonic}`);
-    if (stats.palmMute) parts.push(`手掌闷音 ${stats.palmMute}`);
-    if (stats.cut) parts.push(`切音 ${stats.cut}`);
-    const skipped = stats.skipped ? `；${stats.skipped} 处缺少同弦目标音，已保留为普通音符` : '';
-    issues.push({
-      level: 'Info',
-      code: 'technique_map',
-      message: `技巧映射：${parts.join('、') || '无'}${skipped}（谱面标记与连音发声已应用）`
-    });
-  }
   return stats;
+}
+
+const MAPPED_LABELS = [
+  ['tie', '延音线'],
+  ['hammer', '击弦'],
+  ['pull', '勾弦'],
+  ['slide', '滑音'],
+  ['strum', '扫弦'],
+  ['lyrics', '歌词'],
+  ['accent', '重音'],
+  ['rest', '休止'],
+  ['dotted', '附点'],
+  ['tuplet', '三连音'],
+  ['harmonic', '泛音'],
+  ['palmMute', '手掌闷音'],
+  ['cut', '切音']
+];
+
+const DEGRADED_FLAGS = [
+  ['bend', '推弦 / 预推弦 / 释放', ['Bended', 'Bend']],
+  ['vibrato', '揉弦 / 宽幅揉弦', ['Vibrato', 'VibratoWTremBar']],
+  ['letRing', 'Let Ring', ['LetRing']],
+  ['ghost', '幽灵音', ['Ghost']],
+  ['tap', '点弦', ['Tap', 'Tapping']],
+  ['slap', 'Slap', ['Slap']],
+  ['pop', 'Pop', ['Pop']],
+  ['trill', '震音 / 颤音', ['Trill']],
+  ['grace', '装饰音 / 倚音', ['GraceNote', 'Grace']]
+];
+
+function issueCount(issues, code) {
+  return issues
+    .filter((issue) => issue.code === code)
+    .reduce((sum, issue) => sum + (Number(issue.count) || 1), 0);
+}
+
+function harmonicKind(note) {
+  const harmonic = noteProp(note, 'HarmonicType');
+  const type = harmonic ? textOf(harmonic, 'HType', '').toLowerCase() : '';
+  if (noteFlagOn(note, 'PinchHarmonic')) return 'artificial';
+  if (!type || type === 'noharmonic') return '';
+  return type === 'natural' ? 'natural' : 'artificial';
+}
+
+function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteEntries, techStats, issues, tuning, capo, tempo, timeSignature, repeatCount, playOrder }) {
+  const noteCount = noteEntries.length;
+  const mutedCount = noteEntries.filter((entry) => {
+    const fret = kindFretBody(entry.item.kind);
+    return Boolean(fret?.muted);
+  }).length;
+  const chordCount = measures.reduce((sum, measure) => sum + (measure.chords?.length || 0), 0);
+
+  const sounding = noteEntries
+    .filter((entry) => !kindFretBody(entry.item.kind)?.muted)
+    .map((entry) => ({
+      start: entry.absTick,
+      end: entry.absTick + (Number(entry.item.duration) || 0)
+    }));
+  const firstTick = sounding.length ? Math.min(...sounding.map((item) => item.start)) : null;
+  const lastTick = sounding.length ? Math.max(...sounding.map((item) => item.end)) : null;
+
+  const mapped = [
+    { key: 'note', label: '音符', count: noteCount },
+    { key: 'chord', label: '和弦名', count: chordCount },
+    ...MAPPED_LABELS.map(([key, label]) => ({ key, label, count: techStats[key] || 0 })),
+    { key: 'muted', label: '死音 x', count: mutedCount }
+  ].filter((item) => item.count > 0);
+
+  const flagCounts = new Map();
+  let naturalHarmonic = 0;
+  let artificialHarmonic = 0;
+  for (const entry of noteEntries) {
+    for (const [key, , names] of DEGRADED_FLAGS) {
+      if (names.some((name) => noteFlagOn(entry.note, name))) {
+        flagCounts.set(key, (flagCounts.get(key) || 0) + 1);
+        break;
+      }
+    }
+    const kind = harmonicKind(entry.note);
+    if (kind === 'natural') naturalHarmonic += 1;
+    if (kind === 'artificial') artificialHarmonic += 1;
+  }
+
+  const degraded = [
+    ...[...flagCounts].map(([key, count]) => ({
+      key,
+      label: DEGRADED_FLAGS.find(([flagKey]) => flagKey === key)?.[1] || key,
+      count
+    })),
+    { key: 'harmonic_pitch', label: '自然泛音按同品普通音高', count: naturalHarmonic },
+    { key: 'artificial_harmonic', label: '人工 / pinch 泛音按自然泛音口径', count: artificialHarmonic },
+    { key: 'technique_target', label: '技巧目标缺失，保留普通音', count: techStats.skipped || 0 }
+  ].filter((item) => item.count > 0);
+
+  const ignored = [
+    { key: 'tempo_change', label: '曲中变速', count: issueCount(issues, 'tempo_change') },
+    { key: 'time_change', label: '曲中变拍号', count: issueCount(issues, 'time_change') },
+    { key: 'other_tracks', label: '非采用轨', count: Math.max(0, tracksCount - 1) }
+  ].filter((item) => item.count > 0);
+
+  const unsupported = [
+    {
+      key: 'ending_span',
+      label: '1/2 之外结尾，按两遍近似',
+      count: issueCount(issues, 'ending_unsupported')
+    }
+  ].filter((item) => item.count > 0);
+
+  const total = (items) => items.reduce((sum, item) => sum + item.count, 0);
+  const detail = (items) => (items.length ? items.map((item) => `${item.label} ${item.count}`).join('、') : '无');
+  const summary = (items) => `${items.length} 类 / ${total(items)} 项`;
+  const repeatText = playOrder ? ` · 反复 ${repeatCount} 遍` : '';
+  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}`;
+
+  return {
+    track: { index: trackIndex, number: trackIndex + 1, name: trackName, totalTracks: tracksCount },
+    tuning,
+    capo,
+    tempo,
+    timeSignature,
+    measures: measures.length,
+    noteCount,
+    firstTick,
+    lastTick,
+    structure: { repeatCount, playOrder },
+    mapped,
+    degraded,
+    ignored,
+    unsupported,
+    message
+  };
 }
 
 export function parseGpif(xml, { trackIndex = null } = {}) {
@@ -802,7 +909,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       issues.push({ level: 'Error', code: 'strings', message: `指定轨 ${textOf(track, 'Name', '未命名')} 为 ${pitches.length} 弦，拒绝导入` });
       return { score: null, issues, trackIndex: null };
     }
-    chosen = { index: trackIndex, track, props, pitches };
+    chosen = { index: trackIndex, track, props, pitches, name: textOf(track, 'Name', '未命名') };
   } else {
     for (let index = 0; index < tracks.length; index += 1) {
       const track = tracks[index];
@@ -824,7 +931,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         issues.push({ level: 'Error', code: 'strings', message: `首轨 ${name} 为 ${pitches.length} 弦，拒绝导入` });
         return { score: null, issues, trackIndex: null };
       }
-      chosen = { index, track, props, pitches };
+      chosen = { index, track, props, pitches, name };
       break;
     }
   }
@@ -862,11 +969,11 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
   }
   const tempo = tempoAutomations.length ? Math.round(tempoAutomations[0]) : 120;
   if (tempoAutomations.length > 1) {
-    issues.push({ level: 'Info', code: 'tempo_change', message: `检测到 ${tempoAutomations.length} 个速度标记，按初始 ${tempo} BPM 播放` });
+    issues.push({ level: 'Info', code: 'tempo_change', count: tempoAutomations.length - 1, message: `检测到 ${tempoAutomations.length} 个速度标记，按初始 ${tempo} BPM 播放` });
   }
   const timeSignatures = new Set(masterBars.map((bar) => textOf(bar, 'Time', firstTime)));
   if (timeSignatures.size > 1) {
-    issues.push({ level: 'Info', code: 'time_change', message: `检测到 ${timeSignatures.size} 种拍号，按初始 ${firstTime} 播放` });
+    issues.push({ level: 'Info', code: 'time_change', count: timeSignatures.size - 1, message: `检测到 ${timeSignatures.size} 种拍号，按初始 ${firstTime} 播放` });
   }
 
   const chordNames = new Map();
@@ -1098,7 +1205,23 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       name: tuningName || ''
     }
   });
-  return { score, issues, trackIndex: chosenIndex, standardCapacity, repeatCount, techStats };
+  const report = buildImportReport({
+    tracksCount: tracks.length,
+    trackIndex: chosenIndex,
+    trackName: chosen.name,
+    measures,
+    noteEntries,
+    techStats,
+    issues,
+    tuning: { label: tuningName || tuningLabel(tuningStrings), name: tuningName || '', strings: tuningStrings },
+    capo,
+    tempo,
+    timeSignature: firstTime,
+    repeatCount,
+    playOrder
+  });
+  issues.push({ level: 'Info', code: 'import_report', message: report.message });
+  return { score, issues, trackIndex: chosenIndex, standardCapacity, repeatCount, techStats, report };
 }
 
 export async function importGpBytes(input, options = {}) {
