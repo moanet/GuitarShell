@@ -85,8 +85,8 @@ test('slide：短过渡，源音和目标音各保留更长时间', () => {
   assert.equal(events[0].bends.length, 1);
   assert.equal(events[0].bends[0].mode, 'glide');
   assert.equal(events[0].bends[0].midi, 57);
-  assert.ok(Math.abs(events[0].bends[0].glideSeconds - 0.09) < 1e-6);
-  assert.ok(Math.abs(events[0].bends[0].atSeconds - 0.51) < 1e-6);
+  assert.ok(Math.abs(events[0].bends[0].glideSeconds - 0.05) < 1e-6);
+  assert.ok(Math.abs(events[0].bends[0].atSeconds - 0.55) < 1e-6);
   assert.ok(events[0].bends[0].atSeconds > events[0].bends[0].glideSeconds, '滑音前应稳定在源音');
 });
 

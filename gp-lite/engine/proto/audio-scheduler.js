@@ -110,7 +110,7 @@ export function buildNoteEvents(score) {
           const targetAt = tickToSeconds(target.tick - note.tick, tempo);
           const glideSeconds = Math.min(
             gapSeconds * 0.8,
-            Math.min(0.09, Math.max(0.03, gapSeconds * 0.18))
+            Math.min(0.05, Math.max(0.02, gapSeconds * 0.1))
           );
           event.bends.push({
             atSeconds: Math.max(0, targetAt - glideSeconds),
