@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+**新增**
+
+- GP 技巧谱面映射：GPIF 的 `Tie`、`HopoOrigin` / `HopoDestination`、`Slide` 映射为现有 `kind.tie` 与 `modifier.hammer` / `pull` / `slide`，六线谱恢复延音弧、`h` / `p` 与滑音 `s`；`kind.tie` 支持弦号，`findTieSource()` 按弦过滤，和弦内同 tick 多弦 tie 不再报 `ambiguous`。只补谱面显示，播放发声层仍不连奏 / 不延长 / 不变调。`gpif-import.test.mjs` 9/9 通过，`npm run check` 通过；`白色公路` 360×900 与 Android 13 真机 `12-faulty`（Marooned）技巧显示复核通过。
+
 ## [0.2.2] — 2026-12-03
 
 > 版本号 `0.2.2` / `versionCode 143`。从 `0.2.1` 之后的 dev 累积；四项新增与两项修复均已在 dev 包真机验收，正式包最终复核按用户决定跳过。
