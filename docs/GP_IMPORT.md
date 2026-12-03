@@ -251,27 +251,25 @@
 
 
 
-* `repeat_start` / `repeat_end` 映射到小节字段，沿用现有 `play-plan.js` 的简单反复逻辑。
+* `repeat_start` / `repeat_end` 映射到小节字段；repeat close 小节的 `Repeat@count` 写入 `measure.repeat_count`，缺省按 2 遍。
 
-* 一二结尾映射到 `measure.ending`。
+* `AlternateEndings` 按空白拆成遍号，例如 `1 3` 解析为 `[1, 3]`；标记所在小节是结尾组起点，组尾由下一个结尾标记或 repeat close 推导。
 
-* 嵌套反复、D.S.、D.C.、Coda、Fine 不做完整语义；按线性顺序或简单反复处理，并在报告中列出。
+* 导入器生成 `metadata.play_order`：按实际演奏顺序列出 `{ measure_index, pass }`（`measure_index` 为 0-based 小节下标）。每一遍先播反复块公共前缀，再播该遍命中的结尾组；结尾组之后的尾段按线性顺序播放。
 
-* 播放顺序与谱面显示可能不一致时，报告必须明确提示。
+* 结尾组写回小节：`ending`（首遍号）、`ending_passes`、`ending_label`（如 `1,3`）、`ending_start` / `ending_end`（0-based）。跨小节结尾的每一小节都带同一组跨度，渲染器据此画一条连续顶线，只在真正起点画左竖线与编号、真正终点画右竖线；跨 system 时每行画一段，续段不重复编号。
 
-**已锁定方案（2026-12-03）**：GP 的反复结构不能直接套现有 `play-plan.js`，也不靠篡改谱面标记来适配。
+* `report.structure` 输出 `{ repeatCount, repeatBlocks, endings, playOrder }`：`repeatCount` 取第一个反复块的次数，`repeatBlocks` 为 `{ startMeasure, endMeasure, count }`，`endings` 为 `{ startMeasure, endMeasure, passes }`，均 1-based。
 
+* 某遍没有显式结尾时回退到最后一组，兼容 “只有 1 / 2 结尾、但 repeat count > 2” 的谱；超过 count 的遍号进入 `ending_unsupported` Warning，按最后一组播放。
 
+* 结尾组在 repeat close 之后时，当前只取标记所在这一小节，不把后续整段误算成结尾；多小节 trailing ending 尚无真实样本。
 
-* 导入器生成 `metadata.play_order`：按实际演奏顺序列出 `{ measure_index, pass }`（`measure_index` 为 0-based 小节下标）。
+* 嵌套 `|:` 进入 `repeat_nested` Warning，按外层反复处理；找不到 `:|` 进入 `repeat_open` Warning，按单遍处理；两者都不会进入无限循环。
 
-* `play-plan` 优先消费 `play_order`；没有该字段时才回退到现有反复解析，保证 `.gtm` / `.cho` 不回归。
+* `play_order` 越界或非法时抛 Error 并回退反复解析，不按坏数据硬播；没有反复时 `playOrder` 为 `null`。
 
-* 谱面字段保留 GP 原始 `repeat_start` / `repeat_end` / `ending`，渲染器另行支持结尾跨度；播放与视觉解耦。
-
-* 首版仍只承诺简单反复与 1/2 结尾；`1 3`、repeat count > 2 等结构先报告并按可支持范围近似或拒绝。
-
-* `play_order` 越界或非法时抛 Error 并回退反复解析，不按坏数据硬播。
+* D.S.、D.C.、Coda、Fine 仍不做完整语义，按线性顺序或简单反复处理，并在报告中列出。
 
 ### 6.5 双声部与调弦显示
 
@@ -279,7 +277,9 @@
 
 * GP 同一轨的两个声部合并为一个事件流，保留所有发声点。
 
-* 同一弦、同一 tick 冲突时，优先主声部；被覆盖的声部音符记警告，不静默删除。
+* 同一弦、同一 tick 冲突时，优先主声部；被覆盖的声部音符逐处生成 `Warning · voice_conflict`，消息为“已保留主声部，冲突声部不发声”，并进入 `report.degraded` 的 `voice_conflict` 计数。计数单位是**被覆盖的音符数**，不是冲突小节数。
+
+* 冲突样本 `诗人的眼泪.gp` 第 1–4 小节共 6 处：第 1 小节 1、第 2 小节 2、第 3 小节 2、第 4 小节 1；报告为“降级 1 类 / 6 项：双声部同弦冲突，保留主声部 6”。
 
 * 合并后节奏竖线、符干可能和原谱不完全一致；这是首版可接受的降级。
 
@@ -307,13 +307,13 @@
 
 * 重音、闷音 / 切音；
 
-* 简单反复、一二结尾；
+* 简单反复、`1 2` / `1 3` 多遍结尾、repeat count > 2、跨小节结尾组；
 
 * 歌词、和弦名、调弦、变调夹、初始 BPM、初始拍号。
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M6 导入报告版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M7 结尾 / 反复 / 双声部版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`；M7 已补 `1 3`、repeat count > 2、跨小节结尾括号与真实双声部冲突。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -332,8 +332,9 @@
 | 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 已验 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；与手掌闷音分开表达，`Muted` 不参与 PM 标记与弱音力度 |
 | 手掌闷音 | `PalmMute` | `note.fret.palm_muted` + `PM` + 弱短音 | PM 标记，与 `Muted` 死音分开 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验（合成） | `noteFlagOn()` 同时兼容 Property 子节点与直接节点，`0/false/no/none/off` 判 false；保留品数、画 `palm-mute` 的 `PM`，`isMuted` 不把它当 `x`；音频 `palm_mute=true`、`velocity=0.55`、时长上限 0.18s，扫弦整拍全 palm 时同步降力度；真实 GP 的 `<PalmMute>` 基本是 Track 级设置，Note 级目前只有合成样本 |
 | 切音 | `Staccato` | `modifier.cut` + 品数上方点 + 短音 | 短音记号与时值正确 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验（合成） | `fretOf()` 读 `Staccato` 写 `staccato`，note item 写 `modifier.cut()`；SVG 画 `staccato-mark` 小点；音频 `cut=true`、`velocity` 乘 0.92、时长上限 0.12s；真实样本未找到 Note 级 `Staccato`，目前只有合成样本 |
-| 简单反复 | `Repeat` / `count` | `metadata.play_order` | 2 遍顺序正确 | 现有单测 + `10-repeat` | 已验 | 2 遍已测；repeat count > 2 列入 M7 |
-| 一二结尾 | `AlternateEndings` | `play_order` + `measure.ending` | 1/2 结尾顺序与括号正确 | 现有单测 + 真实样本 | 已验 | 简单 1/2 已测；`1 3`、跨小节结尾列入 M7 |
+| 双声部同弦冲突 | `Bar/Voices` 多声部 + 同弦同 tick | 合并事件流，主声部优先 + `Warning · voice_conflict` | 冲突有 Warning，不静默丢音，报告计数 | `gpif-repeat.test.mjs` + `诗人的眼泪.gp` + 360×900 截图 | 已验 | 合成样本冲突音符保留主声部、第二声部其余音符进入事件流；真实样本第 1–4 小节冲突 1/2/2/1，共 6 个被覆盖音符，`report.degraded = [{key:'voice_conflict', count:6}]`，4 条 issue 均为 `Warning`；计数单位是音符数，不是小节数；截图 `m7-voice-360x900.png` |
+| 简单反复 | `Repeat@start/end`、`Repeat@count` | `measure.repeat_count` + `metadata.play_order` + `report.structure` | 2 / 3 / 4 遍顺序正确，不进入循环 | `gpif-repeat.test.mjs` + `guitarpro7__repeat-close-alternate-endings.gp` | 已验 | repeat close 的 `count` 写入 `measure.repeat_count`，`buildGpPlayOrder()` 每遍追加一次；真实样本 `count = 4`，`playOrder = [0,1,0,2,0,1,0,2,3,4]`，`structure.repeatBlocks = [{startMeasure:1,endMeasure:4,count:4}]`；`repeat_open` / `repeat_nested` 只给 Warning，不放大遍数 |
+| 一二结尾 / `1 3` / 跨小节 | `AlternateEndings` | `play_order` + `measure.ending*` + `report.structure.endings` | 多遍号、跨小节结尾顺序正确，整组画一条括号 | `gpif-repeat.test.mjs` + 真实反复样本 + `白色公路.gp` + 720 截图 | 已验 | `1 3` 解析为 `[1,3]`，`ending_label = '1,3'`；真实样本 `endings = [{2–2,[1,3]},{3–3,[2]}]` 且顺序正确；`白色公路` 第一结尾 19–22、第二结尾 23，19–22 每小节带 `ending_start=18` / `ending_end=21`；`drawEndingBrackets()` 组内连续顶线、跨 system 不重复编号；截图 `m7-repeat-360x900.png`、`m7-ending-720.png`；repeat close 之后的多小节 trailing ending 尚无样本 |
 | 歌词 | Beat `Lyrics` / `Line` | `measure.lyrics` | 歌词按拍对齐并渲染 | `gpif-lyrics.test.mjs` + `guitarpro8__lyrics-placement-below-tab.gp` + 360×900 播放器截图 | 已验 | 入口是 Beat 级 `<Lyrics><Line>`，不是 Track 级整行副本；真实样本 4 拍 `A/B/C/D` 对齐 `tick 0/480/960/1440`，`techStats.lyrics = 4`；`-` 延音由合成样本覆盖；无歌词谱 `lyricRowHeight = 0`；播放器截图 `dist/gp-import-samples/extracted/render/lyrics-player-360x900.png`；多行歌词首版只取第一非空行，`Offset` 非零语义待样本 |
 | 调弦 | `Tuning/Pitches` | `track.tuning.strings` | 弦名与特殊调弦类型正确 | Drop D 样本 + 单测 | 已验 | 已测 Drop D |
 | 变调夹 | `CapoFret` | `metadata.capo` | 谱面 capo 与播放初始化一致 | capo 2 样本 + 单测 | 已验 | 已有测试 |
@@ -561,7 +562,7 @@
 
 * 第一个与最后一个发声 tick；
 
-* 简单反复与一二结尾的结构。
+* 简单反复、`1 2` / `1 3` 多遍结尾、repeat count > 2 与跨小节结尾组的结构。
 
 允许降级项存在，但报告中必须列出类型与数量。
 
@@ -570,13 +571,13 @@
 `parseGpif()` 返回 `report`，播放器 Info 用 `Info · import_report` 显示同一份报告；原 `technique_map` Info 不再单独输出。
 
 * `track`：`index` / `number` / `name` / `totalTracks`；轨号从 1 开始。
-* 基础字段：`tuning`（6 根弦与标签）、`capo`、`tempo`、`timeSignature`、`measures`、`noteCount`、`firstTick`、`lastTick`、`structure.repeatCount` / `playOrder`。
+* 基础字段：`tuning`（6 根弦与标签）、`capo`、`tempo`、`timeSignature`、`measures`、`noteCount`、`firstTick`、`lastTick`、`structure`（`repeatCount` / `repeatBlocks` / `endings` / `playOrder`）。`repeatCount` 取第一个反复块的次数；多块不同 count 时看 `repeatBlocks`。
 * `noteCount` 按 `noteEntries.length` 计原始音符节点，不按 `buildNoteEvents()` 的发声事件计；`buildNoteEvents()` 会合并扫弦、tie / h / p 目标音，数量应小于等于 `noteCount`。
 * `firstTick` / `lastTick` 只取非 `Muted` 的死音；`lastTick` 含该音自身 `duration`，休止不参与。
 * `mapped`：音符、和弦名、`techStats` 的 tie / hammer / pull / slide / strum / lyrics / accent / rest / dotted / tuplet / harmonic / palmMute / cut，以及 `Muted` 死音。
-* `degraded`：推弦 / 预推弦 / 释放（`Bended` / `Bend`）、揉弦 / 摇把颤音（`Vibrato` / `VibratoWTremBar`）、`LetRing`、`Ghost`、`Tap` / `Tapping`、`Slap`、`Pop`、`Trill`、`GraceNote` / `Grace`、自然泛音按同品普通音高、人工 / pinch 泛音按自然泛音口径、技巧目标缺失。
+* `degraded`：推弦 / 预推弦 / 释放（`Bended` / `Bend`）、揉弦 / 摇把颤音（`Vibrato` / `VibratoWTremBar`）、`LetRing`、`Ghost`、`Tap` / `Tapping`、`Slap`、`Pop`、`Trill`、`GraceNote` / `Grace`、自然泛音按同品普通音高、人工 / pinch 泛音按自然泛音口径、技巧目标缺失、双声部同弦冲突（`voice_conflict`，按被覆盖音符数计）。
 * `ignored`：曲中变速（`tempo_change.count`）、曲中变拍号（`time_change.count`）、非采用轨（`totalTracks - 1`）。
-* `unsupported`：`ending_unsupported` 的近似结尾。
+* `unsupported`：`ending_unsupported`——结尾遍号超过 repeat count，按最后一组播放。
 * 降级 flag 按 note 节点扫描，一个 note 命中多个 flag 时只计第一个；同一个泛音可以同时进入 `mapped.harmonic`（谱面与发声已处理）和 `degraded.harmonic_pitch`（音色未合成）。
 * 四类计数不要求相加等于音符数：`mapped` 按项目计，`degraded` / `ignored` 按 note 或事件计；同一个 note 可以同时算“音符已映射”和“推弦降级”。
 * `Muted` 死音只进 `mapped.muted`，不得与手掌闷音混为一类。
@@ -661,12 +662,12 @@
 | `metadata` 没有 `capo`                                        | GP 变调夹无法持久化                             | 已补 `metadata.capo`；播放器加载谱面时用它初始化 `currentCapo`，用户再手动改。                                              |
 | 播放器 `currentCapo` 只读用户偏好，不读 `score.metadata.capo`           | 打开 GP 后变调夹可能沿用上一次用户设置，和谱面不符             | 已改：有 `metadata.capo` 时以谱面为准；没有该字段的 GTM 继续沿用用户偏好。`model.resolveCapo()` 负责缺省 / 非法 / 超上限判定，播放器只负责应用结果。 |
 | `play-plan` 只认反复块之后的单小节结尾                                   | GP 的结尾常在反复块内部、跨多小节，或 repeat close 在结尾之后 | 已支持 `metadata.play_order` 优先；导入器生成实际演奏顺序，谱面保留原始反复 / 结尾标记。                                           |
-| `measure.ending` 是单值                                        | 无法表达 “第 19–22 小节都是第一结尾”                 | 增加结尾跨度（如 `ending_end`）或渲染器按连续 ending 块绘制；尚未实现。                                                      |
-| `metadata.repeat_count` 不由 GP 导入                            | GP repeat count 为 3/4 时会被默认 2 遍播放       | 从 repeat close 的 `count` 写入 `metadata.repeat_count`；`play_order` 已能表达 3/4 遍，结尾类型仍只承诺 1/2。           |
+| `measure.ending` 是单值                                        | 无法表达 “第 19–22 小节都是第一结尾”                 | 已补 `ending_start` / `ending_end` / `ending_passes` / `ending_label`；同一组每小节都带跨度，`drawEndingBrackets()` 按组画连续顶线，跨 system 续段不重复编号。 |
+| `metadata.repeat_count` 不由 GP 导入                            | GP repeat count 为 3/4 时会被默认 2 遍播放       | 已从 repeat close 的 `count` 写入 `measure.repeat_count`；`buildGpPlayOrder()` 按 count 逐遍展开，`report.structure.repeatBlocks` 记录块次数。 |
 | GP7/8 ZIP 解压依赖 `DecompressionStream('deflate-raw')`         | 旧 Android WebView 可能不支持                 | 先做特性检测和明确错误提示；若真机确认不支持，再加轻量 inflate 兜底，不阻塞其它实现。                                                     |
 | ZIP 未校验 CRC                                                 | 损坏文件可能解出错误 XML                          | 生产解析器补 CRC32 校验；spike 目前只校验解压后长度。                                                                   |
 | 单一 `tempo_bpm` / 单一拍号                                       | 曲中变速、变拍无法完整表达                           | 取初始值，检测并报告。                                                                                         |
-| `voice` 只写 0                                                | 双声部无法分声部排版                              | 合并事件流，冲突优先主声部并报告；真实冲突覆盖在正式实现补样本。                                                                    |
+| `voice` 只写 0                                                | 双声部无法分声部排版                              | 合并事件流；同弦同 tick 保留主声部，被覆盖音符逐处 `Warning · voice_conflict` 并计入 `report.degraded`；`诗人的眼泪.gp` 已覆盖 6 处。 |
 | 缺少推弦、揉弦、闷音等 modifier                                        | 技巧无法完整还原                                | 降级为普通音符，按类型计数。                                                                                      |
 | 和弦图来自本地库                                                    | GP 自定义 Voicing 会变                       | 用和弦名重绘，报告提示。                                                                                        |
 | 固定弦名 `e/B/G/D/A/E`                                          | 非标准调弦显示不准确；Drop D 已实测错误                 | 已改：按 `track.tuning.strings` 动态生成弦名；已知特殊调弦标注类型，未知类型只标实际弦名。                                           |
@@ -739,13 +740,11 @@
 
 
 
-* 真实 Android WebView 的 `DecompressionStream` 与 IndexedDB Blob + `scoreId` 交接；
+* 真实 Android WebView 的 `DecompressionStream` 与 IndexedDB Blob + `scoreId` 交接（真机路径已在 M6 前的 dev 包跑通，M7 包待复核）；
 
-* 原始 Blob 入库、导入报告、只读标识与错误页；
+* Android 上 GP 导入后的只读标识、导入报告与播放器按 `scoreId` 打开（已实现，M7 包待真机复核）。
 
-* 真实双声部冲突样本；
-
-* 小节容量溢出策略：首版检测到容量外音符时拒绝并报告，不静默丢音符（解析器已实现）。
+双声部冲突、`report`、容量溢出不静默丢音、结尾跨度均已在 M6 / M7 收口，不再列为待办。
 
 ## 16. Spike 验证结果（2026-12-03）
 
@@ -833,7 +832,7 @@
 
 仍需在正式实现验证或补样本：
 
-> 注：以下第 1–3 项的 Android 13 真机路径已完成；第 3 项的逐类型报告计数仍未满足 11.2。第 4–6 项仍有效，最新验收状态以 `16.8` 为准。
+> 注：以下第 1–3 项的 Android 13 真机路径已完成；第 3 项的逐类型报告计数已在 M6 补齐。第 4–6 项已在 M7 收口；多小节 trailing ending 仍留作样本边界。
 
 
 
@@ -843,11 +842,11 @@
 
 * 原始 Blob 入库、导入报告、只读标识、错误页与播放器按 `scoreId` 打开；
 
-* 真实双声部冲突覆盖；当前只按同 tick 同弦去重并保留先出现的主声部；
+* 真实双声部冲突覆盖：`诗人的眼泪.gp` 第 1–4 小节 6 处同弦冲突，全部 `Warning` 并进入 `report.degraded`；
 
-* `1 3` 多遍结尾、repeat count > 2 的最终支持口径；`play_order` 已能表达多遍，结尾类型仍只承诺 1/2；
+* `1 3` 多遍结尾、repeat count > 2：真实样本 count 4、`1 3` / `2` 两组结尾，顺序 `[0,1,0,2,0,1,0,2,3,4]`，不进入循环；
 
-* 结尾跨多小节时，渲染器按整段画一个括号；当前 `measure.ending` 仍是单值，需补 `ending_end` 或连续块绘制。
+* 跨小节结尾：`白色公路.gp` 第一结尾 19–22 小节共用一条括号；repeat close 之后的 trailing 结尾当前只取标记所在小节，多小节 trailing 尚无真实样本。
 
 ### 16.6 正式 JS 解析器（2026-12-03）
 
@@ -876,7 +875,7 @@
 
 `世外桃源` 解析耗时约 69 ms，其余真实文件 8–71 ms；`validate()` 无 Error，SVG 无 `NaN`/`undefined`。`.gpx` 的和弦、反复样本与 `.gp` 的 ZIP 路径均已跑通。
 
-未完成：Android 真机 WebView / IndexedDB 验证、真实双声部冲突与结尾跨度渲染。
+未完成：Android 真机 WebView / IndexedDB 验证；真实双声部与结尾跨度已在 M7 补齐，剩多小节 trailing ending 样本。
 
 ### 16.7 导入链路与播放器交接（2026-12-03）
 
@@ -994,6 +993,31 @@ M6 新增证据：
 * 360×900 播放器截图：`dist/gp-import-samples/extracted/render/m6-report-360x900.png`、`m6-report-real-360x900.png`；Info 高 142px，报告全文可见，无 NaN。
 * 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-2048-e1a9fd5-dirty.apk`，5,078,689 字节，SHA-256 `16E6C704133C24626253AD395F3030D7B0166E1BF79F74BB23DA6BF5441F179A`，`versionName 0.2.2-dev.20261203-2048` / `versionCode 143`，已包含 M2–M6，尚未做本轮真机验收。文件名带 `-dirty` 是因为工作区存在未跟踪的 `gp-lite/17 bars test/`，构建内容来自 `e1a9fd5`。
 
+### 16.14 直接映射验收（2026-12-03，M7 结尾 / 反复 / 双声部）
+
+结论：**M7 收口通过，整体仍未通过**。跨小节结尾、`1 3`、repeat count > 2 与真实双声部冲突已进入代码、`report.structure`、播放顺序断言与截图；剩余缺口仍是和弦指法图专项断言与真实 3/4 歌曲样本。
+
+M7 新增证据：
+
+* `gpif.js` 删除旧的 `normalizeRepeatEndings()` / `explicitOrderFromMeasures()` 与 `buildPlayPlan` 依赖，新增 `repeatCountOf()`、`collectEndingGroups()`、`buildGpPlayOrder()`；repeat close 的 `count` 写入 `measure.repeat_count`，结尾组写回 `measure.ending` / `ending_passes` / `ending_label` / `ending_start` / `ending_end`。
+* `buildGpPlayOrder()` 逐遍展开：先播反复块公共前缀，再按遍号选结尾组，最后线性播放尾段；无反复时 `playOrder = null`。`report.structure` 扩展为 `{ repeatCount, repeatBlocks, endings, playOrder }`。
+* `tab-render-svg.js` 用 `drawEndingBrackets()` 替换按单小节调用的 `drawEndingBracket()`：同一结尾组在一个 system 内画一条连续顶线，只在真正起点画左竖线与编号，只在真正终点画右竖线；跨 system 时每行画一段，续段不重复编号；`ending_label` 支持 `1,3`。旧 `.gtm` 单小节 `ending` 没有 `ending_start` 时按自身小节兜底，B7-c 不回归。
+* 双声部冲突从 `Info` 改为 `Warning · voice_conflict`，消息为“已保留主声部，冲突声部不发声”，带 `count`；`report.degraded` 增加 `voice_conflict`，按被覆盖音符数计。
+* 新增 `gpif-repeat.test.mjs` 6 条：合成 `1 3` / count 4、合成跨小节结尾与组括号、合成双声部冲突、真实反复样本、真实 `白色公路` 跨小节结尾、真实 `诗人的眼泪` 双声部冲突。合成 `repeatXml()` 的 repeat close 位置与真实样本统一为“第二结尾之后”，避免测试期望与算法分组错位。
+* 全量 `node --test` **71/71 通过**，`npm run check` 通过（46 个 JS 文件），`npm run build:gp-lite` 重新生成 `player.html` / `editor.html`。
+* 真实 `guitarpro7__repeat-close-alternate-endings.gp`：5 小节、`1/4`、repeat count 4；`endings = [{startMeasure:2,endMeasure:2,passes:[1,3]}, {startMeasure:3,endMeasure:3,passes:[2]}]`，`playOrder = [0,1,0,2,0,1,0,2,3,4]`，`structure.repeatBlocks = [{startMeasure:1,endMeasure:4,count:4}]`，无 `ending_span` 不支持项。
+* 真实 `白色公路.gp`：第一结尾 19–22 小节、第二结尾 23 小节；第 19–22 小节均带 `ending_start=18` / `ending_end=21`，第 23 小节为 `22/22`；`playOrder` 中第 23 小节只出现在第 2 遍，不会把第 2 结尾错误扩到 23–40。
+* 真实 `诗人的眼泪.gp`：38 小节、986 音符；第 1–4 小节双声部同弦冲突 1 / 2 / 2 / 1，共 6 个被覆盖音符；4 条 issue 均为 `Warning`，`report.degraded = [{key:'voice_conflict', label:'双声部同弦冲突，保留主声部', count:6}]`，Info 明确显示“降级 1 类 / 6 项”，不静默丢音。
+* 360×900 播放器截图：`dist/gp-import-samples/extracted/render/m7-repeat-360x900.png`（`1,3` 与 `2` 结尾，Info “反复 4 遍”、不支持 0）、`m7-voice-360x900.png`（4 条 `Warning · voice_conflict` 与“降级 1 类 / 6 项”）；720 宽结尾段截图 `m7-ending-720.png`（`白色公路` 19–23 小节，第一结尾跨 3 行连续括号、第二结尾独立括号）。
+* 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2116-02eab71-dirty.apk`，`5,081,365` 字节，SHA-256 `8CB8AA594A5B8D5F134B5EB8C336DF1E00970C5D40E0DFAA954A6026F9086BC7`；`versionName 0.2.2-dev.20261203-2116` / `versionCode 143`，已包含 M2–M7，尚未做本轮真机验收。文件名带 `-dirty` 是因为工作区存在未跟踪的 `gp-lite/17 bars test/`，构建内容来自 `02eab71`。
+
+保留边界：
+
+* 结尾组在 repeat close 之后时，当前只取标记所在这一小节；多小节 trailing ending 尚无真实样本。
+* 某遍没有显式结尾时回退最后一组，是兼容 `1 / 2` 与 count > 2 的当前口径；真实复杂结尾组合仍需样本。
+* `structure.repeatCount` 只取第一个反复块的次数；多块不同 count 时看 `repeatBlocks`。
+* `voice_conflict` 计数是被主声部覆盖的音符数，不是冲突小节数。
+
 ## 17. 变更记录
 
 
@@ -1015,3 +1039,4 @@ M6 新增证据：
 | 2026-12-03 | M4 重音：普通音符写 `modifier.accent`，扫弦保留 `kind.strum.accent`；箭头 2.6→4.2 加粗；音频 velocity 1.25 / 1 并接入 `makeNote()` 的 `level`；真实样本 12 个重音扫弦，合成样本覆盖普通单音；新增 `gpif-accent.test.mjs` 3 条，全量 61/61，矩阵重音改为已验。 |
 | 2026-12-03 | M5 记号收口：休止符、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音、3/4 与 6/8 视觉补证落地；新增 `gpif-notation.test.mjs` 3 条，旧测试改为新行为，全量 64/64；合成样本与真实 6/8 播放器截图入档，矩阵对应项改为已验。 |
 | 2026-12-03 | M6 导入报告：`parseGpif()` 返回 `report`，Info 改为 `import_report`，统一 11.2 基础字段与已映射 / 降级 / 忽略 / 不支持四类计数；`Bended` / `VibratoWTremBar` 等 note 级降级项与 `tempo_change` / `time_change` / 非采用轨忽略项入报告；原 `technique_map` 删除；新增报告对账测试，全量 65/65；`Marooned` 与 `m5-notation.gp` 360×900 截图入档。 |
+| 2026-12-03 | M7 结尾 / 反复 / 双声部：`1 3` 结尾、repeat count > 2 与跨小节结尾组进入 `play_order` / `report.structure`；结尾括号按组绘制并支持跨 system；双声部同弦冲突改 `Warning` 并计入 `degraded.voice_conflict`；新增 `gpif-repeat.test.mjs` 6 条，全量 71/71；真实反复、`白色公路` 与 `诗人的眼泪` 截图入档。 |
