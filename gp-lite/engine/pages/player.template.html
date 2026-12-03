@@ -3019,6 +3019,7 @@ async function loadGpScore(scoreId) {
     currentName = record.name || currentName || '未命名.gp';
     const bytes = new Uint8Array(await record.fileBlob.arrayBuffer());
     const result = await importGpBytes(bytes);
+    if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
     currentGpScore = result.score;
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
@@ -3276,6 +3277,7 @@ fileInput.addEventListener('change', async () => {
       setStatus('正在解析 GP 谱…');
       const bytes = new Uint8Array(await file.arrayBuffer());
       const result = await importGpBytes(bytes);
+      if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
       currentScoreId = '';
       currentGpScore = result.score;
       applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`);

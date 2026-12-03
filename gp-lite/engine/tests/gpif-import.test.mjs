@@ -5,7 +5,7 @@ import { deflateRawSync } from 'node:zlib';
 import { importGpBytes, parseGpif } from '../proto/gpif.js';
 import { validate } from '../proto/model.js';
 
-function scoreXml({ overflow = false } = {}) {
+function scoreXml({ overflow = false, diagramChords = false } = {}) {
   const bars = overflow ? 1 : 4;
   const masterBars = [];
   const barNodes = [];
@@ -35,7 +35,8 @@ function scoreXml({ overflow = false } = {}) {
 <Tracks><Track id="1"><Name>Guitar</Name><InstrumentSet><Type>guitar</Type></InstrumentSet>
 <Staves><Staff><Properties><Property name="Tuning"><Pitches>38 45 50 55 59 64</Pitches></Property>
 <Property name="CapoFret"><Fret>2</Fret></Property>
-<Property name="ChordCollection"><Items><Item id="1" name="D"/></Items></Property>
+<Property name="ChordCollection"><Items>${diagramChords ? '' : '<Item id="1" name="D"/>'}</Items></Property>
+${diagramChords ? '<Property name="DiagramCollection"><Items><Item id="1" name="Am"/></Items></Property>' : ''}
 </Properties></Staff></Staves></Track></Tracks>
 <MasterBars>${masterBars.join('')}</MasterBars><Bars>${barNodes.join('')}</Bars>
 <Voices>${voiceNodes.join('')}</Voices><Beats>${beatNodes.join('')}</Beats>
@@ -89,12 +90,27 @@ test('GPIF 映射：调弦、capo、和弦、反复/结尾生成 play_order', ()
   assert.ok(issues.some((i) => i.code === 'repeat_normalized'));
 });
 
+test('GPIF 和弦名：GP7/8 的 DiagramCollection 优先于空 ChordCollection', () => {
+  const { score } = parseGpif(scoreXml({ diagramChords: true }));
+  assert.ok(score);
+  assert.equal(score.tracks[0].measures[0].chords[0].name, 'Am');
+});
+
 test('GPIF 容量外音符：拒绝并报告，不静默丢弃', () => {
   const { score, issues } = parseGpif(scoreXml({ overflow: true }));
   assert.equal(score, null);
   const error = issues.find((i) => i.code === 'measure_overflow');
   assert.ok(error);
   assert.match(error.message, /拒绝导入/);
+});
+
+test('GPIF 容量外音符：importGpBytes 抛出专用错误而不是返回空谱', async () => {
+  await assert.rejects(
+    () => importGpBytes(makeZip('Content/score.gpif', scoreXml({ overflow: true }))),
+    (err) => err?.name === 'GpImportError'
+      && err.code === 'measure_overflow'
+      && /拒绝导入/.test(err.message)
+  );
 });
 
 test('.gp ZIP 容器：解压 Content/score.gpif 后进入同一映射', async () => {

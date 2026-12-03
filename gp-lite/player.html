@@ -3190,9 +3190,13 @@ function parseGpif(xml, { trackIndex = null } = {}) {
   }
 
   const chordNames = new Map();
-  const chordCollection = props.ChordCollection;
-  for (const item of kids(kid(chordCollection, 'Items'), 'Item')) {
-    chordNames.set(item.attrs.id, item.attrs.name || '');
+  // GP7/8 把可显示的和弦名放在 DiagramCollection；ChordCollection 常为空。
+  // GP6 也可能只填其中一处，因此两处都读，后读的 DiagramCollection 覆盖前者。
+  for (const name of ['ChordCollection', 'DiagramCollection']) {
+    for (const item of kids(kid(props[name], 'Items'), 'Item')) {
+      const chordName = item.attrs.name || '';
+      if (chordName) chordNames.set(item.attrs.id, chordName);
+    }
   }
 
   const measures = [];
@@ -3378,6 +3382,10 @@ function parseGpif(xml, { trackIndex = null } = {}) {
 async function importGpBytes(input, options = {}) {
   const { xml, format } = await decodeGpContainer(input);
   const result = parseGpif(xml, options);
+  if (!result.score) {
+    const fatal = (result.issues || []).find((issue) => issue.level === 'Error');
+    throw new GpImportError(fatal?.message || 'GP 谱面解析失败，未生成可播放谱面', fatal?.code || 'gp_import_failed');
+  }
   return { ...result, format, xmlLength: xml.length };
 }
 
@@ -9824,6 +9832,7 @@ async function loadGpScore(scoreId) {
     currentName = record.name || currentName || '未命名.gp';
     const bytes = new Uint8Array(await record.fileBlob.arrayBuffer());
     const result = await importGpBytes(bytes);
+    if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
     currentGpScore = result.score;
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
@@ -10081,6 +10090,7 @@ fileInput.addEventListener('change', async () => {
       setStatus('正在解析 GP 谱…');
       const bytes = new Uint8Array(await file.arrayBuffer());
       const result = await importGpBytes(bytes);
+      if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
       currentScoreId = '';
       currentGpScore = result.score;
       applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`);
