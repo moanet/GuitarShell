@@ -8,8 +8,8 @@ if (keystorePropertiesFile.exists()) {
 
 def gsDevVersionName = project.findProperty('gsDevVersionName')
 def gsDevVersionCode = project.findProperty('gsDevVersionCode')
-def baseVersionName = "0.2.1"
-def baseVersionCode = 142
+def baseVersionName = "0.2.2"
+def baseVersionCode = 143
 
 android {
     namespace "com.guitarshell"
