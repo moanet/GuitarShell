@@ -71,7 +71,7 @@ GuitarShell/
 │  ├─ Standard/                  当前规范区：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
 │  ├─ dev/                       开发流程与一次性设计记录（DEVELOPMENT_WORKFLOW 等）
 │  ├─ history/                   历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（仅本地，不入库）
-│  ├─ archive/                   历史任务书与已冻结专项（含 GP_IMPORT-2026-12-03.md）
+│  ├─ archive/                   历史任务书与已冻结专项（0.1.X/、0.2.X/ 分版本；含 0.2.X/GP_IMPORT-2026-12-03.md）
 │  ├─ screenshots/               实机界面截图
 │  ├─ share-card-backgrounds/    分享卡背景素材
 │  ├─ icon/                      品牌图标源文件

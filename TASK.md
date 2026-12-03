@@ -270,11 +270,11 @@ npm run apk:release
 | [docs/Standard/SHARE_CARD_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md) | 练习分享卡画布、版式、背景、预览与保存 / 分享契约 | 分享卡视觉或交互变化 |
 | [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) | 版本号、dev / 稳定快照、tag 与 GitHub Release 的唯一流程规则 | 版本或发布流程变化 |
 | [docs/Standard/BRAND.md](docs/Standard/BRAND.md) | 品牌定位、图标与名称使用、对外物料边界 | 品牌资产或对外物料变化 |
-| [docs/archive/UI_UNIFICATION_PLAN.md](docs/archive/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
+| [docs/archive/0.1.X/UI_UNIFICATION_PLAN.md](docs/archive/0.1.X/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
 | [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | 下一版 GP 导入专项方案（占位，任务池见 §4） | 讨论定稿后补范围与验收 |
-| [docs/archive/GP_IMPORT-2026-12-03.md](docs/archive/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |
+| [docs/archive/0.2.X/GP_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |
 | [docs/archive](docs/archive) | 已完成的 `CURRENT_TASK` 与一次性专项记录 | 每次迭代归档 |
 | [项目目录结构.txt](项目目录结构.txt) | 目录树速览 | 目录结构变化 |
 | [proxy/cloudflare-worker.js](proxy/cloudflare-worker.js) | 自建 WebDAV 代理参考 | WebDAV 通道变化 |
