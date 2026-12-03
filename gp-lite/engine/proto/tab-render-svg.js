@@ -6,6 +6,7 @@ import { resolveChordEntry } from './chord-resolve.js';
 import { renderChordDiagram } from './chord-diagram.js';
 import { degreeForChord } from './chord-degree.js';
 import { locateTick } from './tab-timeline.js';
+import { stringLabelsForTuning } from './tuning.js';
 
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
 
@@ -44,7 +45,7 @@ const THEMES = {
   }
 };
 
-const STRING_LABELS = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' };
+const DEFAULT_STRING_LABELS = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' };
 
 export function renderTabSVG(score, layout, options = {}) {
   const color = THEMES[options.theme || 'light'];
@@ -62,6 +63,7 @@ export function renderTabSVG(score, layout, options = {}) {
   // tie 目标目前不是独立 note 事件：由源音 + tie.tick 合成目标音，
   // 既补目标品数字，也让它参与节奏符干收集。已有目标 note 时不重复。
   const tieTargets = collectTieTargets(score, layout);
+  const stringLabels = stringLabelsForTuning(score?.tracks?.[0]?.tuning?.strings);
 
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">`);
   out.push(`<rect x="0" y="0" width="${round(width)}" height="${round(height)}" fill="${color.surface}"/>`);
@@ -73,8 +75,9 @@ export function renderTabSVG(score, layout, options = {}) {
   if (options.loopRange) drawLoopHighlights(out, systems, options.loopRange, color);
 
   for (const system of systems) {
+    drawTuningLabel(out, system, layout, color);
     drawStaffLines(out, system, layout, color);
-    drawStringLabels(out, system, layout, color);
+    drawStringLabels(out, system, layout, color, stringLabels);
     drawBarlines(out, system, color);
     drawRepeatMarks(out, system, color);
     drawMeasureNumbers(out, system, color);
@@ -124,10 +127,21 @@ function drawStaffLines(out, system, layout, color) {  for (const k of system.st
   }
 }
 
-function drawStringLabels(out, system, layout, color) {
+function drawTuningLabel(out, system, layout, color) {
+  const label = layout.metrics?.tuningLabel;
+  if (!label) return;
+  out.push(text(system.x0, system.tuningTop + 10, label, {
+    size: 9,
+    weight: 600,
+    fill: color.stringLabel,
+    anchor: 'start'
+  }));
+}
+
+function drawStringLabels(out, system, layout, color, stringLabels = DEFAULT_STRING_LABELS) {
   if (!layout.labelWidth) return;
   for (const k of system.strings) {
-    out.push(text(system.x0 - 4, system.stringY[k], STRING_LABELS[k], {
+    out.push(text(system.x0 - 4, system.stringY[k], stringLabels[k] || DEFAULT_STRING_LABELS[k], {
       size: layout.metrics.labelFontSize,
       weight: 500,
       fill: color.stringLabel,

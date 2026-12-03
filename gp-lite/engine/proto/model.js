@@ -76,19 +76,46 @@ export function makeMetadata({ timeSignature = { numerator: 4, denominator: 4 },
   if (rest.pickup_beats) metadata.pickup_beats = rest.pickup_beats;
   if (rest.pickup_ticks) metadata.pickup_ticks = rest.pickup_ticks;
   if (rest.repeat_count) metadata.repeat_count = rest.repeat_count;
+  if (rest.capo !== undefined && rest.capo !== null && rest.capo !== '') metadata.capo = Number(rest.capo);
+  if (Array.isArray(rest.play_order) && rest.play_order.length) metadata.play_order = rest.play_order;
   return metadata;
 }
 
-export function makeScore({ metadata, measures }) {
+export function makeScore({ metadata, measures, tuning } = {}) {
   return {
     schema_version: SCHEMA_VERSION,
     metadata,
     tracks: [{
       id: 'guitar-1',
       instrument: 'Guitar',
-      tuning: { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
+      tuning: tuning || { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
       measures
     }]
+  };
+}
+
+// 谱面 capo 解析：缺省返回 present=false；非法值保留现值；超过 max 时夹到 max 并给出警告。
+export function resolveCapo(raw, max = 7) {
+  if (raw === undefined || raw === null || raw === '') {
+    return { present: false, value: null, issue: null };
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) {
+    return {
+      present: true,
+      value: null,
+      issue: { level: 'Warning', code: 'capo', message: `谱面 capo=${raw} 非法，沿用当前设置` }
+    };
+  }
+  const rounded = Math.round(value);
+  const limit = Math.max(0, Math.round(Number(max) || 0));
+  const bounded = Math.max(0, Math.min(limit, rounded));
+  return {
+    present: true,
+    value: bounded,
+    issue: rounded > limit
+      ? { level: 'Warning', code: 'capo', message: `谱面变调夹 ${rounded} 品超出当前上限 ${limit}，按 ${limit} 品播放` }
+      : null
   };
 }
 
@@ -211,6 +238,33 @@ export function validate(score) {
         }
       }
     });
+  }
+
+  if (md.capo !== undefined) {
+    const capo = Number(md.capo);
+    if (!Number.isInteger(capo) || capo < 0 || capo > 24) {
+      warn('meta', `capo=${md.capo} 非法，应为 0..24 的整数`);
+    }
+  }
+
+  if (md.play_order !== undefined) {
+    const measures = tracks[0]?.measures || [];
+    if (!Array.isArray(md.play_order) || !md.play_order.length) {
+      error('meta', 'play_order 必须是非空数组');
+    } else {
+      md.play_order.forEach((entry, i) => {
+        const index = Number(entry?.measure_index);
+        if (!Number.isInteger(index) || index < 0 || index >= measures.length) {
+          error('meta', `play_order[${i}] measure_index=${entry?.measure_index} 越界`);
+        }
+        if (entry?.pass !== undefined) {
+          const pass = Number(entry.pass);
+          if (!Number.isInteger(pass) || pass < 1) {
+            error('meta', `play_order[${i}] pass=${entry.pass} 非法`);
+          }
+        }
+      });
+    }
   }
   return issues;
 }

@@ -18,6 +18,7 @@ const ORDER = [
   'model.js',
   'parser.js',
   'play-plan.js',
+  'tuning.js',
   'layout.js',
   'render-svg.js',
   'chord-symbol.js',

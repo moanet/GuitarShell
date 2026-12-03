@@ -8,8 +8,11 @@ export function buildPlayPlan(score) {
   const issues = [];
   if (!measures.length) return { steps: [], totalTicks: 0, issues };
 
-  const repeatCount = clampRepeatCount(score?.metadata?.repeat_count, issues);
   const pickupTicks = Number(score?.metadata?.pickup_ticks) || 0;
+  const explicit = buildExplicitPlan(score?.metadata?.play_order, measures, pickupTicks, issues);
+  if (explicit) return explicit;
+
+  const repeatCount = clampRepeatCount(score?.metadata?.repeat_count, issues);
   const blocks = collectRepeatBlocks(measures, issues);
   const steps = [];
   let cursor = 0;
@@ -32,6 +35,24 @@ export function buildPlayPlan(score) {
   });
 
   for (; cursor < measures.length; cursor += 1) appendStep(steps, measures[cursor], 1, pickupTicks);
+  return { steps, totalTicks: steps.length ? steps[steps.length - 1].playEndTick : 0, issues };
+}
+
+function buildExplicitPlan(order, measures, pickupTicks, issues) {
+  if (!Array.isArray(order) || !order.length) return null;
+  const steps = [];
+  let invalid = false;
+  order.forEach((entry, i) => {
+    const index = Number(entry?.measure_index);
+    if (!Number.isInteger(index) || index < 0 || index >= measures.length) {
+      issues.push({ level: 'Error', code: 'play_order', message: `play_order[${i}] measure_index=${entry?.measure_index} 越界，已回退到反复解析` });
+      invalid = true;
+      return;
+    }
+    const pass = Number(entry?.pass);
+    appendStep(steps, measures[index], Number.isInteger(pass) && pass > 0 ? pass : 1, pickupTicks);
+  });
+  if (invalid) return null;
   return { steps, totalTicks: steps.length ? steps[steps.length - 1].playEndTick : 0, issues };
 }
 

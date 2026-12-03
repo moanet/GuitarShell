@@ -868,19 +868,46 @@ function makeMetadata({ timeSignature = { numerator: 4, denominator: 4 }, ...res
   if (rest.pickup_beats) metadata.pickup_beats = rest.pickup_beats;
   if (rest.pickup_ticks) metadata.pickup_ticks = rest.pickup_ticks;
   if (rest.repeat_count) metadata.repeat_count = rest.repeat_count;
+  if (rest.capo !== undefined && rest.capo !== null && rest.capo !== '') metadata.capo = Number(rest.capo);
+  if (Array.isArray(rest.play_order) && rest.play_order.length) metadata.play_order = rest.play_order;
   return metadata;
 }
 
-function makeScore({ metadata, measures }) {
+function makeScore({ metadata, measures, tuning } = {}) {
   return {
     schema_version: SCHEMA_VERSION,
     metadata,
     tracks: [{
       id: 'guitar-1',
       instrument: 'Guitar',
-      tuning: { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
+      tuning: tuning || { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
       measures
     }]
+  };
+}
+
+// 谱面 capo 解析：缺省返回 present=false；非法值保留现值；超过 max 时夹到 max 并给出警告。
+function resolveCapo(raw, max = 7) {
+  if (raw === undefined || raw === null || raw === '') {
+    return { present: false, value: null, issue: null };
+  }
+  const value = Number(raw);
+  if (!Number.isFinite(value) || value < 0) {
+    return {
+      present: true,
+      value: null,
+      issue: { level: 'Warning', code: 'capo', message: `谱面 capo=${raw} 非法，沿用当前设置` }
+    };
+  }
+  const rounded = Math.round(value);
+  const limit = Math.max(0, Math.round(Number(max) || 0));
+  const bounded = Math.max(0, Math.min(limit, rounded));
+  return {
+    present: true,
+    value: bounded,
+    issue: rounded > limit
+      ? { level: 'Warning', code: 'capo', message: `谱面变调夹 ${rounded} 品超出当前上限 ${limit}，按 ${limit} 品播放` }
+      : null
   };
 }
 
@@ -1004,6 +1031,33 @@ function validate(score) {
       }
     });
   }
+
+  if (md.capo !== undefined) {
+    const capo = Number(md.capo);
+    if (!Number.isInteger(capo) || capo < 0 || capo > 24) {
+      warn('meta', `capo=${md.capo} 非法，应为 0..24 的整数`);
+    }
+  }
+
+  if (md.play_order !== undefined) {
+    const measures = tracks[0]?.measures || [];
+    if (!Array.isArray(md.play_order) || !md.play_order.length) {
+      error('meta', 'play_order 必须是非空数组');
+    } else {
+      md.play_order.forEach((entry, i) => {
+        const index = Number(entry?.measure_index);
+        if (!Number.isInteger(index) || index < 0 || index >= measures.length) {
+          error('meta', `play_order[${i}] measure_index=${entry?.measure_index} 越界`);
+        }
+        if (entry?.pass !== undefined) {
+          const pass = Number(entry.pass);
+          if (!Number.isInteger(pass) || pass < 1) {
+            error('meta', `play_order[${i}] pass=${entry.pass} 非法`);
+          }
+        }
+      });
+    }
+  }
   return issues;
 }
 
@@ -1034,7 +1088,7 @@ function fromJSON(text) {
   return score;
 }
 
-return { PPQ, GRID_TICKS, SCHEMA_VERSION, KIND_RANK, capacityOf, beatsOf, isPowerOfTwo, fret, kind, modifier, kindName, makeMetadata, makeScore, makeMeasure, sortItems, chordAt, validate, hasErrors, toJSON, fromJSON };
+return { PPQ, GRID_TICKS, SCHEMA_VERSION, KIND_RANK, capacityOf, beatsOf, isPowerOfTwo, fret, kind, modifier, kindName, makeMetadata, makeScore, resolveCapo, makeMeasure, sortItems, chordAt, validate, hasErrors, toJSON, fromJSON };
 })();
 MODULES['parser.js'] = (function () {
 // GuitarTabMark v0.1 → Score（DataModel v0.1）
@@ -2316,8 +2370,11 @@ function buildPlayPlan(score) {
   const issues = [];
   if (!measures.length) return { steps: [], totalTicks: 0, issues };
 
-  const repeatCount = clampRepeatCount(score?.metadata?.repeat_count, issues);
   const pickupTicks = Number(score?.metadata?.pickup_ticks) || 0;
+  const explicit = buildExplicitPlan(score?.metadata?.play_order, measures, pickupTicks, issues);
+  if (explicit) return explicit;
+
+  const repeatCount = clampRepeatCount(score?.metadata?.repeat_count, issues);
   const blocks = collectRepeatBlocks(measures, issues);
   const steps = [];
   let cursor = 0;
@@ -2340,6 +2397,24 @@ function buildPlayPlan(score) {
   });
 
   for (; cursor < measures.length; cursor += 1) appendStep(steps, measures[cursor], 1, pickupTicks);
+  return { steps, totalTicks: steps.length ? steps[steps.length - 1].playEndTick : 0, issues };
+}
+
+function buildExplicitPlan(order, measures, pickupTicks, issues) {
+  if (!Array.isArray(order) || !order.length) return null;
+  const steps = [];
+  let invalid = false;
+  order.forEach((entry, i) => {
+    const index = Number(entry?.measure_index);
+    if (!Number.isInteger(index) || index < 0 || index >= measures.length) {
+      issues.push({ level: 'Error', code: 'play_order', message: `play_order[${i}] measure_index=${entry?.measure_index} 越界，已回退到反复解析` });
+      invalid = true;
+      return;
+    }
+    const pass = Number(entry?.pass);
+    appendStep(steps, measures[index], Number.isInteger(pass) && pass > 0 ? pass : 1, pickupTicks);
+  });
+  if (invalid) return null;
   return { steps, totalTicks: steps.length ? steps[steps.length - 1].playEndTick : 0, issues };
 }
 
@@ -2432,6 +2507,71 @@ function playTickToScoreTick(plan, playTick) {
 }
 
 return { buildPlayPlan, stepAtPlayTick, playTickToScoreTick };
+})();
+MODULES['tuning.js'] = (function () {
+// 调弦展示：把内部 MIDI 调弦转成弦名、常见特殊调弦类型。
+// strings 按“高弦 → 低弦”存，与内部 Score / audio-scheduler 的弦号 1..6 一致。
+
+const STANDARD_TUNING = [64, 59, 55, 50, 45, 40];
+
+const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+
+const TUNING_PRESETS = [
+  { name: 'Standard', strings: STANDARD_TUNING },
+  { name: 'Drop D', strings: [64, 59, 55, 50, 45, 38] },
+  { name: 'Eb Standard', strings: [63, 58, 54, 49, 44, 39] },
+  { name: 'D Standard', strings: [62, 57, 53, 48, 43, 38] },
+  { name: 'Drop C#', strings: [63, 58, 54, 49, 44, 37] },
+  { name: 'Drop C', strings: [62, 57, 53, 48, 43, 36] },
+  { name: 'Open G', strings: [62, 59, 55, 50, 43, 38] },
+  { name: 'Open D', strings: [62, 57, 54, 50, 45, 38] },
+  { name: 'DADGAD', strings: [62, 57, 55, 50, 45, 38] },
+  { name: 'Open E', strings: [64, 59, 56, 52, 47, 40] },
+  { name: 'Open C', strings: [60, 55, 52, 48, 43, 36] },
+  { name: 'Open B', strings: [59, 54, 51, 47, 42, 35] }
+];
+
+function normalizeTuning(strings) {
+  if (!Array.isArray(strings) || strings.length !== 6) return STANDARD_TUNING.slice();
+  return strings.map((value) => {
+    const midi = Math.round(Number(value));
+    return Number.isFinite(midi) ? Math.max(0, Math.min(127, midi)) : 0;
+  });
+}
+
+function midiNoteName(midi) {
+  const value = Math.round(Number(midi));
+  if (!Number.isFinite(value) || value < 0 || value > 127) return '?';
+  return NOTE_NAMES[value % 12];
+}
+
+// 返回 1..6 弦号 → 弦名；高音弦用 lowercase e，其余用大写音名。
+function stringLabelsForTuning(strings) {
+  const tuning = normalizeTuning(strings);
+  const labels = {};
+  for (let i = 0; i < tuning.length; i += 1) {
+    const stringNo = i + 1;
+    const name = midiNoteName(tuning[i]);
+    labels[stringNo] = stringNo === 1 ? name.toLowerCase() : name;
+  }
+  return labels;
+}
+
+// 已知特殊调弦返回名称；Standard 返回 'Standard'；未知返回 null。
+function identifyTuning(strings) {
+  const tuning = normalizeTuning(strings);
+  const preset = TUNING_PRESETS.find((entry) => entry.strings.every((value, index) => value === tuning[index]));
+  return preset ? preset.name : null;
+}
+
+// 谱面展示用：显式 tuning.name 优先，其次识别常见类型；未知返回空。
+function tuningDisplayName(strings, explicitName = '') {
+  if (explicitName) return explicitName;
+  const name = identifyTuning(strings);
+  return name && name !== 'Standard' ? name : '';
+}
+
+return { STANDARD_TUNING, normalizeTuning, midiNoteName, stringLabelsForTuning, identifyTuning, tuningDisplayName };
 })();
 MODULES['layout.js'] = (function () {
 // 节奏型图的版面计算（RhythmView v0.1 的几何部分）
@@ -3716,6 +3856,8 @@ const { measuresPerLine } = MODULES['layout.js'];
 const { diagramMetrics, TAB_DIAGRAM_SCALE } = MODULES['chord-library.js'];
 
 const { capacityOf } = MODULES['model.js'];
+
+const { tuningDisplayName } = MODULES['tuning.js'];
 const TAB_LAYER = {
   chordHeight: 24,
   chordToStaffGap: 14,
@@ -3734,6 +3876,8 @@ function tabMetricsFor(width, options = {}) {
   const showChordDiagrams = Boolean(options.showChordDiagrams);
   const hasStrum = Boolean(options.hasStrum);
   const hasLyrics = Boolean(options.hasLyrics);
+  const tuningLabel = options.tuningLabel || '';
+  const tuningRowHeight = tuningLabel ? 14 : 0;
   const diagram = diagramMetrics(TAB_DIAGRAM_SCALE);
   const diagramRowHeight = showChordDiagrams ? Math.ceil(diagram.slotHeight) : 0;
   let stringGap = 14;
@@ -3769,6 +3913,8 @@ function tabMetricsFor(width, options = {}) {
     showChordDiagrams,
     hasStrum,
     hasLyrics,
+    tuningLabel,
+    tuningRowHeight,
     diagramScale: TAB_DIAGRAM_SCALE,
     diagramRowHeight,
     staffHeight: stringGap * 5,
@@ -3780,7 +3926,7 @@ function tabMetricsFor(width, options = {}) {
     lyricRowHeight: hasLyrics ? TAB_LAYER.lyricRowHeight : 0,
     lyricGap: hasLyrics ? TAB_LAYER.lyricGap : 0,
     systemHeight:
-      TAB_LAYER.padTop + diagramRowHeight + TAB_LAYER.chordHeight + TAB_LAYER.chordToStaffGap +
+      TAB_LAYER.padTop + tuningRowHeight + diagramRowHeight + TAB_LAYER.chordHeight + TAB_LAYER.chordToStaffGap +
       stringGap * 5 + TAB_LAYER.rhythmLaneHeight +
       (hasLyrics ? TAB_LAYER.lyricGap + TAB_LAYER.lyricRowHeight : 0) +
       TAB_LAYER.padBottom
@@ -3796,7 +3942,11 @@ function layoutTab(score, options = {}) {
   }));
   const hasStrum = options.showStrumArrows !== false && hasStrumInScore;
   const hasLyrics = measures.some((measure) => (measure.lyrics || []).length > 0);
-  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasStrum, hasLyrics });
+  const track = score.tracks[0] || {};
+  const tuningLabel = options.tuningLabel !== undefined
+    ? options.tuningLabel
+    : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
+  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasStrum, hasLyrics, tuningLabel });
   const standardCapacity = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacity / 480);
 
@@ -3918,8 +4068,9 @@ function layoutTab(score, options = {}) {
   let y = metrics.padTop;
   for (const system of systems) {
     system.y = y;
-    system.chordTop = y;
-    system.diagramTop = y + metrics.chordRowHeight;
+    system.tuningTop = y;
+    system.chordTop = y + metrics.tuningRowHeight;
+    system.diagramTop = system.chordTop + metrics.chordRowHeight;
     system.strumTop = system.diagramTop + metrics.diagramRowHeight + metrics.chordToStaffGap;
     system.strumBottom = system.strumTop;
     system.staffTop = system.strumTop;
@@ -5483,6 +5634,8 @@ const { renderChordDiagram } = MODULES['chord-diagram.js'];
 const { degreeForChord } = MODULES['chord-degree.js'];
 
 const { locateTick } = MODULES['tab-timeline.js'];
+
+const { stringLabelsForTuning } = MODULES['tuning.js'];
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
 
 const THEMES = {
@@ -5520,7 +5673,7 @@ const THEMES = {
   }
 };
 
-const STRING_LABELS = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' };
+const DEFAULT_STRING_LABELS = { 1: 'e', 2: 'B', 3: 'G', 4: 'D', 5: 'A', 6: 'E' };
 
 function renderTabSVG(score, layout, options = {}) {
   const color = THEMES[options.theme || 'light'];
@@ -5538,6 +5691,7 @@ function renderTabSVG(score, layout, options = {}) {
   // tie 目标目前不是独立 note 事件：由源音 + tie.tick 合成目标音，
   // 既补目标品数字，也让它参与节奏符干收集。已有目标 note 时不重复。
   const tieTargets = collectTieTargets(score, layout);
+  const stringLabels = stringLabelsForTuning(score?.tracks?.[0]?.tuning?.strings);
 
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">`);
   out.push(`<rect x="0" y="0" width="${round(width)}" height="${round(height)}" fill="${color.surface}"/>`);
@@ -5549,8 +5703,9 @@ function renderTabSVG(score, layout, options = {}) {
   if (options.loopRange) drawLoopHighlights(out, systems, options.loopRange, color);
 
   for (const system of systems) {
+    drawTuningLabel(out, system, layout, color);
     drawStaffLines(out, system, layout, color);
-    drawStringLabels(out, system, layout, color);
+    drawStringLabels(out, system, layout, color, stringLabels);
     drawBarlines(out, system, color);
     drawRepeatMarks(out, system, color);
     drawMeasureNumbers(out, system, color);
@@ -5600,10 +5755,21 @@ function drawStaffLines(out, system, layout, color) {  for (const k of system.st
   }
 }
 
-function drawStringLabels(out, system, layout, color) {
+function drawTuningLabel(out, system, layout, color) {
+  const label = layout.metrics?.tuningLabel;
+  if (!label) return;
+  out.push(text(system.x0, system.tuningTop + 10, label, {
+    size: 9,
+    weight: 600,
+    fill: color.stringLabel,
+    anchor: 'start'
+  }));
+}
+
+function drawStringLabels(out, system, layout, color, stringLabels = DEFAULT_STRING_LABELS) {
   if (!layout.labelWidth) return;
   for (const k of system.strings) {
-    out.push(text(system.x0 - 4, system.stringY[k], STRING_LABELS[k], {
+    out.push(text(system.x0 - 4, system.stringY[k], stringLabels[k] || DEFAULT_STRING_LABELS[k], {
       size: layout.metrics.labelFontSize,
       weight: 500,
       fill: color.stringLabel,
@@ -6581,6 +6747,7 @@ return { renderTabSVG };
 
 const { parse } = MODULES['parser.js'];
 const { buildPlayPlan } = MODULES['play-plan.js'];
+const { resolveCapo } = MODULES['model.js'];
 const { layoutTab } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
@@ -6613,6 +6780,7 @@ const {
 const { PRACTICE_ORIENTATION, setPracticeOrientation } = MODULES['practice-orientation.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
+const { tuningDisplayName } = MODULES['tuning.js'];
 
 const $ = (id) => document.getElementById(id);
 const SEEK_MOVE_LIMIT = 8;
@@ -7529,11 +7697,14 @@ function updateMeta() {
   if (!currentTab) return;
   const time = currentTab.time || { numerator: 4, denominator: 4 };
   const key = currentTab.score?.metadata?.key_signature;
+  const tuning = currentTab.score?.tracks?.[0]?.tuning;
+  const tuningName = tuningDisplayName(tuning?.strings, tuning?.name);
   setMetaChips([
     `${time.numerator}/${time.denominator}`,
     key ? `Key ${key}` : '',
     `${currentTab.measures} 小节`,
     currentCapo ? `Capo ${capoText()}` : '',
+    tuningName,
     '单轨'
   ]);
 }
@@ -7780,6 +7951,17 @@ function loadCapoPref() {
     // 读不到就回到原调。
   }
   capoSelect.value = String(currentCapo);
+}
+
+// 谱面自带 capo 时以谱面为准；没有 metadata.capo 的 GTM 继续沿用用户偏好。
+function applyScoreCapo(score) {
+  const resolved = resolveCapo(score?.metadata?.capo, CAPO_MAX);
+  if (!resolved.present) return null;
+  if (resolved.value !== null) {
+    currentCapo = resolved.value;
+    capoSelect.value = String(currentCapo);
+  }
+  return resolved.issue;
 }
 
 function selectCapo(value) {
@@ -8584,7 +8766,7 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function buildTab(text, name = '', { resetSpeed = true, restore = true } = {}) {
+function buildTab(text, name = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
   const parsed = parse(text);
   const score = parsed.score;
   const measures = score.tracks[0]?.measures || [];
@@ -8596,6 +8778,8 @@ function buildTab(text, name = '', { resetSpeed = true, restore = true } = {}) {
     ...(layout.issues || []),
     ...(plan.issues || [])
   ];
+  const capoIssue = useScoreCapo ? applyScoreCapo(score) : null;
+  if (capoIssue) issues.push(capoIssue);
   const title = score.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
   const tempo = Number(score.metadata?.tempo_bpm) || 90;
   const time = score.metadata?.time_signature || { numerator: 4, denominator: 4 };
@@ -9050,7 +9234,7 @@ window.addEventListener('resize', () => {
       return;
     }
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
-    buildTab(currentSource, currentName, { resetSpeed: false, restore: false });
+    buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
     if (anchor) {
       const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
       stage.scrollTop = Math.min(max, scrollTopForAnchor(currentTab.layout, anchor, stage.clientHeight));

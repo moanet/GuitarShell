@@ -4,6 +4,7 @@
 import { measuresPerLine } from './layout.js';
 import { diagramMetrics, TAB_DIAGRAM_SCALE } from './chord-library.js';
 import { capacityOf } from './model.js';
+import { tuningDisplayName } from './tuning.js';
 
 export const TAB_LAYER = {
   chordHeight: 24,
@@ -23,6 +24,8 @@ export function tabMetricsFor(width, options = {}) {
   const showChordDiagrams = Boolean(options.showChordDiagrams);
   const hasStrum = Boolean(options.hasStrum);
   const hasLyrics = Boolean(options.hasLyrics);
+  const tuningLabel = options.tuningLabel || '';
+  const tuningRowHeight = tuningLabel ? 14 : 0;
   const diagram = diagramMetrics(TAB_DIAGRAM_SCALE);
   const diagramRowHeight = showChordDiagrams ? Math.ceil(diagram.slotHeight) : 0;
   let stringGap = 14;
@@ -58,6 +61,8 @@ export function tabMetricsFor(width, options = {}) {
     showChordDiagrams,
     hasStrum,
     hasLyrics,
+    tuningLabel,
+    tuningRowHeight,
     diagramScale: TAB_DIAGRAM_SCALE,
     diagramRowHeight,
     staffHeight: stringGap * 5,
@@ -69,7 +74,7 @@ export function tabMetricsFor(width, options = {}) {
     lyricRowHeight: hasLyrics ? TAB_LAYER.lyricRowHeight : 0,
     lyricGap: hasLyrics ? TAB_LAYER.lyricGap : 0,
     systemHeight:
-      TAB_LAYER.padTop + diagramRowHeight + TAB_LAYER.chordHeight + TAB_LAYER.chordToStaffGap +
+      TAB_LAYER.padTop + tuningRowHeight + diagramRowHeight + TAB_LAYER.chordHeight + TAB_LAYER.chordToStaffGap +
       stringGap * 5 + TAB_LAYER.rhythmLaneHeight +
       (hasLyrics ? TAB_LAYER.lyricGap + TAB_LAYER.lyricRowHeight : 0) +
       TAB_LAYER.padBottom
@@ -85,7 +90,11 @@ export function layoutTab(score, options = {}) {
   }));
   const hasStrum = options.showStrumArrows !== false && hasStrumInScore;
   const hasLyrics = measures.some((measure) => (measure.lyrics || []).length > 0);
-  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasStrum, hasLyrics });
+  const track = score.tracks[0] || {};
+  const tuningLabel = options.tuningLabel !== undefined
+    ? options.tuningLabel
+    : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
+  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasStrum, hasLyrics, tuningLabel });
   const standardCapacity = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacity / 480);
 
@@ -207,8 +216,9 @@ export function layoutTab(score, options = {}) {
   let y = metrics.padTop;
   for (const system of systems) {
     system.y = y;
-    system.chordTop = y;
-    system.diagramTop = y + metrics.chordRowHeight;
+    system.tuningTop = y;
+    system.chordTop = y + metrics.tuningRowHeight;
+    system.diagramTop = system.chordTop + metrics.chordRowHeight;
     system.strumTop = system.diagramTop + metrics.diagramRowHeight + metrics.chordToStaffGap;
     system.strumBottom = system.strumTop;
     system.staffTop = system.strumTop;

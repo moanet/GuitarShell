@@ -752,6 +752,7 @@ const EMBEDDED_SONG = /*__SAMPLE__*/;
 
 const { parse } = MODULES['parser.js'];
 const { buildPlayPlan } = MODULES['play-plan.js'];
+const { resolveCapo } = MODULES['model.js'];
 const { layoutTab } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
@@ -784,6 +785,7 @@ const {
 const { PRACTICE_ORIENTATION, setPracticeOrientation } = MODULES['practice-orientation.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
+const { tuningDisplayName } = MODULES['tuning.js'];
 
 const $ = (id) => document.getElementById(id);
 const SEEK_MOVE_LIMIT = 8;
@@ -1700,11 +1702,14 @@ function updateMeta() {
   if (!currentTab) return;
   const time = currentTab.time || { numerator: 4, denominator: 4 };
   const key = currentTab.score?.metadata?.key_signature;
+  const tuning = currentTab.score?.tracks?.[0]?.tuning;
+  const tuningName = tuningDisplayName(tuning?.strings, tuning?.name);
   setMetaChips([
     `${time.numerator}/${time.denominator}`,
     key ? `Key ${key}` : '',
     `${currentTab.measures} 小节`,
     currentCapo ? `Capo ${capoText()}` : '',
+    tuningName,
     '单轨'
   ]);
 }
@@ -1951,6 +1956,17 @@ function loadCapoPref() {
     // 读不到就回到原调。
   }
   capoSelect.value = String(currentCapo);
+}
+
+// 谱面自带 capo 时以谱面为准；没有 metadata.capo 的 GTM 继续沿用用户偏好。
+function applyScoreCapo(score) {
+  const resolved = resolveCapo(score?.metadata?.capo, CAPO_MAX);
+  if (!resolved.present) return null;
+  if (resolved.value !== null) {
+    currentCapo = resolved.value;
+    capoSelect.value = String(currentCapo);
+  }
+  return resolved.issue;
 }
 
 function selectCapo(value) {
@@ -2755,7 +2771,7 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function buildTab(text, name = '', { resetSpeed = true, restore = true } = {}) {
+function buildTab(text, name = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
   const parsed = parse(text);
   const score = parsed.score;
   const measures = score.tracks[0]?.measures || [];
@@ -2767,6 +2783,8 @@ function buildTab(text, name = '', { resetSpeed = true, restore = true } = {}) {
     ...(layout.issues || []),
     ...(plan.issues || [])
   ];
+  const capoIssue = useScoreCapo ? applyScoreCapo(score) : null;
+  if (capoIssue) issues.push(capoIssue);
   const title = score.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
   const tempo = Number(score.metadata?.tempo_bpm) || 90;
   const time = score.metadata?.time_signature || { numerator: 4, denominator: 4 };
@@ -3221,7 +3239,7 @@ window.addEventListener('resize', () => {
       return;
     }
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
-    buildTab(currentSource, currentName, { resetSpeed: false, restore: false });
+    buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
     if (anchor) {
       const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
       stage.scrollTop = Math.min(max, scrollTopForAnchor(currentTab.layout, anchor, stage.clientHeight));
