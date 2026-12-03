@@ -1059,7 +1059,7 @@ M9 新增证据：
 * 17 bars 第 9 小节 3/4（3 个四分 click `15360 / 15840 / 16320`）、第 10 小节 6/8（6 个八分 click `16800…18000`）、第 11 小节回到 4/4；谱面标签为 `9 3/4`、`10 6/8`、`11 4/4`。
 * `decodeGpContainer()` 允许 `FICHIER GUITAR` 前存在 1 字节长度前缀，真实 `.gp5` 返回 `gp_old_format`。首次真机复测发现 `.gp5` 被 `detectScoreFormat()` 判为未知格式，专用提示不可达；已把 `gp3/gp4/gp5` 加入 `GP_EXTENSIONS` 与文件输入 `accept`，新增 `score-format.test.mjs` 2 条，真机可选中 `.gp5` 并弹出“部分 GP 谱无法导入 / 检测到 GP3–GP5 旧格式”。
 * 新增 `gpif-meter.test.mjs` 2 条，扩充 `gpif-accent.test.mjs` 与 `gpif-import.test.mjs`；全量 `node --test` **85/85 通过**，`npm run check` 通过（v0.2.2，46 个 JS 文件），`npm run build:gp-lite` 重新生成 `player.html` / `editor.html`。
-* 真机 dev 2250：17 bars 导入、播放、第 4 小节闷音 / 断音、第 9/10/11 小节拍号、节拍器开关、`.gp5` 拒绝均通过；顶栏与 Info 显示一致。截图 `m9-accent-720.png`、`m9-meter-720.png`、`m9-meter-player-360x900.png`、`m9-meter-player-m9-360x900.png`、`gs-m9-gp5-alert.png`。
+* 真机 dev 2250：17 bars 导入、播放、第 4 小节闷音 / 断音、第 9/10/11 小节拍号、节拍器开关、`.gp5` 拒绝均通过；顶栏与 Info 显示一致。截图 `m9-accent-720.png`、`m9-meter-720.png`、`m9-meter-player-360x900.png`、`m9-meter-player-m9-360x900.png`、`m9-gp5-reject-real.png`、`m9-player-real-360x900.png`、`m9-meter-real-360x900.png`。
 
 保留边界：
 
