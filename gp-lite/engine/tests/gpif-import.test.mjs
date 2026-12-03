@@ -172,9 +172,9 @@ test('GP3–GP5 拒绝路径：允许文件头前有长度前缀', async () => {
   );
 });
 
-test('GP3–GP5 真实样本拒绝路径', { skip: !existsSync('gp-lite/17 bars test/17 bars test.gp5') }, async () => {
+test('GP3–GP5 真实样本拒绝路径', { skip: !existsSync('gp-lite/samples/gp/17-bars-test/17-bars-test.gp5') }, async () => {
   await assert.rejects(
-    () => importGpBytes(readFileSync('gp-lite/17 bars test/17 bars test.gp5')),
+    () => importGpBytes(readFileSync('gp-lite/samples/gp/17-bars-test/17-bars-test.gp5')),
     (err) => err?.name === 'GpImportError' && err.code === 'gp_old_format'
   );
 });

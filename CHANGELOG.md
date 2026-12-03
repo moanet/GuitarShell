@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+## [0.2.3] — 2026-12-03
+
+> 版本号 `0.2.3` / `versionCode 144`。M2–M9 GP 导入累积；正式版隐藏 Info，17 bars 样本归档。
+
 **新增**
 
 - GP 技巧谱面映射：GPIF 的 `Tie`、`HopoOrigin` / `HopoDestination`、`Slide` 映射为现有 `kind.tie` 与 `modifier.hammer` / `pull` / `slide`，六线谱恢复延音弧、`h` / `p` 与滑音 `s`；`kind.tie` 支持弦号，`findTieSource()` 按弦过滤，和弦内同 tick 多弦 tie 不再报 `ambiguous`。`gpif-import.test.mjs` 9/9 通过；`白色公路` 360×900 与 Android 13 真机 `12-faulty`（Marooned）技巧显示复核通过。
@@ -20,6 +24,11 @@
 - GP 导入报告：`parseGpif()` 新增 `report`，统一给出轨号 / 轨名、6 弦调弦、capo、初始 BPM、初始拍号、小节数、原始音符数、首末发声 tick、反复结构，以及已映射 / 降级 / 忽略 / 不支持四类类型与数量；播放器 Info 改为 `Info · import_report`，原 `technique_map` 不再单独输出。`mapped` 与 `techStats` 对账，`degraded` 扫 note 级推弦、揉弦、`LetRing`、`Ghost`、`Tap`、`Slap`、`Pop`、`Trill`、`GraceNote`、泛音发声口径与技巧目标缺失，`ignored` 汇总变速 / 非采用轨，变拍号改由 `structure.timeSignatureChanges` 记录，`Muted` 死音与手掌闷音分开计数。新增 `gpif-import.test.mjs` 报告对账断言，`gpif-notation.test.mjs` 补合成样本报告字段。
 - GP 重音位掩码 / 曲中变拍 / GP5 拒绝：`Accent` 按位拆分，`0x01` 断音写 `modifier.cut` 并画品数上方小点，`0x04` / `0x08` 才写 `modifier.accent`，`0x10` tenuto 不计重音；`measure.time_signature` 逐小节写入，`audio-scheduler` 按所在小节生成 click，`tab-render-svg` 在变化小节起点标注拍号，播放器 chip 显示“变拍 3/4、6/8”，`report.structure.timeSignatureChanges` 记录变化小节，`ignored` 不再包含变拍号；GP3–GP5 文件头允许 1 字节长度前缀，前 64 字节命中 `FICHIER GUITAR` 即返回 `gp_old_format`。新增 `gpif-meter.test.mjs` 2 条，扩充 `gpif-accent.test.mjs` 与 `gpif-import.test.mjs`。
 - GP3–GP5 选择器可达性：`detectScoreFormat()` 的 `GP_EXTENSIONS` 增加 `gp3/gp4/gp5`，文件输入 `accept` 同步加入 `.gp3/.gp4/.gp5`；真实 `.gp5` 不再被当成未知格式、只弹“没有找到支持的格式”，而是进入 GP 分支并给出“检测到 GP3–GP5 旧格式”的专用提示。新增 `score-format.test.mjs` 2 条。
+
+**变更**
+
+- 播放器 Info 只对 dev 可见：正式构建隐藏 `Info` 诊断块，`Warning` / `Error` 仍保留；dev 构建通过播放器 `v` 中的 `-dev.` 或本地 `dev=1` 显示全部诊断。正式版不再把“变拍 / 结尾 / 导入报告”等调试信息堆在曲谱上方。
+- 17 bars 样本整理：`gp-lite/17 bars test/` 移入 `gp-lite/samples/gp/17-bars-test/`，文件统一为 `17-bars-test.gp` / `.gpx` / `.gp5`；README 按 App 实际解析重写，明确第 16 小节为单声部、和弦列不生成和弦图、`.gp5` 只走拒绝路径；`gpif-import.test.mjs` 的真实 `.gp5` 路径同步。
 
 **验证**
 
@@ -35,6 +44,7 @@
 - 2026-12-03 GP 导入直接映射 M9：`gpif-accent.test.mjs` 4/4、`gpif-meter.test.mjs` 2/2、`gpif-import.test.mjs` 12/12、`score-format.test.mjs` 2/2；全量 `node --test` **85/85 通过**，`npm run check` 通过（v0.2.2，46 个 JS 文件），`npm run build:gp-lite` 重生成 `player.html` / `editor.html`。17 bars 为 `accent = 1`、`cut = 12`、`muted = 12`，第 4 小节 `accent = 0`；第 9 小节 3 个四分 click、第 10 小节 6 个八分 click、第 11 小节恢复 4 个四分 click；`report.ignored = []`，`timeSignatureChanges` 为第 9/10/11 小节；`.gp5` 返回 `gp_old_format`。截图 `m9-accent-720.png`、`m9-meter-720.png`、`m9-meter-player-360x900.png`、`m9-meter-player-m9-360x900.png` 无 NaN。
 - 2026-12-03 M8/M9 真机批次（dev 2250，Android 13 `ca14b16`）：17 bars 导入成功，第 4 小节第 1、5 个八分为 `x`、第 3、7 个八分为切音点、无重音；第 9 小节 `3/4`、第 10 小节 `6/8`、第 11 小节 `4/4` 标签可见，第 10 小节按 3 组两音连梁显示 6/8；打开节拍器从第 9 小节播放到第 10/11 小节，拍号与分组一致。选择真实 `17-bars-test.gp5` 弹出“部分 GP 谱无法导入 / 检测到 GP3–GP5 旧格式”，专用拒绝路径确认可达，截图 `gs-m9-gp5-alert.png`。
 - M9 dev 包 `dist/dev/GuitarShell-dev-20261203-2250-3617aca-dirty.apk`，`5,087,776` 字节，SHA-256 `81DC3A0BB7197F8DB6B3FCF0E1E617CEF3402FC86A39C2BCF0D99DD2B10A16EF`；`versionName 0.2.2-dev.20261203-2250` / `versionCode 143`，已覆盖安装到 Android 13 真机 `ca14b16`。文件名带 `-dirty` 来自未跟踪的 `gp-lite/17 bars test/`，构建内容为 `3617aca`。
+- 2026-12-03 M9-E Info 收口：dev 包 `dist/dev/GuitarShell-dev-20261203-2322-4712abc-dirty.apk` 在 `ca14b16` 打开 17 bars，播放器顶部正常显示 5 条 Info（`time_change`、2 条 `ending`、`repeat_normalized`、`import_report`）；同一设备覆盖 `0.2.3` 正式包后 Info 区块消失，顶栏 `变拍 3/4、6/8`、`Key C major`、`17 小节` 保留，谱面视口从约 468px 恢复到更大高度。截图 `v023-info-dev-360x900.png`、`v023-info-stable-360x900.png`。
 - 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2147-b4251c8-dirty.apk`，`5,084,791` 字节，SHA-256 `7DD92B86EBADF0E603997D7D847C9480C6900689DFC1FE7B83191E28D45019D9`；`versionName 0.2.2-dev.20261203-2147` / `versionCode 143`，已包含 M2–M8，尚未做本轮真机验收。文件名带 `-dirty` 来自未跟踪的 `gp-lite/17 bars test/`，构建内容为 `b4251c8`。
 - 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2048-e1a9fd5-dirty.apk`，`5,078,689` 字节，SHA-256 `16E6C704133C24626253AD395F3030D7B0166E1BF79F74BB23DA6BF5441F179A`；`versionName 0.2.2-dev.20261203-2048` / `versionCode 143`，已包含 M2–M6，尚未做本轮真机验收。文件名带 `-dirty` 来自未跟踪的 `gp-lite/17 bars test/`，构建内容为 `e1a9fd5`。
 - 统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2116-02eab71-dirty.apk`，`5,081,365` 字节，SHA-256 `8CB8AA594A5B8D5F134B5EB8C336DF1E00970C5D40E0DFAA954A6026F9086BC7`；`versionName 0.2.2-dev.20261203-2116` / `versionCode 143`，已包含 M2–M7，尚未做本轮真机验收。文件名带 `-dirty` 来自未跟踪的 `gp-lite/17 bars test/`，构建内容为 `02eab71`。

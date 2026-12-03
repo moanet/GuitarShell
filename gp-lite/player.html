@@ -8965,14 +8965,23 @@ function escapeHtml(value) {
   }[char]));
 }
 
+const DEV_DIAGNOSTICS = (() => {
+  const params = new URLSearchParams(location.search);
+  if (params.get('dev')) return true;
+  return /-dev\./.test(params.get('v') || '');
+})();
+
 function showIssues(issues) {
-  if (!issues.length) {
+  const visibleIssues = DEV_DIAGNOSTICS
+    ? issues
+    : issues.filter((issue) => String(issue.level || 'Info').toLowerCase() !== 'info');
+  if (!visibleIssues.length) {
     issuesEl.hidden = true;
     issuesEl.innerHTML = '';
     return;
   }
   issuesEl.hidden = false;
-  issuesEl.innerHTML = issues
+  issuesEl.innerHTML = visibleIssues
     .map((i) => {
       const code = i.code ? ` · ${escapeHtml(i.code)}` : '';
       return `<div class="${i.level === 'Error' ? 'err' : ''}">${escapeHtml(i.level)}${code} · ${escapeHtml(i.message)}</div>`;
