@@ -1842,12 +1842,23 @@ function makeNote(at, event) {
   if (midi == null) return null;
   if (firstNoteMidi == null) firstNoteMidi = midi;
   lastNoteMidi = midi;
-  const seconds = Math.min(0.5, Math.max(0.08, Number(event.durationSeconds) || 0.18));
+  const maxSeconds = event.sustain ? 8 : 0.5;
+  const seconds = Math.min(maxSeconds, Math.max(0.08, Number(event.durationSeconds) || 0.18));
+  const bends = Array.isArray(event.bends)
+    ? event.bends
+      .map((bend) => {
+        const target = capoMidi(bend.midi);
+        return target == null ? null : { ...bend, midi: target };
+      })
+      .filter(Boolean)
+    : [];
   return createToneNote(audioCtx, currentVoice, {
     at,
     midi,
     seconds,
-    destination: getNoteBus()
+    destination: getNoteBus(),
+    bends,
+    sustain: Boolean(event.sustain)
   });
 }
 
@@ -2087,7 +2098,7 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     startChordProScheduler(fromTick, atTime, tempo);
     return;
   }
-  lastEventStats = { total: 0, clicks: 0, notes: 0 };
+  lastEventStats = { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 };
   if (!audioCtx || !currentTab) return;
   if (!soundBox.checked && !metronomeBox.checked) return;
   let events = buildAudioEvents(currentTab.score, {
@@ -2102,8 +2113,11 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     stats.total += 1;
     if (event.role === 'click') stats.clicks += 1;
     if (event.role === 'note') stats.notes += 1;
+    if (event.sustain) stats.sustained += 1;
+    if (event.legato) stats.legato += 1;
+    if (Array.isArray(event.bends)) stats.bends += event.bends.length;
     return stats;
-  }, { total: 0, clicks: 0, notes: 0 });
+  }, { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 });
   if (!events.length) return;
   scheduler = new AudioScheduler({
     context: audioCtx,

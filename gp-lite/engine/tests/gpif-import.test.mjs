@@ -184,13 +184,18 @@ test('GPIF 技巧：Tie、击弦、滑音映射到现有 kind / modifier', () =>
   );
 
   const hammer = first.items.find((item) => item.tick === 0 && item.kind.note?.string === 6);
-  assert.deepEqual(hammer.modifiers, [{ hammer: { target_fret: 7 } }]);
+  assert.equal(hammer.modifiers[0].hammer.target_fret, 7);
+  assert.equal(hammer.modifiers[0].hammer.target_tick, 480);
+  assert.equal(hammer.modifiers[0].hammer.target_string, 6);
 
   const second = score.tracks[0].measures[1];
   const target = second.items.find((item) => item.tick === 0 && item.kind.note?.string === 6);
   assert.ok(target, 'tie 目标音应保留为普通音符');
   const slide = second.items.find((item) => item.tick === 480 && item.kind.note?.string === 5);
-  assert.deepEqual(slide.modifiers, [{ slide: { to_fret: 12, direction: 'Up' } }]);
+  assert.equal(slide.modifiers[0].slide.to_fret, 12);
+  assert.equal(slide.modifiers[0].slide.direction, 'Up');
+  assert.equal(slide.modifiers[0].slide.target_tick, 2880);
+  assert.equal(slide.modifiers[0].slide.target_string, 5);
   assert.ok(issues.some((issue) => issue.code === 'technique_map'));
 });
 

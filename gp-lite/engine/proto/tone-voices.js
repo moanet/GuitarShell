@@ -80,28 +80,49 @@ export function normalizeToneVoiceId(id) {
   return getToneVoice(id).id;
 }
 
+function normalizeBends(bends, duration) {
+  if (!Array.isArray(bends)) return [];
+  return bends
+    .map((bend) => ({
+      atSeconds: Math.max(0, Number(bend?.atSeconds) || 0),
+      glideSeconds: Math.max(0, Number(bend?.glideSeconds) || 0),
+      midi: Number(bend?.midi)
+    }))
+    .filter((bend) => Number.isFinite(bend.midi) && bend.atSeconds < duration)
+    .sort((a, b) => a.atSeconds - b.atSeconds);
+}
+
 // 创建一个音；返回可 fadeOut / stop 的组，调度器可以把它当成单个 source。
 export function createToneNote(context, voiceId, {
   at = context.currentTime,
   midi,
   seconds = 0.2,
   destination = context.destination,
-  level = 1
+  level = 1,
+  bends = [],
+  sustain = false
 } = {}) {
   const midiNumber = Number(midi);
   if (!Number.isFinite(midiNumber)) return null;
   const voice = getToneVoice(voiceId);
   const start = Math.max(0, Number(at) || 0);
-  const duration = Math.min(0.9, Math.max(0.08, Number(seconds) || 0.2));
+  const duration = Math.min(8, Math.max(0.08, Number(seconds) || 0.2));
   const frequency = 440 * Math.pow(2, (midiNumber - 69) / 12);
 
   const out = context.createGain();
+  const peak = Math.max(0.0002, voice.level * Math.max(0.05, Number(level) || 1));
   out.gain.setValueAtTime(0.0001, start);
-  out.gain.exponentialRampToValueAtTime(
-    Math.max(0.0002, voice.level * Math.max(0.05, Number(level) || 1)),
-    start + Math.min(voice.attack, duration * 0.4)
-  );
-  out.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  out.gain.exponentialRampToValueAtTime(peak, start + Math.min(voice.attack, duration * 0.4));
+  if (sustain && duration >= 0.5) {
+    // 延音线 / 连音不重新拨弦：起音后保留一个平台，结尾再快速收掉，避免长音在目标音前就衰减到听不见。
+    const decayEnd = start + Math.min(0.24, Math.max(voice.attack + 0.02, duration * 0.3));
+    const holdUntil = start + Math.max(decayEnd - start + 0.02, duration - 0.06);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.45), decayEnd);
+    out.gain.setValueAtTime(Math.max(0.0002, peak * 0.45), Math.min(holdUntil, start + duration - 0.02));
+    out.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  } else {
+    out.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  }
 
   let input = out;
   const filter = voice.filter ? context.createBiquadFilter() : null;
@@ -113,6 +134,7 @@ export function createToneNote(context, voiceId, {
     input = filter;
   }
 
+  const bendPlan = normalizeBends(bends, duration);
   const nodes = [];
   const oscillators = voice.oscillators.map((spec) => {
     const osc = context.createOscillator();
@@ -120,6 +142,15 @@ export function createToneNote(context, voiceId, {
     osc.type = spec.type;
     osc.frequency.setValueAtTime(frequency, start);
     osc.detune.setValueAtTime(spec.detune || 0, start);
+    for (const bend of bendPlan) {
+      const atTime = start + bend.atSeconds;
+      const target = 440 * Math.pow(2, (bend.midi - 69) / 12);
+      if (bend.glideSeconds > 0.001) {
+        osc.frequency.exponentialRampToValueAtTime(target, Math.min(start + duration, atTime + bend.glideSeconds));
+      } else {
+        osc.frequency.setValueAtTime(target, Math.min(start + duration, atTime));
+      }
+    }
     gain.gain.setValueAtTime(spec.gain, start);
     osc.connect(gain);
     gain.connect(input);

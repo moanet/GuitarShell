@@ -55,9 +55,9 @@ export const modifier = {
   accent: () => ({ accent: {} }),
   cut: () => ({ cut: {} }),
   dotted: (count = 1) => ({ dotted: { count } }),
-  hammer: (target) => ({ hammer: { target_fret: target } }),
-  pull: (target) => ({ pull: { target_fret: target } }),
-  slide: (toFret, direction) => ({ slide: { to_fret: toFret, direction } }),
+  hammer: (target, meta = {}) => ({ hammer: { target_fret: target, ...meta } }),
+  pull: (target, meta = {}) => ({ pull: { target_fret: target, ...meta } }),
+  slide: (toFret, direction, meta = {}) => ({ slide: { to_fret: toFret, direction, ...meta } }),
   tuplet: (num, den) => ({ tuplet: { num, den } })
 };
 

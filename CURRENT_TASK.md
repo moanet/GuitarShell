@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.2-dev-gp-import
 
-> 状态：进行中（首版范围已拍板；解析器、原始 Blob 入库、导入 UI、播放器交接与技巧谱面映射已落地；Android 13 真机门禁已通过）
+> 状态：进行中（首版范围已拍板；解析器、原始 Blob 入库、导入 UI、播放器交接、技巧谱面映射与技巧发声已落地；Android 13 真机播放路径已通过）
 > 基线：`0.2.2` / `versionCode 143`
 > 目标版本：未定，不预占版本号
 > 更新：2026-12-03
@@ -15,6 +15,7 @@
 | S2 | 首版基础适配 | 完成（有测试） | 落地 `metadata.capo`、`metadata.play_order`、动态弦名与特殊调弦类型；播放器加载谱面时按谱面 capo 初始化 | 不写 GP 解析器，不改导入 UI，不构建 APK |
 | S3 | 正式 GP 解析器与导入链路 | 完成（Android 13 真机通过） | 自研 GPIF 解析、`Score` 映射、原始 Blob 存储、导入报告、播放器打开与错误页 | 按 `docs/GP_IMPORT.md` 首版边界；不做 GP3–GP5、多轨、7/8 弦、编辑回写 |
 | S4 | GP 技巧谱面映射 | 完成（360×900 浏览器 + Android 13 真机） | 读 GPIF `Tie`、`HopoOrigin` / `HopoDestination`、`Slide`，映射为现有 `kind.tie` / `modifier.hammer` / `modifier.pull` / `modifier.slide`；按弦号过滤 tie 源音，解决和弦内 tie 歧义 | 不改播放发声层；`Slide Flags` 仅判存在，不完整解码；不做 GP3–GP5、多轨、7/8 弦、编辑回写 |
+| S5 | GP 技巧发声映射 | 完成（代码 / 测试 / 360×900 浏览器 + Android 13 播放路径；听感待用户复核） | tie 延长时值且目标音不重复拨弦；h/p 目标音不重新拨弦，改为同一条振荡器改音高；slide 连续滑到目标音高，目标音不重新拨弦；保留现有谱面映射语义 | 不改 UI 结构；不重做音色；`Slide Flags` 方向语义仍不完整；循环起点落在 tie 目标、循环加速后的长音重算未处理 |
 
 ## 已拍板（2026-12-03）
 
@@ -180,12 +181,14 @@ spike 完成时至少交付：
 - 真机发现并修复两处：容量溢出样本曾以空谱入库并让播放器在 `tracks` 处崩溃，现 `importGpBytes()` 直接抛 `GpImportError`，导入阶段按文件名提示拒绝；GP7/8 和弦名实际在 `DiagramCollection`，现两套集合都读并优先取 `DiagramCollection`，真机已显示 C / Cm / D / Dm 与指法图。
 - 真机抽验：Drop D 的调弦类型、弦名与低音 `D` 正确；98 小节 `Marooned` 正常载入；7 弦轨与容量溢出样本均被拒绝且无半成品卡片。
 - 技巧谱面映射已补齐：`gpif.js` 读 `Tie` / `HopoOrigin` / `HopoDestination` / `Slide`，按同弦、同声部顺序配对，生成现有 `kind.tie` / `modifier.hammer` / `modifier.pull` / `modifier.slide`；`model.js` 的 `kind.tie` 增加可选弦号，`tab-render-svg.js` 的 `findTieSource()` 按弦号过滤，解决同 tick 多弦 tie 的 `ambiguous`。
-- 技巧映射测试：`gpif-import.test.mjs` 新增 2 条，现 9/9 通过；全部引擎测试 26 个文件通过，`npm run check` 通过。
-- 真实样本技巧统计：`世外桃源` 69 小节 / 2257 item / tie 175 / h 6 / p 10 / s 26；`白色公路` 40 / 543 / 70 / 13 / 1 / 12；`faulty` 98 / 904 / 146 / 7 / 20 / 28；均 `validate()` 0 Error、SVG 无 `NaN`。
-- 360×900 浏览器验证：`白色公路` 可见窗口 6 条 tie、4 个 h、2 个 s，无 `NaN`；`Android 13` 真机 `dev 1702` 打开已入库的 `12-faulty`（Marooned），状态行与 Info 显示技巧映射统计，m15 可见 tie 弧与 `p` 标记，m96 可见跨小节 tie 弧，无崩溃。
-- 播放发声层按用户要求后置：`audio-scheduler.js` 仍只按 `kind.note/pluck` 发声，tie 不延长、h/p 不连奏、slide 不连续变调；当前只做谱面显示。
-- 20 MB 长谱按拍板不做专项验证。
-- 生产代码仅改 GP-lite 基础适配；版本号、APK、正式解析器未动。
+- 技巧发声层已补齐（S5）：`audio-scheduler.js` 从“每个 note 一次拨弦”改为按 `tie -> legato -> tie` 发声链生成事件；tie 只延长 `durationSeconds`，h/p 在目标 tick 写入 `bends` 改音高，slide 从源音 tick 连续滑到目标音高，被吸收的目标音不再生成独立拨弦。`tone-voices.js` 支持 `bends`、8 秒长音与延音平台包络；`player.template.html` 的 `makeNote()` 把 capo 同时应用到主音与 bend 目标，并按 `event.sustain` 放宽长音上限。
+- 技巧目标定位不再只靠“同弦下一个音”：`model.js` 的 h/p/slide modifier 支持可选目标元数据，`gpif.js` 写入 `target_tick` / `target_string`；音频层优先使用显式目标，文本谱仍回退到旧逻辑。Info 文案改为“谱面标记与连音发声已应用”。
+- 技巧发声测试：新增 `audio-techniques.test.mjs` 6 条（tie、hammer、slide、显式 target、长音截断、延音平台），全部通过；`gpif-import.test.mjs` 9/9 通过；全量 32 个测试入口通过，`npm run check` 通过（`0.2.2`，46 个 JS 文件，SW 缓存一致）。
+- 真实样本发声统计（`buildNoteEvents`）：`白色公路` sustained 95 / tieExtended 70 / bends 25；`世外桃源` sustained 216 / tieExtended 175 / bends 42；`faulty` sustained 138 / tieExtended 102 / bends 55，最大时长 5.00s；`faulty` 的 55 bends 与 `hammer 7 + pull 20 + slide 28` 一致。
+- 360×900 浏览器验证：`白色公路` 实际播放到 1.7/171.4 s，`AudioContext` 为 `running`，播放事件 426 条（sustained 114 / legato 28 / bends 30），无 console error；截图见 `baise-audio-360x900.png`。
+- Android 13 真机验证：`dev 1729` 覆盖安装到 `ca14b16`，打开已入库的 `12-faulty`（Marooned），Info 显示新文案；点“从头”播放到 2.6/326.7 s，定位 m27 第 3 拍后继续播放到 91.8 s，`AudioTrack` 正常创建、无 `E/chromium` / WebAudio 异常；设备已暂停并返回书架。
+- dev 包：`dist/dev/GuitarShell-dev-20261203-1729-cc84f2a-dirty.apk`，`5,065,632` 字节，SHA-256 `0B2F45C8E1888147949307BF7039146D38869B08645E0135E9C445893E9A14F4`，`versionName 0.2.2-dev.20261203-1729` / `versionCode 143`。
+- 版本仍保持 `0.2.2` / `143` dev；未 bump、未发 Release。`docs/GP_IMPORT.md` 仍有用户未提交的格式化改动，本轮未触碰。
 
 ## 下一步
 
@@ -194,4 +197,6 @@ spike 完成时至少交付：
 3. 已完成：Android 13 真机验证 IndexedDB 存 GP Blob、冷启动重开与 `.gpx` 的 `DecompressionStream` 解压路径。
 4. 补结尾跨度渲染与真实双声部冲突样本；`1 3` / repeat count > 2 仍按首版近似处理。
 5. 已完成：360×900 浏览器回归与 Android 13 真机技巧谱面验证；版本仍保持 `0.2.2` dev，不发 Release。
-6. 下一步（用户已确认后置）：补播放发声层的 tie 延长、h/p 连奏、slide 连续变调；不改当前谱面映射语义。
+6. 已完成（S5）：tie 延长、h/p 连奏、slide 连续变调已接入播放发声层；保留现有谱面映射语义，不改 UI 结构。
+7. 待用户听感复核：重点听 `12-faulty` 的 m27 勾弦、m31–m32 滑音、m48–m49 延音，确认目标音不重复拨弦、长音能延续到目标音。
+8. 后续边界：loop 起点正好落在 tie 目标音、循环逐步加速后的长音 / bend 时间重算、`Slide Flags` 完整解码，均未处理。

@@ -569,7 +569,7 @@ function addTieItem(measures, source, target, stats, seen) {
 }
 
 // GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
-// 只补谱面语义，不生成新的发声事件，音频层仍是“每个 note 一次拨弦”。
+// 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
   const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, skipped: 0 };
   const seenTies = new Set();
@@ -603,11 +603,12 @@ function applyTechniques(measures, entries, issues) {
       const hopo = next.tech.hopoDestination || prev.tech.hopoOrigin;
       if (hopo && !next.tech.tie.destination && prev.fret !== next.fret) {
         const target = next.fret;
+        const meta = { target_tick: next.absTick, target_string: prev.stringNo };
         if (target > prev.fret) {
-          prev.item.modifiers.push(modifier.hammer(target));
+          prev.item.modifiers.push(modifier.hammer(target, meta));
           stats.hammer += 1;
         } else if (target < prev.fret) {
-          prev.item.modifiers.push(modifier.pull(target));
+          prev.item.modifiers.push(modifier.pull(target, meta));
           stats.pull += 1;
         } else {
           stats.skipped += 1;
@@ -621,7 +622,10 @@ function applyTechniques(measures, entries, issues) {
           stats.skipped += 1;
         } else {
           const direction = next.fret > prev.fret ? 'Up' : 'Down';
-          prev.item.modifiers.push(modifier.slide(next.fret, direction));
+          prev.item.modifiers.push(modifier.slide(next.fret, direction, {
+            target_tick: next.absTick,
+            target_string: prev.stringNo
+          }));
           stats.slide += 1;
         }
       }
@@ -639,7 +643,7 @@ function applyTechniques(measures, entries, issues) {
     issues.push({
       level: 'Info',
       code: 'technique_map',
-      message: `技巧映射：${parts.join('、') || '无'}${skipped}（仅谱面标记，播放发声未改）`
+      message: `技巧映射：${parts.join('、') || '无'}${skipped}（谱面标记与连音发声已应用）`
     });
   }
   return stats;

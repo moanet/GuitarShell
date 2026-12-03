@@ -9,7 +9,12 @@
 
 **新增**
 
-- GP 技巧谱面映射：GPIF 的 `Tie`、`HopoOrigin` / `HopoDestination`、`Slide` 映射为现有 `kind.tie` 与 `modifier.hammer` / `pull` / `slide`，六线谱恢复延音弧、`h` / `p` 与滑音 `s`；`kind.tie` 支持弦号，`findTieSource()` 按弦过滤，和弦内同 tick 多弦 tie 不再报 `ambiguous`。只补谱面显示，播放发声层仍不连奏 / 不延长 / 不变调。`gpif-import.test.mjs` 9/9 通过，`npm run check` 通过；`白色公路` 360×900 与 Android 13 真机 `12-faulty`（Marooned）技巧显示复核通过。
+- GP 技巧谱面映射：GPIF 的 `Tie`、`HopoOrigin` / `HopoDestination`、`Slide` 映射为现有 `kind.tie` 与 `modifier.hammer` / `pull` / `slide`，六线谱恢复延音弧、`h` / `p` 与滑音 `s`；`kind.tie` 支持弦号，`findTieSource()` 按弦过滤，和弦内同 tick 多弦 tie 不再报 `ambiguous`。`gpif-import.test.mjs` 9/9 通过；`白色公路` 360×900 与 Android 13 真机 `12-faulty`（Marooned）技巧显示复核通过。
+- GP 技巧发声映射：播放层按 `tie -> legato -> tie` 发声链生成事件，tie 延长时值且目标音不重复拨弦，h/p 目标音不重新拨弦、在同一条振荡器上改音高，slide 从源音连续滑到目标音高；`model.js` 的 h/p/slide 支持显式 `target_tick` / `target_string`，`tone-voices.js` 支持 `bends`、8 秒长音与延音平台包络。新增 `audio-techniques.test.mjs` 6 条，全部 32 个测试入口通过，`npm run check` 通过；`白色公路` 360×900 实际播放无 console error，Android 13 `dev 1729` 播放 Marooned 的 m27 勾弦与后续滑音、延音路径无 WebAudio 异常。
+
+**验证**
+
+- dev 包 `dist/dev/GuitarShell-dev-20261203-1729-cc84f2a-dirty.apk`，`5,065,632` 字节，SHA-256 `0B2F45C8E1888147949307BF7039146D38869B08645E0135E9C445893E9A14F4`；`versionName 0.2.2-dev.20261203-1729` / `versionCode 143`，已覆盖安装到 Android 13 真机 `ca14b16`。
 
 ## [0.2.2] — 2026-12-03
 

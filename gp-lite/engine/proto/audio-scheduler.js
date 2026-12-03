@@ -48,13 +48,98 @@ export function midiForNote(stringNo, fretValue, tuning = DEFAULT_TUNING) {
 }
 
 // 只把有明确品数的 note / pluck 变成单音；x、闷音、泛音、裸拨弦先不发声。
+// 连音（tie / h / p / slide）只让第一次拨弦发声，后续音被并入同一条发声事件：
+// - tie 延长时值，不重新拨弦；
+// - 击弦 / 勾弦在目标 tick 改音高，不重新拨弦；
+// - 滑音从源音 tick 起连续滑到目标音高，目标音不重新拨弦。
 export function buildNoteEvents(score) {
   const track = score?.tracks?.[0];
   const measures = track?.measures || [];
   const tuning = Array.isArray(track?.tuning?.strings) ? track.tuning.strings : DEFAULT_TUNING;
   const tempo = Number(score?.metadata?.tempo_bpm) || 90;
+  const notes = collectNoteHeads(measures, tuning);
+  if (!notes.length) return [];
+
+  const byKey = new Map(notes.map((note) => [note.key, note]));
+  const ties = collectTieLinks(measures, notes, byKey);
+  const legatos = collectLegatoLinks(notes, byKey, ties.suppressed);
+  const suppressed = new Set([...ties.suppressed, ...legatos.suppressed]);
+  const claimed = new Set();
   const events = [];
 
+  for (const note of notes) {
+    if (suppressed.has(note.key) || claimed.has(note.key)) continue;
+    const event = {
+      tick: note.tick,
+      duration: note.duration,
+      durationSeconds: Math.min(0.5, Math.max(0.08, tickToSeconds(note.duration, tempo))),
+      midi: note.midi,
+      string: note.string,
+      fret: note.fret,
+      role: 'note',
+      velocity: 0.8,
+      measureIndex: note.measureIndex,
+      bends: []
+    };
+    let current = note;
+    let endTick = note.tick + note.duration;
+    const seen = new Set([note.key]);
+    claimed.add(note.key);
+
+    while (true) {
+      const tieTarget = ties.next.get(current.key);
+      if (tieTarget) {
+        const target = byKey.get(tieTarget);
+        if (!target || seen.has(target.key)) break;
+        seen.add(target.key);
+        claimed.add(target.key);
+        endTick = Math.max(endTick, target.tick + target.duration);
+        event.tieExtended = true;
+        current = target;
+        continue;
+      }
+
+      const legato = legatos.next.get(current.key);
+      if (legato) {
+        const target = byKey.get(legato.targetKey);
+        if (!target || seen.has(target.key)) break;
+        seen.add(target.key);
+        claimed.add(target.key);
+        const gapSeconds = tickToSeconds(target.tick - current.tick, tempo);
+        event.bends.push(legato.type === 'slide'
+          ? {
+              atSeconds: tickToSeconds(current.tick - note.tick, tempo),
+              glideSeconds: Math.max(0.004, gapSeconds),
+              midi: target.midi
+            }
+          : {
+              atSeconds: tickToSeconds(target.tick - note.tick, tempo),
+              glideSeconds: Math.max(0.001, Math.min(0.01, gapSeconds)),
+              midi: target.midi
+            });
+        endTick = Math.max(endTick, target.tick + target.duration);
+        event.legato = true;
+        current = target;
+        continue;
+      }
+      break;
+    }
+
+    event.duration = Math.max(1, endTick - note.tick);
+    if (event.tieExtended || event.legato) {
+      event.durationSeconds = Math.max(0.08, tickToSeconds(event.duration, tempo));
+      event.sustain = true;
+    } else {
+      event.durationSeconds = Math.min(0.5, Math.max(0.08, tickToSeconds(event.duration, tempo)));
+    }
+    events.push(event);
+  }
+
+  return events;
+}
+
+function collectNoteHeads(measures, tuning) {
+  const notes = [];
   measures.forEach((measure) => {
     const start = Number(measure.start_tick) || 0;
     (measure.items || []).forEach((item) => {
@@ -68,22 +153,114 @@ export function buildNoteEvents(score) {
       const stringNo = Number(body.string);
       const midi = midiForNote(stringNo, fret, tuning);
       if (midi == null) return;
-      const duration = Math.max(1, Number(item.duration) || 1);
-      events.push({
-        tick: start + (Number(item.tick) || 0),
-        duration,
-        durationSeconds: Math.min(0.5, Math.max(0.08, tickToSeconds(duration, tempo))),
+      const tick = start + (Number(item.tick) || 0);
+      notes.push({
+        key: noteKey({ tick, string: stringNo }),
+        tick,
+        duration: Math.max(1, Number(item.duration) || 1),
         midi,
         string: stringNo,
         fret,
-        role: 'note',
-        velocity: 0.8,
-        measureIndex: measure.index
+        measureIndex: measure.index,
+        modifiers: Array.isArray(item.modifiers) ? item.modifiers : []
       });
     });
   });
+  return notes.sort((a, b) => a.tick - b.tick || a.string - b.string);
+}
 
-  return events;
+function collectTieLinks(measures, notes, byKey) {
+  const next = new Map();
+  const notesAt = new Map();
+  for (const note of notes) {
+    if (!notesAt.has(note.tick)) notesAt.set(note.tick, []);
+    notesAt.get(note.tick).push(note);
+  }
+
+  measures.forEach((measure) => {
+    const start = Number(measure.start_tick) || 0;
+    (measure.items || []).forEach((item) => {
+      const tie = item?.kind?.tie;
+      if (!tie) return;
+      const fromTick = start + (Number(tie.from_tick) || 0);
+      const targetTick = start + (Number(item.tick) || 0);
+      let stringNo = Number(tie.string);
+      if (!Number.isInteger(stringNo)) {
+        const sources = notesAt.get(fromTick) || [];
+        const targets = notesAt.get(targetTick) || [];
+        if (sources.length === 1) stringNo = sources[0].string;
+        else if (targets.length === 1) stringNo = targets[0].string;
+      }
+      if (!Number.isInteger(stringNo)) return;
+      const sourceKey = noteKey({ tick: fromTick, string: stringNo });
+      const targetKey = noteKey({ tick: targetTick, string: stringNo });
+      if (!byKey.has(sourceKey) || !byKey.has(targetKey)) return;
+      if (!next.has(sourceKey)) next.set(sourceKey, targetKey);
+    });
+  });
+
+  // 只压掉“能从某个未被 tie 指向的源音走到”的目标音。没有源音的孤儿目标
+  // 宁可照常发声，也不要因为一条断链被静音。
+  const targets = new Set(next.values());
+  const suppressed = new Set();
+  for (const [sourceKey, targetKey] of next) {
+    if (targets.has(sourceKey)) continue;
+    let cursor = targetKey;
+    let guard = 0;
+    while (cursor && guard < 128 && !suppressed.has(cursor)) {
+      suppressed.add(cursor);
+      cursor = next.get(cursor) || null;
+      guard += 1;
+    }
+  }
+
+  return { next, suppressed };
+}
+
+function collectLegatoLinks(notes, byKey, tieSuppressed) {
+  const next = new Map();
+  const suppressed = new Set();
+  const byString = new Map();
+  for (const note of notes) {
+    if (!byString.has(note.string)) byString.set(note.string, []);
+    byString.get(note.string).push(note);
+  }
+  for (const group of byString.values()) group.sort((a, b) => a.tick - b.tick);
+
+  for (const note of notes) {
+    const slide = modifierOf(note, 'slide');
+    const hammer = modifierOf(note, 'hammer');
+    const pull = modifierOf(note, 'pull');
+    const type = slide ? 'slide' : hammer ? 'hammer' : pull ? 'pull' : null;
+    if (!type) continue;
+    const body = type === 'slide' ? slide : type === 'hammer' ? hammer : pull;
+    const wanted = type === 'slide' ? body?.to_fret : body?.target_fret;
+    if (!Number.isFinite(Number(wanted))) continue;
+
+    let target = null;
+    const targetTick = Number(body?.target_tick);
+    if (Number.isFinite(targetTick)) {
+      const targetString = Number(body?.target_string) || note.string;
+      target = byKey.get(noteKey({ tick: targetTick, string: targetString })) || null;
+    } else {
+      const group = byString.get(note.string) || [];
+      target = group.find((candidate) => candidate.tick > note.tick) || null;
+    }
+    if (!target || target.fret !== Number(wanted)) continue;
+    if (tieSuppressed.has(target.key)) continue;
+    if (!next.has(note.key)) {
+      next.set(note.key, { targetKey: target.key, type });
+      suppressed.add(target.key);
+    }
+  }
+  return { next, suppressed };
+}
+
+function modifierOf(note, name) {
+  for (const modifier of note.modifiers) {
+    if (modifier && typeof modifier === 'object' && modifier[name]) return modifier[name];
+  }
+  return null;
 }
 
 function numericFret(fret) {
