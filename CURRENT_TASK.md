@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.2-dev-gp-import
 
-> 状态：进行中（首版范围已拍板；基础适配完成，正式解析器未开始）
+> 状态：进行中（首版范围已拍板；基础适配完成，正式 JS 解析器已落地，存储与导入 UI 未开始）
 > 基线：`0.2.2` / `versionCode 143`
 > 目标版本：未定，不预占版本号
 > 更新：2026-12-03
@@ -13,7 +13,7 @@
 | --- | --- | --- | --- | --- |
 | S1 | GP 导入技术验证 spike | 完成（结论 Go） | 验证 GPX 与 GP7/8 自研解析、内部 `Score` 映射、现有播放链路、存储交接、性能与错误路径，产出 Go / No-Go 结论 | spike 阶段不改生产代码、不接 UI、不构建 APK、不 bump 版本、不发 Release |
 | S2 | 首版基础适配 | 完成（有测试） | 落地 `metadata.capo`、`metadata.play_order`、动态弦名与特殊调弦类型；播放器加载谱面时按谱面 capo 初始化 | 不写 GP 解析器，不改导入 UI，不构建 APK |
-| S3 | 正式 GP 解析器与导入链路 | 未开始 | 自研 GPIF 解析、`Score` 映射、原始 Blob 存储、导入报告、播放器打开与错误页 | 按 `docs/GP_IMPORT.md` 首版边界；不做 GP3–GP5、多轨、7/8 弦、编辑回写 |
+| S3 | 正式 GP 解析器与导入链路 | 进行中（解析器已落地） | 自研 GPIF 解析、`Score` 映射、原始 Blob 存储、导入报告、播放器打开与错误页 | 按 `docs/GP_IMPORT.md` 首版边界；不做 GP3–GP5、多轨、7/8 弦、编辑回写 |
 
 ## 已拍板（2026-12-03）
 
@@ -24,7 +24,7 @@
 - 20 MB 长谱不做专项验证；保留解压条目 8 MB 安全保护。
 - 小节容量溢出：首版不拆虚拟小节；检测到容量外音符时拒绝并报告，不静默丢音符。
 - Android WebView `DecompressionStream`：先做特性检测和明确提示；真机确认不支持再加 inflate 兜底。
-- GPIF→`Score` 的 JS 移植、真实 IndexedDB 交接、双声部真实冲突：列入正式解析器阶段，不在 spike 补做。
+- GPIF→`Score` 的 JS 移植已完成；真实 IndexedDB 交接、双声部真实冲突与导入 UI 仍属正式解析器阶段。
 
 ## 本轮目标
 
@@ -165,18 +165,21 @@ spike 完成时至少交付：
 - 已确认 `.gpx` 是 `BCFZ/BCFS + score.gpif`，`.gp` 是 `ZIP + Content/score.gpif`；5 份 GPX 全部解包成功，13 份下载 `.gp` 全部解压成功。
 - JS 版 BCFZ 解码器已执行并与 Python 输出做 SHA-256 比对，5/5 一致；JS 解包 + 文件系统解析 0.46–0.91 ms/份。
 - JS 版最小 ZIP 读取 + `DecompressionStream('deflate-raw')` 已执行，13/13 成功，XML 与 Python SHA-256 一致；1.4 MB XML 解压 5.27 ms。
-- 临时 Python 转换器已把 GPX/GP7/GP8 映射为内部 `Score`；真实文件 `世外桃源`、`Never konws tomorrow`、`白色公路`、`guitarpro8__faulty` 均通过现有 `model.validate()`、`layoutTab()`、`renderTabSVG()`、`buildPlayPlan()`，无模型 Error、无 `NaN`。
+- 临时 Python 转换器已把 GPX/GP7/GP8 映射为内部 `Score`；正式 JS 解析器 `gpif.js` 已接管同一映射，真实文件 `世外桃源`、`Never konws tomorrow`、`白色公路`、`guitarpro8__faulty` 均通过现有 `model.validate()`、`layoutTab()`、`renderTabSVG()`、`buildPlayPlan()`，无模型 Error、无 `NaN`。
 - 真实文件指标：`世外桃源` 69 小节 / 2,082 item / 92 步；`Never konws tomorrow` 25 / 452 / 43；`白色公路` 40 / 473 / 50；`faulty` 98 / 758 / 98。
 - 错误路径已验：截断 BCFZ、截断 ZIP、缺 `score.gpif`、加密 ZIP、声明 100 MB、7 弦、4 弦贝斯轨、纯打击乐轨、GP3。
 - 基础适配已完成：`metadata.capo` 与 `model.resolveCapo()` 供播放器按谱面初始化；`metadata.play_order` 优先消费；`tuning.js` 动态弦名与 Drop D / Open G / DADGAD 等类型识别；新增 9 条测试，全部引擎测试通过。
-- 未验证：Android WebView 的 `DecompressionStream` 与真机 IndexedDB、GPIF→`Score` 的 JS 移植、双声部真实冲突覆盖。
+- 正式解析器已落地：新增 `gp-lite/engine/proto/gpif.js`，提供容器识别（ZIP / BCFZ）、轻量 XML、首轨 6 弦选择、GPIF→`Score`、`play_order` 生成、容量溢出拒绝；`importGpBytes()` 为统一入口。
+- 真实文件 JS 解析结果：`世外桃源` 69 小节 / 2,082 item / 92 步 / 176,640 ticks；`Never` 25 / 452 / 43 / 82,560；`白色公路` 40 / 473 / 50 / 96,000；`faulty` 98 / 758。均通过 `validate`、`layoutTab`、`renderTabSVG`、`buildPlayPlan`，无模型 Error、SVG 无 `NaN/undefined`。
+- 35 beat 容量溢出样本已按拍板拒绝并报告；`.gpx` BCFZ 与 `.gp` ZIP 均跑通同一映射。新增 `gpif-import.test.mjs` 4 条测试。
+- 未验证：Android WebView 的 `DecompressionStream` 与真机 IndexedDB、原始 Blob + `scoreId` 交接、导入 UI 与错误页。
 - 20 MB 长谱按拍板不做专项验证。
 - 生产代码仅改 GP-lite 基础适配；版本号、APK、正式解析器未动。
 
 ## 下一步
 
-1. 写正式 GPIF 解析器（JS）：容器识别 → 解压 → XML → 中性语法树 → 首轨 6 弦选择 → 内部 `Score`。
-2. 导入器生成 `metadata.play_order`，补齐结尾跨度（`ending_end` 或连续块绘制），不再改原始反复标记。
-3. 接原始 Blob 入库、解析缓存、`scoreId` 交接与播放器打开；Android 真机验证 IndexedDB 和 `DecompressionStream`。
-4. 补导入报告、只读标识、错误页、返回策略。
+1. 接原始 Blob 入库、解析缓存、`scoreId` 交接与播放器打开；书架导入入口按扩展名分流 `.gp` / `.gpx`。
+2. 导入报告、只读标识、错误页、返回策略；错误文案接 `GpImportError.code`。
+3. Android 真机验证 IndexedDB 存 GP Blob、冷启动重开与 `DecompressionStream`；不支持时给明确提示。
+4. 补结尾跨度渲染与真实双声部冲突样本；`1 3` / repeat count > 2 仍按首版近似处理。
 5. 跑 360×900 浏览器回归和 Android 13 真机验收；通过后再决定是否发 dev / 正式版。

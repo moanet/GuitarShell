@@ -1,0 +1,117 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { deflateRawSync } from 'node:zlib';
+import { importGpBytes, parseGpif } from '../proto/gpif.js';
+import { validate } from '../proto/model.js';
+
+function scoreXml({ overflow = false } = {}) {
+  const bars = overflow ? 1 : 4;
+  const masterBars = [];
+  const barNodes = [];
+  const voiceNodes = [];
+  const beatNodes = [];
+  const noteNodes = [];
+  for (let i = 0; i < bars; i += 1) {
+    const repeat = i === 0 && !overflow ? ' start="true"' : i === bars - 1 && !overflow ? ' end="true" count="2"' : '';
+    const ending = !overflow && i === 1 ? '<AlternateEndings>1</AlternateEndings>' : !overflow && i === 2 ? '<AlternateEndings>2</AlternateEndings>' : '';
+    masterBars.push(`<MasterBar><Time>4/4</Time><Bars>${i}</Bars>${repeat ? `<Repeat${repeat}/>` : ''}${ending}</MasterBar>`);
+    barNodes.push(`<Bar id="${i}"><Voices>${i}</Voices></Bar>`);
+    if (overflow) {
+      voiceNodes.push(`<Voice id="${i}"><Beats>10 11 12 13 14</Beats></Voice>`);
+      for (let beat = 10; beat < 15; beat += 1) {
+        beatNodes.push(`<Beat id="${beat}"><Rhythm ref="0"/><Notes>${beat}</Notes></Beat>`);
+        noteNodes.push(`<Note id="${beat}"><Properties><Property name="String"><String>0</String></Property><Property name="Fret"><Fret>0</Fret></Property></Properties></Note>`);
+      }
+    } else {
+      voiceNodes.push(`<Voice id="${i}"><Beats>${i}</Beats></Voice>`);
+      beatNodes.push(`<Beat id="${i}"><Rhythm ref="0"/><Notes>${i}</Notes>${i === 0 ? '<Chord>1</Chord>' : ''}</Beat>`);
+      noteNodes.push(`<Note id="${i}"><Properties><Property name="String"><String>0</String></Property><Property name="Fret"><Fret>${i}</Fret></Property></Properties></Note>`);
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<GPIF><Score><Title>Fixture</Title><Artist>Tester</Artist></Score>
+<MasterTrack><Automations><Automation><Type>Tempo</Type><Value>100 2</Value></Automation></Automations></MasterTrack>
+<Tracks><Track id="1"><Name>Guitar</Name><InstrumentSet><Type>guitar</Type></InstrumentSet>
+<Staves><Staff><Properties><Property name="Tuning"><Pitches>38 45 50 55 59 64</Pitches></Property>
+<Property name="CapoFret"><Fret>2</Fret></Property>
+<Property name="ChordCollection"><Items><Item id="1" name="D"/></Items></Property>
+</Properties></Staff></Staves></Track></Tracks>
+<MasterBars>${masterBars.join('')}</MasterBars><Bars>${barNodes.join('')}</Bars>
+<Voices>${voiceNodes.join('')}</Voices><Beats>${beatNodes.join('')}</Beats>
+<Notes>${noteNodes.join('')}</Notes><Rhythms><Rhythm id="0"><NoteValue>Quarter</NoteValue></Rhythm></Rhythms></GPIF>`;
+}
+
+function makeZip(name, text) {
+  const data = Buffer.from(text);
+  const compressed = deflateRawSync(data);
+  const nameBytes = Buffer.from(name);
+  const local = Buffer.alloc(30 + nameBytes.length);
+  local.writeUInt32LE(0x04034b50, 0);
+  local.writeUInt16LE(20, 4);
+  local.writeUInt16LE(0, 6);
+  local.writeUInt16LE(8, 8);
+  local.writeUInt32LE(compressed.length, 18);
+  local.writeUInt32LE(data.length, 22);
+  local.writeUInt16LE(nameBytes.length, 26);
+  nameBytes.copy(local, 30);
+  const central = Buffer.alloc(46 + nameBytes.length);
+  central.writeUInt32LE(0x02014b50, 0);
+  central.writeUInt16LE(20, 4);
+  central.writeUInt16LE(20, 6);
+  central.writeUInt16LE(0, 8);
+  central.writeUInt16LE(8, 10);
+  central.writeUInt32LE(compressed.length, 20);
+  central.writeUInt32LE(data.length, 24);
+  central.writeUInt16LE(nameBytes.length, 28);
+  central.writeUInt32LE(0, 42);
+  nameBytes.copy(central, 46);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(1, 8);
+  eocd.writeUInt16LE(1, 10);
+  eocd.writeUInt32LE(central.length, 12);
+  eocd.writeUInt32LE(local.length + compressed.length, 16);
+  return Buffer.concat([local, compressed, central, eocd]);
+}
+
+test('GPIF 映射：调弦、capo、和弦、反复/结尾生成 play_order', () => {
+  const { score, issues } = parseGpif(scoreXml());
+  assert.ok(score);
+  assert.equal(score.metadata.capo, 2);
+  assert.equal(score.metadata.tempo_bpm, 100);
+  assert.equal(score.tracks[0].tuning.name, 'Drop D');
+  assert.deepEqual(score.tracks[0].tuning.strings, [64, 59, 55, 50, 45, 38]);
+  assert.equal(score.tracks[0].measures.length, 4);
+  assert.deepEqual(score.metadata.play_order.map((e) => e.measure_index), [0, 1, 0, 2, 3]);
+  assert.equal(score.tracks[0].measures[0].chords[0].name, 'D');
+  assert.equal(validate(score).filter((i) => i.level === 'Error').length, 0);
+  assert.ok(issues.some((i) => i.code === 'repeat_normalized'));
+});
+
+test('GPIF 容量外音符：拒绝并报告，不静默丢弃', () => {
+  const { score, issues } = parseGpif(scoreXml({ overflow: true }));
+  assert.equal(score, null);
+  const error = issues.find((i) => i.code === 'measure_overflow');
+  assert.ok(error);
+  assert.match(error.message, /拒绝导入/);
+});
+
+test('.gp ZIP 容器：解压 Content/score.gpif 后进入同一映射', async () => {
+  const result = await importGpBytes(makeZip('Content/score.gpif', scoreXml()));
+  assert.equal(result.format, 'gp');
+  assert.equal(result.score.tracks[0].measures.length, 4);
+});
+
+test('.gpx BCFZ 样本可选回归', { skip: !existsSync('dist/gp-import-samples/guitarpro6__chords.gpx') }, async () => {
+  const result = await importGpBytes(readFileSync('dist/gp-import-samples/guitarpro6__chords.gpx'));
+  assert.equal(result.format, 'gpx');
+  assert.equal(result.score.tracks[0].measures.length, 5);
+});
+
+test('GP3–GP5 旧格式给出专用提示', async () => {
+  await assert.rejects(
+    importGpBytes(Buffer.from('FICHIER GUITAR v5.00')),
+    /GP3–GP5|旧格式/
+  );
+});

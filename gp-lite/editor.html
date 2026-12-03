@@ -2389,6 +2389,816 @@ function tuningDisplayName(strings, explicitName = '') {
 
 return { STANDARD_TUNING, normalizeTuning, midiNoteName, stringLabelsForTuning, identifyTuning, tuningDisplayName };
 })();
+MODULES['gpif.js'] = (function () {
+// GP7/8 (.gp ZIP) 与 GP6 (.gpx BCFZ/BCFS) 的只读导入。
+// 这一层只做“容器 → score.gpif XML → 首轨 6 弦 → 内部 Score”，不碰 UI 和存储。
+
+
+const { KIND_RANK, PPQ, kindName, makeMeasure, makeMetadata, makeScore } = MODULES['model.js'];
+
+const { buildPlayPlan } = MODULES['play-plan.js'];
+
+const { normalizeTuning, stringLabelsForTuning, tuningDisplayName } = MODULES['tuning.js'];
+const GPIF_ENTRY = 'Content/score.gpif';
+const MAX_XML_BYTES = 8 * 1024 * 1024;
+const MAX_BCFZ_BYTES = 64 * 1024 * 1024;
+const BCFS_SECTOR = 0x1000;
+
+class GpImportError extends Error {
+  constructor(message, code = 'gp_import') {
+    super(message);
+    this.name = 'GpImportError';
+    this.code = code;
+  }
+}
+
+function u16(data, offset) {
+  return data[offset] | (data[offset + 1] << 8);
+}
+
+function u32(data, offset) {
+  return (data[offset] | (data[offset + 1] << 8) | (data[offset + 2] << 16) | (data[offset + 3] << 24)) >>> 0;
+}
+
+function ascii(data, start, end) {
+  let out = '';
+  for (let i = start; i < end; i += 1) out += String.fromCharCode(data[i]);
+  return out;
+}
+
+function startsWith(data, text) {
+  if (data.length < text.length) return false;
+  for (let i = 0; i < text.length; i += 1) {
+    if (data[i] !== text.charCodeAt(i)) return false;
+  }
+  return true;
+}
+
+function decodeUtf8(bytes) {
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+// ---------- ZIP (.gp) ----------
+
+function findZipEocd(data) {
+  const start = Math.max(0, data.length - 0xffff - 22);
+  for (let i = data.length - 22; i >= start; i -= 1) {
+    if (u32(data, i) === 0x06054b50) return i;
+  }
+  return -1;
+}
+
+function readZipEntries(data) {
+  const eocd = findZipEocd(data);
+  if (eocd < 0) throw new GpImportError('ZIP 文件缺少中央目录（文件可能被截断）', 'gp_zip');
+  const count = u16(data, eocd + 10);
+  let offset = u32(data, eocd + 16);
+  const entries = [];
+  for (let i = 0; i < count; i += 1) {
+    if (u32(data, offset) !== 0x02014b50) throw new GpImportError('ZIP 中央目录损坏', 'gp_zip');
+    const flags = u16(data, offset + 8);
+    const method = u16(data, offset + 10);
+    const compressedSize = u32(data, offset + 20);
+    const uncompressedSize = u32(data, offset + 24);
+    const nameLength = u16(data, offset + 28);
+    const extraLength = u16(data, offset + 30);
+    const commentLength = u16(data, offset + 32);
+    const localOffset = u32(data, offset + 42);
+    const name = decodeUtf8(data.subarray(offset + 46, offset + 46 + nameLength));
+    entries.push({ name, flags, method, compressedSize, uncompressedSize, localOffset });
+    offset += 46 + nameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
+async function extractZipEntry(data, entry) {
+  if (entry.flags & 1) throw new GpImportError(`ZIP 条目 ${entry.name} 已加密，拒绝导入`, 'gp_zip');
+  if (entry.uncompressedSize > MAX_XML_BYTES) {
+    throw new GpImportError(`ZIP 条目 ${entry.name} 声明 ${entry.uncompressedSize} 字节，超过 ${MAX_XML_BYTES} 上限`, 'gp_zip');
+  }
+  if (u32(data, entry.localOffset) !== 0x04034b50) throw new GpImportError('ZIP 本地文件头损坏', 'gp_zip');
+  const nameLength = u16(data, entry.localOffset + 26);
+  const extraLength = u16(data, entry.localOffset + 28);
+  const start = entry.localOffset + 30 + nameLength + extraLength;
+  const compressed = data.subarray(start, start + entry.compressedSize);
+  if (entry.method === 0) return compressed;
+  if (entry.method !== 8) throw new GpImportError(`不支持的 ZIP 压缩方法 ${entry.method}`, 'gp_zip');
+  if (typeof DecompressionStream !== 'function') {
+    throw new GpImportError('当前环境不支持 DecompressionStream，无法解压 .gp，请升级 WebView 或改用 .gpx', 'gp_zip_support');
+  }
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const output = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (output.length !== entry.uncompressedSize) {
+    throw new GpImportError(`ZIP 解压长度不符：${output.length} != ${entry.uncompressedSize}`, 'gp_zip');
+  }
+  return output;
+}
+
+async function readGpZip(data) {
+  const entries = readZipEntries(data);
+  const scoreEntry = entries.find((entry) => entry.name === GPIF_ENTRY);
+  if (!scoreEntry) throw new GpImportError('ZIP 中找不到 Content/score.gpif', 'gp_zip');
+  return decodeUtf8(await extractZipEntry(data, scoreEntry));
+}
+
+// ---------- BCFZ/BCFS (.gpx) ----------
+
+class BitReader {
+  constructor(data) {
+    this.data = data;
+    this.index = 0;
+    this.current = 0;
+    this.position = 8;
+  }
+
+  readBit() {
+    if (this.position >= 8) {
+      if (this.index >= this.data.length) throw new GpImportError('BCFZ 位流意外结束', 'gpx_bcfz');
+      this.current = this.data[this.index];
+      this.index += 1;
+      this.position = 0;
+    }
+    return (this.current >> (7 - this.position++)) & 1;
+  }
+
+  readBits(count) {
+    let value = 0;
+    for (let i = 0; i < count; i += 1) value = (value << 1) | this.readBit();
+    return value;
+  }
+
+  readBitsReversed(count) {
+    let value = 0;
+    for (let i = 0; i < count; i += 1) value |= this.readBit() << i;
+    return value;
+  }
+
+  readByte() {
+    return this.readBits(8);
+  }
+}
+
+function decompressBcfz(data) {
+  if (!startsWith(data, 'BCFZ')) throw new GpImportError('不是 BCFZ 容器', 'gpx_bcfz');
+  const expected = u32(data, 4);
+  if (expected > MAX_BCFZ_BYTES) {
+    throw new GpImportError(`BCFZ 声明 ${expected} 字节，超过 ${MAX_BCFZ_BYTES} 上限`, 'gpx_bcfz');
+  }
+  const reader = new BitReader(data.subarray(8));
+  const out = new Uint8Array(expected + 4096);
+  let length = 0;
+  try {
+    while (length < expected) {
+      if (reader.readBit() === 1) {
+        const wordSize = reader.readBits(4);
+        const offset = reader.readBitsReversed(wordSize);
+        const size = reader.readBitsReversed(wordSize);
+        const source = length - offset;
+        if (source < 0) throw new GpImportError('BCFZ 回溯越过输出起点', 'gpx_bcfz');
+        const toRead = Math.min(offset, size);
+        out.copyWithin(length, source, source + toRead);
+        length += toRead;
+      } else {
+        const size = reader.readBitsReversed(2);
+        for (let i = 0; i < size; i += 1) out[length++] = reader.readByte();
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof GpImportError && error.message.includes('位流意外结束'))) throw error;
+  }
+  if (length < expected - 1) {
+    throw new GpImportError(`BCFZ 解压被截断：${length} / ${expected} 字节`, 'gpx_bcfz');
+  }
+  if (!startsWith(out, 'BCFS')) throw new GpImportError('BCFZ 解压结果不是 BCFS', 'gpx_bcfz');
+  return out.subarray(4, length);
+}
+
+function readBcfsFiles(payload) {
+  const files = new Map();
+  let offset = BCFS_SECTOR;
+  while (offset + 3 < payload.length) {
+    if (u32(payload, offset) !== 2) {
+      offset += BCFS_SECTOR;
+      continue;
+    }
+    const nameEnd = payload.indexOf(0, offset + 4);
+    const name = ascii(payload, offset + 4, nameEnd < 0 ? offset + 0x83 : nameEnd);
+    const fileSize = u32(payload, offset + 0x8c);
+    const pointerOffset = offset + 0x94;
+    const chunks = [];
+    let count = 0;
+    while (true) {
+      const p = pointerOffset + count * 4;
+      count += 1;
+      if (p + 4 > payload.length) throw new GpImportError(`BCFS 文件 ${name} 的扇区列表未结束`, 'gpx_bcfs');
+      const sector = u32(payload, p);
+      if (sector === 0) break;
+      const sectorOffset = sector * BCFS_SECTOR;
+      if (sectorOffset >= payload.length) throw new GpImportError(`BCFS 扇区 ${sector} 越界`, 'gpx_bcfs');
+      offset = Math.max(offset, sectorOffset);
+      if (chunks.length * BCFS_SECTOR < fileSize) {
+        chunks.push(payload.subarray(sectorOffset, sectorOffset + BCFS_SECTOR));
+      }
+    }
+    const joined = new Uint8Array(chunks.reduce((sum, chunk) => sum + chunk.length, 0));
+    let at = 0;
+    for (const chunk of chunks) {
+      joined.set(chunk, at);
+      at += chunk.length;
+    }
+    files.set(name, joined.subarray(0, fileSize));
+    offset += BCFS_SECTOR;
+  }
+  return files;
+}
+
+function readGpxBcfz(data) {
+  const files = readBcfsFiles(decompressBcfz(data));
+  const xml = files.get('score.gpif');
+  if (!xml) throw new GpImportError('BCFS 中找不到 score.gpif', 'gpx_bcfs');
+  return decodeUtf8(xml);
+}
+
+async function decodeGpContainer(input) {
+  const data = input instanceof Uint8Array ? input : new Uint8Array(input);
+  if (startsWith(data, 'PK')) return { xml: await readGpZip(data), format: 'gp' };
+  if (startsWith(data, 'BCFZ')) return { xml: readGpxBcfz(data), format: 'gpx' };
+  if (startsWith(data, 'FICHIER GUITAR')) {
+    throw new GpImportError('检测到 GP3–GP5 旧格式，当前版本只支持 GP6（.gpx）与 GP7/8（.gp）', 'gp_old_format');
+  }
+  throw new GpImportError('不是 GP7/8 ZIP 或 GPX BCFZ 容器', 'gp_container');
+}
+
+// ---------- 轻量 XML ----------
+
+function decodeEntities(value) {
+  return value.replace(/&(#x?[0-9a-fA-F]+|amp|lt|gt|quot|apos);/g, (whole, body) => {
+    if (body === 'amp') return '&';
+    if (body === 'lt') return '<';
+    if (body === 'gt') return '>';
+    if (body === 'quot') return '"';
+    if (body === 'apos') return "'";
+    const hex = body[1] === 'x' || body[1] === 'X';
+    const code = Number.parseInt(body.slice(hex ? 2 : 1), hex ? 16 : 10);
+    return Number.isFinite(code) && code > 0 ? String.fromCodePoint(code) : whole;
+  });
+}
+
+function parseAttributes(body) {
+  const attrs = {};
+  const re = /([^\s=]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  let match;
+  while ((match = re.exec(body))) {
+    attrs[match[1]] = decodeEntities(match[2] ?? match[3] ?? '');
+  }
+  return attrs;
+}
+
+function parseXml(source) {
+  const root = { name: '#document', attrs: {}, children: [], text: '' };
+  const stack = [root];
+  const re = /<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<![^>]*>|<[^>]+>/g;
+  let position = 0;
+  let match;
+  while ((match = re.exec(source))) {
+    if (match.index > position) {
+      stack[stack.length - 1].text += decodeEntities(source.slice(position, match.index));
+    }
+    position = re.lastIndex;
+    const token = match[0];
+    if (token.startsWith('<?') || token.startsWith('<!')) {
+      if (token.startsWith('<![CDATA[')) stack[stack.length - 1].text += token.slice(9, -3);
+      continue;
+    }
+    if (token[1] === '/') {
+      if (stack.length > 1) stack.pop();
+      continue;
+    }
+    const selfClosing = token.endsWith('/>');
+    const body = token.slice(1, selfClosing ? -2 : -1).trim();
+    if (!body) continue;
+    const nameMatch = /^([^\s]+)/.exec(body);
+    if (!nameMatch) continue;
+    const node = {
+      name: nameMatch[1],
+      attrs: parseAttributes(body.slice(nameMatch[1].length)),
+      children: [],
+      text: ''
+    };
+    stack[stack.length - 1].children.push(node);
+    if (!selfClosing) stack.push(node);
+  }
+  if (position < source.length) {
+    stack[stack.length - 1].text += decodeEntities(source.slice(position));
+  }
+  return root.children.find((node) => node.name === 'GPIF') || root.children[0] || null;
+}
+
+// ---------- GPIF 映射 ----------
+
+function kids(node, name) {
+  return node?.children?.filter((child) => child.name === name) || [];
+}
+
+function kid(node, name) {
+  return node?.children?.find((child) => child.name === name) || null;
+}
+
+function textOf(node, name, fallback = '') {
+  const child = kid(node, name);
+  return child ? child.text.trim() : fallback;
+}
+
+function intText(node, name, fallback = 0) {
+  const value = Number.parseInt(textOf(node, name, ''), 10);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+function trackProps(track) {
+  const props = {};
+  for (const container of kids(track, 'Properties')) {
+    for (const prop of kids(container, 'Property')) {
+      if (prop.attrs.name) props[prop.attrs.name] = prop;
+    }
+  }
+  for (const staff of kids(kid(track, 'Staves'), 'Staff')) {
+    for (const container of kids(staff, 'Properties')) {
+      for (const prop of kids(container, 'Property')) {
+        if (prop.attrs.name) props[prop.attrs.name] = prop;
+      }
+    }
+  }
+  return props;
+}
+
+function propText(props, name, child, fallback = '') {
+  const prop = props[name];
+  return prop ? textOf(prop, child, fallback) : fallback;
+}
+
+function noteProp(note, name) {
+  for (const container of kids(note, 'Properties')) {
+    for (const prop of kids(container, 'Property')) {
+      if (prop.attrs.name === name) return prop;
+    }
+  }
+  return null;
+}
+
+function noteCountForTrack(masterBars, barById, voiceById, beatById, trackIndex) {
+  let total = 0;
+  for (const masterBar of masterBars) {
+    const barIds = textOf(masterBar, 'Bars').split(/\s+/).filter(Boolean);
+    const bar = barById.get(barIds[trackIndex]);
+    if (!bar) continue;
+    for (const voiceId of textOf(bar, 'Voices').split(/\s+/).filter(Boolean)) {
+      if (Number(voiceId) < 0) continue;
+      const voice = voiceById.get(voiceId);
+      if (!voice) continue;
+      for (const beatId of textOf(voice, 'Beats').split(/\s+/).filter(Boolean)) {
+        const beat = beatById.get(beatId);
+        if (beat) total += textOf(beat, 'Notes').split(/\s+/).filter(Boolean).length;
+      }
+    }
+  }
+  return total;
+}
+
+const NOTE_VALUES = {
+  Long: 7680,
+  DoubleWhole: 3840,
+  Whole: 1920,
+  Half: 960,
+  Quarter: 480,
+  Eighth: 240,
+  '16th': 120,
+  '32nd': 60,
+  '64th': 30,
+  '128th': 15,
+  '256th': 8
+};
+
+function rhythmTicks(rhythm) {
+  if (!rhythm) return PPQ;
+  let value = NOTE_VALUES[textOf(rhythm, 'NoteValue', 'Quarter')] || PPQ;
+  const dot = kid(rhythm, 'AugmentationDot');
+  const dots = Number.parseInt(dot?.attrs?.count || '0', 10) || 0;
+  if (dots) value *= 2 - 0.5 ** dots;
+  const tuplet = kid(rhythm, 'PrimaryTuplet');
+  const num = Number.parseFloat(tuplet?.attrs?.num || '0') || 0;
+  const den = Number.parseFloat(tuplet?.attrs?.den || '0') || 0;
+  if (num > 0 && den > 0) value *= den / num;
+  return Math.max(1, Math.round(value));
+}
+
+function fretOf(note) {
+  if (noteProp(note, 'Muted')) return { muted: {} };
+  const harmonic = noteProp(note, 'HarmonicType');
+  if (harmonic && textOf(harmonic, 'HType', '').toLowerCase() !== 'noharmonic') {
+    return { harmonic: intText(noteProp(note, 'Fret'), 'Fret', 0) };
+  }
+  return { fret: intText(noteProp(note, 'Fret'), 'Fret', 0) };
+}
+
+function noteKind(note, stringCount = 6) {
+  const stringIndex = intText(noteProp(note, 'String'), 'String', 0);
+  const stringNo = stringCount - stringIndex;
+  return { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note) } };
+}
+
+function keyName(masterBar) {
+  const key = kid(masterBar, 'Key');
+  if (!key) return 'C major';
+  const count = intText(key, 'AccidentalCount', 0);
+  const mode = textOf(key, 'Mode', 'Major').toLowerCase();
+  const major = {
+    0: 'C', 1: 'G', 2: 'D', 3: 'A', 4: 'E', 5: 'B', 6: 'F#', 7: 'C#',
+    '-1': 'F', '-2': 'Bb', '-3': 'Eb', '-4': 'Ab', '-5': 'Db', '-6': 'Gb', '-7': 'Cb'
+  };
+  const minor = {
+    0: 'A', 1: 'E', 2: 'B', 3: 'F#', 4: 'C#', 5: 'G#', 6: 'D#', 7: 'A#',
+    '-1': 'D', '-2': 'G', '-3': 'C', '-4': 'F', '-5': 'Bb', '-6': 'Eb', '-7': 'Ab'
+  };
+  const name = (mode === 'minor' ? minor : major)[count] || 'C';
+  return `${name} ${mode === 'minor' ? 'minor' : 'major'}`;
+}
+
+function normalizeRepeatEndings(measures, issues) {
+  let i = 0;
+  while (i < measures.length) {
+    if (!measures[i].repeat_start) {
+      i += 1;
+      continue;
+    }
+    const start = i;
+    let repeatEnd = -1;
+    for (let j = start; j < measures.length; j += 1) {
+      if (j > start && measures[j].repeat_start) break;
+      if (measures[j].repeat_end) {
+        repeatEnd = j;
+        break;
+      }
+    }
+    if (repeatEnd < 0) {
+      i = start + 1;
+      continue;
+    }
+    let endingOne = -1;
+    let endingTwo = -1;
+    const unsupported = [];
+    let scanEnd = repeatEnd;
+    for (let k = repeatEnd + 1; k < measures.length && !measures[k].repeat_start; k += 1) scanEnd = k;
+    for (let k = start; k <= scanEnd; k += 1) {
+      for (const value of measures[k]._ending_values || []) {
+        if (value === 1 && endingOne < 0) endingOne = k;
+        if (value === 2 && endingTwo < 0) endingTwo = k;
+        if (value !== 1 && value !== 2) unsupported.push(value);
+      }
+    }
+    if (endingOne < 0) {
+      i = repeatEnd + 1;
+      continue;
+    }
+    const bodyEnd = endingOne - 1;
+    let oneEnd;
+    if (endingTwo > repeatEnd) oneEnd = repeatEnd;
+    else if (endingTwo >= 0) oneEnd = endingTwo - 1;
+    else oneEnd = repeatEnd - 1;
+    for (let k = start; k <= repeatEnd; k += 1) delete measures[k].ending;
+    for (let k = endingOne; k <= oneEnd; k += 1) measures[k].ending = 1;
+    if (endingTwo >= 0) {
+      const twoEnd = repeatEnd > endingTwo ? repeatEnd - 1 : endingTwo;
+      for (let k = endingTwo; k <= twoEnd; k += 1) measures[k].ending = 2;
+    }
+    if (bodyEnd >= start) {
+      measures[bodyEnd].repeat_end = true;
+      delete measures[repeatEnd].repeat_end;
+      issues.push({
+        level: 'Info',
+        code: 'repeat_normalized',
+        message: `第 ${start + 1}–${repeatEnd + 1} 小节反复块含内部结尾，已按实际演奏顺序生成 play_order`
+      });
+    }
+    if (unsupported.length) {
+      issues.push({
+        level: 'Warning',
+        code: 'ending_unsupported',
+        message: `第 ${start + 1}–${repeatEnd + 1} 小节含 1/2 之外的结尾 ${[...new Set(unsupported)].sort().join(', ')}，首版按 1/2 两遍近似`
+      });
+    }
+    i = repeatEnd + 1;
+  }
+}
+
+function tuningLabel(strings) {
+  const labels = stringLabelsForTuning(strings);
+  return [6, 5, 4, 3, 2, 1].map((no) => labels[no]).join(' ');
+}
+
+function explicitOrderFromMeasures(measures, repeatCount, issues) {
+  if (!measures.some((measure) => measure.repeat_start || measure.repeat_end || measure._ending_values)) return null;
+  const copy = measures.map((measure) => ({ ...measure, _ending_values: measure._ending_values ? [...measure._ending_values] : undefined }));
+  normalizeRepeatEndings(copy, issues);
+  const plan = buildPlayPlan({
+    metadata: { repeat_count: repeatCount },
+    tracks: [{ measures: copy }]
+  });
+  if (!plan.steps.length) return null;
+  return plan.steps.map((step) => ({ measure_index: step.measureIndex, pass: step.pass }));
+}
+
+function parseGpif(xml, { trackIndex = null } = {}) {
+  const root = parseXml(xml);
+  if (!root) throw new GpImportError('score.gpif 为空或 XML 结构损坏', 'gpif_xml');
+  const tracks = kids(kid(root, 'Tracks'), 'Track');
+  const masterBars = kids(kid(root, 'MasterBars'), 'MasterBar');
+  const bars = kids(kid(root, 'Bars'), 'Bar');
+  const voices = kids(kid(root, 'Voices'), 'Voice');
+  const beats = kids(kid(root, 'Beats'), 'Beat');
+  const notes = kids(kid(root, 'Notes'), 'Note');
+  const rhythms = kids(kid(root, 'Rhythms'), 'Rhythm');
+
+  const barById = new Map(bars.map((bar) => [bar.attrs.id, bar]));
+  const voiceById = new Map(voices.map((voice) => [voice.attrs.id, voice]));
+  const beatById = new Map(beats.map((beat) => [beat.attrs.id, beat]));
+  const noteById = new Map(notes.map((note) => [note.attrs.id, note]));
+  const rhythmById = new Map(rhythms.map((rhythm) => [rhythm.attrs.id, rhythm]));
+  const issues = [];
+
+  let chosen = null;
+  if (trackIndex !== null && trackIndex !== undefined) {
+    if (!Number.isInteger(trackIndex) || trackIndex < 0 || trackIndex >= tracks.length) {
+      issues.push({ level: 'Error', code: 'track', message: `轨索引 ${trackIndex} 越界` });
+      return { score: null, issues, trackIndex: null };
+    }
+    const track = tracks[trackIndex];
+    const props = trackProps(track);
+    const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
+    if (pitches.length !== 6) {
+      issues.push({ level: 'Error', code: 'strings', message: `指定轨 ${textOf(track, 'Name', '未命名')} 为 ${pitches.length} 弦，拒绝导入` });
+      return { score: null, issues, trackIndex: null };
+    }
+    chosen = { index: trackIndex, track, props, pitches };
+  } else {
+    for (let index = 0; index < tracks.length; index += 1) {
+      const track = tracks[index];
+      const props = trackProps(track);
+      const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
+      const name = textOf(track, 'Name', '未命名');
+      const instrumentType = textOf(kid(track, 'InstrumentSet'), 'Type', '').toLowerCase();
+      const percussion = ['drum', 'percussion'].some((word) => instrumentType.includes(word) || name.toLowerCase().includes(word));
+      const count = noteCountForTrack(masterBars, barById, voiceById, beatById, index);
+      if (percussion) {
+        issues.push({ level: 'Info', code: 'skip_percussion', message: `跳过打击乐轨：${name}` });
+        continue;
+      }
+      if (!count) {
+        issues.push({ level: 'Info', code: 'skip_empty', message: `跳过空轨：${name}` });
+        continue;
+      }
+      if (pitches.length !== 6) {
+        issues.push({ level: 'Error', code: 'strings', message: `首轨 ${name} 为 ${pitches.length} 弦，拒绝导入` });
+        return { score: null, issues, trackIndex: null };
+      }
+      chosen = { index, track, props, pitches };
+      break;
+    }
+  }
+
+  if (!chosen) {
+    issues.push({ level: 'Error', code: 'track', message: '没有可导入的 6 弦非打击乐轨' });
+    return { score: null, issues, trackIndex: null };
+  }
+
+  const { index: chosenIndex, track, props, pitches } = chosen;
+  const tuningStrings = normalizeTuning([...pitches].reverse());
+  const tuningName = tuningDisplayName(tuningStrings);
+  const capo = Number.parseInt(propText(props, 'CapoFret', 'Fret', '0'), 10) || 0;
+  if (capo > 7) {
+    issues.push({ level: 'Warning', code: 'capo', message: `变调夹 ${capo} 品超出播放器当前上限 7，按 7 品播放` });
+  }
+
+  const title = textOf(kid(root, 'Score'), 'Title');
+  const artist = textOf(kid(root, 'Score'), 'Artist');
+  const firstTime = masterBars.length ? textOf(masterBars[0], 'Time', '4/4') : '4/4';
+  let [numerator, denominator] = firstTime.split('/').map(Number);
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator <= 0) {
+    numerator = 4;
+    denominator = 4;
+  }
+  const capacity = Math.round((PPQ * 4 * numerator) / denominator);
+  const standardCapacity = capacity;
+
+  const tempoAutomations = [];
+  for (const automation of kids(kid(kid(root, 'MasterTrack'), 'Automations'), 'Automation')) {
+    if (textOf(automation, 'Type') !== 'Tempo') continue;
+    const value = textOf(automation, 'Value').split(/\s+/).filter(Boolean);
+    const bpm = Number.parseFloat(value[0]);
+    if (Number.isFinite(bpm)) tempoAutomations.push(bpm);
+  }
+  const tempo = tempoAutomations.length ? Math.round(tempoAutomations[0]) : 120;
+  if (tempoAutomations.length > 1) {
+    issues.push({ level: 'Info', code: 'tempo_change', message: `检测到 ${tempoAutomations.length} 个速度标记，按初始 ${tempo} BPM 播放` });
+  }
+  const timeSignatures = new Set(masterBars.map((bar) => textOf(bar, 'Time', firstTime)));
+  if (timeSignatures.size > 1) {
+    issues.push({ level: 'Info', code: 'time_change', message: `检测到 ${timeSignatures.size} 种拍号，按初始 ${firstTime} 播放` });
+  }
+
+  const chordNames = new Map();
+  const chordCollection = props.ChordCollection;
+  for (const item of kids(kid(chordCollection, 'Items'), 'Item')) {
+    chordNames.set(item.attrs.id, item.attrs.name || '');
+  }
+
+  const measures = [];
+  let startTick = 0;
+  let repeatCount = 2;
+  let overflow = null;
+  for (let index = 0; index < masterBars.length; index += 1) {
+    const masterBar = masterBars[index];
+    const timeText = textOf(masterBar, 'Time', firstTime);
+    let [num, den] = timeText.split('/').map(Number);
+    if (!Number.isFinite(num) || !Number.isFinite(den) || den <= 0) {
+      num = numerator;
+      den = denominator;
+    }
+    const measureCapacity = Math.round((PPQ * 4 * num) / den);
+    const barIds = textOf(masterBar, 'Bars').split(/\s+/).filter(Boolean);
+    const bar = barById.get(barIds[chosenIndex]) || null;
+    const voiceIds = bar ? textOf(bar, 'Voices').split(/\s+/).filter(Boolean) : [];
+    const voiceEvents = [];
+
+    for (const voiceId of voiceIds) {
+      if (Number(voiceId) < 0) continue;
+      const voice = voiceById.get(voiceId);
+      if (!voice) continue;
+      let tick = 0;
+      for (const beatId of textOf(voice, 'Beats').split(/\s+/).filter(Boolean)) {
+        const beat = beatById.get(beatId);
+        if (!beat) continue;
+        const rhythmRef = kid(beat, 'Rhythm')?.attrs?.ref || '';
+        const duration = rhythmTicks(rhythmById.get(rhythmRef));
+        voiceEvents.push({
+          tick,
+          duration,
+          beat,
+          noteIds: textOf(beat, 'Notes').split(/\s+/).filter(Boolean),
+          voice: voiceId,
+          chord: textOf(beat, 'Chord')
+        });
+        tick += duration;
+      }
+    }
+
+    const byTick = new Map();
+    for (const event of voiceEvents) {
+      if (!byTick.has(event.tick)) byTick.set(event.tick, []);
+      byTick.get(event.tick).push(event);
+    }
+    const items = [];
+    let conflicts = 0;
+    for (const tick of [...byTick.keys()].sort((a, b) => a - b)) {
+      const events = byTick.get(tick);
+      const seenStrings = new Set();
+      const eventNotes = [];
+      for (const event of events) {
+        for (const noteId of event.noteIds) {
+          const note = noteById.get(noteId);
+          if (!note) continue;
+          const noteValue = noteKind(note);
+          const stringNo = noteValue.note.string;
+          if (seenStrings.has(stringNo)) {
+            conflicts += 1;
+            continue;
+          }
+          seenStrings.add(stringNo);
+          eventNotes.push({ stringNo, kind: noteValue, event });
+        }
+      }
+      if (!eventNotes.length) {
+        if (events[0].voice === voiceIds[0]) {
+          items.push({ tick, duration: events[0].duration, voice: 0, kind: { rest: {} }, modifiers: [] });
+        }
+        continue;
+      }
+      for (const entry of eventNotes.sort((a, b) => a.stringNo - b.stringNo)) {
+        items.push({
+          tick,
+          duration: entry.event.duration,
+          voice: 0,
+          kind: entry.kind,
+          modifiers: []
+        });
+      }
+    }
+    if (conflicts) {
+      issues.push({ level: 'Info', code: 'voice_conflict', message: `第 ${index + 1} 小节双声部同弦冲突 ${conflicts} 处，已保留主声部` });
+    }
+    items.sort((a, b) => {
+      if (a.tick !== b.tick) return a.tick - b.tick;
+      const rank = (KIND_RANK[kindName(a.kind)] || 0) - (KIND_RANK[kindName(b.kind)] || 0);
+      if (rank) return rank;
+      return (a.kind.note?.string || 0) - (b.kind.note?.string || 0);
+    });
+
+    const chordEvents = [];
+    for (const event of voiceEvents) {
+      if (event.chord) chordEvents.push([event.tick, chordNames.get(event.chord) || event.chord]);
+    }
+    chordEvents.sort((a, b) => a[0] - b[0]);
+    const chords = [];
+    for (let i = 0; i < chordEvents.length; i += 1) {
+      const [tick, name] = chordEvents[i];
+      const end = i + 1 < chordEvents.length ? chordEvents[i + 1][0] : measureCapacity;
+      if (end <= tick) continue;
+      chords.push({
+        name,
+        start_tick: Math.min(tick, measureCapacity - 1),
+        end_tick: Math.min(end, measureCapacity)
+      });
+    }
+
+    const measure = makeMeasure(index, startTick, measureCapacity);
+    measure.chords = chords;
+    measure.items = items;
+    const repeat = kid(masterBar, 'Repeat');
+    if (repeat) {
+      if (repeat.attrs.start?.toLowerCase() === 'true') measure.repeat_start = true;
+      if (repeat.attrs.end?.toLowerCase() === 'true') {
+        measure.repeat_end = true;
+        const count = Number.parseInt(repeat.attrs.count || '2', 10);
+        repeatCount = Number.isFinite(count) ? count : 2;
+      }
+    }
+    const alt = textOf(masterBar, 'AlternateEndings');
+    if (alt) {
+      const values = alt.split(/\s+/).filter(Boolean).map(Number).filter(Number.isFinite);
+      if (values.length) {
+        measure.ending = values[0];
+        measure._ending_values = values;
+        issues.push({ level: 'Info', code: 'ending', message: `第 ${index + 1} 小节为 ${alt} 结尾，首版只保留标记` });
+      }
+    }
+
+    for (const item of items) {
+      // 只拒绝“起点已经落在小节容量之外”的音符；跨小节延音是正常现象。
+      if (item.tick >= measureCapacity) {
+        overflow = { measure: index + 1, capacity: measureCapacity, tick: item.tick };
+        break;
+      }
+    }
+    if (overflow) break;
+
+    measures.push(measure);
+    startTick += measureCapacity;
+  }
+
+  if (overflow) {
+    issues.push({
+      level: 'Error',
+      code: 'measure_overflow',
+      message: `第 ${overflow.measure} 小节有音符起点 ${overflow.tick} ticks，超过容量 ${overflow.capacity}；首版不拆虚拟小节，拒绝导入`
+    });
+    return { score: null, issues, trackIndex: null };
+  }
+
+  const playOrder = explicitOrderFromMeasures(measures, repeatCount, issues);
+  for (const measure of measures) delete measure._ending_values;
+
+  const metadata = makeMetadata({
+    timeSignature: { numerator, denominator },
+    tempo_bpm: tempo,
+    render_mode: 'Rhythm',
+    source_syntax: 'GP',
+    title,
+    artist,
+    key_signature: masterBars.length ? keyName(masterBars[0]) : 'C major',
+    capo,
+    repeat_count: repeatCount,
+    play_order: playOrder
+  });
+
+  const score = makeScore({
+    metadata,
+    measures,
+    tuning: {
+      strings: tuningStrings,
+      label: tuningName || tuningLabel(tuningStrings),
+      name: tuningName || ''
+    }
+  });
+  return { score, issues, trackIndex: chosenIndex, standardCapacity, repeatCount };
+}
+
+async function importGpBytes(input, options = {}) {
+  const { xml, format } = await decodeGpContainer(input);
+  const result = parseGpif(xml, options);
+  return { ...result, format, xmlLength: xml.length };
+}
+
+return { GpImportError, decodeGpContainer, parseXml, parseGpif, importGpBytes };
+})();
 MODULES['layout.js'] = (function () {
 // 节奏型图的版面计算（RhythmView v0.1 的几何部分）
 // 只算几何，不画：输出每个小节的位置、每层基线、事件锚点。
