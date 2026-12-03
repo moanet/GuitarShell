@@ -85,7 +85,7 @@
 
 * 不能只信扩展名和 MIME。Android 文件选择器可能把 GP 文件报成 `application/octet-stream`。
 
-* 先看文件头：`.gp` 以 `PK` 开头；`.gpx` 以 `BCFZ` 开头；GP3–GP5 有 `FICHIER GUITAR` 旧二进制特征。
+* 先看文件头：`.gp` 以 `PK` 开头；`.gpx` 以 `BCFZ` 开头；GP3–GP5 在前 64 字节内含有 `FICHIER GUITAR` 旧二进制特征，文件头前可能有 1 字节长度前缀。
 
 * `.gp` 再看 ZIP 内部：存在 `Content/score.gpif` 视为 GP7/8。
 
@@ -145,7 +145,7 @@
 
 * 完整双声部排版与分声部编辑；
 
-* 曲中变速、变拍号的完整速度图与版面；
+* 曲中变速的完整速度图与版面；变拍号只做小节拍号、谱面标识与节拍器，不做完整速度图；
 
 * D.S.、D.C.、Coda、Fine 等跳转语义；
 
@@ -209,7 +209,8 @@
 | 作者 / 艺术家 | `metadata.artist`                | 直接映射。                            |
 | 专辑 / 副标题 | `metadata.subtitle` 或报告          | 有则映射，没有则留空。                      |
 | 初始速度     | `metadata.tempo_bpm`             | 取初始值。                            |
-| 初始拍号     | `metadata.time_signature`        | 取初始值。                            |
+| 初始拍号     | `metadata.time_signature`        | 取初始值，作为无小节拍号时的回退。                 |
+| 曲中拍号     | `measure.time_signature`         | 每个 master bar 写 `{ numerator, denominator }`；谱面在变化小节起点标注，节拍器按所在小节生成 click。 |
 | 调号       | `metadata.key_signature`         | 有则映射。                            |
 | 变调夹      | `metadata.capo`                  | 当前模型没有该字段，需要新增；播放器初始 capo 读取它。   |
 | 调弦       | `track.tuning.strings` / `label` | 6 弦任意调弦可写入；六线谱左侧固定弦名是否动态化，见 6.5。 |
@@ -309,11 +310,11 @@
 
 * 简单反复、`1 2` / `1 3` 多遍结尾、repeat count > 2、跨小节结尾组；
 
-* 歌词、和弦名、调弦、变调夹、初始 BPM、初始拍号。
+* 歌词、和弦名、调弦、变调夹、初始 BPM、初始拍号与曲中变拍号。
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M8 滑音 / 循环边界版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`；M7 已补 `1 3`、repeat count > 2、跨小节结尾括号与真实双声部冲突；M8 已补 `Slide Flags` 滑入 / 滑出、循环起点 tie 目标与循环变速后的长音 / bend 重算。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M9 Accent / 变拍 / GP5 拒绝版）：未通过（待 M8/M9 真机批次）。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`；M7 已补 `1 3`、repeat count > 2、跨小节结尾括号与真实双声部冲突；M8 已补 `Slide Flags` 滑入 / 滑出、循环起点 tie 目标与循环变速后的长音 / bend 重算；M9 已补 `Accent` 位掩码、真实 17 bars 的 `cut = 12` / `accent = 1`、小节级 3/4 与 6/8、按小节节拍器、第 11 小节回到 4/4 的标识，以及真实 `.gp5` 的 `gp_old_format` 拒绝路径。剩余缺口是和弦指法图专项断言；真机批次通过后再把相关项改为最终已验。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -328,10 +329,10 @@
 | 勾弦 | `HopoDestination` | `modifier.pull` | `p` 标记，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 瞬时跳频与瞬态 |
 | 滑音 | `Slide`、`Slide Flags` | `modifier.slide` / `modifier.slideIn` | 滑出画 `s` 并 20–50ms 滑到目标；滑入在目标音左侧画进入线，起音滑到目标 | `gpif-slide-loop.test.mjs` + `难忘的一天 尾奏solo 原速.gp` + 720 / 360×900 截图 | 已验 | Flags 按位解析：`1` shift、`2` legato、`4` OutDown、`8` OutUp、`64` PickSlideDown、`128` PickSlideUp；`16` / `32` 只滑入，不再配对下一个音；`难忘的一天` 为 `slide = 11`、`slideIn = 6`、`technique_target = 0`；截图 `m8-slide-720.png`、`m8-slide-player-360x900.png`；`8/64/128` 只有合成覆盖，真实样本未出现 |
 | 简单自然泛音 | `HarmonicType` / `HType != noHarmonic` | `note.fret.harmonic` + 菱形 + 可听普通品音高 | 泛音标记可见，按统一口径发声 | `gpif-notation.test.mjs` + `白色公路.gp` + 360×900 截图 | 已验 | 渲染器品数取 `fret ?? harmonic`，泛音画 `harmonic-marker` 菱形；音频 `numericFret()` 支持 `{harmonic:n}`，按同品普通音高发声，`harmonic=true` 保留统计；`白色公路` 泛音 >= 6，合成样本 `techStats.harmonic = 1`；不合成泛音音色、不升八度，用户听感口径待真机确认 |
-| 重音 | GPIF `Accent` | 普通音符 `modifier.accent`；扫弦 `kind.strum.accent` | 谱面重音记号，播放有力度差异 | `gpif-accent.test.mjs` + `三套二节奏练习.gp` + 合成单音样本 + 360×900 截图 | 已验 | 普通音符在无扫弦拍写 `modifier.accent()`，沿用品数上方短横线；扫弦拍首重音只写 `kind.strum.accent`，避免每根弦重复标记；扫弦箭头由 2.6 加粗到 4.2，箭头同步加宽；音频 `velocity` 重音 1.25 / 普通 1，`makeNote()` 已把 `velocity` 传给 `createToneNote()` 的 `level`；真实样本 12 个重音扫弦、32 个扫弦，`techStats.accent = 12`；合成样本覆盖普通单音重音与扫弦拍内多弦只计一次；截图 `dist/gp-import-samples/extracted/render/accent-player-360x900.png`、`accent-note-360x900.png` |
+| 重音 | GPIF `Accent` 位掩码 | `0x04` Heavy / `0x08` Normal → `modifier.accent`；扫弦 `kind.strum.accent` | 谱面重音记号，播放有力度差异 | `gpif-accent.test.mjs` + `三套二节奏练习.gp` + `17 bars test.gp` + 720 截图 | 已验 | `Accent` 不是布尔值；`noteAccent()` 只看 `Accent & 0x04` 或 `Accent & 0x08`，`0x01` 不再误计重音；普通音符写 `modifier.accent()`，扫弦拍首重音写 `kind.strum.accent`；真实 `三套二节奏练习.gp` 12 个重音扫弦、32 个扫弦；17 bars 只剩第 1 小节首音 1 个重音，第 4 小节 `accent = 0`；截图 `accent-player-360x900.png`、`accent-note-360x900.png`、`m9-accent-720.png` |
+| 断音 | `Accent & 0x01` / `Staccato` | `modifier.cut` + 品数上方点 + 短音 | 短音记号与时值正确 | `gpif-accent.test.mjs` + `17 bars test.gp` + `m5-notation.gp` + 720 截图 | 已验 | `noteStaccato()` 识别 `Accent & 0x01`，并兼容原有 `<Staccato>` 节点；17 bars 第 4 小节第 3、7 个八分各 6 弦写入 `cut`，共 12 个；SVG 画 `staccato-mark` 小点；音频 `cut=true`、`velocity` 乘 0.92、时长上限 0.12s；截图 `m9-accent-720.png` |
 | 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 已验 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；与手掌闷音分开表达，`Muted` 不参与 PM 标记与弱音力度 |
 | 手掌闷音 | `PalmMute` | `note.fret.palm_muted` + `PM` + 弱短音 | PM 标记，与 `Muted` 死音分开 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验（合成） | `noteFlagOn()` 同时兼容 Property 子节点与直接节点，`0/false/no/none/off` 判 false；保留品数、画 `palm-mute` 的 `PM`，`isMuted` 不把它当 `x`；音频 `palm_mute=true`、`velocity=0.55`、时长上限 0.18s，扫弦整拍全 palm 时同步降力度；真实 GP 的 `<PalmMute>` 基本是 Track 级设置，Note 级目前只有合成样本 |
-| 切音 | `Staccato` | `modifier.cut` + 品数上方点 + 短音 | 短音记号与时值正确 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验（合成） | `fretOf()` 读 `Staccato` 写 `staccato`，note item 写 `modifier.cut()`；SVG 画 `staccato-mark` 小点；音频 `cut=true`、`velocity` 乘 0.92、时长上限 0.12s；真实样本未找到 Note 级 `Staccato`，目前只有合成样本 |
 | 双声部同弦冲突 | `Bar/Voices` 多声部 + 同弦同 tick | 合并事件流，主声部优先 + `Warning · voice_conflict` | 冲突有 Warning，不静默丢音，报告计数 | `gpif-repeat.test.mjs` + `诗人的眼泪.gp` + 360×900 截图 | 已验 | 合成样本冲突音符保留主声部、第二声部其余音符进入事件流；真实样本第 1–4 小节冲突 1/2/2/1，共 6 个被覆盖音符，`report.degraded = [{key:'voice_conflict', count:6}]`，4 条 issue 均为 `Warning`；计数单位是音符数，不是小节数；截图 `m7-voice-360x900.png` |
 | 简单反复 | `Repeat@start/end`、`Repeat@count` | `measure.repeat_count` + `metadata.play_order` + `report.structure` | 2 / 3 / 4 遍顺序正确，不进入循环 | `gpif-repeat.test.mjs` + `guitarpro7__repeat-close-alternate-endings.gp` | 已验 | repeat close 的 `count` 写入 `measure.repeat_count`，`buildGpPlayOrder()` 每遍追加一次；真实样本 `count = 4`，`playOrder = [0,1,0,2,0,1,0,2,3,4]`，`structure.repeatBlocks = [{startMeasure:1,endMeasure:4,count:4}]`；`repeat_open` / `repeat_nested` 只给 Warning，不放大遍数 |
 | 一二结尾 / `1 3` / 跨小节 | `AlternateEndings` | `play_order` + `measure.ending*` + `report.structure.endings` | 多遍号、跨小节结尾顺序正确，整组画一条括号 | `gpif-repeat.test.mjs` + 真实反复样本 + `白色公路.gp` + 720 截图 | 已验 | `1 3` 解析为 `[1,3]`，`ending_label = '1,3'`；真实样本 `endings = [{2–2,[1,3]},{3–3,[2]}]` 且顺序正确；`白色公路` 第一结尾 19–22、第二结尾 23，19–22 每小节带 `ending_start=18` / `ending_end=21`；`drawEndingBrackets()` 组内连续顶线、跨 system 不重复编号；截图 `m7-repeat-360x900.png`、`m7-ending-720.png`；repeat close 之后的多小节 trailing ending 尚无样本 |
@@ -339,8 +340,9 @@
 | 调弦 | `Tuning/Pitches` | `track.tuning.strings` | 弦名与特殊调弦类型正确 | Drop D 样本 + 单测 | 已验 | 已测 Drop D |
 | 变调夹 | `CapoFret` | `metadata.capo` | 谱面 capo 与播放初始化一致 | capo 2 样本 + 单测 | 已验 | 已有测试 |
 | 初始 BPM | `Tempo` | `metadata.tempo_bpm` | 初始速度正确 | 100 BPM 样本 + 单测 | 已验 | 已有测试 |
-| 初始拍号 | `MasterBar/Time` | `metadata.timeSignature` | 初始拍号与布局一致 | `gpif-mapping.test.mjs` + `m5-notation.gp` + 真实 6/8 样本 + 360×900 播放器截图 | 已验（3/4 仅合成） | 3/4 与 6/8 的 `metadata.time_signature`、`capacity = 1440`、6/8 末拍 `tick = 1200` 与 SVG 无 NaN 已断言；合成 4 小节样本前两节 4/4、第三节 3/4、第四节 6/8，截图可见 3/4 三音与 6/8 六音；真实样本 `再见了 最爱的人.gp` 播放器 chip 为 `6/8`、2 小节、`total = 2880`、无 NaN，截图 `m5-sixeight-player-360x900.png`；尚无真实 3/4 歌曲样本 |
-| 导入报告 | `parseGpif().report` / `Info · import_report` | 11.2 基础字段 + 已映射 / 降级 / 忽略 / 不支持 | 字段与源文件一致，四类计数能对上 `techStats` 与发声事件 | `gpif-import.test.mjs` + `gpif-notation.test.mjs` + `Marooned` / `m5-notation.gp` + 360×900 截图 | 已验 | 报告含轨号 / 轨名、6 弦调弦、capo、初始 BPM、初始拍号、小节数、原始音符数、首末发声 tick、反复结构；`mapped` 从 `techStats` 与 note / chord / muted 生成，`degraded` 扫 note 级推弦、揉弦、`LetRing`、`Ghost`、`Tap`、`Slap`、`Pop`、`Trill`、`GraceNote` 与泛音发声口径，`ignored` 汇总变速 / 变拍 / 非采用轨，`unsupported` 汇总近似结尾；`Marooned` 报告为 98 小节 / 708 音符 / 已映射 1176 / 降级 163 / 忽略 5，`m5-notation.gp` 为 4 小节 / 17 音符 / 降级自然泛音 1；截图 `m6-report-360x900.png`、`m6-report-real-360x900.png`；原 `technique_map` Info 已由该报告取代 |
+| 初始拍号 | `MasterBar/Time` | `metadata.time_signature` | 初始拍号与布局一致 | `gpif-mapping.test.mjs` + `m5-notation.gp` + 真实 6/8 样本 + 360×900 播放器截图 | 已验 | 3/4 与 6/8 的 `metadata.time_signature`、`capacity = 1440`、6/8 末拍 `tick = 1200` 与 SVG 无 NaN 已断言；真实样本 `再见了 最爱的人.gp` 播放器 chip 为 `6/8`、2 小节、`total = 2880`、无 NaN，截图 `m5-sixeight-player-360x900.png` |
+| 曲中变拍号 | `MasterBar/Time` 逐小节 | `measure.time_signature` + 谱面标签 + 小节级 click | 第 9、10 小节标识与播放、节拍器一致；回到初始拍号有标识 | `gpif-meter.test.mjs` + `17 bars test.gp` + 720 / 360×900 截图 | 已验 | 17 bars 第 9 小节 3/4、第 10 小节 6/8、第 11 小节回到 4/4；第 9 小节 3 个四分 click `15360 / 15840 / 16320`，第 10 小节 6 个八分 click `16800…18000`；`report.structure.timeSignatureChanges` 记录 9/10/11，`ignored = []`；谱面 `time-signature-change` 标签为 `3/4` / `6/8` / `4/4`，顶栏 chip 为“变拍 3/4、6/8”；截图 `m9-meter-720.png`、`m9-meter-player-m9-360x900.png` |
+| 导入报告 | `parseGpif().report` / `Info · import_report` | 11.2 基础字段 + 已映射 / 降级 / 忽略 / 不支持 | 字段与源文件一致，四类计数能对上 `techStats` 与发声事件 | `gpif-import.test.mjs` + `gpif-notation.test.mjs` + `17 bars test.gp` + `Marooned` / `m5-notation.gp` + 360×900 截图 | 已验 | 报告含轨号 / 轨名、6 弦调弦、capo、初始 BPM、初始拍号、小节数、原始音符数、首末发声 tick、反复结构、`structure.timeSignatureChanges`；`mapped` 从 `techStats` 与 note / chord / muted 生成，`degraded` 扫 note 级推弦、揉弦、`LetRing`、`Ghost`、`Tap`、`Slap`、`Pop`、`Trill`、`GraceNote` 与泛音发声口径，`ignored` 汇总变速 / 非采用轨，变拍号不再计入忽略；`Marooned` 报告为 98 小节 / 708 音符 / 已映射 1176 / 降级 163 / 忽略 5，17 bars 为 17 小节 / 170 音符 / 已映射 14 类 236 项 / 降级自然泛音 1 / 忽略 0；截图 `m6-report-360x900.png`、`m6-report-real-360x900.png`、`m9-meter-player-360x900.png`；原 `technique_map` Info 已由该报告取代 |
 
 维护规则：
 
@@ -364,6 +366,8 @@
 * 扫弦：使用 `I:\吉他\三套二节奏练习.gp`，覆盖三连音与拍首重音。
 * 歌词：使用仓库内 `guitarpro8__lyrics-placement-below-tab.gp` 的 `A/B/C/D` 逐拍样本；Beat 级 `<Lyrics><Line>` 是逐拍入口，Track 级 `<Lyrics>` 不重复计数；多行首版只取第一非空行，`Offset` 非零语义待样本。
 * 重音：普通音符与扫弦拍首重音都算重音；扫弦拍内多根弦都带 `Accent` 时只按一个扫弦重音计数；重音播放力度必须与普通音符有可辨差异，不做静默降级。
+* `Accent` 位掩码：`0x01` 是断音，写 `cut`，不写 `accent`；`0x04` / `0x08` 才是重音；`0x10` tenuto 识别但不计重音。
+* 曲中变拍号：`17 bars test.gp` 第 9 小节 3/4、第 10 小节 6/8，第 11 小节回到 4/4；谱面、播放与节拍器三处一致，第 11 小节的恢复标识保留。
 
 ### 7.2 降级为普通音符
 
@@ -554,7 +558,7 @@
 
 * 初始 BPM；
 
-* 初始拍号；
+* 初始拍号与每个小节的曲中拍号；
 
 * 小节数；
 
@@ -571,12 +575,12 @@
 `parseGpif()` 返回 `report`，播放器 Info 用 `Info · import_report` 显示同一份报告；原 `technique_map` Info 不再单独输出。
 
 * `track`：`index` / `number` / `name` / `totalTracks`；轨号从 1 开始。
-* 基础字段：`tuning`（6 根弦与标签）、`capo`、`tempo`、`timeSignature`、`measures`、`noteCount`、`firstTick`、`lastTick`、`structure`（`repeatCount` / `repeatBlocks` / `endings` / `playOrder`）。`repeatCount` 取第一个反复块的次数；多块不同 count 时看 `repeatBlocks`。
+* 基础字段：`tuning`（6 根弦与标签）、`capo`、`tempo`、`timeSignature`、`measures`、`noteCount`、`firstTick`、`lastTick`、`structure`（`repeatCount` / `repeatBlocks` / `endings` / `playOrder` / `timeSignatureChanges`）。`repeatCount` 取第一个反复块的次数；多块不同 count 时看 `repeatBlocks`；`timeSignatureChanges` 为 `{ measure, timeSignature }`，1-based。
 * `noteCount` 按 `noteEntries.length` 计原始音符节点，不按 `buildNoteEvents()` 的发声事件计；`buildNoteEvents()` 会合并扫弦、tie / h / p 目标音，数量应小于等于 `noteCount`。
 * `firstTick` / `lastTick` 只取非 `Muted` 的死音；`lastTick` 含该音自身 `duration`，休止不参与。
 * `mapped`：音符、和弦名、`techStats` 的 tie / hammer / pull / slide / strum / lyrics / accent / rest / dotted / tuplet / harmonic / palmMute / cut，以及 `Muted` 死音。
 * `degraded`：推弦 / 预推弦 / 释放（`Bended` / `Bend`）、揉弦 / 摇把颤音（`Vibrato` / `VibratoWTremBar`）、`LetRing`、`Ghost`、`Tap` / `Tapping`、`Slap`、`Pop`、`Trill`、`GraceNote` / `Grace`、自然泛音按同品普通音高、人工 / pinch 泛音按自然泛音口径、技巧目标缺失、双声部同弦冲突（`voice_conflict`，按被覆盖音符数计）。
-* `ignored`：曲中变速（`tempo_change.count`）、曲中变拍号（`time_change.count`）、非采用轨（`totalTracks - 1`）。
+* `ignored`：曲中变速（`tempo_change.count`）、非采用轨（`totalTracks - 1`）；曲中变拍号不再计入忽略，改由 `structure.timeSignatureChanges` 记录。
 * `unsupported`：`ending_unsupported`——结尾遍号超过 repeat count，按最后一组播放。
 * 降级 flag 按 note 节点扫描，一个 note 命中多个 flag 时只计第一个；同一个泛音可以同时进入 `mapped.harmonic`（谱面与发声已处理）和 `degraded.harmonic_pitch`（音色未合成）。
 * 四类计数不要求相加等于音符数：`mapped` 按项目计，`degraded` / `ignored` 按 note 或事件计；同一个 note 可以同时算“音符已映射”和“推弦降级”。

@@ -97,6 +97,13 @@ export function layoutTab(score, options = {}) {
   const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasStrum, hasLyrics, tuningLabel });
   const standardCapacity = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacity / 480);
+  const changedMeter = (measure) => {
+    if (!measure.time_signature || measure.index <= 0) return false;
+    const prev = measures[measure.index - 1]?.time_signature;
+    return !prev
+      || prev.numerator !== measure.time_signature.numerator
+      || prev.denominator !== measure.time_signature.denominator;
+  };
 
   const tools = width - metrics.edgeGap * 2 - metrics.labelWidth;
   const baseMeasureWidth = beatsPerMeasure * 48;
@@ -179,6 +186,8 @@ export function layoutTab(score, options = {}) {
             beats: measure.capacity / 480 / k,
             capacity: measure.capacity,
             measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
+            timeSignature: measure.time_signature || score.metadata.time_signature,
+            timeSignatureChanged: changedMeter(measure),
             padLeft: 34,
             padRight: 6
           });
@@ -205,6 +214,8 @@ export function layoutTab(score, options = {}) {
         beats: measureBeats,
         capacity: measure.capacity,
         measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
+        timeSignature: measure.time_signature || score.metadata.time_signature,
+        timeSignatureChanged: changedMeter(measure),
         padLeft: 34,
         padRight: 6
       });

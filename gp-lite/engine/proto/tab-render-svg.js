@@ -81,6 +81,7 @@ export function renderTabSVG(score, layout, options = {}) {
     drawBarlines(out, system, color);
     drawRepeatMarks(out, system, color);
     drawMeasureNumbers(out, system, color);
+    drawTimeSignatureChanges(out, system, color);
     drawRests(out, system, layout, color);
     drawStrumArrows(out, system, layout, color, tieTargets);
     drawRhythmStems(out, system, layout, color, tieTargets);
@@ -256,6 +257,19 @@ function drawMeasureNumbers(out, system, color) {
       fill: color.stringLabel,
       anchor: 'start'
     }));
+  }
+}
+
+// 曲中变拍号：只在小节起点标注新拍号，避免每行重复。
+function drawTimeSignatureChanges(out, system, color) {
+  for (const box of system.measures) {
+    if (!box.timeSignatureChanged || box.tickStart !== 0) continue;
+    const ts = box.timeSignature;
+    if (!ts) continue;
+    const label = `${ts.numerator}/${ts.denominator}`;
+    const x = box.x + 18;
+    const y = system.staffTop - 6;
+    out.push(`<text class="time-signature-change" data-measure="${(box.index ?? 0) + 1}" x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="9" font-weight="700" fill="${color.accent}" text-anchor="start" dominant-baseline="middle">${label}</text>`);
   }
 }
 

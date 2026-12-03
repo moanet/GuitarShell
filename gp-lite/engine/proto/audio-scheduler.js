@@ -8,18 +8,24 @@ const EPSILON = 1e-6;
 const DEFAULT_TUNING = [64, 59, 55, 50, 45, 40]; // 1 弦到 6 弦，标准定弦
 const STRUM_STEP_SECONDS = 0.012; // P3-c 第一版：相邻弦固定 12 ms，不做速度/力度曲线
 
-// 每拍一个 click；第一拍重音。拍长按拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
+// 每拍一个 click；第一拍重音。拍长按所在小节的拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
 export function buildClickEvents(score) {
   const measures = score?.tracks?.[0]?.measures || [];
-  const timeSignature = score?.metadata?.time_signature || { numerator: 4, denominator: 4 };
-  const denominator = Number(timeSignature.denominator) || 4;
-  const beatTicks = Math.max(1, Math.round((PPQ * 4) / denominator));
+  const fallback = score?.metadata?.time_signature || { numerator: 4, denominator: 4 };
   const events = [];
 
   measures.forEach((measure) => {
+    const timeSignature = measure.time_signature || fallback;
+    const denominator = Number(timeSignature.denominator) || 4;
+    const beatTicks = Math.max(1, Math.round((PPQ * 4) / denominator));
     const capacity = Number(measure.capacity) || 0;
     const start = Number(measure.start_tick) || 0;
-    for (let beat = 0, tick = start; tick < start + capacity; beat += 1, tick += beatTicks) {
+    // 旧谱面没有 measure.time_signature，按容量反推拍数，兼容 3/4、6/8 的短小节。
+    const capacityBeats = Math.max(1, Math.round(capacity / beatTicks));
+    const numerator = measure.time_signature
+      ? Math.max(1, Number(timeSignature.numerator) || capacityBeats)
+      : capacityBeats;
+    for (let beat = 0, tick = start; beat < numerator && tick < start + capacity; beat += 1, tick += beatTicks) {
       events.push({
         tick,
         beat,

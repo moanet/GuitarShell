@@ -47,6 +47,15 @@ function startsWith(data, text) {
   return true;
 }
 
+// GP3–GP5 文件头前有 1 字节长度前缀，不能只从第 0 字节判断。
+function containsAscii(data, text, limit = 64) {
+  const end = Math.min(data.length, limit);
+  for (let start = 0; start + text.length <= end; start += 1) {
+    if (startsWith(data.subarray(start), text)) return true;
+  }
+  return false;
+}
+
 function decodeUtf8(bytes) {
   return new TextDecoder('utf-8').decode(bytes);
 }
@@ -236,7 +245,7 @@ export async function decodeGpContainer(input) {
   const data = input instanceof Uint8Array ? input : new Uint8Array(input);
   if (startsWith(data, 'PK')) return { xml: await readGpZip(data), format: 'gp' };
   if (startsWith(data, 'BCFZ')) return { xml: readGpxBcfz(data), format: 'gpx' };
-  if (startsWith(data, 'FICHIER GUITAR')) {
+  if (containsAscii(data, 'FICHIER GUITAR')) {
     throw new GpImportError('检测到 GP3–GP5 旧格式，当前版本只支持 GP6（.gpx）与 GP7/8（.gp）', 'gp_old_format');
   }
   throw new GpImportError('不是 GP7/8 ZIP 或 GPX BCFZ 容器', 'gp_container');
@@ -383,8 +392,18 @@ function noteFlagOn(note, name) {
   return !['0', 'false', 'no', 'none', 'off'].includes(raw);
 }
 
+// GPIF 的 Accent 是位掩码：0x01 Staccato，0x04 Heavy，0x08 Normal，0x10 Tenuto。
+// 不能把 0x01 当重音，否则断音会被误计为重音。
+function accentFlags(note) {
+  return intText(note, 'Accent', 0);
+}
+
 function noteAccent(note) {
-  return intText(note, 'Accent', 0) > 0;
+  return (accentFlags(note) & (0x04 | 0x08)) !== 0;
+}
+
+function noteStaccato(note) {
+  return (accentFlags(note) & 0x01) !== 0 || noteFlagOn(note, 'Staccato');
 }
 
 function beatStrum(beat, entries) {
@@ -518,7 +537,7 @@ function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
 
 function fretOf(note) {
   const palmMuted = noteFlagOn(note, 'PalmMute');
-  const staccato = noteFlagOn(note, 'Staccato');
+  const staccato = noteStaccato(note);
   let value;
   if (noteFlagOn(note, 'Muted')) {
     value = { muted: {} };
@@ -878,6 +897,21 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     return Boolean(fret?.muted);
   }).length;
   const chordCount = measures.reduce((sum, measure) => sum + (measure.chords?.length || 0), 0);
+  const timeSignatureChanges = [];
+  let previousTimeSignature = measures[0]?.time_signature || null;
+  for (let index = 1; index < measures.length; index += 1) {
+    const ts = measures[index].time_signature;
+    if (!ts) continue;
+    if (!previousTimeSignature
+      || ts.numerator !== previousTimeSignature.numerator
+      || ts.denominator !== previousTimeSignature.denominator) {
+      timeSignatureChanges.push({
+        measure: index + 1,
+        timeSignature: `${ts.numerator}/${ts.denominator}`
+      });
+    }
+    previousTimeSignature = ts;
+  }
 
   const sounding = noteEntries
     .filter((entry) => !kindFretBody(entry.item.kind)?.muted)
@@ -924,7 +958,6 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
 
   const ignored = [
     { key: 'tempo_change', label: '曲中变速', count: issueCount(issues, 'tempo_change') },
-    { key: 'time_change', label: '曲中变拍号', count: issueCount(issues, 'time_change') },
     { key: 'other_tracks', label: '非采用轨', count: Math.max(0, tracksCount - 1) }
   ].filter((item) => item.count > 0);
 
@@ -940,7 +973,10 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   const detail = (items) => (items.length ? items.map((item) => `${item.label} ${item.count}`).join('、') : '无');
   const summary = (items) => `${items.length} 类 / ${total(items)} 项`;
   const repeatText = playOrder ? ` · 反复 ${repeatCount} 遍` : '';
-  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}`;
+  const meterText = timeSignatureChanges.length
+    ? ` · 变拍 ${timeSignatureChanges.map((item) => `第 ${item.measure} 小节 ${item.timeSignature}`).join('、')}`
+    : '';
+  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText}${meterText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}`;
 
   return {
     track: { index: trackIndex, number: trackIndex + 1, name: trackName, totalTracks: tracksCount },
@@ -952,7 +988,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     noteCount,
     firstTick,
     lastTick,
-    structure: { repeatCount, repeatBlocks, endings, playOrder },
+    structure: { repeatCount, repeatBlocks, endings, playOrder, timeSignatureChanges },
     mapped,
     degraded,
     ignored,
@@ -1057,7 +1093,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
   }
   const timeSignatures = new Set(masterBars.map((bar) => textOf(bar, 'Time', firstTime)));
   if (timeSignatures.size > 1) {
-    issues.push({ level: 'Info', code: 'time_change', count: timeSignatures.size - 1, message: `检测到 ${timeSignatures.size} 种拍号，按初始 ${firstTime} 播放` });
+    issues.push({ level: 'Info', code: 'time_change', count: timeSignatures.size - 1, message: `检测到 ${timeSignatures.size} 种拍号，已按小节拍号播放并标注` });
   }
 
   const chordNames = new Map();
@@ -1215,7 +1251,9 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       });
     }
 
-    const measure = makeMeasure(index, startTick, measureCapacity);
+    const measure = makeMeasure(index, startTick, measureCapacity, {
+      timeSignature: { numerator: num, denominator: den }
+    });
     measure.chords = chords;
     measure.lyrics = buildBeatLyrics(lyricEvents, measureCapacity, issues);
     measure.items = sortItems(items);

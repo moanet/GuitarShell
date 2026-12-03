@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
-import { importGpBytes, parseGpif } from '../proto/gpif.js';
+import { importGpBytes, parseGpif, decodeGpContainer } from '../proto/gpif.js';
 import { validate } from '../proto/model.js';
 import { layoutTab } from '../proto/tab-layout.js';
 import { renderTabSVG } from '../proto/tab-render-svg.js';
@@ -160,6 +160,23 @@ test('.gp ZIP 容器：解压 Content/score.gpif 后进入同一映射', async (
   const result = await importGpBytes(makeZip('Content/score.gpif', scoreXml()));
   assert.equal(result.format, 'gp');
   assert.equal(result.score.tracks[0].measures.length, 4);
+});
+
+test('GP3–GP5 拒绝路径：允许文件头前有长度前缀', async () => {
+  const header = Uint8Array.from([0x18, ...Buffer.from('FICHIER GUITAR PRO v5.10')]);
+  await assert.rejects(
+    () => decodeGpContainer(header),
+    (err) => err?.name === 'GpImportError'
+      && err.code === 'gp_old_format'
+      && /GP3–GP5/.test(err.message)
+  );
+});
+
+test('GP3–GP5 真实样本拒绝路径', { skip: !existsSync('gp-lite/17 bars test/17 bars test.gp5') }, async () => {
+  await assert.rejects(
+    () => importGpBytes(readFileSync('gp-lite/17 bars test/17 bars test.gp5')),
+    (err) => err?.name === 'GpImportError' && err.code === 'gp_old_format'
+  );
 });
 
 test('.gpx BCFZ 样本可选回归', { skip: !existsSync('dist/gp-import-samples/guitarpro6__chords.gpx') }, async () => {

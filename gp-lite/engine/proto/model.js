@@ -126,8 +126,8 @@ export function resolveCapo(raw, max = 7) {
   };
 }
 
-export function makeMeasure(index, startTick, capacity, { isPickup = false } = {}) {
-  return {
+export function makeMeasure(index, startTick, capacity, { isPickup = false, timeSignature = null } = {}) {
+  const measure = {
     index,
     start_tick: startTick,
     capacity,
@@ -137,6 +137,13 @@ export function makeMeasure(index, startTick, capacity, { isPickup = false } = {
     items: [],
     markers: []
   };
+  if (timeSignature) {
+    measure.time_signature = {
+      numerator: timeSignature.numerator,
+      denominator: timeSignature.denominator
+    };
+  }
+  return measure;
 }
 
 export function sortItems(items) {
@@ -204,6 +211,15 @@ export function validate(score) {
       expectedStart = measure.start_tick + measure.capacity;
 
       const capacity = measure.capacity;
+
+      if (measure.time_signature) {
+        const ts = measure.time_signature;
+        if (!Number.isInteger(ts.numerator) || !isPowerOfTwo(ts.denominator)) {
+          error('M3', `${path}: time_signature 非法`);
+        } else if (capacityOf(ts) !== capacity) {
+          warn('M3', `${path}: time_signature 与 capacity ${capacity} 不一致`);
+        }
+      }
 
       // M1 排序
       const items = measure.items || [];
