@@ -31,7 +31,7 @@
 
 * 版本保持 `0.2.2` / `143` dev；未 bump、未发 `v0.2.3`、未发 Release。
 
-* M2–M6 已进入统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2042-df31265-dirty.apk`（`0.2.2-dev.20261203-2042` / `versionCode 143`，5,078,681 字节，SHA-256 `1F8CFFA2A81F2E255BB6F13B678ED54F1C95506C5127153CA9C6F0A4F88B1387`）；尚未做本轮真机验收。文件名 `-dirty` 来自未跟踪的 `gp-lite/17 bars test/`。
+* M2–M6 已进入统一 dev 包 `dist/dev/GuitarShell-dev-20261203-2048-e1a9fd5-dirty.apk`（`0.2.2-dev.20261203-2048` / `versionCode 143`，5,078,689 字节，SHA-256 `16E6C704133C24626253AD395F3030D7B0166E1BF79F74BB23DA6BF5441F179A`）；尚未做本轮真机验收。文件名 `-dirty` 来自未跟踪的 `gp-lite/17 bars test/`。
 
 ## 阶段任务表
 
@@ -78,7 +78,7 @@
 * M1–M6 已分别归档到 `docs/archive/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md` 至 `-M6.md`；`docs/GP_IMPORT.md` 的 `7.1.1` 已更新到 M6 导入报告版。
 * M6 新增 `report` 与 `Info · import_report`，全量 `node --test` 65/65 通过，`npm run check` 通过（46 个 JS 文件）；360×900 截图见 `dist/gp-import-samples/extracted/render/m6-report-360x900.png`、`m6-report-real-360x900.png`。
 * 和弦指法图仍缺专项断言；真实 3/4 歌曲样本、Note 级手掌闷音 / 切音真实样本仍缺；M7 结尾 / 反复 / 双声部尚未开始。
-* M6 统一 dev 包：`dist/dev/GuitarShell-dev-20261203-2042-df31265-dirty.apk`，已包含 M2–M6，尚未真机验收。
+* M6 统一 dev 包：`dist/dev/GuitarShell-dev-20261203-2048-e1a9fd5-dirty.apk`，已包含 M2–M6，尚未真机验收。
 
 ## 下一步
 

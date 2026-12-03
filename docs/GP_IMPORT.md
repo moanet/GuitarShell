@@ -992,7 +992,7 @@ M6 新增证据：
 * 真实样本 `Marooned`：`轨 1「David Gilmour」`、98 小节、708 音符、发声 `17280–183360` tick、已映射 9 类 / 1176 项、降级 2 类 / 163 项（推弦 162 + 技巧目标缺失 1）、忽略 1 类 / 5 项（非采用轨 5）、不支持 0。
 * 合成样本 `m5-notation.gp`：4 小节、17 音符、已映射 7 类 / 26 项、降级 1 类 / 1 项（自然泛音同品）、忽略 1 类 / 2 项（变拍号 2）、不支持 0。
 * 360×900 播放器截图：`dist/gp-import-samples/extracted/render/m6-report-360x900.png`、`m6-report-real-360x900.png`；Info 高 142px，报告全文可见，无 NaN。
-* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-2042-df31265-dirty.apk`，5,078,681 字节，SHA-256 `1F8CFFA2A81F2E255BB6F13B678ED54F1C95506C5127153CA9C6F0A4F88B1387`，`versionName 0.2.2-dev.20261203-2042` / `versionCode 143`，已包含 M2–M6，尚未做本轮真机验收。文件名带 `-dirty` 是因为工作区存在未跟踪的 `gp-lite/17 bars test/`，构建内容来自 `df31265`。
+* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release；统一 dev 包为 `dist/dev/GuitarShell-dev-20261203-2048-e1a9fd5-dirty.apk`，5,078,689 字节，SHA-256 `16E6C704133C24626253AD395F3030D7B0166E1BF79F74BB23DA6BF5441F179A`，`versionName 0.2.2-dev.20261203-2048` / `versionCode 143`，已包含 M2–M6，尚未做本轮真机验收。文件名带 `-dirty` 是因为工作区存在未跟踪的 `gp-lite/17 bars test/`，构建内容来自 `e1a9fd5`。
 
 ## 17. 变更记录
 
