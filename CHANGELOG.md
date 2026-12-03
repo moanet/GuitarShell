@@ -9,7 +9,7 @@
 
 ## [0.2.2] — 2026-12-03
 
-> 版本号 `0.2.2` / `versionCode 143`。从 `0.2.1` 之后的 dev 累积；四项新增与两项修复均已真机验收。
+> 版本号 `0.2.2` / `versionCode 143`。从 `0.2.1` 之后的 dev 累积；四项新增与两项修复均已在 dev 包真机验收，正式包最终复核按用户决定跳过。
 
 **新增**
 
@@ -31,6 +31,7 @@
 - 2026-12-02 真机复测通过：禅定顶栏、页面返回、系统边缘返回、更多禁用均符合；GP-lite 音量滑杆点按 / 拖动的蓝色框已消失。任务书归档到 `docs/archive/CURRENT_TASK-0.2.1-dev-reader-zen-volume.md`。
 - 浏览器：`gs_022` 360×900、`gs_031` 360×900 通过；A 音量与 B 暗色探针 360×900 / deep 通过；`npm run check` 通过（45 个 JS 文件，SW 缓存与版本一致）。
 - 2026-12-03 发版前 L2：`gs_022`、`gs_023`、`gs_018`、`gs_031` 在 360×900 / deep 通过；GP-lite 音量 / 暗色探针通过。
+- 2026-12-03：GitHub Release [`v0.2.2`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.2) 已发布，ID `467301555`；asset `GuitarShell-0.2.2.apk`，asset ID `825737653`，`5,015,730` 字节，digest `sha256:1306af62615ebda12d91ef4865a24a744f79b8b16d0d83b01ad085b82ae3f6da`；tag 指向 `acfff8f4e431b589edcb73b40bf15c651d1e1110`。正式包最终真机复核按用户决定跳过。
 
 ## [0.2.1] — 2026-12-02
 

@@ -10,15 +10,15 @@
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新正式版 | `0.2.1` / `versionCode 142`（2026-12-02） |
-| GitHub Release | [`v0.2.1`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.1)（2026-12-02，ID `465924291`） |
-| 最终 APK | `dist/GuitarShell-0.2.1.apk`，`4,879,021` 字节 |
-| APK SHA-256 | `1FFE0A0CF7413B737B8F1B3871DFE6CE9171B65E8F04AA4EF39B967CA6A5B354` |
-| 已覆盖构建 | `0.2.1` / `versionCode 142`、`0.2.0` / `141` 及更早已覆盖；只保留当前正式包 |
+| 最新正式版 | `0.2.2` / `versionCode 143`（2026-12-03） |
+| GitHub Release | [`v0.2.2`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.2)（2026-12-03，ID `467301555`） |
+| 最终 APK | `dist/GuitarShell-0.2.2.apk`，`5,015,730` 字节 |
+| APK SHA-256 | `1306AF62615EBDA12D91EF4865A24A744F79B8B16D0D83B01AD085B82AE3F6DA` |
+| 已覆盖构建 | `0.2.2` / `versionCode 143`、`0.2.1` / `142`、`0.2.0` / `141` 及更早已覆盖；只保留当前正式包 |
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.1 已发布；GP-lite 练习交互 A–D 与练习连续性 A–F 已收口，服务层已按 `storage / audio / share / score / app / ui` 分域；文档统一到 `docs/Standard/`（入库）与 `docs/history/`（仅本地）。 |
+| 当前阶段 | 0.2.2 已发布；GP-lite 音量、GTM 暗色、阅读器自动全屏与内置示例谱已收口，禅定顶栏与音量焦点环已修复；GP-lite UI 统一与 GP 格式导入仍待立项。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -109,7 +109,7 @@
 
 ## 4. 活跃待办
 
-当前进行中：无。`0.2.1` 已于 2026-12-02 发布，GP-lite 练习交互 A–D 与练习连续性改动全部收口；0.2.1 后禅定顶栏、音量焦点环两项 P0 小修已完成真机并归档。
+当前进行中：无。`0.2.2` 已于 2026-12-03 发布，GP-lite 音符音量、GTM 暗色、阅读器自动全屏与内置示例谱收口；禅定顶栏、音量焦点环已修复并归档。
 
 下一轮：
 
