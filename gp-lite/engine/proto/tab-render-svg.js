@@ -330,9 +330,10 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       const down = data.direction === 'Down';
       const baseY = down ? lineTop : lineBottom;
       const apexY = down ? lineTop - headH : lineBottom + headH;
+      const headWidth = data.accent ? headW + 2 : headW;
 
-      out.push(`<line class="strum-arrow" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="2.6"/>`);
-      out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headW / 2)} ${round(baseY)} L ${round(x + headW / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+      out.push(`<line class="strum-arrow${data.accent ? ' strum-accent' : ''}" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="${data.accent ? 4.2 : 2.6}"/>`);
+      out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
     }
   }
 }

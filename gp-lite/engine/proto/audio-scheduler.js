@@ -69,6 +69,7 @@ export function buildNoteEvents(score) {
 
   for (const note of notes) {
     if (suppressed.has(note.key) || claimed.has(note.key)) continue;
+    const accented = note.modifiers.some((mod) => mod.accent);
     const event = {
       tick: note.tick,
       duration: note.duration,
@@ -77,7 +78,8 @@ export function buildNoteEvents(score) {
       string: note.string,
       fret: note.fret,
       role: 'note',
-      velocity: 0.8,
+      accent: accented,
+      velocity: accented ? 1.25 : 1,
       measureIndex: note.measureIndex,
       bends: []
     };
@@ -339,8 +341,9 @@ function collectStrumEvents(score, baseEvents) {
         events.push({
           ...event,
           strum: true,
+          accent: Boolean(strum.accent),
           offsetSeconds: index * STRUM_STEP_SECONDS,
-          velocity: 0.7
+          velocity: strum.accent ? 1.25 : 1
         });
       });
     });

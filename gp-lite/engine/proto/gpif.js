@@ -631,7 +631,7 @@ function addTieItem(measures, source, target, stats, seen) {
 // GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
-  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, lyrics: 0, skipped: 0 };
+  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, lyrics: 0, accent: 0, skipped: 0 };
   const seenTies = new Set();
   const byString = new Map();
 
@@ -695,11 +695,12 @@ function applyTechniques(measures, entries, issues) {
   for (const measure of measures) {
     for (const item of measure.items || []) {
       if (item.kind?.strum) stats.strum += 1;
+      if (item.kind?.strum?.accent || (item.modifiers || []).some((m) => m.accent)) stats.accent += 1;
     }
     stats.lyrics += (measure.lyrics || []).length;
   }
 
-  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum + stats.lyrics;
+  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum + stats.lyrics + stats.accent;
   if (mapped || stats.skipped) {
     const parts = [];
     if (stats.tie) parts.push(`延音线 ${stats.tie}`);
@@ -708,6 +709,7 @@ function applyTechniques(measures, entries, issues) {
     if (stats.slide) parts.push(`滑音 ${stats.slide}`);
     if (stats.strum) parts.push(`扫弦 ${stats.strum}`);
     if (stats.lyrics) parts.push(`歌词 ${stats.lyrics}`);
+    if (stats.accent) parts.push(`重音 ${stats.accent}`);
     const skipped = stats.skipped ? `；${stats.skipped} 处缺少同弦目标音，已保留为普通音符` : '';
     issues.push({
       level: 'Info',
@@ -908,12 +910,13 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         continue;
       }
       for (const entry of eventNotes.sort((a, b) => a.stringNo - b.stringNo)) {
+        const accented = !strumEvent && noteAccent(entry.note);
         const item = {
           tick,
           duration: entry.event.duration,
           voice: 0,
           kind: entry.kind,
-          modifiers: []
+          modifiers: accented ? [modifier.accent()] : []
         };
         items.push(item);
         noteEntries.push({

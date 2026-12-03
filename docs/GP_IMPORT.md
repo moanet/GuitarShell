@@ -313,7 +313,7 @@
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M3 歌词证据版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的证据；M2 已补扫弦的下扫、上扫、闷扫、箭头与播放顺序；M3 已补逐拍歌词、延音、无词空行与播放器可见。重音、切音、手掌闷音、休止符绘制、附点 / 三连音记号仍是缺口。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M4 重音证据版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的证据；M2 已补扫弦的下扫、上扫、闷扫、箭头与播放顺序；M3 已补逐拍歌词、延音、无词空行与播放器可见；M4 已补普通音符与扫弦拍首重音、力度差异和报告计数。切音、手掌闷音、休止符绘制、附点 / 三连音记号仍是缺口。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -328,7 +328,7 @@
 | 勾弦 | `HopoDestination` | `modifier.pull` | `p` 标记，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 瞬时跳频与瞬态 |
 | 滑音 | `Slide`、`Slide Flags` | `modifier.slide` | `s` 标记，20–50ms 滑到目标 | `audio-techniques` + `Marooned` | 已验 | 基本滑音已验；`Slide Flags` 滑入 / 滑出语义列入 M8 |
 | 简单自然泛音 | `HarmonicType` | `note.fret.harmonic` | 泛音标记正确，是否发声需明确 | `gpif-mapping.test.mjs` + `世外桃源` / `白色公路` | 部分实现 | 解析结果确认是 `note.fret.harmonic`，不是 `kind.harmonic`；`世外桃源` 5 处、`白色公路` 6 处；渲染器无 `harmonic` 分支，音频 `numericFret()` 对泛音返回 null，既不显示也不发声 |
-| 重音 | GPIF `Accent` | 无 `modifier.accent` | 谱面重音记号，播放有力度差异 | 新样本 + 单测 + 截图 | 缺实现 | 模型有 `modifier.accent` 与绘制能力，`gpif.js` 未读 `Accent`；M4 补样本 |
+| 重音 | GPIF `Accent` | 普通音符 `modifier.accent`；扫弦 `kind.strum.accent` | 谱面重音记号，播放有力度差异 | `gpif-accent.test.mjs` + `三套二节奏练习.gp` + 合成单音样本 + 360×900 截图 | 已验 | 普通音符在无扫弦拍写 `modifier.accent()`，沿用品数上方短横线；扫弦拍首重音只写 `kind.strum.accent`，避免每根弦重复标记；扫弦箭头由 2.6 加粗到 4.2，箭头同步加宽；音频 `velocity` 重音 1.25 / 普通 1，`makeNote()` 已把 `velocity` 传给 `createToneNote()` 的 `level`；真实样本 12 个重音扫弦、32 个扫弦，`techStats.accent = 12`；合成样本覆盖普通单音重音与扫弦拍内多弦只计一次；截图 `dist/gp-import-samples/extracted/render/accent-player-360x900.png`、`accent-note-360x900.png` |
 | 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 部分实现 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；已拍板与手掌闷音分开表达，M5 补细分 |
 | 手掌闷音 | `PalmMute` | 未映射（计划 `note.fret.palm_muted`） | PM 标记，与 `Muted` 死音分开 | 新样本 + 单测 | 缺实现 | `gpif.js` 未读 `PalmMute`；用户已拍板必须与 `Muted` 分开表达，M5 补字段、标记与播放口径；不再按 7.2 降级为普通音符 |
 | 切音 | GPIF `Staccato`（待确认） | 无 | 短音记号与时值正确 | 新样本 + 单测 | 缺实现 | 7.1 要求切音，`gpif.js` 未读 `Staccato`；本轮样本未找到可用切音样本 |
@@ -358,6 +358,7 @@
 * 闷音：`Muted` 死音与手掌闷音必须分开表达。
 * 扫弦：使用 `I:\吉他\三套二节奏练习.gp`，覆盖三连音与拍首重音。
 * 歌词：使用仓库内 `guitarpro8__lyrics-placement-below-tab.gp` 的 `A/B/C/D` 逐拍样本；Beat 级 `<Lyrics><Line>` 是逐拍入口，Track 级 `<Lyrics>` 不重复计数；多行首版只取第一非空行，`Offset` 非零语义待样本。
+* 重音：普通音符与扫弦拍首重音都算重音；扫弦拍内多根弦都带 `Accent` 时只按一个扫弦重音计数；重音播放力度必须与普通音符有可辨差异，不做静默降级。
 
 ### 7.2 降级为普通音符
 
@@ -919,6 +920,23 @@ M3 新增证据：
 * 合成样本覆盖 `-` 延音；真实样本没有多行非空歌词与非零 `Offset`，这两项留后续样本。
 * 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release。
 
+### 16.11 直接映射验收（2026-12-03，M4 重音）
+
+结论：**整体仍未通过，重音单项通过**。M4 只补重音，不改变休止符绘制、附点 / 三连音记号、手掌闷音与切音的现状。
+
+M4 新增证据：
+
+* `gpif.js` 的 `noteAccent()` 已存在；M4 把它接到普通音符：无扫弦的 beat 上，带 `<Accent>` 的 note 写入 `modifier.accent()`，复用 `tab-render-svg.js` 既有品数上方短横线。
+* 扫弦拍不把重音下沉到每根弦，只保留 `kind.strum.accent`，避免同一次扫弦按弦数重复计数；`applyTechniques()` 统一统计 `stats.accent`，并进入“技巧映射”Info。
+* `drawStrumArrows()` 消费 `kind.strum.accent`：重音箭头线宽 `2.6 → 4.2`，箭头宽度 `11 → 13`，同时加 `strum-accent` 类；不额外画容易被误读成品数重音的独立短线。
+* 音频链路：`buildNoteEvents()` 普通音符重音 `velocity = 1.25`、普通 `1`；`buildStrumEvents()` 扫弦重音 `1.25`、普通 `1`，并带 `accent` 标记；`player.template.html` 的 `makeNote()` 新增 `level: event.velocity`，此前该字段完全未消费。
+* `gpif-accent.test.mjs` 3/3 通过：普通音符 `modifier.accent` + 力度差异、扫弦拍首重音不重复标每根弦 + 箭头加粗 + 无 NaN、真实样本 12 个重音扫弦。
+* 全量 `node --test` 61/61 通过，`npm run check` 通过（46 个 JS 文件）。
+* 真实样本 `三套二节奏练习.gp`：3 小节、131 个项目、32 个扫弦，其中 12 个拍首重音；`techStats.accent = 12`；真实样本没有普通单音重音，普通音符分支由合成样本覆盖。
+* 合成样本 `accent-sample.gp`：2 小节，第一小节两个普通单音重音 + 两个普通音，第二小节一个重音下扫 + 一个普通上扫；`techStats.accent = 3`，360×900 截图可见普通音符短横线与加粗扫弦箭头。
+* 播放器验证：Edge CDP 写入真实样本后，360×900 截图 `dist/gp-import-samples/extracted/render/accent-player-360x900.png` 显示“技巧映射：扫弦 32、重音 12”，可见 10 个首屏重音扫弦；完整渲染 `accent-360x900.png` 共 12 个。
+* 版本保持 `0.2.2` / `143` dev，未 bump、未发 Release。
+
 ## 17. 变更记录
 
 
@@ -937,3 +955,4 @@ M3 新增证据：
 | 2026-12-03 | M3：补齐 Beat 级 `<Lyrics><Line>` 逐拍歌词、延音与 `measure.lyrics`；真实样本 `A/B/C/D`；新增 `gpif-lyrics.test.mjs` 3 条与 360×900 播放器截图；矩阵歌词改为已验。 |
 | 2026-12-03 | M1 补齐矩阵证据：新增 `gpif-mapping.test.mjs` 4 条（休止 / 和弦跨度、附点 / 三连音、泛音 / 闷音、3/4 与 6/8）；真实样本确认附点 720、三连音 160、泛音与闷音字段；矩阵改为 `note.fret.harmonic` / `note.fret.muted`，扫弦 / 歌词 / 重音 / 切音仍缺实现。 |
 | 2026-12-03 | M2 扫弦：确认 GPIF 使用 `Brush/Direction`，落 `kind.strum`；真实样本 32 个扫弦（16 下 / 16 上），音频 12ms 展开且不重复拨弦，`techStats.strum` 计数；新增 `gpif-strum.test.mjs` 3 条，全量 55/55，360×900 截图可见箭头；歌词 / 重音 / 切音仍缺实现。 |
+| 2026-12-03 | M4 重音：普通音符写 `modifier.accent`，扫弦保留 `kind.strum.accent`；箭头 2.6→4.2 加粗；音频 velocity 1.25 / 1 并接入 `makeNote()` 的 `level`；真实样本 12 个重音扫弦，合成样本覆盖普通单音；新增 `gpif-accent.test.mjs` 3 条，全量 61/61，矩阵重音改为已验。 |

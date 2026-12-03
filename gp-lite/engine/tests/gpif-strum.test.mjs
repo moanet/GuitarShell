@@ -91,6 +91,6 @@ test('GPIF 扫弦：360×900 谱面画出箭头，不产生 NaN', () => {
   const layout = layoutTab(score, { width: 360 });
   const svg = renderTabSVG(score, layout);
   assert.ok(!svg.includes('NaN'));
-  assert.equal((svg.match(/class="strum-arrow"/g) || []).length, 3);
+  assert.equal((svg.match(/class="strum-arrow/g) || []).length, 3);
   assert.equal((svg.match(/class="strum-head"/g) || []).length, 3);
 });
