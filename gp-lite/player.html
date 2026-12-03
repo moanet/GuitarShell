@@ -3385,7 +3385,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     { key: 'note', label: '音符', count: noteCount },
     { key: 'chord', label: '和弦名', count: chordCount },
     ...MAPPED_LABELS.map(([key, label]) => ({ key, label, count: techStats[key] || 0 })),
-    { key: 'muted', label: '死音 x', count: mutedCount }
+    { key: 'muted', label: '死音', count: mutedCount }
   ].filter((item) => item.count > 0);
 
   const flagCounts = new Map();
