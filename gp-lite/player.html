@@ -835,7 +835,12 @@ const kind = {
   note: (string, fretValue) => ({ note: { string, fret: fretValue } }),
   chord: (notes) => ({ chord: { notes } }),
   rest: () => ({ rest: {} }),
-  tie: (fromTick) => ({ tie: { from_tick: fromTick } })
+  tie: (fromTick, string = null) => ({
+    tie: {
+      from_tick: fromTick,
+      ...(string ? { string: Number(string) } : {})
+    }
+  })
 };
 
 const modifier = {
@@ -2578,7 +2583,7 @@ MODULES['gpif.js'] = (function () {
 // 这一层只做“容器 → score.gpif XML → 首轨 6 弦 → 内部 Score”，不碰 UI 和存储。
 
 
-const { KIND_RANK, PPQ, kindName, makeMeasure, makeMetadata, makeScore } = MODULES['model.js'];
+const { PPQ, kind, makeMeasure, makeMetadata, makeScore, modifier, sortItems } = MODULES['model.js'];
 
 const { buildPlayPlan } = MODULES['play-plan.js'];
 
@@ -2929,6 +2934,35 @@ function noteProp(note, name) {
   return null;
 }
 
+function noteFlag(note, name) {
+  return Boolean(noteProp(note, name));
+}
+
+function noteTie(note) {
+  const tie = kid(note, 'Tie');
+  const truthy = (value) => value === 'true' || value === '1';
+  return {
+    origin: truthy(tie?.attrs?.origin),
+    destination: truthy(tie?.attrs?.destination)
+  };
+}
+
+function noteTech(note) {
+  const slide = noteProp(note, 'Slide');
+  return {
+    hopoOrigin: noteFlag(note, 'HopoOrigin'),
+    hopoDestination: noteFlag(note, 'HopoDestination'),
+    slide: Boolean(slide),
+    slideFlags: slide ? intText(slide, 'Flags', 0) : 0,
+    tie: noteTie(note)
+  };
+}
+
+function kindFret(kindValue) {
+  const value = kindValue?.note?.fret;
+  return typeof value?.fret === 'number' ? Math.round(value.fret) : null;
+}
+
 function noteCountForTrack(masterBars, barById, voiceById, beatById, trackIndex) {
   let total = 0;
   for (const masterBar of masterBars) {
@@ -3091,6 +3125,101 @@ function explicitOrderFromMeasures(measures, repeatCount, issues) {
   return plan.steps.map((step) => ({ measure_index: step.measureIndex, pass: step.pass }));
 }
 
+function addTieItem(measures, source, target, stats, seen) {
+  const measure = measures[source.measureIndex];
+  if (!measure) return;
+  const tick = target.absTick - measure.start_tick;
+  if (!(tick > source.item.tick)) return;
+  const key = `${source.measureIndex}:${tick}:${source.stringNo}`;
+  if (seen.has(key)) return;
+  seen.add(key);
+  measure.items.push({
+    tick,
+    duration: target.item.duration,
+    voice: 0,
+    kind: kind.tie(source.item.tick, source.stringNo),
+    modifiers: []
+  });
+  stats.tie += 1;
+}
+
+// GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
+// 只补谱面语义，不生成新的发声事件，音频层仍是“每个 note 一次拨弦”。
+function applyTechniques(measures, entries, issues) {
+  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, skipped: 0 };
+  const seenTies = new Set();
+  const byString = new Map();
+
+  for (const entry of entries) {
+    if (entry.fret === null) continue;
+    const key = `${entry.stringNo}:${entry.voiceOrder}`;
+    if (!byString.has(key)) byString.set(key, []);
+    byString.get(key).push(entry);
+  }
+
+  for (const group of byString.values()) {
+    group.sort((a, b) => a.absTick - b.absTick);
+    for (let i = 0; i < group.length; i += 1) {
+      const entry = group[i];
+      if (!entry.tech.tie.destination) continue;
+      const prev = group[i - 1];
+      if (!prev || !prev.tech.tie.origin || prev.fret !== entry.fret) {
+        stats.skipped += 1;
+        continue;
+      }
+      addTieItem(measures, prev, entry, stats, seenTies);
+    }
+
+    for (let i = 0; i < group.length - 1; i += 1) {
+      const prev = group[i];
+      const next = group[i + 1];
+      if (prev.absTick === next.absTick) continue;
+
+      const hopo = next.tech.hopoDestination || prev.tech.hopoOrigin;
+      if (hopo && !next.tech.tie.destination && prev.fret !== next.fret) {
+        const target = next.fret;
+        if (target > prev.fret) {
+          prev.item.modifiers.push(modifier.hammer(target));
+          stats.hammer += 1;
+        } else if (target < prev.fret) {
+          prev.item.modifiers.push(modifier.pull(target));
+          stats.pull += 1;
+        } else {
+          stats.skipped += 1;
+        }
+      } else if (hopo && !next.tech.tie.destination) {
+        stats.skipped += 1;
+      }
+
+      if (prev.tech.slide) {
+        if (next.tech.tie.destination || prev.fret === next.fret) {
+          stats.skipped += 1;
+        } else {
+          const direction = next.fret > prev.fret ? 'Up' : 'Down';
+          prev.item.modifiers.push(modifier.slide(next.fret, direction));
+          stats.slide += 1;
+        }
+      }
+    }
+  }
+
+  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide;
+  if (mapped || stats.skipped) {
+    const parts = [];
+    if (stats.tie) parts.push(`延音线 ${stats.tie}`);
+    if (stats.hammer) parts.push(`击弦 ${stats.hammer}`);
+    if (stats.pull) parts.push(`勾弦 ${stats.pull}`);
+    if (stats.slide) parts.push(`滑音 ${stats.slide}`);
+    const skipped = stats.skipped ? `；${stats.skipped} 处缺少同弦目标音，已保留为普通音符` : '';
+    issues.push({
+      level: 'Info',
+      code: 'technique_map',
+      message: `技巧映射：${parts.join('、') || '无'}${skipped}（仅谱面标记，播放发声未改）`
+    });
+  }
+  return stats;
+}
+
 function parseGpif(xml, { trackIndex = null } = {}) {
   const root = parseXml(xml);
   if (!root) throw new GpImportError('score.gpif 为空或 XML 结构损坏', 'gpif_xml');
@@ -3108,6 +3237,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
   const noteById = new Map(notes.map((note) => [note.attrs.id, note]));
   const rhythmById = new Map(rhythms.map((rhythm) => [rhythm.attrs.id, rhythm]));
   const issues = [];
+  const noteEntries = [];
 
   let chosen = null;
   if (trackIndex !== null && trackIndex !== undefined) {
@@ -3217,7 +3347,8 @@ function parseGpif(xml, { trackIndex = null } = {}) {
     const voiceIds = bar ? textOf(bar, 'Voices').split(/\s+/).filter(Boolean) : [];
     const voiceEvents = [];
 
-    for (const voiceId of voiceIds) {
+    for (let voiceIndex = 0; voiceIndex < voiceIds.length; voiceIndex += 1) {
+      const voiceId = voiceIds[voiceIndex];
       if (Number(voiceId) < 0) continue;
       const voice = voiceById.get(voiceId);
       if (!voice) continue;
@@ -3233,6 +3364,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
           beat,
           noteIds: textOf(beat, 'Notes').split(/\s+/).filter(Boolean),
           voice: voiceId,
+          voiceOrder: voiceIndex,
           chord: textOf(beat, 'Chord')
         });
         tick += duration;
@@ -3261,7 +3393,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
             continue;
           }
           seenStrings.add(stringNo);
-          eventNotes.push({ stringNo, kind: noteValue, event });
+          eventNotes.push({ stringNo, kind: noteValue, event, note });
         }
       }
       if (!eventNotes.length) {
@@ -3271,25 +3403,29 @@ function parseGpif(xml, { trackIndex = null } = {}) {
         continue;
       }
       for (const entry of eventNotes.sort((a, b) => a.stringNo - b.stringNo)) {
-        items.push({
+        const item = {
           tick,
           duration: entry.event.duration,
           voice: 0,
           kind: entry.kind,
           modifiers: []
+        };
+        items.push(item);
+        noteEntries.push({
+          item,
+          note: entry.note,
+          measureIndex: index,
+          absTick: startTick + tick,
+          stringNo: entry.stringNo,
+          voiceOrder: entry.event.voiceOrder,
+          fret: kindFret(entry.kind),
+          tech: noteTech(entry.note)
         });
       }
     }
     if (conflicts) {
       issues.push({ level: 'Info', code: 'voice_conflict', message: `第 ${index + 1} 小节双声部同弦冲突 ${conflicts} 处，已保留主声部` });
     }
-    items.sort((a, b) => {
-      if (a.tick !== b.tick) return a.tick - b.tick;
-      const rank = (KIND_RANK[kindName(a.kind)] || 0) - (KIND_RANK[kindName(b.kind)] || 0);
-      if (rank) return rank;
-      return (a.kind.note?.string || 0) - (b.kind.note?.string || 0);
-    });
-
     const chordEvents = [];
     for (const event of voiceEvents) {
       if (event.chord) chordEvents.push([event.tick, chordNames.get(event.chord) || event.chord]);
@@ -3309,7 +3445,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
 
     const measure = makeMeasure(index, startTick, measureCapacity);
     measure.chords = chords;
-    measure.items = items;
+    measure.items = sortItems(items);
     const repeat = kid(masterBar, 'Repeat');
     if (repeat) {
       if (repeat.attrs.start?.toLowerCase() === 'true') measure.repeat_start = true;
@@ -3351,6 +3487,9 @@ function parseGpif(xml, { trackIndex = null } = {}) {
     return { score: null, issues, trackIndex: null };
   }
 
+  const techStats = applyTechniques(measures, noteEntries, issues);
+  for (const measure of measures) measure.items = sortItems(measure.items);
+
   const playOrder = explicitOrderFromMeasures(measures, repeatCount, issues);
   for (const measure of measures) delete measure._ending_values;
 
@@ -3376,7 +3515,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
       name: tuningName || ''
     }
   });
-  return { score, issues, trackIndex: chosenIndex, standardCapacity, repeatCount };
+  return { score, issues, trackIndex: chosenIndex, standardCapacity, repeatCount, techStats };
 }
 
 async function importGpBytes(input, options = {}) {
@@ -7032,7 +7171,7 @@ function collectTieTargets(score, layout) {
       const targetTick = Number(item.tick);
       if (!Number.isFinite(fromTick) || !Number.isFinite(targetTick)) continue;
 
-      const source = findTieSource(measure, fromTick);
+      const source = findTieSource(measure, fromTick, item.kind.tie?.string);
       if (source.status !== 'ok') continue;
 
       // tie 目标可能落在小节末尾：按绝对 tick 找到下一小节，局部 tick 从 0 起。
@@ -7143,7 +7282,7 @@ function drawTies(out, score, layout, color, { tieYOffset, systems }) {
         continue;
       }
 
-      const source = findTieSource(measure, fromTick);
+      const source = findTieSource(measure, fromTick, item.kind.tie?.string);
       if (source.status === 'none') {
         addTieWarning(layout, 'tie 找不到源音');
         continue;
@@ -7199,10 +7338,16 @@ function drawTies(out, score, layout, color, { tieYOffset, systems }) {
   }
 }
 
-function findTieSource(measure, fromTick) {
+function findTieSource(measure, fromTick, stringFilter = null) {
+  const wanted = stringFilter === null || stringFilter === undefined || stringFilter === ''
+    ? null
+    : Number(stringFilter);
   const at = measure.items.filter((item) => {
     const name = Object.keys(item.kind)[0];
-    return (name === 'note' || name === 'pluck') && item.tick === fromTick;
+    if (name !== 'note' && name !== 'pluck') return false;
+    if (item.tick !== fromTick) return false;
+    if (wanted !== null && soundingString(item) !== wanted) return false;
+    return true;
   });
   if (!at.length) return { status: 'none' };
 

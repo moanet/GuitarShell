@@ -586,7 +586,7 @@ function collectTieTargets(score, layout) {
       const targetTick = Number(item.tick);
       if (!Number.isFinite(fromTick) || !Number.isFinite(targetTick)) continue;
 
-      const source = findTieSource(measure, fromTick);
+      const source = findTieSource(measure, fromTick, item.kind.tie?.string);
       if (source.status !== 'ok') continue;
 
       // tie 目标可能落在小节末尾：按绝对 tick 找到下一小节，局部 tick 从 0 起。
@@ -697,7 +697,7 @@ function drawTies(out, score, layout, color, { tieYOffset, systems }) {
         continue;
       }
 
-      const source = findTieSource(measure, fromTick);
+      const source = findTieSource(measure, fromTick, item.kind.tie?.string);
       if (source.status === 'none') {
         addTieWarning(layout, 'tie 找不到源音');
         continue;
@@ -753,10 +753,16 @@ function drawTies(out, score, layout, color, { tieYOffset, systems }) {
   }
 }
 
-function findTieSource(measure, fromTick) {
+function findTieSource(measure, fromTick, stringFilter = null) {
+  const wanted = stringFilter === null || stringFilter === undefined || stringFilter === ''
+    ? null
+    : Number(stringFilter);
   const at = measure.items.filter((item) => {
     const name = Object.keys(item.kind)[0];
-    return (name === 'note' || name === 'pluck') && item.tick === fromTick;
+    if (name !== 'note' && name !== 'pluck') return false;
+    if (item.tick !== fromTick) return false;
+    if (wanted !== null && soundingString(item) !== wanted) return false;
+    return true;
   });
   if (!at.length) return { status: 'none' };
 

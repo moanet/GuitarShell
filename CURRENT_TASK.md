@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.2-dev-gp-import
 
-> 状态：进行中（首版范围已拍板；解析器、原始 Blob 入库、导入 UI 与播放器交接已落地，Android 13 真机门禁已通过）
+> 状态：进行中（首版范围已拍板；解析器、原始 Blob 入库、导入 UI、播放器交接与技巧谱面映射已落地；Android 13 真机门禁已通过）
 > 基线：`0.2.2` / `versionCode 143`
 > 目标版本：未定，不预占版本号
 > 更新：2026-12-03
@@ -14,6 +14,7 @@
 | S1 | GP 导入技术验证 spike | 完成（结论 Go） | 验证 GPX 与 GP7/8 自研解析、内部 `Score` 映射、现有播放链路、存储交接、性能与错误路径，产出 Go / No-Go 结论 | spike 阶段不改生产代码、不接 UI、不构建 APK、不 bump 版本、不发 Release |
 | S2 | 首版基础适配 | 完成（有测试） | 落地 `metadata.capo`、`metadata.play_order`、动态弦名与特殊调弦类型；播放器加载谱面时按谱面 capo 初始化 | 不写 GP 解析器，不改导入 UI，不构建 APK |
 | S3 | 正式 GP 解析器与导入链路 | 完成（Android 13 真机通过） | 自研 GPIF 解析、`Score` 映射、原始 Blob 存储、导入报告、播放器打开与错误页 | 按 `docs/GP_IMPORT.md` 首版边界；不做 GP3–GP5、多轨、7/8 弦、编辑回写 |
+| S4 | GP 技巧谱面映射 | 完成（360×900 浏览器 + Android 13 真机） | 读 GPIF `Tie`、`HopoOrigin` / `HopoDestination`、`Slide`，映射为现有 `kind.tie` / `modifier.hammer` / `modifier.pull` / `modifier.slide`；按弦号过滤 tie 源音，解决和弦内 tie 歧义 | 不改播放发声层；`Slide Flags` 仅判存在，不完整解码；不做 GP3–GP5、多轨、7/8 弦、编辑回写 |
 
 ## 已拍板（2026-12-03）
 
@@ -178,6 +179,11 @@ spike 完成时至少交付：
 - Android 13 真机已验：`.gp` / `.gpx` 从书架导入、原始 Blob 入库、`scoreId` 打开播放器、播放与进度、强杀冷启动重开均正常；GP6 BCFZ 的 `DecompressionStream` 路径可用。
 - 真机发现并修复两处：容量溢出样本曾以空谱入库并让播放器在 `tracks` 处崩溃，现 `importGpBytes()` 直接抛 `GpImportError`，导入阶段按文件名提示拒绝；GP7/8 和弦名实际在 `DiagramCollection`，现两套集合都读并优先取 `DiagramCollection`，真机已显示 C / Cm / D / Dm 与指法图。
 - 真机抽验：Drop D 的调弦类型、弦名与低音 `D` 正确；98 小节 `Marooned` 正常载入；7 弦轨与容量溢出样本均被拒绝且无半成品卡片。
+- 技巧谱面映射已补齐：`gpif.js` 读 `Tie` / `HopoOrigin` / `HopoDestination` / `Slide`，按同弦、同声部顺序配对，生成现有 `kind.tie` / `modifier.hammer` / `modifier.pull` / `modifier.slide`；`model.js` 的 `kind.tie` 增加可选弦号，`tab-render-svg.js` 的 `findTieSource()` 按弦号过滤，解决同 tick 多弦 tie 的 `ambiguous`。
+- 技巧映射测试：`gpif-import.test.mjs` 新增 2 条，现 9/9 通过；全部引擎测试 26 个文件通过，`npm run check` 通过。
+- 真实样本技巧统计：`世外桃源` 69 小节 / 2257 item / tie 175 / h 6 / p 10 / s 26；`白色公路` 40 / 543 / 70 / 13 / 1 / 12；`faulty` 98 / 904 / 146 / 7 / 20 / 28；均 `validate()` 0 Error、SVG 无 `NaN`。
+- 360×900 浏览器验证：`白色公路` 可见窗口 6 条 tie、4 个 h、2 个 s，无 `NaN`；`Android 13` 真机 `dev 1702` 打开已入库的 `12-faulty`（Marooned），状态行与 Info 显示技巧映射统计，m15 可见 tie 弧与 `p` 标记，m96 可见跨小节 tie 弧，无崩溃。
+- 播放发声层按用户要求后置：`audio-scheduler.js` 仍只按 `kind.note/pluck` 发声，tie 不延长、h/p 不连奏、slide 不连续变调；当前只做谱面显示。
 - 20 MB 长谱按拍板不做专项验证。
 - 生产代码仅改 GP-lite 基础适配；版本号、APK、正式解析器未动。
 
@@ -187,4 +193,5 @@ spike 完成时至少交付：
 2. 已完成：导入报告、只读标识、播放器错误页；错误文案接 `GpImportError.message`。
 3. 已完成：Android 13 真机验证 IndexedDB 存 GP Blob、冷启动重开与 `.gpx` 的 `DecompressionStream` 解压路径。
 4. 补结尾跨度渲染与真实双声部冲突样本；`1 3` / repeat count > 2 仍按首版近似处理。
-5. 跑 360×900 浏览器回归；真机门禁已通过，待决定是否收口版本与发布。
+5. 已完成：360×900 浏览器回归与 Android 13 真机技巧谱面验证；版本仍保持 `0.2.2` dev，不发 Release。
+6. 下一步（用户已确认后置）：补播放发声层的 tie 延长、h/p 连奏、slide 连续变调；不改当前谱面映射语义。

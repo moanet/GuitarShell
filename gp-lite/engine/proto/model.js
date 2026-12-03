@@ -43,7 +43,12 @@ export const kind = {
   note: (string, fretValue) => ({ note: { string, fret: fretValue } }),
   chord: (notes) => ({ chord: { notes } }),
   rest: () => ({ rest: {} }),
-  tie: (fromTick) => ({ tie: { from_tick: fromTick } })
+  tie: (fromTick, string = null) => ({
+    tie: {
+      from_tick: fromTick,
+      ...(string ? { string: Number(string) } : {})
+    }
+  })
 };
 
 export const modifier = {

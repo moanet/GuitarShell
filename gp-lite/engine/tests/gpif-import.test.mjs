@@ -4,6 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { deflateRawSync } from 'node:zlib';
 import { importGpBytes, parseGpif } from '../proto/gpif.js';
 import { validate } from '../proto/model.js';
+import { layoutTab } from '../proto/tab-layout.js';
+import { renderTabSVG } from '../proto/tab-render-svg.js';
 
 function scoreXml({ overflow = false, diagramChords = false } = {}) {
   const bars = overflow ? 1 : 4;
@@ -41,6 +43,46 @@ ${diagramChords ? '<Property name="DiagramCollection"><Items><Item id="1" name="
 <MasterBars>${masterBars.join('')}</MasterBars><Bars>${barNodes.join('')}</Bars>
 <Voices>${voiceNodes.join('')}</Voices><Beats>${beatNodes.join('')}</Beats>
 <Notes>${noteNodes.join('')}</Notes><Rhythms><Rhythm id="0"><NoteValue>Quarter</NoteValue></Rhythm></Rhythms></GPIF>`;
+}
+
+function techniqueXml() {
+  const property = (name, inner) => `<Property name="${name}">${inner}</Property>`;
+  const note = (id, string, fretValue, extra = '', tie = '') => (
+    `<Note id="${id}"><Properties>` +
+    property('String', `<String>${string}</String>`) +
+    property('Fret', `<Fret>${fretValue}</Fret>`) +
+    extra +
+    `</Properties>${tie}</Note>`
+  );
+  const notes = [
+    note(0, 0, 5, property('HopoOrigin', '<Enable/>')),
+    note(1, 0, 7, property('HopoDestination', '<Enable/>')),
+    note(2, 0, 7, '', '<Tie origin="true" destination="false"/>'),
+    note(3, 0, 7, '', '<Tie origin="true" destination="true"/>'),
+    note(4, 0, 7, '', '<Tie origin="false" destination="true"/>'),
+    note(5, 1, 9, property('Slide', '<Flags>1</Flags>')),
+    note(6, 1, 12)
+  ].join('');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<GPIF><Score><Title>Techniques</Title><Artist>Tester</Artist></Score>
+<MasterTrack><Automations><Automation><Type>Tempo</Type><Value>100 2</Value></Automation></Automations></MasterTrack>
+<Tracks><Track id="1"><Name>Guitar</Name><InstrumentSet><Type>guitar</Type></InstrumentSet>
+<Staves><Staff><Properties><Property name="Tuning"><Pitches>38 45 50 55 59 64</Pitches></Property></Properties></Staff></Staves></Track></Tracks>
+<MasterBars><MasterBar><Time>4/4</Time><Bars>0</Bars></MasterBar><MasterBar><Time>4/4</Time><Bars>1</Bars></MasterBar></MasterBars>
+<Bars><Bar id="0"><Voices>0</Voices></Bar><Bar id="1"><Voices>1</Voices></Bar></Bars>
+<Voices><Voice id="0"><Beats>0 1 2 3</Beats></Voice><Voice id="1"><Beats>4 5 6 7</Beats></Voice></Voices>
+<Beats>
+<Beat id="0"><Rhythm ref="0"/><Notes>0</Notes></Beat>
+<Beat id="1"><Rhythm ref="0"/><Notes>1</Notes></Beat>
+<Beat id="2"><Rhythm ref="0"/><Notes>2</Notes></Beat>
+<Beat id="3"><Rhythm ref="0"/><Notes>3</Notes></Beat>
+<Beat id="4"><Rhythm ref="0"/><Notes>4</Notes></Beat>
+<Beat id="5"><Rhythm ref="0"/><Notes>5</Notes></Beat>
+<Beat id="6"><Rhythm ref="0"/><Notes>6</Notes></Beat>
+<Beat id="7"><Rhythm ref="0"/><Notes></Notes></Beat>
+</Beats>
+<Notes>${notes}</Notes><Rhythms><Rhythm id="0"><NoteValue>Quarter</NoteValue></Rhythm></Rhythms></GPIF>`;
 }
 
 function makeZip(name, text) {
@@ -123,6 +165,43 @@ test('.gpx BCFZ 样本可选回归', { skip: !existsSync('dist/gp-import-samples
   const result = await importGpBytes(readFileSync('dist/gp-import-samples/guitarpro6__chords.gpx'));
   assert.equal(result.format, 'gpx');
   assert.equal(result.score.tracks[0].measures.length, 5);
+});
+
+test('GPIF 技巧：Tie、击弦、滑音映射到现有 kind / modifier', () => {
+  const { score, techStats, issues } = parseGpif(techniqueXml());
+  assert.ok(score);
+  assert.equal(techStats.tie, 2);
+  assert.equal(techStats.hammer, 1);
+  assert.equal(techStats.pull, 0);
+  assert.equal(techStats.slide, 1);
+  assert.equal(validate(score).filter((i) => i.level === 'Error').length, 0);
+
+  const first = score.tracks[0].measures[0];
+  const ties = first.items.filter((item) => item.kind.tie);
+  assert.deepEqual(
+    ties.map((item) => [item.tick, item.kind.tie.from_tick, item.kind.tie.string]),
+    [[1440, 960, 6], [1920, 1440, 6]]
+  );
+
+  const hammer = first.items.find((item) => item.tick === 0 && item.kind.note?.string === 6);
+  assert.deepEqual(hammer.modifiers, [{ hammer: { target_fret: 7 } }]);
+
+  const second = score.tracks[0].measures[1];
+  const target = second.items.find((item) => item.tick === 0 && item.kind.note?.string === 6);
+  assert.ok(target, 'tie 目标音应保留为普通音符');
+  const slide = second.items.find((item) => item.tick === 480 && item.kind.note?.string === 5);
+  assert.deepEqual(slide.modifiers, [{ slide: { to_fret: 12, direction: 'Up' } }]);
+  assert.ok(issues.some((issue) => issue.code === 'technique_map'));
+});
+
+test('GPIF 技巧：谱面能画出 tie 弧、h 和 s，不产生 NaN', () => {
+  const { score } = parseGpif(techniqueXml());
+  const layout = layoutTab(score, { width: 720 });
+  const svg = renderTabSVG(score, layout);
+  assert.ok(!svg.includes('NaN'));
+  assert.ok(svg.includes('class="tie-arc"'));
+  assert.ok(svg.includes('>h</text>'));
+  assert.ok(svg.includes('>s</text>'));
 });
 
 test('GP3–GP5 旧格式给出专用提示', async () => {
