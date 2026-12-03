@@ -10,7 +10,6 @@ import {
   modifier,
   sortItems
 } from './model.js';
-import { buildPlayPlan } from './play-plan.js';
 import { normalizeTuning, stringLabelsForTuning, tuningDisplayName } from './tuning.js';
 
 const GPIF_ENTRY = 'Content/score.gpif';
@@ -559,88 +558,139 @@ function keyName(masterBar) {
   return `${name} ${mode === 'minor' ? 'minor' : 'major'}`;
 }
 
-function normalizeRepeatEndings(measures, issues) {
+function repeatCountOf(measure) {
+  const count = Number.parseInt(measure?.repeat_count, 10);
+  return Number.isInteger(count) && count > 0 ? count : 2;
+}
+
+// GP 把反复结束线放在结尾之后：先找出反复块，再把块内连续结尾分组。
+// 结尾值就是遍号；某遍没有显式结尾时沿用最后一组，兼容只有「1 / 2」而 repeat count > 2 的谱。
+function collectEndingGroups(measures, start, close, scanEnd, count, issues) {
+  const markers = [];
+  for (let k = start; k <= scanEnd; k += 1) {
+    const values = measures[k]._ending_values || [];
+    if (!values.length) continue;
+    markers.push({ index: k, passes: [...new Set(values.filter((value) => Number.isInteger(value) && value > 0))] });
+  }
+  const groups = [];
+  for (let i = 0; i < markers.length; i += 1) {
+    const marker = markers[i];
+    const next = markers[i + 1];
+    let end;
+    if (next) end = next.index - 1;
+    else if (marker.index > close) end = marker.index;
+    else if (marker.index >= close) end = marker.index;
+    else end = close - 1;
+    if (!marker.passes.length) continue;
+    const previous = groups[groups.length - 1];
+    if (previous && previous.end + 1 === marker.index && previous.passes.join(',') === marker.passes.join(',')) {
+      previous.end = end;
+      continue;
+    }
+    groups.push({ start: marker.index, end, passes: marker.passes });
+  }
+  const unsupported = groups.filter((group) => group.passes.some((pass) => pass > count));
+  if (unsupported.length) {
+    issues.push({
+      level: 'Warning',
+      code: 'ending_unsupported',
+      count: unsupported.length,
+      message: `第 ${start + 1}–${close + 1} 小节含超过反复次数 ${count} 的结尾 ${unsupported.flatMap((group) => group.passes.filter((pass) => pass > count)).join(', ')}，按最后一组结尾播放`
+    });
+  }
+  return groups;
+}
+
+function buildGpPlayOrder(measures, issues) {
+  const steps = [];
+  const repeatBlocks = [];
+  const endings = [];
+  let primaryCount = 2;
+  let hasRepeat = false;
+  const append = (measure, pass) => {
+    steps.push({ measure_index: measure.index, pass });
+  };
+  const appendRange = (from, to, pass) => {
+    for (let k = from; k <= to; k += 1) append(measures[k], pass);
+  };
+
   let i = 0;
   while (i < measures.length) {
     if (!measures[i].repeat_start) {
+      append(measures[i], 1);
       i += 1;
       continue;
     }
+    hasRepeat = true;
     const start = i;
-    let repeatEnd = -1;
+    let close = -1;
     for (let j = start; j < measures.length; j += 1) {
-      if (j > start && measures[j].repeat_start) break;
+      if (j > start && measures[j].repeat_start) {
+        issues.push({ level: 'Warning', code: 'repeat_nested', message: `第 ${start + 1} 小节反复块内出现新的 |:，按外层反复处理` });
+        break;
+      }
       if (measures[j].repeat_end) {
-        repeatEnd = j;
+        close = j;
         break;
       }
     }
-    if (repeatEnd < 0) {
+    if (close < 0) {
+      issues.push({ level: 'Warning', code: 'repeat_open', message: `第 ${start + 1} 小节 |: 找不到对应的 :|，按单遍处理` });
+      append(measures[start], 1);
       i = start + 1;
       continue;
     }
-    let endingOne = -1;
-    let endingTwo = -1;
-    const unsupported = [];
-    let scanEnd = repeatEnd;
-    for (let k = repeatEnd + 1; k < measures.length && !measures[k].repeat_start; k += 1) scanEnd = k;
-    for (let k = start; k <= scanEnd; k += 1) {
-      for (const value of measures[k]._ending_values || []) {
-        if (value === 1 && endingOne < 0) endingOne = k;
-        if (value === 2 && endingTwo < 0) endingTwo = k;
-        if (value !== 1 && value !== 2) unsupported.push(value);
+
+    let scanEnd = close;
+    for (let k = close + 1; k < measures.length && !measures[k].repeat_start; k += 1) scanEnd = k;
+    const count = repeatCountOf(measures[close]);
+    if (!repeatBlocks.length) primaryCount = count;
+    repeatBlocks.push({ startMeasure: start + 1, endMeasure: close + 1, count });
+    const groups = collectEndingGroups(measures, start, close, scanEnd, count, issues);
+    const bodyEnd = groups.length ? groups[0].start - 1 : close;
+
+    for (let pass = 1; pass <= count; pass += 1) {
+      if (bodyEnd >= start) appendRange(start, bodyEnd, pass);
+      if (groups.length) {
+        const group = groups.find((item) => item.passes.includes(pass)) || groups[groups.length - 1];
+        appendRange(group.start, group.end, pass);
       }
     }
-    if (endingOne < 0) {
-      i = repeatEnd + 1;
-      continue;
+
+    for (const group of groups) {
+      const label = group.passes.join(',');
+      for (let k = group.start; k <= group.end; k += 1) {
+        const measure = measures[k];
+        measure.ending = group.passes[0];
+        measure.ending_passes = [...group.passes];
+        measure.ending_label = label;
+        measure.ending_start = group.start;
+        measure.ending_end = group.end;
+      }
+      endings.push({ startMeasure: group.start + 1, endMeasure: group.end + 1, passes: [...group.passes] });
     }
-    const bodyEnd = endingOne - 1;
-    let oneEnd;
-    if (endingTwo > repeatEnd) oneEnd = repeatEnd;
-    else if (endingTwo >= 0) oneEnd = endingTwo - 1;
-    else oneEnd = repeatEnd - 1;
-    for (let k = start; k <= repeatEnd; k += 1) delete measures[k].ending;
-    for (let k = endingOne; k <= oneEnd; k += 1) measures[k].ending = 1;
-    if (endingTwo >= 0) {
-      const twoEnd = repeatEnd > endingTwo ? repeatEnd - 1 : endingTwo;
-      for (let k = endingTwo; k <= twoEnd; k += 1) measures[k].ending = 2;
-    }
-    if (bodyEnd >= start) {
-      measures[bodyEnd].repeat_end = true;
-      delete measures[repeatEnd].repeat_end;
+    if (groups.length) {
       issues.push({
         level: 'Info',
         code: 'repeat_normalized',
-        message: `第 ${start + 1}–${repeatEnd + 1} 小节反复块含内部结尾，已按实际演奏顺序生成 play_order`
+        message: `第 ${start + 1}–${close + 1} 小节反复块含 ${groups.length} 组结尾，已按实际演奏顺序生成 play_order`
       });
     }
-    if (unsupported.length) {
-      issues.push({
-        level: 'Warning',
-        code: 'ending_unsupported',
-        message: `第 ${start + 1}–${repeatEnd + 1} 小节含 1/2 之外的结尾 ${[...new Set(unsupported)].sort().join(', ')}，首版按 1/2 两遍近似`
-      });
-    }
-    i = repeatEnd + 1;
+    i = groups.length ? groups[groups.length - 1].end + 1 : close + 1;
+    if (i <= start) i = start + 1;
   }
+
+  return {
+    playOrder: hasRepeat ? steps : null,
+    repeatCount: primaryCount,
+    repeatBlocks,
+    endings
+  };
 }
 
 function tuningLabel(strings) {
   const labels = stringLabelsForTuning(strings);
   return [6, 5, 4, 3, 2, 1].map((no) => labels[no]).join(' ');
-}
-
-function explicitOrderFromMeasures(measures, repeatCount, issues) {
-  if (!measures.some((measure) => measure.repeat_start || measure.repeat_end || measure._ending_values)) return null;
-  const copy = measures.map((measure) => ({ ...measure, _ending_values: measure._ending_values ? [...measure._ending_values] : undefined }));
-  normalizeRepeatEndings(copy, issues);
-  const plan = buildPlayPlan({
-    metadata: { repeat_count: repeatCount },
-    tracks: [{ measures: copy }]
-  });
-  if (!plan.steps.length) return null;
-  return plan.steps.map((step) => ({ measure_index: step.measureIndex, pass: step.pass }));
 }
 
 function addTieItem(measures, source, target, stats, seen) {
@@ -788,7 +838,7 @@ function harmonicKind(note) {
   return type === 'natural' ? 'natural' : 'artificial';
 }
 
-function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteEntries, techStats, issues, tuning, capo, tempo, timeSignature, repeatCount, playOrder }) {
+function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteEntries, techStats, issues, tuning, capo, tempo, timeSignature, repeatCount, repeatBlocks = [], endings = [], playOrder }) {
   const noteCount = noteEntries.length;
   const mutedCount = noteEntries.filter((entry) => {
     const fret = kindFretBody(entry.item.kind);
@@ -835,7 +885,8 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     })),
     { key: 'harmonic_pitch', label: '自然泛音按同品普通音高', count: naturalHarmonic },
     { key: 'artificial_harmonic', label: '人工 / pinch 泛音按自然泛音口径', count: artificialHarmonic },
-    { key: 'technique_target', label: '技巧目标缺失，保留普通音', count: techStats.skipped || 0 }
+    { key: 'technique_target', label: '技巧目标缺失，保留普通音', count: techStats.skipped || 0 },
+    { key: 'voice_conflict', label: '双声部同弦冲突，保留主声部', count: issueCount(issues, 'voice_conflict') }
   ].filter((item) => item.count > 0);
 
   const ignored = [
@@ -847,7 +898,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   const unsupported = [
     {
       key: 'ending_span',
-      label: '1/2 之外结尾，按两遍近似',
+      label: '超出反复次数的结尾，按最后一组播放',
       count: issueCount(issues, 'ending_unsupported')
     }
   ].filter((item) => item.count > 0);
@@ -868,7 +919,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     noteCount,
     firstTick,
     lastTick,
-    structure: { repeatCount, playOrder },
+    structure: { repeatCount, repeatBlocks, endings, playOrder },
     mapped,
     degraded,
     ignored,
@@ -988,7 +1039,6 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
 
   const measures = [];
   let startTick = 0;
-  let repeatCount = 2;
   let overflow = null;
   for (let index = 0; index < masterBars.length; index += 1) {
     const masterBar = masterBars[index];
@@ -1113,7 +1163,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       }
     }
     if (conflicts) {
-      issues.push({ level: 'Info', code: 'voice_conflict', message: `第 ${index + 1} 小节双声部同弦冲突 ${conflicts} 处，已保留主声部` });
+      issues.push({ level: 'Warning', code: 'voice_conflict', count: conflicts, message: `第 ${index + 1} 小节双声部同弦冲突 ${conflicts} 处，已保留主声部，冲突声部不发声` });
     }
     const chordEvents = [];
     for (const event of voiceEvents) {
@@ -1142,7 +1192,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       if (repeat.attrs.end?.toLowerCase() === 'true') {
         measure.repeat_end = true;
         const count = Number.parseInt(repeat.attrs.count || '2', 10);
-        repeatCount = Number.isFinite(count) ? count : 2;
+        measure.repeat_count = Number.isInteger(count) && count > 0 ? count : 2;
       }
     }
     const alt = textOf(masterBar, 'AlternateEndings');
@@ -1151,7 +1201,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       if (values.length) {
         measure.ending = values[0];
         measure._ending_values = values;
-        issues.push({ level: 'Info', code: 'ending', message: `第 ${index + 1} 小节为 ${alt} 结尾，首版只保留标记` });
+        issues.push({ level: 'Info', code: 'ending', message: `第 ${index + 1} 小节为 ${alt} 结尾，已纳入 play_order` });
       }
     }
 
@@ -1180,7 +1230,9 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
   const techStats = applyTechniques(measures, noteEntries, issues);
   for (const measure of measures) measure.items = sortItems(measure.items);
 
-  const playOrder = explicitOrderFromMeasures(measures, repeatCount, issues);
+  const structure = buildGpPlayOrder(measures, issues);
+  const { playOrder, repeatBlocks, endings } = structure;
+  const repeatCount = structure.repeatCount;
   for (const measure of measures) delete measure._ending_values;
 
   const metadata = makeMetadata({
@@ -1218,6 +1270,8 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
     tempo,
     timeSignature: firstTime,
     repeatCount,
+    repeatBlocks,
+    endings,
     playOrder
   });
   issues.push({ level: 'Info', code: 'import_report', message: report.message });

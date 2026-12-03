@@ -191,8 +191,8 @@ function drawRepeatMarks(out, system, color) {
       out.push(`<line x1="${round(x)}" y1="${round(yTop)}" x2="${round(x)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="2.2"/>`);
       out.push(`<line x1="${round(x - 4)}" y1="${round(yTop)}" x2="${round(x - 4)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="0.8"/>`);
     }
-    if (measure.ending && segStart(box) <= 0.01) drawEndingBracket(out, system, box, color);
   });
+  drawEndingBrackets(out, system, color);
 }
 
 function drawRepeatDotPair(out, x, mid, gap, color) {
@@ -202,17 +202,46 @@ function drawRepeatDotPair(out, x, mid, gap, color) {
   }
 }
 
-function drawEndingBracket(out, system, box, color) {
+// 结尾括号按整组画：第一小节到最后一小节共用一条顶线，组尾再落下两个短竖线。
+// 跨行时每行只画当前段；真正起点画左竖线与编号，真正终点画右竖线。
+function drawEndingBrackets(out, system, color) {
   const y = system.staffTop - 10;
-  const x1 = box.x + 4;
-  const x2 = box.x + box.width - 4;
-  out.push(`<path class="ending-bracket" d="M ${round(x1)} ${round(y)} L ${round(x2)} ${round(y)} M ${round(x1)} ${round(y)} L ${round(x1)} ${round(y + 4)} M ${round(x2)} ${round(y)} L ${round(x2)} ${round(y + 4)}" fill="none" stroke="${color.barline}" stroke-width="0.9"/>`);
-  out.push(text(x1 + 3, y - 4, `${box.measure.ending}.`, {
-    size: 9,
-    weight: 600,
-    fill: color.barline,
-    anchor: 'start'
-  }));
+  const seen = new Set();
+  const boxes = system.measures;
+  for (let i = 0; i < boxes.length; i += 1) {
+    const first = boxes[i];
+    const measure = first.measure || {};
+    if (!measure.ending) continue;
+    const start = Number.isInteger(measure.ending_start) ? measure.ending_start : measure.index;
+    if (!Number.isInteger(start) || seen.has(start)) continue;
+    const end = Number.isInteger(measure.ending_end) ? measure.ending_end : measure.index;
+    const segment = [];
+    for (let j = i; j < boxes.length; j += 1) {
+      const boxMeasure = boxes[j].measure || {};
+      const boxStart = Number.isInteger(boxMeasure.ending_start) ? boxMeasure.ending_start : boxMeasure.index;
+      if (!boxMeasure.ending || boxStart !== start) break;
+      segment.push(boxes[j]);
+    }
+    if (!segment.length) continue;
+    seen.add(start);
+    const last = segment[segment.length - 1];
+    const leftOpen = !(measure.index === start && segStart(first) <= 0.01);
+    const rightOpen = !(last.measure?.index === end && segEnd(last) >= (last.capacity || 0) - 0.01);
+    const x1 = first.x + 4;
+    const x2 = last.x + last.width - 4;
+    const parts = [`M ${round(x1)} ${round(y)} L ${round(x2)} ${round(y)}`];
+    if (!leftOpen) parts.push(`M ${round(x1)} ${round(y)} L ${round(x1)} ${round(y + 4)}`);
+    if (!rightOpen) parts.push(`M ${round(x2)} ${round(y)} L ${round(x2)} ${round(y + 4)}`);
+    out.push(`<path class="ending-bracket" d="${parts.join(' ')}" fill="none" stroke="${color.barline}" stroke-width="0.9"/>`);
+    if (!leftOpen) {
+      out.push(text(x1 + 3, y - 4, `${measure.ending_label || measure.ending}.`, {
+        size: 9,
+        weight: 600,
+        fill: color.barline,
+        anchor: 'start'
+      }));
+    }
+  }
 }
 
 // 小节号：每个小节起始处标在谱体上方，拆行后的续段沿用同一编号
