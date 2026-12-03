@@ -313,7 +313,7 @@
 
 ### 7.1.1 直接映射验收矩阵
 
-> 验收状态（2026-12-03，M7 结尾 / 反复 / 双声部版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`；M7 已补 `1 3`、repeat count > 2、跨小节结尾括号与真实双声部冲突。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
+> 验收状态（2026-12-03，M8 滑音 / 循环边界版）：未通过。M1 已补休止、和弦时间跨度、附点、三连音、自然泛音、闷音与 3/4 / 6/8 拍号的字段证据；M2 已补扫弦；M3 已补歌词；M4 已补重音；M5 已补休止符绘制、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音，以及 3/4 / 6/8 的视觉补证；M6 已把 11.2 的报告字段与已映射 / 降级 / 忽略 / 不支持四类统计收进统一 `report`；M7 已补 `1 3`、repeat count > 2、跨小节结尾括号与真实双声部冲突；M8 已补 `Slide Flags` 滑入 / 滑出、循环起点 tie 目标与循环变速后的长音 / bend 重算。剩余缺口是和弦指法图专项断言与真实 3/4 歌曲样本。本表是发布门禁；`已验`必须有单测、截图或真机证据，`待验 / 部分实现 / 缺实现`不得算完成项。
 
 | 项目 | GPIF 字段 / 来源 | 当前映射 | 期望结果 | 样本 / 验收方式 | 状态 | 证据 / 缺口 |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -326,7 +326,7 @@
 | 三连音 | `PrimaryTuplet@num/den` | `modifier.tuplet(num, den)` + `drawTuplets()` | 时值与布局正确，谱面画三连音记号 | `gpif-notation.test.mjs` + `m5-notation.gp` + 360×900 截图 | 已验 | 三连音八分 `duration = 160`，`modifier.tuplet(3, 2)` 已写入；SVG 合并连续同 tuplet 为一条括号并只写一个数字，`class="tuplet-mark"`；合成样本 `techStats.tuplet = 3`、括号覆盖 7-9-7；混合 tuplet 与跨小节 tuplet 未覆盖 |
 | 击弦 | `HopoOrigin` | `modifier.hammer` | `h` 标记，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 瞬时跳频与瞬态 |
 | 勾弦 | `HopoDestination` | `modifier.pull` | `p` 标记，目标音不重拨 | `audio-techniques` + 真实样本 | 已验 | S5 瞬时跳频与瞬态 |
-| 滑音 | `Slide`、`Slide Flags` | `modifier.slide` | `s` 标记，20–50ms 滑到目标 | `audio-techniques` + `Marooned` | 已验 | 基本滑音已验；`Slide Flags` 滑入 / 滑出语义列入 M8 |
+| 滑音 | `Slide`、`Slide Flags` | `modifier.slide` / `modifier.slideIn` | 滑出画 `s` 并 20–50ms 滑到目标；滑入在目标音左侧画进入线，起音滑到目标 | `gpif-slide-loop.test.mjs` + `难忘的一天 尾奏solo 原速.gp` + 720 / 360×900 截图 | 已验 | Flags 按位解析：`1` shift、`2` legato、`4` OutDown、`8` OutUp、`64` PickSlideDown、`128` PickSlideUp；`16` / `32` 只滑入，不再配对下一个音；`难忘的一天` 为 `slide = 11`、`slideIn = 6`、`technique_target = 0`；截图 `m8-slide-720.png`、`m8-slide-player-360x900.png`；`8/64/128` 只有合成覆盖，真实样本未出现 |
 | 简单自然泛音 | `HarmonicType` / `HType != noHarmonic` | `note.fret.harmonic` + 菱形 + 可听普通品音高 | 泛音标记可见，按统一口径发声 | `gpif-notation.test.mjs` + `白色公路.gp` + 360×900 截图 | 已验 | 渲染器品数取 `fret ?? harmonic`，泛音画 `harmonic-marker` 菱形；音频 `numericFret()` 支持 `{harmonic:n}`，按同品普通音高发声，`harmonic=true` 保留统计；`白色公路` 泛音 >= 6，合成样本 `techStats.harmonic = 1`；不合成泛音音色、不升八度，用户听感口径待真机确认 |
 | 重音 | GPIF `Accent` | 普通音符 `modifier.accent`；扫弦 `kind.strum.accent` | 谱面重音记号，播放有力度差异 | `gpif-accent.test.mjs` + `三套二节奏练习.gp` + 合成单音样本 + 360×900 截图 | 已验 | 普通音符在无扫弦拍写 `modifier.accent()`，沿用品数上方短横线；扫弦拍首重音只写 `kind.strum.accent`，避免每根弦重复标记；扫弦箭头由 2.6 加粗到 4.2，箭头同步加宽；音频 `velocity` 重音 1.25 / 普通 1，`makeNote()` 已把 `velocity` 传给 `createToneNote()` 的 `level`；真实样本 12 个重音扫弦、32 个扫弦，`techStats.accent = 12`；合成样本覆盖普通单音重音与扫弦拍内多弦只计一次；截图 `dist/gp-import-samples/extracted/render/accent-player-360x900.png`、`accent-note-360x900.png` |
 | 闷音 | `Muted` | `note.fret.muted` | `x` 标记，按死音处理 | `gpif-mapping.test.mjs` + `Marooned` / `白色公路` | 已验 | `Marooned` 1 处、`白色公路` 24 处；SVG 已画 `x`，音频层不发声；与手掌闷音分开表达，`Muted` 不参与 PM 标记与弱音力度 |
@@ -1018,6 +1018,27 @@ M7 新增证据：
 * `structure.repeatCount` 只取第一个反复块的次数；多块不同 count 时看 `repeatBlocks`。
 * `voice_conflict` 计数是被主声部覆盖的音符数，不是冲突小节数。
 
+### 16.15 直接映射验收（2026-12-03，M8 滑音 / 循环边界）
+
+结论：**M8 收口通过，整体仍未通过**。`Slide Flags` 滑入 / 滑出、循环起点 tie 目标、循环变速后的长音 / bend 已进入代码、报告与单测；剩余缺口仍是和弦指法图专项断言与真实 3/4 歌曲样本。
+
+M8 新增证据：
+
+* `gpif.js` 增加 `slideOutKind(flags)` 与 `slideInKind(flags)`：`Slide@Flags` 的 `16` / `32` 只写 `modifier.slideIn`，不配对下一个音；`1` / `2` / `4` / `8` / `64` / `128` 才配对滑出目标。`slides` 统计拆为 `slide`（已配对滑出）与 `slideIn`（滑入），报告可见“滑音 11、滑入 6”。
+* `tab-render-svg.js` 增加 `drawSlideIn()`，目标音左侧画 `class="slide-in-mark"` 进入线与 `s`；`drawSlide()` 的滑出线加 `class="slide-out-mark"`，两类标记互不串位。
+* `audio-scheduler.js` 的 `buildNoteEvents()` 支持 `loopStartTick`；循环起点为 tie 目标时，源音不再把目标 `claimed` 掉，目标音独立起音。`materializeEventForTempo()` 在每遍播放前按当前 tempo 重算时长、bend 的 `targetTicks` 与 slide 的 `gapTicks`，并在 `loopEndTick` 截断跨遍长音。
+* `tone-voices.js` 的 `createToneNote()` 支持 `slideIn`：起音先偏移 2 个半音（below = -2，above = +2），在 `min(0.05s, duration * 0.25)` 内滑到目标频率。
+* 新增 `gpif-slide-loop.test.mjs` 7 条：Flags 16/32 只滑入与 1/4/2/17 滑出、滑入 / 滑出谱面标记、循环起点 tie 目标重新起音、240 → 120 BPM 后长音与 bend 重算、循环边界截断、滑入起音、真实 `难忘的一天` 样本。全量 `node --test` **78/78 通过**，`npm run check` 通过（46 个 JS 文件），`npm run build:gp-lite` 重新生成 `player.html` / `editor.html`。
+* 真实 `难忘的一天 尾奏solo 原速.gp`：33 小节、283 音符；`report.mapped` 为 `滑音 11`、`滑入 6`、`technique_target = 0`；滑入落在第 3、16、19、24、31 小节。360×900 播放器截图 `m8-slide-player-360x900.png` 的 Info 显示“滑音 11、滑入 6”，第 3 小节可见滑入进入线；720 宽截图 `m8-slide-720.png` 同时可见第 3 小节滑入与第 7 小节滑出。
+* `Marooned` 保持 `slide = 28`、`technique_target = 1`；`白色公路.gp` 保持 `slide = 12`，M7 已冻结的滑音听感不变。
+
+保留边界：
+
+* 真实样本只出现 `Slide Flags` 的 `1`、`2`、`4`、`16`；`8`、`64`、`128` 目前只有合成覆盖，没有真实样本。
+* 滑入音频的 2 个半音 / ≤50ms 进入是否最终听感合适，需 M9 真机确认。
+* 循环边界把长音截到 `loopEndTick`，最后一个小节的延音可能比原谱短；这是为避免跨遍叠音的当前口径。
+* 循环起点 tie 目标只在 `loopStartTick` 等于目标 tick 时生效；更复杂的循环内 tie 链尚无样本。
+
 ## 17. 变更记录
 
 
@@ -1040,3 +1061,4 @@ M7 新增证据：
 | 2026-12-03 | M5 记号收口：休止符、附点 / 三连音记号、自然泛音视觉与发声、手掌闷音、切音、3/4 与 6/8 视觉补证落地；新增 `gpif-notation.test.mjs` 3 条，旧测试改为新行为，全量 64/64；合成样本与真实 6/8 播放器截图入档，矩阵对应项改为已验。 |
 | 2026-12-03 | M6 导入报告：`parseGpif()` 返回 `report`，Info 改为 `import_report`，统一 11.2 基础字段与已映射 / 降级 / 忽略 / 不支持四类计数；`Bended` / `VibratoWTremBar` 等 note 级降级项与 `tempo_change` / `time_change` / 非采用轨忽略项入报告；原 `technique_map` 删除；新增报告对账测试，全量 65/65；`Marooned` 与 `m5-notation.gp` 360×900 截图入档。 |
 | 2026-12-03 | M7 结尾 / 反复 / 双声部：`1 3` 结尾、repeat count > 2 与跨小节结尾组进入 `play_order` / `report.structure`；结尾括号按组绘制并支持跨 system；双声部同弦冲突改 `Warning` 并计入 `degraded.voice_conflict`；新增 `gpif-repeat.test.mjs` 6 条，全量 71/71；真实反复、`白色公路` 与 `诗人的眼泪` 截图入档。 |
+| 2026-12-03 | M8 滑音 / 循环边界：`Slide@Flags` 按位拆分滑入（16 / 32）与滑出（1 / 2 / 4 / 8 / 64 / 128），滑入独立计入 `mapped.slideIn`；循环起点 tie 目标独立起音；`materializeEventForTempo()` 按当前遍 tempo 重算长音、bend、slide 并在循环边界截断；新增 `gpif-slide-loop.test.mjs` 7 条，全量 78/78；`难忘的一天` 的 `滑音 11 / 滑入 6` 与 `m8-slide-720.png`、`m8-slide-player-360x900.png` 入档。 |
