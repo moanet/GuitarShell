@@ -109,12 +109,14 @@ export function buildNoteEvents(score) {
         event.bends.push(legato.type === 'slide'
           ? {
               atSeconds: tickToSeconds(current.tick - note.tick, tempo),
+              mode: 'glide',
               glideSeconds: Math.max(0.004, gapSeconds),
               midi: target.midi
             }
           : {
               atSeconds: tickToSeconds(target.tick - note.tick, tempo),
-              glideSeconds: Math.max(0.001, Math.min(0.01, gapSeconds)),
+              mode: 'step',
+              glideSeconds: 0,
               midi: target.midi
             });
         endTick = Math.max(endTick, target.tick + target.duration);

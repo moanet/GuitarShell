@@ -62,8 +62,9 @@ test('hammer：目标音不重复拨弦，在目标 tick 改到目标音高', ()
   assert.equal(events[0].sustain, true);
   assert.equal(events[0].bends.length, 1);
   assert.equal(events[0].bends[0].midi, 47);
+  assert.equal(events[0].bends[0].mode, 'step');
+  assert.equal(events[0].bends[0].glideSeconds, 0);
   assert.ok(Math.abs(events[0].bends[0].atSeconds - 0.6) < 1e-6);
-  assert.equal(events[0].bends[0].glideSeconds, 0.01);
 });
 
 test('slide：从源音 tick 连续滑到目标音高，目标音不重复拨弦', () => {
@@ -82,6 +83,7 @@ test('slide：从源音 tick 连续滑到目标音高，目标音不重复拨弦
   assert.equal(events[0].duration, 960);
   assert.equal(events[0].bends.length, 1);
   assert.equal(events[0].bends[0].atSeconds, 0);
+  assert.equal(events[0].bends[0].mode, 'glide');
   assert.equal(events[0].bends[0].midi, 57);
   assert.ok(Math.abs(events[0].bends[0].glideSeconds - 0.6) < 1e-6);
 });
@@ -121,8 +123,28 @@ test('hammer：显式 target_tick 优先于同弦下一个音', () => {
   assert.deepEqual(events.map((event) => event.tick), [0, 480]);
   assert.equal(events[0].duration, 1440);
   assert.equal(events[0].bends.length, 1);
+  assert.equal(events[0].bends[0].mode, 'step');
   assert.equal(events[0].bends[0].midi, 47);
   assert.ok(Math.abs(events[0].bends[0].atSeconds - 1.2) < 1e-6);
+});
+
+test('createToneNote：step bend 直接切频，不产生频率 ramp', () => {
+  const frequencyCalls = [];
+  const context = mockContext(frequencyCalls);
+  createToneNote(context, 'tri', {
+    at: 0,
+    midi: 45,
+    seconds: 1,
+    destination: {},
+    bends: [{ atSeconds: 0.25, mode: 'step', glideSeconds: 0, midi: 47 }]
+  });
+
+  const step = frequencyCalls.find((call) => (
+    call.kind === 'set' && Math.abs(call.value - 123.47) < 0.1
+  ));
+  assert.ok(step, '应在目标时间设置目标频率');
+  assert.ok(Math.abs(step.time - 0.25) < 1e-6, `step.time=${step.time}`);
+  assert.equal(frequencyCalls.filter((call) => call.kind === 'ramp').length, 0, '击勾弦不应有频率滑音');
 });
 
 test('createToneNote：延音长音保留平台，不在目标音前衰减到听不见', () => {

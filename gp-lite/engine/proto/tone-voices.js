@@ -83,11 +83,15 @@ export function normalizeToneVoiceId(id) {
 function normalizeBends(bends, duration) {
   if (!Array.isArray(bends)) return [];
   return bends
-    .map((bend) => ({
-      atSeconds: Math.max(0, Number(bend?.atSeconds) || 0),
-      glideSeconds: Math.max(0, Number(bend?.glideSeconds) || 0),
-      midi: Number(bend?.midi)
-    }))
+    .map((bend) => {
+      const glideSeconds = Math.max(0, Number(bend?.glideSeconds) || 0);
+      return {
+        atSeconds: Math.max(0, Number(bend?.atSeconds) || 0),
+        mode: bend?.mode === 'step' || glideSeconds <= 0.001 ? 'step' : 'glide',
+        glideSeconds,
+        midi: Number(bend?.midi)
+      };
+    })
     .filter((bend) => Number.isFinite(bend.midi) && bend.atSeconds < duration)
     .sort((a, b) => a.atSeconds - b.atSeconds);
 }
@@ -145,9 +149,10 @@ export function createToneNote(context, voiceId, {
     for (const bend of bendPlan) {
       const atTime = start + bend.atSeconds;
       const target = 440 * Math.pow(2, (bend.midi - 69) / 12);
-      if (bend.glideSeconds > 0.001) {
+      if (bend.mode === 'glide') {
         osc.frequency.exponentialRampToValueAtTime(target, Math.min(start + duration, atTime + bend.glideSeconds));
       } else {
+        // 击弦 / 勾弦：目标音高直接切换，不产生中间频率。
         osc.frequency.setValueAtTime(target, Math.min(start + duration, atTime));
       }
     }
