@@ -2741,8 +2741,8 @@ function propText(props, name, child, fallback = '') {
   return prop ? textOf(prop, child, fallback) : fallback;
 }
 
-function noteProp(note, name) {
-  for (const container of kids(note, 'Properties')) {
+function nodeProp(node, name) {
+  for (const container of kids(node, 'Properties')) {
     for (const prop of kids(container, 'Property')) {
       if (prop.attrs.name === name) return prop;
     }
@@ -2750,8 +2750,29 @@ function noteProp(note, name) {
   return null;
 }
 
+function noteProp(note, name) {
+  return nodeProp(note, name);
+}
+
+function beatProp(beat, name) {
+  return nodeProp(beat, name);
+}
+
 function noteFlag(note, name) {
   return Boolean(noteProp(note, name));
+}
+
+function noteAccent(note) {
+  return intText(note, 'Accent', 0) > 0;
+}
+
+function beatStrum(beat, entries) {
+  const brush = beatProp(beat, 'Brush');
+  if (!brush) return null;
+  const direction = textOf(brush, 'Direction', '').toLowerCase() === 'up' ? 'Up' : 'Down';
+  const muted = entries.length > 0 && entries.every((entry) => Boolean(entry.kind?.note?.fret?.muted));
+  const accent = entries.some((entry) => noteAccent(entry.note));
+  return { direction, muted, accent };
 }
 
 function noteTie(note) {
@@ -2962,7 +2983,7 @@ function addTieItem(measures, source, target, stats, seen) {
 // GPIF 的技巧都挂在单个 Note 上；这里按同弦前后音配对，生成现有渲染器认识的 modifier。
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
-  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, skipped: 0 };
+  const stats = { tie: 0, hammer: 0, pull: 0, slide: 0, strum: 0, skipped: 0 };
   const seenTies = new Set();
   const byString = new Map();
 
@@ -3023,13 +3044,20 @@ function applyTechniques(measures, entries, issues) {
     }
   }
 
-  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide;
+  for (const measure of measures) {
+    for (const item of measure.items || []) {
+      if (item.kind?.strum) stats.strum += 1;
+    }
+  }
+
+  const mapped = stats.tie + stats.hammer + stats.pull + stats.slide + stats.strum;
   if (mapped || stats.skipped) {
     const parts = [];
     if (stats.tie) parts.push(`延音线 ${stats.tie}`);
     if (stats.hammer) parts.push(`击弦 ${stats.hammer}`);
     if (stats.pull) parts.push(`勾弦 ${stats.pull}`);
     if (stats.slide) parts.push(`滑音 ${stats.slide}`);
+    if (stats.strum) parts.push(`扫弦 ${stats.strum}`);
     const skipped = stats.skipped ? `；${stats.skipped} 处缺少同弦目标音，已保留为普通音符` : '';
     issues.push({
       level: 'Info',
@@ -3200,6 +3228,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
     let conflicts = 0;
     for (const tick of [...byTick.keys()].sort((a, b) => a - b)) {
       const events = byTick.get(tick);
+      const strumEvent = events.find((event) => beatProp(event.beat, 'Brush'));
       const seenStrings = new Set();
       const eventNotes = [];
       for (const event of events) {
@@ -3240,6 +3269,21 @@ function parseGpif(xml, { trackIndex = null } = {}) {
           voiceOrder: entry.event.voiceOrder,
           fret: kindFret(entry.kind),
           tech: noteTech(entry.note)
+        });
+      }
+      if (strumEvent) {
+        const strum = beatStrum(strumEvent.beat, eventNotes);
+        const strings = eventNotes.map((entry) => entry.stringNo);
+        items.push({
+          tick,
+          duration: strumEvent.duration,
+          voice: 0,
+          kind: kind.strum({
+            ...strum,
+            from: Math.max(...strings),
+            to: Math.min(...strings)
+          }),
+          modifiers: []
         });
       }
     }
