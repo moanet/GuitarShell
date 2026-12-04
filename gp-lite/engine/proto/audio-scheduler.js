@@ -6,7 +6,8 @@ import { tickToSeconds } from './tab-timeline.js';
 
 const EPSILON = 1e-6;
 const DEFAULT_TUNING = [64, 59, 55, 50, 45, 40]; // 1 弦到 6 弦，标准定弦
-const STRUM_STEP_SECONDS = 0.012; // P3-c 第一版：相邻弦固定 12 ms，不做速度/力度曲线
+const STRUM_STEP_SECONDS = 0.018; // 相邻弦 18 ms：手机上比 12 ms 更容易听出扫弦方向
+const STRUM_LEVEL_SWING = 0.1; // 起手弦略强、收尾弦略弱，强化方向感
 
 // 每拍一个 click；第一拍重音。拍长按所在小节的拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
 export function buildClickEvents(score) {
@@ -375,8 +376,9 @@ function validFret(value) {
   return fret >= 0 && fret <= 24 ? fret : null;
 }
 
-// P3-c 第一版：把同一 tick 的 note/pluck 按扫弦方向串起来，相邻弦固定 12 ms。
-// 只改变起音顺序，不改变音色/力度；没有实际发声弦的 strum 不生成事件。
+// P3-c：把同一 tick 的 note/pluck 按扫弦方向串起来，相邻弦 18 ms。
+// 起手弦略强、收尾弦略弱，只改变起音顺序与力度轮廓，不改变音色。
+// 没有实际发声弦的 strum 不生成事件。
 export function buildStrumEvents(score, options = {}) {
   const base = buildNoteEvents(score, options);
   return collectStrumEvents(score, base).events;
@@ -424,8 +426,12 @@ function collectStrumEvents(score, baseEvents) {
       const cut = candidates.every((event) => event.cut);
       const baseVelocity = (strum.accent ? 1.25 : 1) * (palmMuted ? 0.55 : 1) * (cut ? 0.92 : 1);
       candidates.sort((a, b) => direction * (a.string - b.string));
+      const span = Math.max(1, candidates.length - 1);
       candidates.forEach((event, index) => {
         covered.add(noteKey(event));
+        const levelTaper = candidates.length > 1
+          ? 1 + STRUM_LEVEL_SWING / 2 - STRUM_LEVEL_SWING * (index / span)
+          : 1;
         events.push({
           ...event,
           strum: true,
@@ -434,7 +440,7 @@ function collectStrumEvents(score, baseEvents) {
           cut,
           offsetSeconds: index * STRUM_STEP_SECONDS,
           durationSeconds: Math.min(event.durationSeconds, cut ? 0.12 : palmMuted ? 0.18 : 0.5),
-          velocity: baseVelocity
+          velocity: baseVelocity * levelTaper
         });
       });
     });

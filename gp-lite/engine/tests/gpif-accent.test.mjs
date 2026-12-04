@@ -67,7 +67,8 @@ test('GPIF 重音：扫弦拍首重音落在 kind.strum，不重复标每根弦'
 
   const events = buildStrumEvents(score);
   assert.ok(events.length > 0);
-  assert.ok(events.every((event) => event.accent === true && event.velocity === 1.25));
+  assert.ok(events.every((event) => event.accent === true));
+  assert.ok(events.every((event) => event.velocity >= 1.15 && event.velocity <= 1.35));
 
   const layout = layoutTab(score, { width: 360 });
   const svg = renderTabSVG(score, layout);

@@ -255,7 +255,7 @@ test('P3-c：下扫按低弦到高弦展开，原始 note 不重复发声', () =
   const events = buildPerformanceEvents(score);
   assert.equal(events.length, 3, '被扫弦覆盖的 note 不应再重复');
   assert.deepEqual(events.map((e) => e.string), [3, 2, 1]);
-  assert.deepEqual(events.map((e) => e.offsetSeconds), [0, 0.012, 0.024]);
+  assert.deepEqual(events.map((e) => e.offsetSeconds), [0, 0.018, 0.036]);
   assert.ok(events.every((e) => e.strum === true && e.role === 'note'));
 });
 
@@ -271,7 +271,7 @@ test('P3-c：上扫按高弦到低弦展开，范围外 note 保留', () => {
 
   const events = buildPerformanceEvents(score);
   assert.deepEqual(events.map((e) => e.string), [1, 6, 2, 3]);
-  assert.deepEqual(events.map((e) => e.offsetSeconds), [0, undefined, 0.012, 0.024]);
+  assert.deepEqual(events.map((e) => e.offsetSeconds), [0, undefined, 0.018, 0.036]);
   assert.equal(events[1].strum, undefined, '范围外的 6 弦仍是普通单音');
 });
 

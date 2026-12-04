@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseGpif } from '../proto/gpif.js';
-import { buildPerformanceEvents } from '../proto/audio-scheduler.js';
+import { AudioScheduler, buildAudioEvents, buildPerformanceEvents } from '../proto/audio-scheduler.js';
+import { buildPlayPlan } from '../proto/play-plan.js';
 import { layoutTab } from '../proto/tab-layout.js';
 import { renderTabSVG } from '../proto/tab-render-svg.js';
 
@@ -77,13 +78,47 @@ test('GPIF 扫弦：音频按方向展开且不重复拨弦', () => {
 
   const down = events.filter((event) => event.tick === 0).sort((a, b) => a.offsetSeconds - b.offsetSeconds);
   assert.deepEqual(down.map((event) => event.string), [6, 5, 4]);
-  assert.deepEqual(down.map((event) => event.offsetSeconds), [0, 0.012, 0.024]);
+  assert.deepEqual(down.map((event) => event.offsetSeconds), [0, 0.018, 0.036]);
+  assert.ok(down[0].velocity > down[1].velocity && down[1].velocity > down[2].velocity);
 
   const up = events.filter((event) => event.tick === 480).sort((a, b) => a.offsetSeconds - b.offsetSeconds);
   assert.deepEqual(up.map((event) => event.string), [1, 2, 3]);
-  assert.deepEqual(up.map((event) => event.offsetSeconds), [0, 0.012, 0.024]);
+  assert.deepEqual(up.map((event) => event.offsetSeconds), [0, 0.018, 0.036]);
+  assert.ok(up[0].velocity > up[1].velocity && up[1].velocity > up[2].velocity);
 
   assert.equal(events.filter((event) => event.tick === 960).length, 0);
+});
+
+test('GPIF 扫弦：播放计划与调度器保留方向顺序，实际起音按 18 ms 错开', () => {
+  const { score } = parseGpif(strumXml());
+  const plan = buildPlayPlan(score);
+  const events = buildAudioEvents(score, { click: false, playPlan: plan });
+  assert.equal(events.length, 6);
+
+  const calls = [];
+  const context = { currentTime: 0 };
+  const scheduler = new AudioScheduler({
+    context,
+    events,
+    tempo: 100,
+    scheduleAheadMs: 1000,
+    createNote: (when, event) => {
+      calls.push({ when, string: event.string, velocity: event.velocity });
+      return { addEventListener() {} };
+    }
+  });
+  scheduler.startAt(0, 0.05);
+  scheduler.pump(0);
+
+  const down = calls.filter((call) => call.when < 0.5).sort((a, b) => a.when - b.when);
+  assert.deepEqual(down.map((call) => call.string), [6, 5, 4]);
+  assert.deepEqual(down.map((call) => Number(call.when.toFixed(3))), [0.05, 0.068, 0.086]);
+  assert.ok(down[0].velocity > down[2].velocity);
+
+  const up = calls.filter((call) => call.when >= 0.5).sort((a, b) => a.when - b.when);
+  assert.deepEqual(up.map((call) => call.string), [1, 2, 3]);
+  assert.deepEqual(up.map((call) => Number(call.when.toFixed(3))), [0.65, 0.668, 0.686]);
+  assert.ok(up[0].velocity > up[2].velocity);
 });
 
 test('GPIF 扫弦：360×900 谱面画出箭头，不产生 NaN', () => {
