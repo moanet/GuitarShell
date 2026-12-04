@@ -8,6 +8,7 @@
 
 ## 历史任务书
 
+- 2026-12-04：[CURRENT_TASK-0.2.3-dev-gp-import-batch4.md](0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch4.md)：第四批 M13 和弦指法图保真、M14 D.S. / D.C. / Coda / Fine；合并真机通过，随 `v0.2.4` 发布。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md](0.2.X/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md)：M9 收口 `v0.2.3`；`Accent` 位掩码、断音 / 切音、小节级 3/4 与 6/8、按小节节拍器、GP3–GP5 专用拒绝，正式版隐藏 Info，17 bars 样本归档并发布。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md](0.2.X/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md)：M6 导入报告；`parseGpif().report` 统一轨号 / 调弦 / capo / BPM / 拍号 / 小节数 / 首末 tick 与已映射 / 降级 / 忽略 / 不支持四类计数，Info 改为 `import_report`，全量 65/65。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M5.md](0.2.X/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M5.md)：M5 记号收口；休止符、附点 / 三连音、自然泛音、手掌闷音、切音与 3/4 / 6/8 视觉补证，新增 3 条测试并全量 64/64。

@@ -10,15 +10,15 @@
 
 | 项 | 当前值 |
 | --- | --- |
-| 最新正式版 | `0.2.3` / `versionCode 144`（2026-12-03） |
-| GitHub Release | [`v0.2.3`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.3)（2026-12-03，ID `467958889`） |
-| 最终 APK | `dist/GuitarShell-0.2.3.apk`，`5,087,947` 字节 |
-| APK SHA-256 | `A9A6609295270466691281AEB3BD7BCC8AF66A30EDB4C19F16896BCC7D1A39CD` |
-| 已覆盖构建 | `0.2.3` / `versionCode 144`、`0.2.2` / `143`、`0.2.1` / `142` 及更早已覆盖；只保留当前正式包 |
+| 最新正式版 | `0.2.4` / `versionCode 145`（2026-12-04） |
+| GitHub Release | [`v0.2.4`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.4)（2026-12-04，ID `469102474`） |
+| 最终 APK | `dist/GuitarShell-0.2.4.apk`，`5,119,035` 字节 |
+| APK SHA-256 | `7A9717F4A84759BB2DFDAE17052AC8BE74C7BDAECDA7F05E724B739D2F5D3B6D` |
+| 已覆盖构建 | `0.2.4` / `versionCode 145`、`0.2.3` / `144`、`0.2.2` / `143`、`0.2.1` / `142` 及更早已覆盖；只保留当前正式包 |
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.3 已发布；0.2.3 dev 的 GP 导入 v2 第三批 M8–M12 已完成并归档，音频问题转音频专项（候选 0.2.4）A1–A6；第四批 M13 和弦指法图保真、M14 D.S. / D.C. / Coda / Fine 已完成合并真机抽查，M13 含 `Csus2 3fr` / `F/A 5fr` 高把位，M14 含 D.S. / To Coda / Da Coda 跳转；进入 `0.2.4` 发版；正式版隐藏 Info；首版专项已冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`。 |
+| 当前阶段 | 0.2.4 已发布；GP 导入 v2 第三批 M8–M12 与第四批 M13–M14 已随 0.2.4 发布并归档；M8–M12 音频听感问题仍待音频专项 A1–A6；正式版隐藏 Info；首版专项已冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -110,7 +110,7 @@
 
 ## 4. 活跃待办
 
-当前进行中：`0.2.4` 发版，GP 导入 v2 第四批 `M13` 和弦指法图保真、`M14` D.S. / D.C. / Coda / Fine 已完成合并真机抽查。`M8–M12` 的音频听感问题已汇总到 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，另立音频专项，不阻塞第四批。每个任务完成即推送 `dev`，不攒批量。
+当前无进行中的开发批次。`0.2.4` 已发布，GP 导入 v2 第三批 M8–M12 与第四批 M13–M14 已归档；M8–M12 音频听感问题仍在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md) 等待专项排期。下一轮从 `dev` 开始，先写任务书再动代码。
 
 下一轮：
 
@@ -141,8 +141,8 @@
 | M10 | 第三批 | Let Ring / Ghost | P1 | `LetRing` 延长发声，`Ghost` 弱化并保留幽灵音标记；两者不互相误判 | 谱面 / 报告完成，音频转 A3 / A4 |
 | M11 | 第三批 | 震音 / 装饰音 | P1 | `Trill` 与 `GraceNote` / `Grace` 的短音序列、主音衔接和谱面标记 | 谱面 / 报告完成，震音转 A5，装饰音本音显示待重做 |
 | M12 | 第三批 | 人工泛音 / 复杂泛音 | P1 | 区分自然泛音与人工泛音，按实际发声口径处理，不再只当简单自然泛音 | 谱面 / 报告完成，音频转 A6 |
-| M13 | 第四批 | 和弦指法图保真 | P2 | GP 自定义 Voicing 优先，缺失 / 非 6 弦回退内置库；真实 18 份 `.gp` 的 89 张图中 12 张与内置库不同、12 张原本无库 | 真机通过，待 0.2.4 |
-| M14 | 第四批 | D.S. / D.C. / Coda / Fine | P1 | 读取 `MasterBar/Directions` 的 `Target` / `Jump`，把跳转语义纳入 `play_order` 与谱面标记；目标缺失时保留线性并 Warning | 真机通过，待 0.2.4 |
+| M13 | 第四批 | 和弦指法图保真 | P2 | GP 自定义 Voicing 优先，缺失 / 非 6 弦回退内置库；真实 18 份 `.gp` 的 89 张图中 12 张与内置库不同、12 张原本无库 | 已随 0.2.4 发布 |
+| M14 | 第四批 | D.S. / D.C. / Coda / Fine | P1 | 读取 `MasterBar/Directions` 的 `Target` / `Jump`，把跳转语义纳入 `play_order` 与谱面标记；目标缺失时保留线性并 Warning | 已随 0.2.4 发布 |
 
 ### GP 导入明确不做 / 悬置
 
@@ -268,9 +268,9 @@ npm run apk:release
 | [docs/archive/0.1.X/UI_UNIFICATION_PLAN.md](docs/archive/0.1.X/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
-| [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | GP 导入专项方案（M8–M12 已归档；第四批 M13 / M14 已完成合并真机，待 0.2.4 发版） | 讨论定稿后补范围与验收 |
+| [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | GP 导入专项方案（M8–M12 已归档；第四批 M13 / M14 已随 0.2.4 发布） | 讨论定稿后补范围与验收 |
 | [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md) | GP 真实样本覆盖审计（M7 四类计数与逐项豁免） | 真实样本或覆盖口径变化 |
-| [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md) | GP 音频问题清单与音频专项计划（A1–A6，候选 0.2.4） | 音频听感、音色或包络口径变化 |
+| [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md) | GP 音频问题清单与音频专项计划（A1–A6，待排期） | 音频听感、音色或包络口径变化 |
 | [docs/archive/0.2.X/GP_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |
 | [docs/archive](docs/archive) | 已完成的 `CURRENT_TASK` 与一次性专项记录 | 每次迭代归档 |
 | [项目目录结构.txt](项目目录结构.txt) | 目录树速览 | 目录结构变化 |
