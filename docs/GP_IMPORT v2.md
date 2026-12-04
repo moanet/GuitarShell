@@ -68,7 +68,7 @@ v2 的目标分三层：
 - 代码落点：`js/components/sheet-reader.js` 的 `openGpLiteRecord()` / `openGpLiteDraft()`；`gp-lite/engine/pages/player.template.html` 的 `APP_MODE` / `app-back`。
 - 根因方向：`openGpLiteDraft()` 会给 native 设置 `app=1`，`openGpLiteRecord()` 当前没有，导致 `APP_MODE` 不成立、`app-back` 不显示。
 - 验收：真机 360×900 从书架打开 `.gp` 记录，左上角返回按钮可见；点击回到书架；草稿入口和普通阅读器返回不回归。
-- 当前结果：`npm run check` 通过；dev APK 已构建。无头 Edge 360×900 模拟 native 打开 `.gp` 得到 `?app=1`，返回按钮可见并回到 `index.html`；草稿入口仍带 `draft=1&app=1`；非 native 不带 `app=1`、返回按钮隐藏。
+- 当前结果：`npm run check` 通过；dev APK `GuitarShell-dev-20261204-1229-efa384b.apk` 已构建。无头 Edge 360×900 模拟 native 打开 `.gp` 得到 `?app=1`，返回按钮可见并回到 `index.html`；草稿入口仍带 `draft=1&app=1`；非 native 不带 `app=1`、返回按钮隐藏。
 - 边界：只修 GP 记录入口参数与返回显示，不改全局层级栈。
 
 ### M2 三连音分组修正
