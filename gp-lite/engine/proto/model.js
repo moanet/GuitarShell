@@ -60,7 +60,8 @@ export const modifier = {
   pull: (target, meta = {}) => ({ pull: { target_fret: target, ...meta } }),
   slide: (toFret, direction, meta = {}) => ({ slide: { to_fret: toFret, direction, ...meta } }),
   slideIn: (direction = 'below', meta = {}) => ({ slideIn: { direction, ...meta } }),
-  tuplet: (num, den) => ({ tuplet: { num, den } })
+  tuplet: (num, den) => ({ tuplet: { num, den } }),
+  bend: (points = [], meta = {}) => ({ bend: { points, ...meta } })
 };
 
 export function kindName(kindObj) {

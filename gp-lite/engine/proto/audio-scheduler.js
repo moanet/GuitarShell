@@ -81,10 +81,18 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
     const palmMute = Boolean(note.palmMute);
     const cut = Boolean(note.cut);
     const slideIn = modifierOf(note, 'slideIn');
+    const bend = modifierOf(note, 'bend');
+    const bendSeconds = eventSeconds(note.duration, tempo, { palmMute, cut });
+    const bendPlan = (bend?.points || []).map((point, index) => ({
+      atSeconds: Math.min(bendSeconds * 0.999, Math.max(0, Number(point.at) || 0) * bendSeconds),
+      mode: index === 0 && Number(point.at) === 0 ? 'step' : 'glide',
+      glideSeconds: Math.min(0.06, Math.max(0.018, bendSeconds * 0.08)),
+      midi: note.midi + (Number(point.semitones) || 0)
+    }));
     const event = {
       tick: note.tick,
       duration: note.duration,
-      durationSeconds: eventSeconds(note.duration, tempo, { palmMute, cut }),
+      durationSeconds: bendSeconds,
       midi: note.midi,
       string: note.string,
       fret: note.fret,
@@ -96,7 +104,7 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
       measureIndex: note.measureIndex,
       slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
-      bends: []
+      bends: bendPlan
     };
     let current = note;
     let endTick = note.tick + note.duration;

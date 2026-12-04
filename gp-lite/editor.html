@@ -668,7 +668,8 @@ const modifier = {
   pull: (target, meta = {}) => ({ pull: { target_fret: target, ...meta } }),
   slide: (toFret, direction, meta = {}) => ({ slide: { to_fret: toFret, direction, ...meta } }),
   slideIn: (direction = 'below', meta = {}) => ({ slideIn: { direction, ...meta } }),
-  tuplet: (num, den) => ({ tuplet: { num, den } })
+  tuplet: (num, den) => ({ tuplet: { num, den } }),
+  bend: (points = [], meta = {}) => ({ bend: { points, ...meta } })
 };
 
 function kindName(kindObj) {
@@ -2814,6 +2815,49 @@ function noteStaccato(note) {
   return (accentFlags(note) & 0x01) !== 0 || noteFlagOn(note, 'Staccato');
 }
 
+// GPIF 的指法图：Fret/@string 是 0 基（0 = 一弦），fret 相对 baseFret。
+// 转成谱面统一的 1..stringCount 弦号，供测试与后续 GP Voicing 渲染使用。
+function parseChordDiagram(item) {
+  const node = kid(item, 'Diagram');
+  if (!node) return null;
+  const stringCount = Math.max(1, Number.parseInt(node.attrs.stringCount || '6', 10) || 6);
+  const fretCount = Math.max(1, Number.parseInt(node.attrs.fretCount || '5', 10) || 5);
+  const baseRaw = Number.parseInt(node.attrs.baseFret || '0', 10) || 0;
+  const toStringNo = (raw) => {
+    const index = Number.parseInt(raw, 10);
+    const stringNo = stringCount - index;
+    return Number.isInteger(index) && stringNo >= 1 && stringNo <= stringCount ? stringNo : null;
+  };
+  const frets = [];
+  for (const fretNode of kids(node, 'Fret')) {
+    const stringNo = toStringNo(fretNode.attrs.string);
+    const fret = Number.parseInt(fretNode.attrs.fret, 10);
+    if (stringNo === null || !Number.isInteger(fret)) continue;
+    frets.push({ string: stringNo, fret });
+  }
+  const fingers = [];
+  // GP8 的 Position/@finger 是枚举名（Index / Middle / Ring / Pinky），
+  // 旧式或测试数据可能直接给数字；None 与未设置品位不进入指法表。
+  const fingerNo = (raw) => {
+    if (Number.isInteger(Number(raw)) && String(raw).trim() !== '') return Number(raw);
+    return { index: 1, middle: 2, ring: 3, pinky: 4, thumb: 5 }[String(raw).toLowerCase()] || 0;
+  };
+  for (const pos of kids(kid(node, 'Fingering'), 'Position')) {
+    const stringNo = toStringNo(pos.attrs.string);
+    const fret = Number.parseInt(pos.attrs.fret, 10);
+    const finger = fingerNo(pos.attrs.finger);
+    if (stringNo === null || !Number.isInteger(fret) || fret < 0 || finger < 1) continue;
+    fingers.push({ string: stringNo, fret, finger });
+  }
+  return {
+    string_count: stringCount,
+    fret_count: fretCount,
+    base_fret: baseRaw + 1,
+    frets,
+    fingers
+  };
+}
+
 // GP8 的琶音写在 Beat 直下 <Arpeggio>Down</Arpeggio>，旧式导出也可能写成 Property。
 // 扫弦与琶音共用 kind.strum，用 technique 区分，音频层再决定展开间隔。
 function beatSweepType(beat) {
@@ -2895,6 +2939,70 @@ function noteTech(note) {
     slideFlags: slide ? intText(slide, 'Flags', 0) : 0,
     tie: noteTie(note)
   };
+}
+
+// GPIF 的推弦点：BendOffset 是 0–60 的音符时值百分比，BendValue 是 1/4 音步进。
+// 统一成 at（0–1）与 semitones（半音），渲染与调度都不再关心 GP 原始刻度。
+function bendPoints(note) {
+  const prop = noteProp(note, 'Bend') || noteProp(note, 'Bended');
+  if (!prop) return null;
+  const bend = kid(prop, 'Bend') || prop;
+  const pointNodes = kids(bend, 'BendPoint');
+  let points;
+  if (pointNodes.length) {
+    points = pointNodes.map((point) => {
+      const offset = Number.parseFloat(textOf(point, 'BendOffset', ''));
+      const value = Number.parseFloat(textOf(point, 'BendValue', ''));
+      if (!Number.isFinite(offset) || !Number.isFinite(value)) return null;
+      return {
+        at: Math.max(0, Math.min(1, offset / 60)),
+        semitones: Math.max(-12, Math.min(12, value / 2))
+      };
+    });
+  } else {
+    // GP8 的简式推弦：Origin / Destination 各给 0–100 的时值百分比与全音百分比。
+    const originOffset = bendFloat(note, 'BendOriginOffset');
+    const originValue = bendFloat(note, 'BendOriginValue');
+    const destinationOffset = bendFloat(note, 'BendDestinationOffset');
+    const destinationValue = bendFloat(note, 'BendDestinationValue');
+    if (![originOffset, originValue, destinationOffset, destinationValue].every(Number.isFinite)) return null;
+    points = [
+      { at: Math.max(0, Math.min(1, originOffset / 100)), semitones: originValue / 50 },
+      { at: Math.max(0, Math.min(1, destinationOffset / 100)), semitones: destinationValue / 50 }
+    ];
+  }
+  points = points
+    .filter(Boolean)
+    .sort((a, b) => a.at - b.at);
+  if (!points.length || !points.some((point) => point.semitones !== 0)) return null;
+  if (points[0].at > 0) points.unshift({ at: 0, semitones: 0 });
+  const unique = [];
+  for (const point of points) {
+    const previous = unique[unique.length - 1];
+    if (previous && Math.abs(previous.at - point.at) < 0.0001) unique[unique.length - 1] = point;
+    else unique.push(point);
+  }
+  const max = Math.max(...unique.map((point) => point.semitones));
+  const last = unique[unique.length - 1].semitones;
+  const kind = unique[0].at === 0 && unique[0].semitones > 0
+    ? 'prebend'
+    : last < max ? 'release' : 'bend';
+  return { points: unique, kind, text: bendText(max) };
+}
+
+function bendFloat(note, name) {
+  const prop = noteProp(note, name);
+  return prop ? Number.parseFloat(textOf(prop, 'Float', '')) : NaN;
+}
+
+function bendText(semitones) {
+  if (semitones > 0 && semitones < 1) return '¼';
+  if (semitones >= 1 && semitones < 1.75) return '½';
+  if (semitones >= 1.75 && semitones < 2.5) return 'Full';
+  const tones = semitones / 2;
+  const whole = Math.floor(tones + 0.01);
+  const half = tones - whole >= 0.25 ? '½' : '';
+  return `${whole}${half}`;
 }
 
 function kindFret(kindValue) {
@@ -3218,7 +3326,7 @@ function slideInKind(flags) {
 function applyTechniques(measures, entries, issues) {
   const stats = {
     tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
-    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, skipped: 0
+    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, skipped: 0
   };
   const seenTies = new Set();
   const byString = new Map();
@@ -3303,6 +3411,7 @@ function applyTechniques(measures, entries, issues) {
       if ((item.modifiers || []).some((m) => m.dotted)) stats.dotted += 1;
       if ((item.modifiers || []).some((m) => m.tuplet)) stats.tuplet += 1;
       if ((item.modifiers || []).some((m) => m.cut)) stats.cut += 1;
+      if ((item.modifiers || []).some((m) => m.bend)) stats.bend += 1;
       const fretBody = kindFretBody(item.kind);
       if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
       if (fretBody?.palm_muted) stats.palmMute += 1;
@@ -3327,12 +3436,12 @@ const MAPPED_LABELS = [
   ['dotted', '附点'],
   ['tuplet', '三连音'],
   ['harmonic', '泛音'],
+  ['bend', '推弦'],
   ['palmMute', '手掌闷音'],
   ['cut', '切音']
 ];
 
 const DEGRADED_FLAGS = [
-  ['bend', '推弦 / 预推弦 / 释放', ['Bended', 'Bend']],
   ['vibrato', '揉弦 / 宽幅揉弦', ['Vibrato', 'VibratoWTremBar']],
   ['letRing', 'Let Ring', ['LetRing']],
   ['ghost', '幽灵音', ['Ghost']],
@@ -3564,12 +3673,15 @@ function parseGpif(xml, { trackIndex = null } = {}) {
   }
 
   const chordNames = new Map();
-  // GP7/8 把可显示的和弦名放在 DiagramCollection；ChordCollection 常为空。
+  const chordDiagrams = new Map();
+  // GP7/8 把可显示的和弦名与指法放在 DiagramCollection；ChordCollection 常为空。
   // GP6 也可能只填其中一处，因此两处都读，后读的 DiagramCollection 覆盖前者。
   for (const name of ['ChordCollection', 'DiagramCollection']) {
     for (const item of kids(kid(props[name], 'Items'), 'Item')) {
       const chordName = item.attrs.name || '';
       if (chordName) chordNames.set(item.attrs.id, chordName);
+      const diagram = parseChordDiagram(item);
+      if (diagram) chordDiagrams.set(item.attrs.id, diagram);
     }
   }
 
@@ -3663,6 +3775,8 @@ function parseGpif(xml, { trackIndex = null } = {}) {
         if (entry.event.dots) modifiers.push(modifier.dotted(entry.event.dots));
         if (entry.event.tuplet) modifiers.push(modifier.tuplet(entry.event.tuplet.num, entry.event.tuplet.den));
         if (kindFretBody(entry.kind)?.staccato) modifiers.push(modifier.cut());
+        const bend = bendPoints(entry.note);
+        if (bend) modifiers.push(modifier.bend(bend.points, { kind: bend.kind, text: bend.text }));
         const item = {
           tick,
           duration: entry.event.duration,
@@ -3703,18 +3817,19 @@ function parseGpif(xml, { trackIndex = null } = {}) {
     }
     const chordEvents = [];
     for (const event of voiceEvents) {
-      if (event.chord) chordEvents.push([event.tick, chordNames.get(event.chord) || event.chord]);
+      if (event.chord) chordEvents.push([event.tick, chordNames.get(event.chord) || event.chord, chordDiagrams.get(event.chord) || null]);
     }
     chordEvents.sort((a, b) => a[0] - b[0]);
     const chords = [];
     for (let i = 0; i < chordEvents.length; i += 1) {
-      const [tick, name] = chordEvents[i];
+      const [tick, name, diagram] = chordEvents[i];
       const end = i + 1 < chordEvents.length ? chordEvents[i + 1][0] : measureCapacity;
       if (end <= tick) continue;
       chords.push({
         name,
         start_tick: Math.min(tick, measureCapacity - 1),
-        end_tick: Math.min(end, measureCapacity)
+        end_tick: Math.min(end, measureCapacity),
+        ...(diagram ? { diagram } : {})
       });
     }
 
@@ -5830,10 +5945,18 @@ function buildNoteEvents(score, { loopStartTick = null } = {}) {
     const palmMute = Boolean(note.palmMute);
     const cut = Boolean(note.cut);
     const slideIn = modifierOf(note, 'slideIn');
+    const bend = modifierOf(note, 'bend');
+    const bendSeconds = eventSeconds(note.duration, tempo, { palmMute, cut });
+    const bendPlan = (bend?.points || []).map((point, index) => ({
+      atSeconds: Math.min(bendSeconds * 0.999, Math.max(0, Number(point.at) || 0) * bendSeconds),
+      mode: index === 0 && Number(point.at) === 0 ? 'step' : 'glide',
+      glideSeconds: Math.min(0.06, Math.max(0.018, bendSeconds * 0.08)),
+      midi: note.midi + (Number(point.semitones) || 0)
+    }));
     const event = {
       tick: note.tick,
       duration: note.duration,
-      durationSeconds: eventSeconds(note.duration, tempo, { palmMute, cut }),
+      durationSeconds: bendSeconds,
       midi: note.midi,
       string: note.string,
       fret: note.fret,
@@ -5845,7 +5968,7 @@ function buildNoteEvents(score, { loopStartTick = null } = {}) {
       velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
       measureIndex: note.measureIndex,
       slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
-      bends: []
+      bends: bendPlan
     };
     let current = note;
     let endTick = note.tick + note.duration;
@@ -7149,6 +7272,8 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       if ((item.modifiers || []).some((m) => m.cut)) {
         out.push(`<circle class="staccato-mark" cx="${round(x)}" cy="${round(y - size - 7)}" r="1.35" fill="${color.modifier}"/>`);
       }
+      const bend = (item.modifiers || []).find((m) => m.bend)?.bend;
+      if (bend) drawBend(out, { x, y, size }, bend, metrics, color);
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
@@ -7270,6 +7395,32 @@ function drawSlide(out, prev, next, y, tech, metrics, color) {
     fill: color.modifier,
     anchor: 'middle'
   }));
+}
+
+// 推弦：从品数右侧起一条上扬弧线；预推弦额外画左侧起手箭头，释放再补回落箭头。
+function drawBend(out, note, bend, metrics, color) {
+  const x = note.x;
+  const y = note.y;
+  const top = y - note.size - 10;
+  const kind = bend?.kind || 'bend';
+  out.push(`<g class="bend-mark" data-kind="${kind}">`);
+  if (kind === 'prebend') {
+    out.push(`<line x1="${round(x - 9)}" y1="${round(y + 1)}" x2="${round(x - 9)}" y2="${round(top)}" stroke="${color.modifier}" stroke-width="1"/>`);
+    out.push(`<path d="M ${round(x - 12)} ${round(top + 3)} L ${round(x - 9)} ${round(top)} L ${round(x - 6)} ${round(top + 3)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  }
+  out.push(`<path d="M ${round(x - 2)} ${round(y - 4)} Q ${round(x + 3)} ${round(top)} ${round(x + 10)} ${round(top)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(`<path d="M ${round(x + 7)} ${round(top + 3)} L ${round(x + 10)} ${round(top)} L ${round(x + 13)} ${round(top + 3)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  if (kind === 'release') {
+    out.push(`<path d="M ${round(x + 10)} ${round(top)} Q ${round(x + 16)} ${round(y - note.size - 2)} ${round(x + 18)} ${round(y - 3)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+    out.push(`<path d="M ${round(x + 15)} ${round(y - 6)} L ${round(x + 18)} ${round(y - 3)} L ${round(x + 21)} ${round(y - 6)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  }
+  out.push(text(x + 14, top + 1, bend?.text || '', {
+    size: Math.max(7, metrics.modifierFontSize - 1),
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'start'
+  }));
+  out.push('</g>');
 }
 
 // 滑入：在目标音左侧画一小段进入线，编号仍在音上。

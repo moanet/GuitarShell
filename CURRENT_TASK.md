@@ -1,71 +1,86 @@
-# CURRENT_TASK-0.2.3-dev-gp-import-batch2
+# CURRENT_TASK-0.2.3-dev-gp-import-batch3
 
-> 状态：M5–M7 已完成（2026-12-04）
+> 状态：进行中，M8 真机谱面已确认，听感待确认（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
-> 当前批次：`M5–M7` GP 导入 v2 第二批
-> 编号：本轮统一用 `M5`、`M6`、`M7`；第一批 `M1–M4` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-fixes.md`。
+> 当前批次：`M8–M12` GP 导入 v2 第三批
+> 编号：本轮统一用 `M8`、`M9`、`M10`、`M11`、`M12`；第二批 `M5–M7` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch2.md`。
 > 关联方案：[docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)
+> 真实样本基线：[docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md)
 
 ## 当前阶段
 
-`0.2.3` dev 继续。第一批 `M1–M4` 已收口；第二批把琶音从“未识别”补到可听可看，用自动化断言守住和弦图，再补真实样本缺口。第二批 `M5–M7` 已完成并推送 `dev`。
+`0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 已完成解析、发声计划、谱面标记与真实样本验证，真机谱面和报告已确认，听感待用户确认；M9–M12 未开工。
 
-`M5 → M6 → M7` 已按顺序完成；每项完成即提交并推送 `dev`。M5 的 60 ms 琶音听感仍以用户真机确认为准，未明确回复前保留为已知边界。
+第三批的样本现实要先说清楚：现有 18 份真实曲谱审计里，只有 `LetRing` 有真实出现（`白色公路.gp` 2 处标签、`难忘的一天 尾奏solo 新修指法 练习.gp` 261 处标签）；`Bend` / `Bended`、`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 在 18 份样本里都是 0。因此本批以结构正确的合成 GPIF 夹具为主，真实样本只对 `LetRing` 做实测；没有真实样本的项必须在覆盖文档里继续标缺口，不拿合成样本冒充真实覆盖。
+
+执行顺序按 `M8 → M9 → M10 → M11 → M12`。每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M5 | 琶音识别与音效 | P1 | GPIF `Arpeggio` 进入谱面与播放，方向可辨，报告不再算未识别 | 已完成 |
-| M6 | 和弦指法图自动化专项断言 | P0 | 解析 `DiagramCollection`，断言和弦名、弦位、品位、`start_tick` / `end_tick` | 已完成 |
-| M7 | 真实样本缺口补齐 | P0 | 双附点、混合 tuplet、真实 PalmMute / Staccato、真实 3/4、trailing ending、多行歌词 Offset、Slide Flags 8/64/128 逐项有样本与测试或书面豁免 | 已完成 |
+| M8 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 真机谱面已确认，听感待确认 |
+| M9 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 未开工 |
+| M10 | Let Ring / Ghost | P1 | `LetRing` 延长发声，`Ghost` 弱化并保留幽灵音标记；两者不互相误判 | 未开工 |
+| M11 | 震音 / 装饰音 | P1 | `Trill` 与 `GraceNote` / `Grace` 的短音序列、主音衔接和谱面标记 | 未开工 |
+| M12 | 人工泛音 / 复杂泛音 | P1 | 区分自然泛音与人工泛音，按实际发声口径处理，不再只当简单自然泛音 | 未开工 |
 
-执行顺序按 `M5 → M6 → M7`。`M5` 是用户可感知的听感与谱面变化，`M6` 是测试信任，`M7` 是覆盖收口。三项均已完成。
+执行顺序按 `M8 → M9 → M10 → M11 → M12`。M8 / M10 / M12 是发声与谱面都能感知的变化；M9 / M11 以听感和标记为主。
 
-## 收口记录（2026-12-04）
+## M8–M12 验收口径
 
-- M5：`gpif.js` 读入 Beat 直下 / `Property` 两种 `Arpeggio`，`kind.strum.technique` 区分扫弦与琶音；音频按 60 ms 逐音展开；谱面画波浪箭头。提交 `7bf110e`，已推送 `dev`。真实样本 `还是会寂寞.gp` 解析 63 小节、`arpeggio=18`、`strum=0`；真机报告显示“琶音 18”，第 6 小节波浪箭头正常，播放推进到 20 s / m6–m7。真机听感未明确回复。
-- M6：`parseChordDiagram()` 解析 `DiagramCollection` 的 `stringCount` / `fretCount` / `baseFret` / `Fret` / `Fingering`，支持 GP8 的 `Index` / `Middle` / `Ring` / `Pinky` 枚举指法与高把位 `baseFret`；`chordEvents` 与 `measure.chords` 带 `diagram`。真实 GP7 夹具 `gp-lite/engine/tests/fixtures/gp7-chord-diagrams.gpif` 覆盖 C / Cm / D / Dm 与 `baseFret=5`。提交 `011ae84`，已推送 `dev`；专项 3/3，全量 82/82。
-- M7：18 份真实曲谱审计见 [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md)。`6,610` 音符，报告四类合计已映射 `8,549`、降级 `16`、忽略 `7`、不支持 `0`，`0 Error`；4 条 `Warning` 为既有 `voice_conflict`。混合 tuplet 与跨小节结尾有真实样本；双附点、Note 级 PalmMute / Staccato、真实 3/4、repeat close 后多小节第 2 结尾、多行歌词 Offset、Slide Flags `8/64/128` 书面豁免。新增双附点、3/1 + 3/2 混合 tuplet、Slide `8/64/128` 结构守卫；全量 85/85，`npm run check` 通过。
+### M8 推弦 / 预推弦 / 释放
 
-## M5–M7 验收口径
+- 背景：`DEGRADED_FLAGS` 目前把 `Bended` / `Bend` 统一记成“推弦 / 预推弦 / 释放”降级；`tone-voices.js` 已有 `bends` 的 `step` / `glide` 能力，但 GP 解析没有把推弦点写进 `modifier` 或调度事件。
+- 代码落点：`gpif.js` 的音符属性读取与 `noteTech()`；`model.js` 新增 `modifier.bend()`；`audio-scheduler.js` 的 `buildNoteEvents()`；`tab-render-svg.js` 的品数标记；`player.html` / `editor.html` 内嵌解析器同步。
+- 目标：读取 `Property name="Bend"` 下的 `BendPoint`（`BendOffset` 0–60 归一化为音符时值比例，`BendValue` 按 1/4 音换算为 `value / 2` 半音）；同时读取 GP8 简式 `Property name="Bended"` 的 `BendOrigin*` / `BendDestination*`（0–100 时值百分比与全音百分比）；保留“起手即高”的预推弦、保持段和回落释放。谱面画推弦箭头与目标音程，发声按时间点改音高，报告不再把推弦计入降级。
+- 实现：`gpif.js` 的 `bendPoints()` 同时支持 `BendPoint` 与 GP8 简式；`bendFloat()` 读取 `Float` 属性；`modifier.bend` 保存 `points` / `kind` / `text`；`audio-scheduler.js` 首点 `step`、后续点 `glide`；`tab-render-svg.js` 输出 `bend-mark`。GP8 的 `100` 对应全音（2 半音），`150` 对应 1½ 音。
+- 验收：合成 GPIF 同时含全音推弦、半音预推弦后释放；断言 `modifier.bend.points` 的 `at` / `semitones`、`buildNoteEvents()` 的 `bends[].midi` / `atSeconds`、SVG 含 `bend-mark`；报告 `mapped` 有推弦计数、`degraded` 不再有 `bend`；360×900 无 `NaN`。
+- 实际验证：`gpif-bend.test.mjs` 4/4，全量 `89/89`，`npm run check` 通过；真实样本 `guitarpro8__faulty.gp` 98 小节、144 处推弦全部映射，360 宽 144 个 `bend-mark`、无 `NaN`；dev 包 `GuitarShell-dev-20261204-1438-59a9d0d-dirty.apk` 在 Android 13 `ca14b16` 打开 Marooned，Info 显示“推弦 144”，第 33 小节可见上推箭头与 `½`。听感待用户确认。
+- 边界：不做摇把、不做推弦之外的连续弯音曲线；GP 推弦点缺失、值全为 0 或偏移不可解析时按普通音处理，不猜时间点。
 
-### M5 琶音识别与音效
+### M9 普通揉弦（`Vibrato`）
 
-- 背景：当前 `beatStrum()` 只读 `Brush`，`Arpeggio` 没有进入 `kind.strum` / 音频事件；`layout.js`、`render-svg.js` 有旧琶音分支，但 GP 导入链路没接上。
-- 代码落点：`gp-lite/engine/proto/gpif.js` 的 `beatStrum()` 与 `kind.strum` 生成；`model.js` 的 `kind.strum`；`tab-render-svg.js` 的 `drawStrumArrows()`；`audio-scheduler.js` 的 `collectStrumEvents()`。
-- 目标：GPIF Beat 的 `Arpeggio` 读入方向 `Up` / `Down`，与 Brush 区分；谱面显示琶音标记；播放按方向逐音错开，琶音间隔明显长于扫弦；`techStats` / 报告不再把 Arpeggio 当未识别。
-- 验收：合成 GPIF 同时含 Brush 与 Arpeggio，断言 `kind.strum.technique`、方向、弦范围；调度器断言起音顺序与间隔；真实样本至少一份琶音可听；360×900 谱面不出现 `NaN`。
-- 边界：不改音源，不做 Rasgueado，不做 GP 自定义琶音速度曲线；琶音先固定一个可听间隔，后续按真机听感再调。
+- 背景：`Vibrato` 与 `VibratoWTremBar` 现在都在降级列表；普通揉弦应当有谱面 `vib` 标记和可听的周期音高变化，摇把颤音明确不做。
+- 代码落点：`gpif.js` 的 `Vibrato` 读取；`model.js` 新增 `modifier.vibrato()`；`tone-voices.js` / `audio-scheduler.js` 的周期音高；`tab-render-svg.js` 的 `vib` 波浪线；运行时内嵌解析器同步。
+- 目标：普通 `Vibrato` 写 `modifier.vibrato`，发声在音符持续段内做有界周期音高摆动；`VibratoWTremBar` 继续降级并保留报告，不误标成普通揉弦。
+- 验收：合成 GPIF 含普通 `Vibrato` 与 `VibratoWTremBar` 各一条；断言前者进入 `mapped` 且有 `modifier.vibrato` / SVG `vibrato-mark`，后者仍在 `degraded`；调度器有周期音高计划；360×900 无 `NaN`。
+- 边界：揉弦速率 / 深度先用固定可听参数，不读 GP 的曲线细节；不做摇把；不在长音上叠加推弦与揉弦的冲突计划，冲突时推弦优先。
 
-### M6 和弦指法图自动化专项断言
+### M10 Let Ring / Ghost
 
-- 背景：和弦图当前只靠截图人工核对，没有自动化 golden；GP `DiagramCollection` 只取名称，不校验弦位、品位与和弦持续时间。
-- 代码落点：`gpif.js` 的 `DiagramCollection` / `ChordCollection` 读取；`chord-resolve.js`、`chord-diagram.js`、`tab-render-svg.js`；新增 `gpif-chord-diagram.test.mjs` 或扩展 `gpif-import.test.mjs`。
-- 目标：按真实样本结构与弦名、弦位、品位、`start_tick` / `end_tick`；补 SVG 结构断言或 golden，关闭“只能靠人工看图”的测试缺口。
-- 验收：至少一份真实 GP 样本的 `DiagramCollection` 被正确读取；和弦名、弦位、品位与 `start_tick` / `end_tick` 有测试；SVG 含对应和弦图结构；内置库回退不回归。
-- 边界：M6 只做保真断言，不强制所有和弦都用 GP 原图；内置库回退保留。是否用 GP 自定义 Voicing 渲染，留到 `M13` 评估。
+- 背景：`LetRing` 与 `Ghost` 都在降级列表；真实样本只有 `LetRing` 出现，`Ghost` 为 0。两者语义相反：Let Ring 要延长，Ghost 要弱化，不能都按普通音。
+- 代码落点：`gpif.js` 的 `noteFlagOn()` 与 `fretOf()`；`model.js` 的 `fret` / `modifier`；`audio-scheduler.js` 的 `eventSeconds()`；`tab-render-svg.js` 的 `LR` / 幽灵音括号；运行时内嵌解析器同步。
+- 目标：`LetRing` 写 `fret.let_ring`，发声延长到同弦下一个起音前或本小节末（取更早者），不跨过下一次拨弦；`Ghost` 写 `fret.ghost`，力度约 0.45、画括号标记，但仍发声；两者同时出现时按 Ghost 弱化 + Let Ring 延长，不互相覆盖。
+- 验收：真实 `白色公路.gp` 与 `难忘的一天 尾奏solo 新修指法 练习.gp` 的 `LetRing` 进入 `mapped` 且有计数；合成 GPIF 的 Ghost 断言力度、标记与报告；`LetRing` / `Ghost` 不再出现在 `degraded`；360×900 无 `NaN`。
+- 边界：Let Ring 不无限延长，不跨小节追音；Ghost 不做人工泛音或闷音；真实样本没有 Ghost，覆盖文档继续标缺口。
 
-### M7 真实样本缺口补齐
+### M11 震音 / 装饰音
 
-- 背景：当前能力地图仍列着多处真实样本缺口，合成样本只能证明代码分支，不能证明真实 GP 文件覆盖。
-- 清单：双附点、混合 / 跨小节 tuplet、真实 Note 级 PalmMute / Staccato、真实 3/4 歌曲、repeat close 后多小节 trailing ending、多行歌词 Offset、Slide Flags `8/64/128`。
-- 代码落点：`gpif.js` 的节奏、Note 技巧、歌词、反复、滑音解析；对应 `gpif-*.test.mjs`。
-- 目标：每项至少一份真实样本 + 单测，或书面写明无样本豁免；报告四类计数与真实样本对账。
-- 验收：清单逐项有结论；新增测试进入全量；真实样本解析报告无新增 `Warning` / `Error`；360×900 与真机抽查通过。
-- 边界：不扩大到 GP3–GP5、多轨、7/8 弦；没有真实样本的项必须书面豁免，不拿合成样本冒充真实覆盖。
+- 背景：`Trill` 与 `GraceNote` / `Grace` 都在降级列表；这两类都会改变主音前后的短音序列，不能只画一个静态标记。
+- 代码落点：`gpif.js` 的 `Trill` / `GraceNote` / `Grace` 读取；`model.js` 的 `modifier.trill` / `modifier.grace`；`audio-scheduler.js` 的短音事件；`tab-render-svg.js` 的 `tr` 与倚音斜线；运行时内嵌解析器同步。
+- 目标：`Trill` 读辅助品并生成主音与辅助音交替的短序列，主音仍按原 tick 起音；`GraceNote` / `Grace` 读装饰音品数与弦号，在主音前极短起音并快速接到主音；谱面分别画 `tr` 与斜线小音符。实现前先用合成夹具确认 GPIF 的真实字段名，不猜结构。
+- 验收：合成 GPIF 含 `Trill` 与 `GraceNote` 各一条；断言交替次数、装饰音提前量、主音 tick 不被改写、SVG 含 `trill-mark` / `grace-mark`；报告不再把两者记为降级；360×900 无 `NaN`。
+- 边界：不做长震音的自由速率曲线，不做多装饰音组合；GP 字段缺失时保留普通音并报告，不伪造装饰音。
+
+### M12 人工泛音 / 复杂泛音
+
+- 背景：`harmonicKind()` 已能区分 `natural` / `artificial`，`fretOf()` 却把所有泛音压成 `{ harmonic: 品数 }`，发声按同品普通音高，报告把人工泛音记成“按自然泛音口径”降级。
+- 代码落点：`gpif.js` 的 `harmonicKind()` / `fretOf()`；`model.js` 的 `fret.harmonic` 结构；`audio-scheduler.js` 的 `noteMidi()`；`tab-render-svg.js` 的泛音菱形；运行时内嵌解析器同步。
+- 目标：保留 `harmonic.type`（`natural` / `artificial`）与停指品；自然泛音维持现有同品发声口径并在报告里明确标注；人工 / pinch 泛音优先用 GP 提供的实际发声音高（`Midi` / `Pitch`），缺失时才用明确的八度上移兜底，不再混同为自然泛音。谱面对人工泛音加可区分的 `AH` 标记。
+- 验收：合成 GPIF 同时含自然泛音、`PinchHarmonic` 与 `HarmonicType=Artificial`；断言 `fret.harmonic.type`、实际 `midi` 差异、SVG 标记；报告 `artificial_harmonic` 降级归零或只剩明确兜底项；360×900 无 `NaN`。
+- 边界：不实现泛音节点物理建模；不扩大到 7 / 8 弦；GP 没给实际音高时只能兜底并在报告写清楚，不声称完全还原。
 
 ## 回归与发布口径
 
 - 小修回归固定先跑 360×900/deep 一组（四抽一）；触及边界再升级。
-- `M5` 已真机复核；`M6` 以 SVG / 结构断言与 360×900 截图为主，`M7` 以真实样本审计与 360×900 渲染为主。M6 / M7 未改用户可见运行时，未另出 APK。
+- `M8`、`M9`、`M10`、`M11`、`M12` 都改变用户可见的谱面或发声，完成后需要真机抽查；每项先出 dev 包，不直接改正式版号。
 - 代码批次完成后跑 `npm run check` 与 GP 引擎单测；每个阶段性任务完成立即推送 `dev`。
-- 未经真机验证的构建保持 dev 版；验证通过后才可改正式版号。
-- 第二批不预占版本号，是否进入下一个稳定版在批次收口时再定。
+- 未在真实样本出现的技巧，必须在 `docs/GP_REAL_COVERAGE-0.2.3.md` 的后续版本里保留“无真实样本”标注；合成夹具只能证明结构分支。
+- 第三批不预占版本号，是否进入下一个稳定版在批次收口时再定。
 
 ## 后续批次
 
 | 批次 | 包含 | 状态 |
 | --- | --- | --- |
-| 第三批 `M8–M12` | M8 推弦 / 预推弦 / 释放；M9 普通揉弦；M10 Let Ring / Ghost；M11 震音 / 装饰音；M12 人工泛音 / 复杂泛音 | 未开工 |
 | 第四批 `M13–M14` | M13 和弦指法图保真；M14 D.S. / D.C. / Coda / Fine | 未开工 |

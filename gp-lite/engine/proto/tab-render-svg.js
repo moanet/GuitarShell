@@ -735,6 +735,8 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       if ((item.modifiers || []).some((m) => m.cut)) {
         out.push(`<circle class="staccato-mark" cx="${round(x)}" cy="${round(y - size - 7)}" r="1.35" fill="${color.modifier}"/>`);
       }
+      const bend = (item.modifiers || []).find((m) => m.bend)?.bend;
+      if (bend) drawBend(out, { x, y, size }, bend, metrics, color);
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
@@ -856,6 +858,32 @@ function drawSlide(out, prev, next, y, tech, metrics, color) {
     fill: color.modifier,
     anchor: 'middle'
   }));
+}
+
+// 推弦：从品数右侧起一条上扬弧线；预推弦额外画左侧起手箭头，释放再补回落箭头。
+function drawBend(out, note, bend, metrics, color) {
+  const x = note.x;
+  const y = note.y;
+  const top = y - note.size - 10;
+  const kind = bend?.kind || 'bend';
+  out.push(`<g class="bend-mark" data-kind="${kind}">`);
+  if (kind === 'prebend') {
+    out.push(`<line x1="${round(x - 9)}" y1="${round(y + 1)}" x2="${round(x - 9)}" y2="${round(top)}" stroke="${color.modifier}" stroke-width="1"/>`);
+    out.push(`<path d="M ${round(x - 12)} ${round(top + 3)} L ${round(x - 9)} ${round(top)} L ${round(x - 6)} ${round(top + 3)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  }
+  out.push(`<path d="M ${round(x - 2)} ${round(y - 4)} Q ${round(x + 3)} ${round(top)} ${round(x + 10)} ${round(top)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(`<path d="M ${round(x + 7)} ${round(top + 3)} L ${round(x + 10)} ${round(top)} L ${round(x + 13)} ${round(top + 3)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  if (kind === 'release') {
+    out.push(`<path d="M ${round(x + 10)} ${round(top)} Q ${round(x + 16)} ${round(y - note.size - 2)} ${round(x + 18)} ${round(y - 3)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+    out.push(`<path d="M ${round(x + 15)} ${round(y - 6)} L ${round(x + 18)} ${round(y - 3)} L ${round(x + 21)} ${round(y - 6)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  }
+  out.push(text(x + 14, top + 1, bend?.text || '', {
+    size: Math.max(7, metrics.modifierFontSize - 1),
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'start'
+  }));
+  out.push('</g>');
 }
 
 // 滑入：在目标音左侧画一小段进入线，编号仍在音上。

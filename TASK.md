@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.3 已发布；0.2.3 dev 的 GP 导入 v2 第二批 M5–M7 已完成并推送 `dev`，第三批 M8–M12 未开工；正式版隐藏 Info；首版专项已冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`。 |
+| 当前阶段 | 0.2.3 已发布；0.2.3 dev 的 GP 导入 v2 第二批 M5–M7 已完成并推送 `dev`，第三批 M8 已实现并在真机确认谱面 / 报告、听感待确认，M9–M12 未开工；正式版隐藏 Info；首版专项已冻结到 `docs/archive/GP_IMPORT-2026-12-03.md`。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -110,7 +110,7 @@
 
 ## 4. 活跃待办
 
-当前进行中：`0.2.3` dev，GP 导入 v2 第二批 `M5–M7` 已完成并推送 `dev`；第三批 `M8–M12` 未开工。每个任务完成即推送 `dev`，不攒批量。
+当前进行中：`0.2.3` dev，GP 导入 v2 第二批 `M5–M7` 已完成并推送 `dev`；第三批 `M8` 已实现并在真机确认谱面 / 报告，听感待确认，`M9–M12` 未开工。每个任务完成即推送 `dev`，不攒批量。
 
 下一轮：
 
@@ -136,7 +136,7 @@
 | M5 | 第二批 | 琶音识别与音效 | P1 | `Arpeggio` 进入 `beatStrum` / 音频事件；谱面标记与逐音错开发声，明确上 / 下行；补真实样本与单测 | 已完成 |
 | M6 | 第二批 | 和弦指法图自动化专项断言 | P0 | 解析 `DiagramCollection`，断言和弦名、弦位、品位、`start_tick` / `end_tick`；补 SVG / 截图 golden；不能只靠人工看图 | 已完成 |
 | M7 | 第二批 | 真实样本缺口补齐 | P0 | 双附点、混合 / 跨小节 tuplet、真实 Note 级 PalmMute / Staccato、真实 3/4 歌曲、repeat close 后多小节 trailing ending、多行歌词 Offset、Slide Flags `8/64/128`；每项真实样本 + 测试，或书面豁免；核对报告四类计数 | 已完成 |
-| M8 | 第三批 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 未开工 |
+| M8 | 第三批 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 真机谱面已确认，听感待确认 |
 | M9 | 第三批 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 未开工 |
 | M10 | 第三批 | Let Ring / Ghost | P1 | `LetRing` 延长发声，`Ghost` 弱化并保留幽灵音标记；两者不互相误判 | 未开工 |
 | M11 | 第三批 | 震音 / 装饰音 | P1 | `Trill` 与 `GraceNote` / `Grace` 的短音序列、主音衔接和谱面标记 | 未开工 |
@@ -268,7 +268,7 @@ npm run apk:release
 | [docs/archive/0.1.X/UI_UNIFICATION_PLAN.md](docs/archive/0.1.X/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
-| [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | 下一版 GP 导入专项方案（M5–M7 已完成，第三批待开工） | 讨论定稿后补范围与验收 |
+| [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | 下一版 GP 导入专项方案（M5–M7 已完成，第三批 M8 已实现、M9–M12 待开工） | 讨论定稿后补范围与验收 |
 | [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md) | GP 真实样本覆盖审计（M7 四类计数与逐项豁免） | 真实样本或覆盖口径变化 |
 | [docs/archive/0.2.X/GP_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |
 | [docs/archive](docs/archive) | 已完成的 `CURRENT_TASK` 与一次性专项记录 | 每次迭代归档 |

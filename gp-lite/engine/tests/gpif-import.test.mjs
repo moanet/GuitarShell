@@ -250,7 +250,9 @@ test('GP 导入报告：四类统计与音符、技巧、发声对得上', {
   assert.ok(mapped.get('muted') >= 1);
 
   const degraded = new Map(report.degraded.map((item) => [item.key, item.count]));
-  assert.ok(degraded.get('bend') > 100, '推弦应进入降级统计');
+  assert.ok(mapped.get('bend') > 100, '推弦应进入已映射统计');
+  assert.equal(mapped.get('bend'), techStats.bend);
+  assert.ok(!degraded.has('bend'), '推弦不再记为降级');
   assert.equal(degraded.get('technique_target'), techStats.skipped);
 
   const ignored = new Map(report.ignored.map((item) => [item.key, item.count]));

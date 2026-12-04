@@ -532,6 +532,70 @@ function noteTech(note) {
   };
 }
 
+// GPIF 的推弦点：BendOffset 是 0–60 的音符时值百分比，BendValue 是 1/4 音步进。
+// 统一成 at（0–1）与 semitones（半音），渲染与调度都不再关心 GP 原始刻度。
+function bendPoints(note) {
+  const prop = noteProp(note, 'Bend') || noteProp(note, 'Bended');
+  if (!prop) return null;
+  const bend = kid(prop, 'Bend') || prop;
+  const pointNodes = kids(bend, 'BendPoint');
+  let points;
+  if (pointNodes.length) {
+    points = pointNodes.map((point) => {
+      const offset = Number.parseFloat(textOf(point, 'BendOffset', ''));
+      const value = Number.parseFloat(textOf(point, 'BendValue', ''));
+      if (!Number.isFinite(offset) || !Number.isFinite(value)) return null;
+      return {
+        at: Math.max(0, Math.min(1, offset / 60)),
+        semitones: Math.max(-12, Math.min(12, value / 2))
+      };
+    });
+  } else {
+    // GP8 的简式推弦：Origin / Destination 各给 0–100 的时值百分比与全音百分比。
+    const originOffset = bendFloat(note, 'BendOriginOffset');
+    const originValue = bendFloat(note, 'BendOriginValue');
+    const destinationOffset = bendFloat(note, 'BendDestinationOffset');
+    const destinationValue = bendFloat(note, 'BendDestinationValue');
+    if (![originOffset, originValue, destinationOffset, destinationValue].every(Number.isFinite)) return null;
+    points = [
+      { at: Math.max(0, Math.min(1, originOffset / 100)), semitones: originValue / 50 },
+      { at: Math.max(0, Math.min(1, destinationOffset / 100)), semitones: destinationValue / 50 }
+    ];
+  }
+  points = points
+    .filter(Boolean)
+    .sort((a, b) => a.at - b.at);
+  if (!points.length || !points.some((point) => point.semitones !== 0)) return null;
+  if (points[0].at > 0) points.unshift({ at: 0, semitones: 0 });
+  const unique = [];
+  for (const point of points) {
+    const previous = unique[unique.length - 1];
+    if (previous && Math.abs(previous.at - point.at) < 0.0001) unique[unique.length - 1] = point;
+    else unique.push(point);
+  }
+  const max = Math.max(...unique.map((point) => point.semitones));
+  const last = unique[unique.length - 1].semitones;
+  const kind = unique[0].at === 0 && unique[0].semitones > 0
+    ? 'prebend'
+    : last < max ? 'release' : 'bend';
+  return { points: unique, kind, text: bendText(max) };
+}
+
+function bendFloat(note, name) {
+  const prop = noteProp(note, name);
+  return prop ? Number.parseFloat(textOf(prop, 'Float', '')) : NaN;
+}
+
+function bendText(semitones) {
+  if (semitones > 0 && semitones < 1) return '¼';
+  if (semitones >= 1 && semitones < 1.75) return '½';
+  if (semitones >= 1.75 && semitones < 2.5) return 'Full';
+  const tones = semitones / 2;
+  const whole = Math.floor(tones + 0.01);
+  const half = tones - whole >= 0.25 ? '½' : '';
+  return `${whole}${half}`;
+}
+
 function kindFret(kindValue) {
   const value = kindFretBody(kindValue);
   if (typeof value?.fret === 'number') return Math.round(value.fret);
@@ -853,7 +917,7 @@ function slideInKind(flags) {
 function applyTechniques(measures, entries, issues) {
   const stats = {
     tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
-    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, skipped: 0
+    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, skipped: 0
   };
   const seenTies = new Set();
   const byString = new Map();
@@ -938,6 +1002,7 @@ function applyTechniques(measures, entries, issues) {
       if ((item.modifiers || []).some((m) => m.dotted)) stats.dotted += 1;
       if ((item.modifiers || []).some((m) => m.tuplet)) stats.tuplet += 1;
       if ((item.modifiers || []).some((m) => m.cut)) stats.cut += 1;
+      if ((item.modifiers || []).some((m) => m.bend)) stats.bend += 1;
       const fretBody = kindFretBody(item.kind);
       if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
       if (fretBody?.palm_muted) stats.palmMute += 1;
@@ -962,12 +1027,12 @@ const MAPPED_LABELS = [
   ['dotted', '附点'],
   ['tuplet', '三连音'],
   ['harmonic', '泛音'],
+  ['bend', '推弦'],
   ['palmMute', '手掌闷音'],
   ['cut', '切音']
 ];
 
 const DEGRADED_FLAGS = [
-  ['bend', '推弦 / 预推弦 / 释放', ['Bended', 'Bend']],
   ['vibrato', '揉弦 / 宽幅揉弦', ['Vibrato', 'VibratoWTremBar']],
   ['letRing', 'Let Ring', ['LetRing']],
   ['ghost', '幽灵音', ['Ghost']],
@@ -1301,6 +1366,8 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         if (entry.event.dots) modifiers.push(modifier.dotted(entry.event.dots));
         if (entry.event.tuplet) modifiers.push(modifier.tuplet(entry.event.tuplet.num, entry.event.tuplet.den));
         if (kindFretBody(entry.kind)?.staccato) modifiers.push(modifier.cut());
+        const bend = bendPoints(entry.note);
+        if (bend) modifiers.push(modifier.bend(bend.points, { kind: bend.kind, text: bend.text }));
         const item = {
           tick,
           duration: entry.event.duration,
