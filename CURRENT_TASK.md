@@ -1,86 +1,65 @@
-# CURRENT_TASK-0.2.3-dev-gp-fixes
+# CURRENT_TASK-0.2.3-dev-gp-import-batch2
 
-> 状态：第一批已完成，M1、M2、M3、M4 均真机已验（2026-12-04）
+> 状态：进行中，M5 开工（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
-> 当前批次：`M1–M4` GP 可用性修复
-> 编号：本轮任务表统一用 `M1`、`M2` … 连续编号，不再使用带横杠的层级编号；历史归档里的 `M1–M9` 只用于旧档追溯。
+> 当前批次：`M5–M7` GP 导入 v2 第二批
+> 编号：本轮统一用 `M5`、`M6`、`M7`；第一批 `M1–M4` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-fixes.md`。
+> 关联方案：[docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)
 
 ## 当前阶段
 
-`0.2.3` 已发布，GP 导入首版已冻结。下一版任务表已写入 [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)，当前从 `M1–M4` 的 GP 可用性修复批开始。
+`0.2.3` dev 继续。第一批 `M1–M4` 已收口；第二批把琶音从“未识别”补到可听可看，用自动化断言守住和弦图，再补真实样本缺口。
 
-`M1`、`M2`、`M3`、`M4` 已完成。`M2` 把连续三连音改为按每 `num` 个音一组画括号：17 bars 第 6 小节的 6 个三连音八分现在是两条 `3`，第 10 小节的连续三组也按组显示。`M3` 已把 17 bars 的共享起点内外两层反复完整展开为 24 步、总 tick `45120`，真机总时长从旧的约 50 s 变为 60.6 s。`M4` 把扫弦相邻弦间隔从 `12 ms` 调到 `18 ms`，并加入起手强、收尾弱的力度差；真机确认上下扫方向可辨，18 ms 速度合适，力度差略生硬但可接受。
-
-第一批 `M1–M4` 到此完成。第二批 `M5–M7` 未开工。
+先做 `M5`，再做 `M6`，最后做 `M7`；每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M1 | GP 播放页返回按钮 | P0 | native 从书架打开 GP 记录后，左上角返回可见，点击回到书架 | 已完成 |
-| M2 | 三连音分组修正 | P0 | 连续三连音按每 `num` 个音一组，6 个三连音八分画两条 `3` 括号 | 已完成 |
-| M3 | 嵌套反复解析修正 | P0 | 17 bars 的共享起点内外两层反复完整展开，不再漏掉外层反复 | 已完成 |
-| M4 | 上扫 / 下扫音频差异 | P1 | 上扫高音弦先出，下扫低音弦先出，A/B 可辨 | 已完成 |
+| M5 | 琶音识别与音效 | P1 | GPIF `Arpeggio` 进入谱面与播放，方向可辨，报告不再算未识别 | 进行中 |
+| M6 | 和弦指法图自动化专项断言 | P0 | 解析 `DiagramCollection`，断言和弦名、弦位、品位、`start_tick` / `end_tick` | 未开工 |
+| M7 | 真实样本缺口补齐 | P0 | 双附点、混合 tuplet、真实 PalmMute / Staccato、真实 3/4、trailing ending、多行歌词 Offset、Slide Flags 8/64/128 逐项有样本与测试或书面豁免 | 未开工 |
 
-执行顺序按 `M1 → M2 → M3 → M4`。`M1`、`M2`、`M3`、`M4` 均已完成；第一批收口。
+执行顺序按 `M5 → M6 → M7`。`M5` 是用户可感知的听感与谱面变化，`M6` 是测试信任，`M7` 是覆盖收口。
 
-## M1–M4 验收口径
+## M5–M7 验收口径
 
-### M1 GP 播放页返回按钮
+### M5 琶音识别与音效
 
-- 代码落点：`js/components/sheet-reader.js` 的 `openGpLiteRecord()` / `openGpLiteDraft()`；`gp-lite/engine/pages/player.template.html` 的 `APP_MODE` / `app-back`。
-- 根因方向：`openGpLiteDraft()` 会给 native 设置 `app=1`，`openGpLiteRecord()` 当前没有，导致 `APP_MODE` 不成立、`app-back` 不显示。
-- 验收：真机 360×900 从书架打开 `.gp` 记录，左上角返回按钮可见；点击回到书架；草稿入口和普通阅读器返回不回归。
-- 当前结果：`npm run check` 通过；干净构建 dev APK `dist/dev/GuitarShell-dev-20261204-1229-efa384b.apk`（`efa384b`），已覆盖安装到 Android 13 真机 `ca14b16`。真机从书架打开 `17 bars test.gp` 后左上角返回按钮可见，点击回到书架；GT 草稿入口返回按钮正常；无头 Edge 360×900 模拟 native 得到 `app=1`、`body.app-mode` 成立，非 native 不带 `app=1` 且返回按钮隐藏。
-- 证据：`dist/gp-import-samples/extracted/render/m1-gp-back-real-1080x2400.png`、`m1-gp-return-real-1080x2400.png`、`m1-draft-back-real-1080x2400.png`。
-- 边界：只修 GP 记录入口参数与返回显示，不改全局层级栈。
+- 背景：当前 `beatStrum()` 只读 `Brush`，`Arpeggio` 没有进入 `kind.strum` / 音频事件；`layout.js`、`render-svg.js` 有旧琶音分支，但 GP 导入链路没接上。
+- 代码落点：`gp-lite/engine/proto/gpif.js` 的 `beatStrum()` 与 `kind.strum` 生成；`model.js` 的 `kind.strum`；`tab-render-svg.js` 的 `drawStrumArrows()`；`audio-scheduler.js` 的 `collectStrumEvents()`。
+- 目标：GPIF Beat 的 `Arpeggio` 读入方向 `Up` / `Down`，与 Brush 区分；谱面显示琶音标记；播放按方向逐音错开，琶音间隔明显长于扫弦；`techStats` / 报告不再把 Arpeggio 当未识别。
+- 验收：合成 GPIF 同时含 Brush 与 Arpeggio，断言 `kind.strum.technique`、方向、弦范围；调度器断言起音顺序与间隔；真实样本至少一份琶音可听；360×900 谱面不出现 `NaN`。
+- 边界：不改音源，不做 Rasgueado，不做 GP 自定义琶音速度曲线；琶音先固定一个可听间隔，后续按真机听感再调。
 
-### M2 三连音分组修正
+### M6 和弦指法图自动化专项断言
 
-- 代码落点：`gp-lite/engine/proto/tab-render-svg.js` 的 `drawTuplets()`。
-- 根因方向：当前会把连续相同 `num/den` 的 tuplet 合并成一条括号，导致 6 个三连音八分只画一条跨 6 个音的 `3`。
-- 验收：17 bars 第 6 小节显示两条 `3` 括号，每条覆盖 3 个音；普通单组三连音、非连续 tuplet 不回归。
-- 边界：只改分组与括号绘制，不改节奏解析和播放 tick。
-- 当前结果：`drawTuplets()` 改为每个 `num` 个音收口一次；新增 `gp-lite/engine/tests/tab-render-tuplet.test.mjs`，断言 17 bars 第 6 小节有 6 个 tuplet 音、SVG 出现 2 个 `tuplet-mark` 且无 `NaN`。全量单测 `73/73` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。
-- 构建与真机：dev APK `dist/dev/GuitarShell-dev-20261204-1240-38948ce-dirty.apk`（`0.2.3-dev.20261204-1240` / `versionCode 144`，`5,088,079` 字节，SHA-256 `16972130EF253D1D5F10604384C96A4D76D66302670C5D970350563208FA142B`）已覆盖安装到 Android 13 真机 `ca14b16`。17 bars 第 6 小节显示两条 `3` 括号；第 10 小节连续三组三连音也按组显示，不再出现跨组合并。
-- 证据：`dist/gp-import-samples/extracted/render/m2-m6d.png`（真机第 6 小节两条括号）、`m2-m6e.png`（真机第 10 小节连续三组分组）、`m2-tuplet-m6-720.png` 与 `m2-tuplet-m6.svg`（第 6 小节单独渲染，2 个 `3` 括号）、`m2-done.png`（测试结束回书架）。
+- 背景：和弦图当前只靠截图人工核对，没有自动化 golden；GP `DiagramCollection` 只取名称，不校验弦位、品位与和弦持续时间。
+- 代码落点：`gpif.js` 的 `DiagramCollection` / `ChordCollection` 读取；`chord-resolve.js`、`chord-diagram.js`、`tab-render-svg.js`；新增 `gpif-chord-diagram.test.mjs` 或扩展 `gpif-import.test.mjs`。
+- 目标：按真实样本结构与弦名、弦位、品位、`start_tick` / `end_tick`；补 SVG 结构断言或 golden，关闭“只能靠人工看图”的测试缺口。
+- 验收：至少一份真实 GP 样本的 `DiagramCollection` 被正确读取；和弦名、弦位、品位与 `start_tick` / `end_tick` 有测试；SVG 含对应和弦图结构；内置库回退不回归。
+- 边界：M6 只做保真断言，不强制所有和弦都用 GP 原图；内置库回退保留。是否用 GP 自定义 Voicing 渲染，留到 `M13` 评估。
 
-### M3 嵌套反复解析修正
+### M7 真实样本缺口补齐
 
-- 代码落点：`gp-lite/engine/proto/gpif.js` 的 `buildGpPlayOrder()` / `collectEndingGroups()`；`gp-lite/engine/proto/play-plan.js` 的 `buildPlayPlan()` 读取结果。
-- 复现样本：`gp-lite/samples/gp/17-bars-test/17-bars-test.gp`。
-- 结构：`m11` 为 `Repeat start`；`m12` 为内层 `Repeat end count=2`；`m14` 为外层 `Repeat end count=2` + 第一结尾；`m15` 为第二结尾。
-- 正确顺序：`m1–m10 → m11–m12 ×2 → m13 → m14 → m11–m12 ×2 → m13 → m15 → m16–m17`。
-- 验收：`play_order` 为 24 步，总 tick `45120`；`repeatBlocks` 至少表达内层 `[11–12]` 与外层 `[11–14]`；第一遍落 `m14`，第二遍落 `m15`；简单反复、count > 2、一二结尾不回归。
-- 边界：只补共享起点的嵌套反复，不扩大为完整 GP 反复语义重写；不把当前 20 步结果当正确基线。
-- 当前结果：`buildGpPlayOrder()` 改为按每个 `|:` 到下一个 `|:` 之间的全部 `:|` 建块，最后一个为外层、前面为共享起点内层；播放时递归展开内层，外层每遍先展开 body 再附对应结尾。17 bars 得到 `repeatBlocks` 外层 `[11–14]` + 内层 `[11–12]`，`endings` 为 m14 `[1]`、m15 `[2]`，`play_order` 24 步、总 tick `45120`。
-- 测试：新增 `gp-lite/engine/tests/gpif-nested-repeat.test.mjs`，断言完整 24 步顺序、`45120` tick、内外层块与两个结尾。全量单测 `74/74` 通过；`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。
-- 构建与真机：dev APK `dist/dev/GuitarShell-dev-20261204-1305-f27b7f0-dirty.apk`（`5,089,770` 字节，SHA-256 `843BBB5C2E7B847D93BE7CCA1C18FBC67FC21894FC94D2D974BC0E1D98C99FD4`）已覆盖安装到 Android 13 真机 `ca14b16`。播放页总时长 60.6 s；38.6 s 落在 1 结尾 m14，41.6 s 回到 m11 第二遍，确认外层反复生效。
-- 证据：`dist/gp-import-samples/extracted/render/m3-player.png`（Info 显示 `repeat_normalized` 11–14）、`m3-m14-follow.png`、`m3-m11-back-follow.png`、`m3-follow-on.png`（播放结束 60.6 s）。
-
-### M4 上扫 / 下扫音频差异
-
-- 代码落点：`gp-lite/engine/proto/audio-scheduler.js` 的 `collectStrumEvents()`；`gp-lite/engine/proto/gpif.js` 的 `beatStrum()`。
-- 目标顺序：上扫高音弦先出，下扫低音弦先出。原链路方向排序已正确，实际问题是固定 `12 ms` 在手机上太弱。
-- 验收：同一和弦做上 / 下扫 A/B；单测断言起音顺序；真机听感能分辨。
-- 当前结果：`STRUM_STEP_SECONDS` 从 `0.012` 改为 `0.018`；新增 `STRUM_LEVEL_SWING = 0.1`，按起手到收尾把 `velocity` 从约 `1.05` 线性降到 `0.95`。`gpif-strum.test.mjs` 增加 velocity 递减与调度器级断言，确认 Down `[6,5,4]`、Up `[1,2,3]` 的 `when` 分别按 `18 ms` 错开。`gpif-accent.test.mjs` 与 `sheet-p3.test.mjs` 同步更新。扫弦专项 `4/4`、全量单测 `75/75` 通过，`npm run check` 通过。
-- 构建与真机：dev APK `dist/dev/GuitarShell-dev-20261204-1324-33e4e4b-dirty.apk`（`5,090,018` 字节，SHA-256 `E5356D4592652A8B382265474DC685A05984635976CA7B2B6695BE1DB629496D`）已覆盖安装到 Android 13 真机 `ca14b16`。17 bars 第 3–4 小节 pause 在 6.3 s 起听，用户确认上下扫有方向差异，`18 ms` 速度合适，力度差略生硬但可接受。
-- 证据：`dist/gp-import-samples/extracted/render/m4-m3-ready.png`。
-- 边界：不改扫弦采样音源，不做音色专项；音色整体优化仍悬置。
+- 背景：当前能力地图仍列着多处真实样本缺口，合成样本只能证明代码分支，不能证明真实 GP 文件覆盖。
+- 清单：双附点、混合 / 跨小节 tuplet、真实 Note 级 PalmMute / Staccato、真实 3/4 歌曲、repeat close 后多小节 trailing ending、多行歌词 Offset、Slide Flags `8/64/128`。
+- 代码落点：`gpif.js` 的节奏、Note 技巧、歌词、反复、滑音解析；对应 `gpif-*.test.mjs`。
+- 目标：每项至少一份真实样本 + 单测，或书面写明无样本豁免；报告四类计数与真实样本对账。
+- 验收：清单逐项有结论；新增测试进入全量；真实样本解析报告无新增 `Warning` / `Error`；360×900 与真机抽查通过。
+- 边界：不扩大到 GP3–GP5、多轨、7/8 弦；没有真实样本的项必须书面豁免，不拿合成样本冒充真实覆盖。
 
 ## 回归与发布口径
 
 - 小修回归固定先跑 360×900/deep 一组（四抽一）；触及边界再升级。
-- 代码批次完成后跑 `npm run check` 与 GP 引擎单测；`M1`、`M3`、`M4` 需要真机复核。
-- 每个阶段性任务完成立即推送 `dev`，不攒批量。
+- `M5`、`M7` 需要真机复核；`M6` 以 SVG / 结构断言与 360×900 截图为主。
+- 代码批次完成后跑 `npm run check` 与 GP 引擎单测；每个阶段性任务完成立即推送 `dev`。
 - 未经真机验证的构建保持 dev 版；验证通过后才可改正式版号。
+- 第二批不预占版本号，是否进入下一个稳定版在批次收口时再定。
 
 ## 后续批次
 
 | 批次 | 包含 | 状态 |
 | --- | --- | --- |
-| 第二批 `M5–M7` | M5 琶音识别与音效；M6 和弦指法图自动化断言；M7 真实样本缺口补齐 | 未开工 |
 | 第三批 `M8–M12` | M8 推弦 / 预推弦 / 释放；M9 普通揉弦；M10 Let Ring / Ghost；M11 震音 / 装饰音；M12 人工泛音 / 复杂泛音 | 未开工 |
 | 第四批 `M13–M14` | M13 和弦指法图保真；M14 D.S. / D.C. / Coda / Fine | 未开工 |
-
-完整范围、非目标和验收矩阵见 [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)。
