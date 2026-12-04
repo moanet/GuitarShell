@@ -112,6 +112,7 @@
 - `白色公路.gp` 首轨 6 处 `HType=Natural`、`HFret=12.000000`，均为 G 弦 / B 弦 12 品；解析 `type:'natural'`、`midi:null`，按同品普通音高发声，报告 `degraded.natural_harmonic = 6`。真机 Info 显示“泛音 6”，与解析一致。
 - `guitarpro8__faulty.gp`（Marooned）66 处 `HType=Artificial`、`HFret=12`，均不在 App 采用的首轨；首轨读取口径下不计入真实覆盖，只能作为结构样本，不能声称首轨人工泛音覆盖。
 - 本地全部 `.gp` 扫描后，首轨 `Artificial` / `PinchHarmonic` 均为 0；`tap` / `semi` / `feedback` 也未出现。人工 / pinch 仍只用合成夹具 `dist/m12-harmonic-test.gp` 验证，覆盖文档保留缺口。
+- 真机听感：用户反馈泛音音效与普通音没有差别。当前自然泛音仍按同品普通音高发声，转音频专项 A6 统一处理。
 
 ## 回归
 

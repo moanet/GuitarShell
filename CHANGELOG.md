@@ -62,6 +62,7 @@
 
 **变更**
 
+- M8–M12 音频听感统一转专项：用户反馈 M8 推弦、M9 揉弦、M10 Let Ring / Ghost、M11 震音、M12 泛音均未达到听感要求；已汇总到 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)（A1–A6），建议单独一版集中处理。第三批 M8–M12 已归档，音频问题不阻塞第四批 M13–M14。
 - 播放器 Info 只对 dev 可见：正式构建隐藏 `Info` 诊断块，`Warning` / `Error` 仍保留；dev 构建通过播放器 `v` 中的 `-dev.` 或本地 `dev=1` 显示全部诊断。正式版不再把“变拍 / 结尾 / 导入报告”等调试信息堆在曲谱上方。
 - 17 bars 样本整理：`gp-lite/17 bars test/` 移入 `gp-lite/samples/gp/17-bars-test/`，文件统一为 `17-bars-test.gp` / `.gpx` / `.gp5`；README 按 App 实际解析重写，明确第 16 小节为单声部、和弦列不生成和弦图、`.gp5` 只走拒绝路径；`gpif-import.test.mjs` 的真实 `.gp5` 路径同步。
 
