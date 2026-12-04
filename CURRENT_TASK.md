@@ -1,21 +1,21 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.2.3-dev-gp-fixes
 
-> 状态：已排期，未开工（2026-12-04）
+> 状态：进行中，M1 代码完成，待真机复核（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
 > 当前批次：`M1–M4` GP 可用性修复
 > 编号：本轮任务表统一用 `M1`、`M2` … 连续编号，不再使用带横杠的层级编号；历史归档里的 `M1–M9` 只用于旧档追溯。
 
 ## 当前阶段
 
-`0.2.3` 已发布，GP 导入首版已冻结。下一版任务表已写入 [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)，当前从 `M1–M4` 的 GP 可用性修复批开始排。
+`0.2.3` 已发布，GP 导入首版已冻结。下一版任务表已写入 [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)，当前从 `M1–M4` 的 GP 可用性修复批开始。
 
-本轮只写任务表，不改代码、不构建、不预占版本号。确定开工后，再把本文档标题改为 `CURRENT_TASK-0.2.3-dev-gp-fixes`，文件名仍保持 `CURRENT_TASK.md`。
+`M1` 代码已完成：`openGpLiteRecord()` 在 native 下补 `app=1`，播放页 `APP_MODE` 成立。`npm run check` 通过，dev APK 已构建；无头 Edge 模拟 native 验证了返回按钮显示、点击回书架、草稿入口与 Web 非 native 不回归。真机 `ca14b16` 当前未连接，待补 360×900 复核。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M1 | GP 播放页返回按钮 | P0 | native 从书架打开 GP 记录后，左上角返回可见，点击回到书架 | 待开工 |
+| M1 | GP 播放页返回按钮 | P0 | native 从书架打开 GP 记录后，左上角返回可见，点击回到书架 | 待真机复核 |
 | M2 | 三连音分组修正 | P0 | 连续三连音按每 `num` 个音一组，6 个三连音八分画两条 `3` 括号 | 待开工 |
 | M3 | 嵌套反复解析修正 | P0 | 17 bars 的共享起点内外两层反复完整展开，不再漏掉外层反复 | 待开工 |
 | M4 | 上扫 / 下扫音频差异 | P1 | 上扫高音弦先出，下扫低音弦先出，A/B 可辨 | 待开工 |
@@ -29,6 +29,8 @@
 - 代码落点：`js/components/sheet-reader.js` 的 `openGpLiteRecord()` / `openGpLiteDraft()`；`gp-lite/engine/pages/player.template.html` 的 `APP_MODE` / `app-back`。
 - 根因方向：`openGpLiteDraft()` 会给 native 设置 `app=1`，`openGpLiteRecord()` 当前没有，导致 `APP_MODE` 不成立、`app-back` 不显示。
 - 验收：真机 360×900 从书架打开 `.gp` 记录，左上角返回按钮可见；点击回到书架；草稿入口和普通阅读器返回不回归。
+- 当前结果：`npm run check` 通过；dev APK `dist/dev/GuitarShell-dev-20261204-1225-a05bba2-dirty.apk` 已构建。无头 Edge 360×900 模拟 native 打开 `.gp` 得到 `app=1`，`#app-back` 可见、`body.app-mode` 成立，点击回到 `index.html`；`.gtm` 草稿入口仍带 `draft=1&app=1`；非 native 打开不带 `app=1` 且返回按钮隐藏。
+- 待办：真机 `ca14b16` 连接后补 360×900 复核，再收 M1。
 - 边界：只修 GP 记录入口参数与返回显示，不改全局层级栈。
 
 ### M2 三连音分组修正

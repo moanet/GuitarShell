@@ -67,7 +67,7 @@ GuitarShell/
 │  └─ player.html / editor.html  构建产物
 ├─ lab/                          后续实验区（不参与正式构建）
 ├─ docs/
-│  ├─ GP_IMPORT v2.md            下一版 GP 导入专项方案（任务表已排，M1–M4 待开工）
+│  ├─ GP_IMPORT v2.md            下一版 GP 导入专项方案（任务表已排，M1 进行中）
 │  ├─ Standard/                  当前规范区：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
 │  ├─ dev/                       开发流程与一次性设计记录（DEVELOPMENT_WORKFLOW 等）
 │  ├─ history/                   历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（仅本地，不入库）
@@ -79,6 +79,6 @@ GuitarShell/
 │  └─ qr_code/                   二维码素材
 ├─ README.md                     项目说明、功能、同步方法与目录结构
 ├─ CHANGELOG.md                  逐版本交付、测试与决策记录
-├─ CURRENT_TASK.md               当前迭代目标、范围与验收（M1–M4 待开工）
+├─ CURRENT_TASK.md               当前迭代目标、范围与验收（M1 进行中）
 ├─ TASK.md                       长期工程维护手册：基线、路线、待办、风险、门禁与避坑
 └─ 项目目录结构.txt              本文件

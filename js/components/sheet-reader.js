@@ -2540,15 +2540,19 @@ class SheetReader extends HTMLElement {
       if (dev) params.set('dev', dev);
     };
 
+    const appendNativeAppParam = (params) => {
+      const native = !!(window.Capacitor
+        && typeof window.Capacitor.isNativePlatform === 'function'
+        && window.Capacitor.isNativePlatform());
+      if (native) params.set('app', '1');
+    };
+
     const openGpLiteDraft = (text, name, format, scoreId = '') => {
       localStorage.setItem('gs-gp-lite-source', text);
       localStorage.setItem('gs-gp-lite-name', name);
       localStorage.setItem('gs-gp-lite-format', format);
-      const native = !!(window.Capacitor
-        && typeof window.Capacitor.isNativePlatform === 'function'
-        && window.Capacitor.isNativePlatform());
       const params = new URLSearchParams({ draft: '1' });
-      if (native) params.set('app', '1');
+      appendNativeAppParam(params);
       if (scoreId !== '' && scoreId != null) params.set('scoreId', String(scoreId));
       appendGpLiteBuildHint(params);
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
@@ -2558,6 +2562,7 @@ class SheetReader extends HTMLElement {
       const id = score?.id || score?.scoreId || '';
       if (id === '' || id == null) { showToast('乐谱记录不可用'); return; }
       const params = new URLSearchParams({ scoreId: String(id), format: 'gp' });
+      appendNativeAppParam(params);
       appendGpLiteBuildHint(params);
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
