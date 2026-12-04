@@ -80,6 +80,7 @@ export function renderTabSVG(score, layout, options = {}) {
     drawStringLabels(out, system, layout, color, stringLabels);
     drawBarlines(out, system, color);
     drawRepeatMarks(out, system, color);
+    drawNavigationMarks(out, system, color);
     drawMeasureNumbers(out, system, color);
     drawTimeSignatureChanges(out, system, color);
     drawRests(out, system, layout, color);
@@ -242,6 +243,39 @@ function drawEndingBrackets(out, system, color) {
         anchor: 'start'
       }));
     }
+  }
+}
+
+
+const NAV_MARK_LABELS = {
+  segno: 'Segno',
+  segno_segno: 'Segno Ⅱ',
+  coda: 'Coda',
+  double_coda: 'Coda Ⅱ',
+  fine: 'Fine',
+  da_capo: 'D.C.',
+  da_segno: 'D.S.',
+  da_segno_segno: 'D.S.S.',
+  da_coda: '→Coda',
+  da_double_coda: '→Coda Ⅱ'
+};
+
+// 导航记号单独占一行，避免和反复房子、小节号、和弦图抢位置。
+function drawNavigationMarks(out, system, color) {
+  if (!system.measures.some((box) => box.measure?.navigation)) return;
+  const y = system.navTop + 10;
+  for (const box of system.measures) {
+    if (segStart(box) > 0.01) continue;
+    const nav = box.measure?.navigation;
+    if (!nav) continue;
+    const parts = [];
+    if (nav.target === 'coda' && nav.to_coda) parts.push('To Coda');
+    else if (nav.target) parts.push(NAV_MARK_LABELS[nav.target] || nav.target);
+    if (nav.jump) parts.push(NAV_MARK_LABELS[nav.jump] || nav.jump);
+    if (!parts.length) continue;
+    const label = parts.join('·');
+    const kind = [nav.target ? `target-${nav.target}` : '', nav.jump ? `jump-${nav.jump}` : ''].filter(Boolean).join(' ');
+    out.push(`<text class="navigation-mark" data-measure="${(box.index ?? 0) + 1}" data-nav="${kind}" x="${round(box.x + 2)}" y="${round(y)}" font-family="${FONT}" font-size="8.5" font-weight="700" fill="${color.accent}" text-anchor="start" dominant-baseline="middle">${label}</text>`);
   }
 }
 

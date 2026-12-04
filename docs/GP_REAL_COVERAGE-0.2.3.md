@@ -1,4 +1,4 @@
-# GP 真实样本覆盖审计（0.2.3 dev / M7 基线 + M8–M13 补记）
+# GP 真实样本覆盖审计（0.2.3 dev / M7 基线 + M8–M14 补记）
 
 > 日期：2026-12-04
 > 范围：`I:\吉他` 下 18 份可解析 `.gp` / `.gpx`，另有 2 份 GP7 和弦图样本用于 M6。
@@ -122,6 +122,15 @@
 - 横按只从 GP `Fingering` 推断：同一手指、同一品的多个落点跨度 ≥ 2 才画胶囊；`D` 高把位 `5fr` 通过结构断言；`F/A` `5fr`、`Csus2` `3fr` 在真实样本预览中显示正常；普通开放和弦不误画横按。
 - 回退口径：`Diagram` 缺失、`string_count != 6` 或没有任何有效弦位时，仍走手工库 / 生成候选；非 6 弦结构守卫已加入 `gpif-chord-diagram.test.mjs`。
 - 真机待 `ca14b16` 连接后抽查；当前只完成代码、单测与 360 / 720 宽浏览器预览，不把预览当成真机覆盖。
+
+
+### M14 D.S. / D.C. / Coda / Fine 真实覆盖
+
+- `Shape of my heart.gp`：54 个 MasterBar。m9 `Target=Segno`，m32 `Target=Coda` + 反复结束 + 第 1 结尾，m46 `Jump=DaSegno`，m47 `Target=DoubleCoda`。解析为 93 步：m46 先播当前小节，再回 m9；回跳后 m32 作为 To Coda 落点，转 m47 `DoubleCoda`；没有 `direction_*` Warning。
+- `雨下一整晚.gp`：70 个 MasterBar。m34 `Jump=DaCoda`，m69 `Target=Coda`。解析为 36 步：m34 后直接进入 m69，m35–m68 不进入 `play_order`。
+- `诗人的眼泪.gp`：38 个 MasterBar。m38 `Target=Fine`，没有回跳。解析为 61 步，`Fine` 只作谱面记号，不截断线性播放；既有 4 条 `voice_conflict` 仍是双声部口径，不是导航新增。
+- 18 份可解析 `.gp` 中只有这 3 份含 `Directions`；`Coda` / `DoubleCoda` 并存的启发式只在 `Shape of my heart` 成立，其余样本没有足够数据验证多次嵌套。
+- 谱面：360 宽真实样本分别出现 `Segno` / `To Coda` / `D.S.` / `Coda Ⅱ`、`→Coda` / `Coda`、`Fine`，导航行独立占 14 dp，无 `NaN`。真机待与 M13 合并抽查，浏览器预览不算真机覆盖。
 
 ## 回归
 

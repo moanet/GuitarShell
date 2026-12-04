@@ -864,6 +864,198 @@ function collectEndingGroups(measures, start, close, scanEnd, count, issues) {
   return groups;
 }
 
+const DIRECTION_TARGETS = new Map([
+  ['fine', 'fine'],
+  ['segno', 'segno'],
+  ['segnosegno', 'segno_segno'],
+  ['coda', 'coda'],
+  ['doublecoda', 'double_coda']
+]);
+
+const DIRECTION_JUMPS = new Map([
+  ['dacapo', { jump: 'da_capo' }],
+  ['dasegno', { jump: 'da_segno' }],
+  ['dasegnosegno', { jump: 'da_segno_segno' }],
+  ['dacoda', { jump: 'da_coda' }],
+  ['dadoublecoda', { jump: 'da_double_coda' }],
+  ['dacapoalcoda', { jump: 'da_capo', al: 'coda' }],
+  ['dacapoaldoublecoda', { jump: 'da_capo', al: 'double_coda' }],
+  ['dacapoalfine', { jump: 'da_capo', al: 'fine' }],
+  ['dasegnoalcoda', { jump: 'da_segno', al: 'coda' }],
+  ['dasegnoaldoublecoda', { jump: 'da_segno', al: 'double_coda' }],
+  ['dasegnoalfine', { jump: 'da_segno', al: 'fine' }],
+  ['dasegnosegnoalcoda', { jump: 'da_segno_segno', al: 'coda' }],
+  ['dasegnosegnoaldoublecoda', { jump: 'da_segno_segno', al: 'double_coda' }],
+  ['dasegnosegnoalfine', { jump: 'da_segno_segno', al: 'fine' }]
+]);
+
+function directionKey(raw) {
+  return String(raw || '').toLowerCase().replace(/[^a-z]/g, '');
+}
+
+// GPIF 的 Directions 只有 Target / Jump 两个子节点；al Coda / al Fine 既可能
+// 直接写在 Jump 里，也可能要靠谱面里的目标来推断，因此统一保留为可选 al。
+function parseDirections(masterBar) {
+  const node = kid(masterBar, 'Directions');
+  if (!node) return null;
+  const target = DIRECTION_TARGETS.get(directionKey(textOf(node, 'Target', ''))) || null;
+  const jump = DIRECTION_JUMPS.get(directionKey(textOf(node, 'Jump', ''))) || null;
+  if (!target && !jump) return null;
+  return {
+    ...(target ? { target } : {}),
+    ...(jump || {})
+  };
+}
+
+function navigationContext(measures) {
+  const targets = { segno: [], segno_segno: [], coda: [], double_coda: [], fine: [] };
+  for (const measure of measures) {
+    const target = measure.navigation?.target;
+    if (target && targets[target]) targets[target].push(measure.index);
+  }
+  const doubleCodaTarget = targets.double_coda.length ? targets.double_coda[targets.double_coda.length - 1] : null;
+  const codaDestination = targets.coda.length ? targets.coda[targets.coda.length - 1] : null;
+  const codaTarget = doubleCodaTarget ?? codaDestination;
+  // GP 用同一个 Coda 记号表示“To Coda 落点”和“尾段入口”的情况很常见：
+  // 出现两次时取第一个作 To Coda 落点、最后一个作尾段；Coda + Double Coda
+  // 并存时，单 Coda 是 To Coda 落点，Double Coda 才是尾段。
+  let toCodaPoint = null;
+  if (doubleCodaTarget !== null) {
+    if (targets.coda.length) toCodaPoint = targets.coda[0];
+    else if (targets.double_coda.length > 1) toCodaPoint = targets.double_coda[0];
+  } else if (targets.coda.length > 1) {
+    toCodaPoint = targets.coda[0];
+  }
+  if (toCodaPoint === codaTarget) toCodaPoint = null;
+  if (toCodaPoint !== null) measures[toCodaPoint].navigation.to_coda = true;
+  return {
+    targets,
+    codaTarget,
+    doubleCodaTarget,
+    toCodaPoint,
+    fine: targets.fine[0] ?? null,
+    segno: targets.segno[0] ?? targets.segno_segno[0] ?? null,
+    segnoSegno: targets.segno_segno[0] ?? null
+  };
+}
+
+function navigationList(measures) {
+  const list = [];
+  for (const measure of measures) {
+    const nav = measure.navigation;
+    if (!nav) continue;
+    list.push({
+      measure: measure.index + 1,
+      ...(nav.jump ? { jump: nav.jump } : {}),
+      ...(nav.al ? { al: nav.al } : {}),
+      ...(nav.target ? { target: nav.target } : {}),
+      ...(nav.to_coda ? { to_coda: true } : {})
+    });
+  }
+  return list;
+}
+
+function applyDirections(measures, baseSteps, context, issues) {
+  const steps = [];
+  let jumped = false;
+  let codaJumped = false;
+  let baseIndex = 0;
+  let linearIndex = null;
+  const append = (measureIndex, pass) => steps.push({ measure_index: measureIndex, pass });
+  const startLinear = (measureIndex) => {
+    linearIndex = measureIndex;
+    baseIndex = baseSteps.length;
+  };
+  const warn = (code, message) => issues.push({ level: 'Warning', code, message });
+
+  while (true) {
+    let index;
+    let pass;
+    if (linearIndex !== null) {
+      if (linearIndex >= measures.length) break;
+      index = linearIndex;
+      pass = 2;
+      linearIndex += 1;
+    } else {
+      if (baseIndex >= baseSteps.length) break;
+      const step = baseSteps[baseIndex];
+      baseIndex += 1;
+      index = step.measure_index;
+      pass = step.pass;
+    }
+
+    const nav = measures[index].navigation;
+    append(index, pass);
+
+    // Fine 只在已经发生过回跳后生效；第一次顺序经过时只当谱面记号。
+    if (nav?.target === 'fine' && jumped) break;
+
+    // D.S./D.C. 回跳后到达 To Coda 落点：本小节照常播放，随后切到尾段。
+    if (nav?.to_coda && jumped && !codaJumped) {
+      if (context.codaTarget === null) {
+        warn('direction_target', `第 ${index + 1} 小节为 To Coda，但谱面没有 Coda 目标，保留线性顺序`);
+      } else {
+        codaJumped = true;
+        startLinear(context.codaTarget);
+        continue;
+      }
+    }
+
+    const jump = nav?.jump;
+    if (!jump) continue;
+
+    if (jump === 'da_coda' || jump === 'da_double_coda') {
+      const target = jump === 'da_double_coda'
+        ? (context.doubleCodaTarget ?? context.codaTarget)
+        : context.codaTarget;
+      if (target === null) {
+        warn('direction_target', `第 ${index + 1} 小节为 ${jump}，但谱面没有对应 Coda 目标，保留线性顺序`);
+        continue;
+      }
+      if (target <= index) {
+        warn('direction_loop', `第 ${index + 1} 小节的 ${jump} 目标在第 ${target + 1} 小节，不是向前跳，已忽略以避免循环`);
+        continue;
+      }
+      if (codaJumped) {
+        warn('direction_nested', `第 ${index + 1} 小节重复出现 Coda 跳转，首版只处理一次，已忽略`);
+        continue;
+      }
+      codaJumped = true;
+      jumped = true;
+      startLinear(target);
+      continue;
+    }
+
+    if (jumped) {
+      warn('direction_nested', `第 ${index + 1} 小节再次出现 ${jump}，首版只处理单层回跳，已忽略`);
+      continue;
+    }
+
+    let target = null;
+    if (jump === 'da_capo') target = measures[0]?.is_pickup ? 1 : 0;
+    else if (jump === 'da_segno') target = context.segno;
+    else if (jump === 'da_segno_segno') target = context.segnoSegno ?? context.segno;
+    if (target === null) {
+      warn('direction_target', `第 ${index + 1} 小节为 ${jump}，但谱面没有对应目标，保留线性顺序`);
+      continue;
+    }
+    if (target >= index) {
+      warn('direction_loop', `第 ${index + 1} 小节的 ${jump} 目标在第 ${target + 1} 小节，不是回跳，已忽略以避免循环`);
+      continue;
+    }
+
+    jumped = true;
+    if (nav.al === 'coda' && context.toCodaPoint === null) {
+      warn('direction_target', `第 ${index + 1} 小节为 ${jump} al Coda，但谱面没有 To Coda 落点，按普通回跳播放`);
+    }
+    if (nav.al === 'fine' && context.fine === null) {
+      warn('direction_target', `第 ${index + 1} 小节为 ${jump} al Fine，但谱面没有 Fine，按普通回跳播放`);
+    }
+    startLinear(target);
+  }
+  return steps;
+}
+
 function buildGpPlayOrder(measures, issues) {
   const steps = [];
   const repeatBlocks = [];
@@ -983,11 +1175,20 @@ function buildGpPlayOrder(measures, issues) {
 
   expandRange(0, measures.length - 1, 1);
 
+  const baseSteps = hasRepeat
+    ? steps
+    : measures.map((measure) => ({ measure_index: measure.index, pass: 1 }));
+  const context = navigationContext(measures);
+  const directional = applyDirections(measures, baseSteps, context, issues);
+  const changed = directional.length !== baseSteps.length
+    || directional.some((step, i) => step.measure_index !== baseSteps[i]?.measure_index);
+
   return {
-    playOrder: hasRepeat ? steps : null,
+    playOrder: (hasRepeat || changed) ? directional : null,
     repeatCount: primaryCount,
     repeatBlocks,
-    endings
+    endings,
+    directions: navigationList(measures)
   };
 }
 
@@ -1191,7 +1392,7 @@ function harmonicKind(note) {
   return noteFlagOn(note, 'Harmonic') ? 'natural' : '';
 }
 
-function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteEntries, techStats, issues, tuning, capo, tempo, timeSignature, repeatCount, repeatBlocks = [], endings = [], playOrder }) {
+function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteEntries, techStats, issues, tuning, capo, tempo, timeSignature, repeatCount, repeatBlocks = [], endings = [], directions = [], playOrder }) {
   const noteCount = noteEntries.length;
   const mutedCount = noteEntries.filter((entry) => {
     const fret = kindFretBody(entry.item.kind);
@@ -1281,7 +1482,10 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   const meterText = timeSignatureChanges.length
     ? ` · 变拍 ${timeSignatureChanges.map((item) => `第 ${item.measure} 小节 ${item.timeSignature}`).join('、')}`
     : '';
-  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText}${meterText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}`;
+  const directText = directions.length
+    ? ` · 导航 ${directions.length} 处（${directions.map((item) => `第 ${item.measure} 小节 ${item.jump || item.target}${item.to_coda ? ' / To Coda' : ''}`).join('、')}）`
+    : '';
+  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText}${meterText}${directText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}`;
 
   return {
     track: { index: trackIndex, number: trackIndex + 1, name: trackName, totalTracks: tracksCount },
@@ -1293,7 +1497,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     noteCount,
     firstTick,
     lastTick,
-    structure: { repeatCount, repeatBlocks, endings, playOrder, timeSignatureChanges },
+    structure: { repeatCount, repeatBlocks, endings, directions, playOrder, timeSignatureChanges },
     mapped,
     degraded,
     ignored,
@@ -1604,6 +1808,15 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       }
     }
 
+    const navigation = parseDirections(masterBar);
+    if (navigation) {
+      measure.navigation = navigation;
+      const parts = [];
+      if (navigation.target) parts.push(`目标 ${navigation.target}`);
+      if (navigation.jump) parts.push(`跳转 ${navigation.jump}`);
+      issues.push({ level: 'Info', code: 'direction', message: `第 ${index + 1} 小节${parts.join('，')}，已纳入导航表` });
+    }
+
     for (const item of items) {
       // 只拒绝“起点已经落在小节容量之外”的音符；跨小节延音是正常现象。
       if (item.tick >= measureCapacity) {
@@ -1630,7 +1843,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
   for (const measure of measures) measure.items = sortItems(measure.items);
 
   const structure = buildGpPlayOrder(measures, issues);
-  const { playOrder, repeatBlocks, endings } = structure;
+  const { playOrder, repeatBlocks, endings, directions } = structure;
   const repeatCount = structure.repeatCount;
   for (const measure of measures) delete measure._ending_values;
 
@@ -1671,6 +1884,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
     repeatCount,
     repeatBlocks,
     endings,
+    directions,
     playOrder
   });
   issues.push({ level: 'Info', code: 'import_report', message: report.message });

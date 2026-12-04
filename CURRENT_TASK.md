@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.3-dev-gp-import-batch4
 
-> 状态：第三批 M8–M12 已归档；M13 代码 / 单测 / 浏览器预览完成，待真机抽查；M14 未开工（2026-12-04）
+> 状态：第三批 M8–M12 已归档；M13、M14 代码 / 单测 / 真实样本 / 浏览器预览完成，待两项合并真机抽查（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
 > 当前批次：`M13–M14` GP 导入 v2 第四批
 > 编号：第四批统一用 `M13`、`M14`；第三批 `M8–M12` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch3.md`。
@@ -14,16 +14,16 @@
 
 第四批做两件事：先判断和弦指法图是否要改用 GP 自定义 Voicing，再补 D.S. / D.C. / Coda / Fine 的跳转语义。两项都只动解析、`play_order`、谱面与报告，不混入音色 / 包络重做。
 
-M13 已给出结论：采用 GP 自定义 Voicing，内置库只做缺失 / 非 6 弦回退。代码落在 `chord-resolve.js` 的 `entryFromDiagram()`、`chord-diagram.js` 的 `data-source="gp"` 与 `tab-render-svg.js` 的 `span.diagram` 传递；专项 5/5、全量 106/106、360 宽真实样本预览无 `NaN`。真机已出 dev 包但设备 `ca14b16` 当前未连接，等设备接上后完成抽查，再开始 M14。
+M13 已给出结论：采用 GP 自定义 Voicing，内置库只做缺失 / 非 6 弦回退。代码落在 `chord-resolve.js` 的 `entryFromDiagram()`、`chord-diagram.js` 的 `data-source="gp"` 与 `tab-render-svg.js` 的 `span.diagram` 传递；专项 5/5、全量 106/106、360 宽真实样本预览无 `NaN`。M14 已并行完成：`Directions` 的 `Target` / `Jump` 进入 `play_order`，合成与真实样本、谱面标记、报告均已覆盖；全量 114/114。两项共用 M14 dev 包，等 `ca14b16` 接上后一起抽查。
 
-执行顺序按 `M13 → M14`。M13 已进入收口，只差真机抽查；M14 已有真实样本，作为第四批主项推进。每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
+执行顺序按 `M13 → M14`。两项代码与自动化验证已完成，只差一次合并真机抽查；M13 抽查和弦图弦位 / 横按 / 把位标签，M14 抽查导航记号与播放跳转。每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
 | M13 | 和弦指法图保真 | P2 | 评估 GP 自定义 Voicing 是否还原原谱；决定继续用内置库重绘还是改用 GP 原图 | 代码完成，待真机 |
-| M14 | D.S. / D.C. / Coda / Fine | P1 | 读取 `MasterBar/Directions` 的 `Target` / `Jump`，把跳转语义纳入 `play_order` 与谱面标记 | 待开工 |
+| M14 | D.S. / D.C. / Coda / Fine | P1 | 读取 `MasterBar/Directions` 的 `Target` / `Jump`，把跳转语义纳入 `play_order` 与谱面标记 | 代码完成，待合并真机 |
 
 ## M13–M14 验收口径
 
@@ -50,6 +50,18 @@ M13 已给出结论：采用 GP 自定义 Voicing，内置库只做缺失 / 非 
 - 目标：读取 `Target`（`Segno` / `Coda` / `DoubleCoda` / `Fine` 等）与 `Jump`（`DaSegno` / `DaCoda` / `DaCapo` 等），生成可解释的 `play_order`；谱面画出对应记号；报告记录跳转点与采用顺序；目标缺失或语义不明确时保留线性顺序并给出 `Warning`，不静默跳错。
 - 验收：合成 GPIF 覆盖一次 D.S. al Coda 与一次 D.C. al Fine；断言 `play_order` 的跳转落点、Coda 段落、Fine 截止与总 tick；真实样本至少核对 `Shape of my heart` 的 `Segno` / `Coda` / `DoubleCoda`、`雨下一整晚` 的 `DaCoda`、`诗人的眼泪` 的 `Fine`；360×900 有对应标记且无 `NaN`；无死循环。
 - 边界：首版只支持单层 D.S. / D.C. 跳转，不处理多次嵌套跳转、跨曲段循环和缺失 Coda 的自动补全；真实样本语义不明时宁可保留线性并报告，不猜播放顺序。
+
+
+#### M14 执行记录（2026-12-04）
+
+- 解析：`gpif.js` 新增 `parseDirections()`，读取 `MasterBar/Directions` 的 `Target` / `Jump`，归一化 `fine`、`segno`、`segno_segno`、`coda`、`double_coda` 与 `da_capo` / `da_segno` / `da_segno_segno` / `da_coda` / `da_double_coda`；`DaCapoAlCoda`、`DaSegnoAlFine` 等组合值拆成 `jump + al`。`measure.navigation` 进入模型，`Info · direction` 记录原始方向。
+- `play_order`：`navigationContext()` 收集目标并决定尾段；同一 `Coda` 出现两次时第一个作 To Coda 落点、最后一个作尾段；`Coda` + `DoubleCoda` 并存时单 `Coda` 作 To Coda、`DoubleCoda` 作尾段。`applyDirections()` 先走反复展开后的 `baseSteps`，遇到 D.S. / D.C. 先播当前小节再回跳，回跳后遇到 To Coda 或 Fine 再切尾段 / 停止；首版只允许一次回跳和一次 Coda 跳转，目标缺失、反向目标与嵌套跳转保留线性并给 `Warning`。
+- 谱面：`tab-layout.js` 在有导航时增加 `navRowHeight = 14` 的独立行，`tab-render-svg.js` 新增 `drawNavigationMarks()`，绘制 `Segno`、`Segno Ⅱ`、`Coda`、`Coda Ⅱ`、`Fine`、`D.C.`、`D.S.`、`D.S.S.`、`→Coda`、`→Coda Ⅱ`；To Coda 显示 `To Coda`。标记带 `data-measure` / `data-nav`，拆行续段不重复画。
+- 报告：`report.structure.directions` 输出 `measure / jump / al / target / to_coda`；摘要增加“导航 N 处（第 X 小节 jump/target…）”。
+- 合成验证：新增 `gpif-directions.test.mjs` 6 条，覆盖 D.S. al Coda（`[1,2,3,4,1,2,8]`）、D.C. al Fine（`[1,2,3,4,5,1,2,3]`）、Da Coda（`[1,2,6]`）、Coda + DoubleCoda、目标缺失 Warning、导航标记布局与 `To Coda` / `D.S.` 文本。
+- 真实样本：`Shape of my heart.gp` 54 小节、93 步，m46 `D.S.` 回 m9，m32 `To Coda` 转 m47 `Coda Ⅱ`；`雨下一整晚.gp` 70 小节、36 步，m34 `DaCoda` 直接进 m69 `Coda`；`诗人的眼泪.gp` 38 小节、61 步，m38 `Fine` 只作记号，不截断线性播放。三份均 `0` 条 `direction_*` Warning（`诗人的眼泪` 仍有既有 `voice_conflict`）。
+- 验证与构建：`gpif-directions.test.mjs` 9/9；全量 `114/114`；`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。360 宽预览 `dist/m14-shape-preview.png`、`dist/m14-rain-preview.png`、`dist/m14-tears-preview.png` 均无 `NaN`。dev 包 `dist/dev/GuitarShell-dev-20261204-1913-0c20ef5-dirty.apk`，`5,119,071` 字节，SHA-256 `D324CD52D1675B1ABA9C5F372B02897C84CDC708E29F225552D35B8AFA716229`；未安装真机。
+- 真机待办：与 M13 合并抽查。M14 看四份标记（`Segno` / `To Coda` / `D.S.` / `Coda Ⅱ`）和播放到 m46 后是否回 m9、再到 m47；`雨下一整晚` 看 m34 后是否直接跳 m69；`诗人的眼泪` 看 m38 `Fine` 是否只显示不提前停止。
 
 ## 回归与发布口径
 
