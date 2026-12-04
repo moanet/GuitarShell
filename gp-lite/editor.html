@@ -3041,47 +3041,49 @@ function buildGpPlayOrder(measures, issues) {
     for (let k = from; k <= to; k += 1) append(measures[k], pass);
   };
 
-  let i = 0;
-  while (i < measures.length) {
-    if (!measures[i].repeat_start) {
-      append(measures[i], 1);
-      i += 1;
-      continue;
+  // GP 允许同一个 |: 后面出现多条 :|，形成共享起点的嵌套反复。
+  // 每个 start 到下一个 |: 之间，所有 :| 都归这个起点；最后一个 :| 是外层，前面的都是内层。
+  const starts = [];
+  for (let i = 0; i < measures.length; i += 1) {
+    if (measures[i].repeat_start) starts.push(i);
+  }
+  const blocksByStart = new Map();
+  for (let s = 0; s < starts.length; s += 1) {
+    const start = starts[s];
+    const limit = s + 1 < starts.length ? starts[s + 1] : measures.length;
+    const closes = [];
+    for (let j = start + 1; j < limit; j += 1) {
+      if (measures[j].repeat_end) closes.push(j);
     }
+    if (!closes.length) continue;
     hasRepeat = true;
-    const start = i;
-    let close = -1;
-    for (let j = start; j < measures.length; j += 1) {
-      if (j > start && measures[j].repeat_start) {
-        issues.push({ level: 'Warning', code: 'repeat_nested', message: `第 ${start + 1} 小节反复块内出现新的 |:，按外层反复处理` });
-        break;
-      }
-      if (measures[j].repeat_end) {
-        close = j;
-        break;
-      }
-    }
-    if (close < 0) {
-      issues.push({ level: 'Warning', code: 'repeat_open', message: `第 ${start + 1} 小节 |: 找不到对应的 :|，按单遍处理` });
-      append(measures[start], 1);
-      i = start + 1;
-      continue;
-    }
+    blocksByStart.set(start, closes.map((close) => ({
+      start,
+      close,
+      count: repeatCountOf(measures[close]),
+      groups: [],
+      bodyEnd: close,
+      contentEnd: close
+    })));
+  }
 
-    let scanEnd = close;
-    for (let k = close + 1; k < measures.length && !measures[k].repeat_start; k += 1) scanEnd = k;
-    const count = repeatCountOf(measures[close]);
+  for (const [start, blocks] of blocksByStart) {
+    const outer = blocks[blocks.length - 1];
+    const startIndex = starts.indexOf(start);
+    const scanEnd = startIndex + 1 < starts.length ? starts[startIndex + 1] - 1 : measures.length - 1;
+    const count = outer.count;
     if (!repeatBlocks.length) primaryCount = count;
-    repeatBlocks.push({ startMeasure: start + 1, endMeasure: close + 1, count });
-    const groups = collectEndingGroups(measures, start, close, scanEnd, count, issues);
-    const bodyEnd = groups.length ? groups[0].start - 1 : close;
 
-    for (let pass = 1; pass <= count; pass += 1) {
-      if (bodyEnd >= start) appendRange(start, bodyEnd, pass);
-      if (groups.length) {
-        const group = groups.find((item) => item.passes.includes(pass)) || groups[groups.length - 1];
-        appendRange(group.start, group.end, pass);
-      }
+    const groups = collectEndingGroups(measures, start, outer.close, scanEnd, count, issues);
+    outer.groups = groups;
+    outer.bodyEnd = groups.length ? groups[0].start - 1 : outer.close;
+    outer.contentEnd = groups.length ? groups[groups.length - 1].end : outer.close;
+    for (let b = blocks.length - 1; b >= 0; b -= 1) {
+      repeatBlocks.push({
+        startMeasure: blocks[b].start + 1,
+        endMeasure: blocks[b].close + 1,
+        count: blocks[b].count
+      });
     }
 
     for (const group of groups) {
@@ -3100,12 +3102,50 @@ function buildGpPlayOrder(measures, issues) {
       issues.push({
         level: 'Info',
         code: 'repeat_normalized',
-        message: `第 ${start + 1}–${close + 1} 小节反复块含 ${groups.length} 组结尾，已按实际演奏顺序生成 play_order`
+        message: `第 ${start + 1}–${outer.close + 1} 小节反复块含 ${groups.length} 组结尾，已按实际演奏顺序生成 play_order`
       });
     }
-    i = groups.length ? groups[groups.length - 1].end + 1 : close + 1;
-    if (i <= start) i = start + 1;
   }
+
+  const pickBlock = (start, limit, excludeClose) => {
+    const blocks = blocksByStart.get(start) || [];
+    let found = null;
+    for (const block of blocks) {
+      if (block.close > limit || block.close === excludeClose) continue;
+      if (!found || block.close > found.close) found = block;
+    }
+    return found;
+  };
+
+  let expandBlock;
+  const expandRange = (from, to, pass, excludeClose = -1) => {
+    let i = from;
+    while (i <= to) {
+      if (measures[i].repeat_start) {
+        const block = pickBlock(i, to, excludeClose);
+        if (block) {
+          expandBlock(block);
+          i = block.contentEnd + 1;
+          continue;
+        }
+      }
+      append(measures[i], pass);
+      i += 1;
+    }
+  };
+
+  // 展开一个反复块：每一遍先展开块内（内层反复继续递归），再按遍号附上外层结尾。
+  expandBlock = (block) => {
+    for (let pass = 1; pass <= block.count; pass += 1) {
+      if (block.bodyEnd >= block.start) expandRange(block.start, block.bodyEnd, pass, block.close);
+      if (block.groups.length) {
+        const group = block.groups.find((item) => item.passes.includes(pass)) || block.groups[block.groups.length - 1];
+        appendRange(group.start, group.end, pass);
+      }
+    }
+  };
+
+  expandRange(0, measures.length - 1, 1);
 
   return {
     playOrder: hasRepeat ? steps : null,
