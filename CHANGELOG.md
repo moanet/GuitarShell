@@ -7,14 +7,9 @@
 
 ## [Unreleased]
 
-**修复**
-
-- 谱面：和弦图与三连音同时出现时，`chordToStaffGap` 从 14 dp 增至 30 dp，三连音括号不再压住指法图。
-- 谱面：休止符读取 `AugmentationDot`，附点时值继续计入 `duration`，并在休止符右侧绘制 `rest-dotted-mark`。
-
 ## [0.2.4] — 2026-12-04
 
-> 版本号 `0.2.4` / `versionCode 145`。从 `0.2.3` 之后的 dev 累积；GP 导入 v2 M1–M14 收口，M13 / M14 已完成合并真机抽查。
+> 版本号 `0.2.4` / `versionCode 145`。从 `0.2.3` 之后的 dev 累积；GP 导入 v2 M1–M15 收口，M13 / M14 / M15 已通过开发侧真机抽查，待用户实测确认后发布。
 
 **新增**
 
@@ -32,6 +27,8 @@
 
 **修复**
 
+- 谱面：和弦图与三连音同时出现时，`chordToStaffGap` 从 14 dp 增至 30 dp，三连音括号不再压住指法图。
+- 谱面：休止符读取 `AugmentationDot`，附点时值继续计入 `duration`，并在休止符右侧绘制 `rest-dotted-mark`。
 - GP 播放页返回按钮：`openGpLiteRecord()` 在 native 下补齐 `app=1`，与草稿入口共用 `appendNativeAppParam()`；GP 记录进入播放页后 `APP_MODE` 成立，左上角 `app-back` 恢复显示。GT 草稿入口保持 `draft=1&app=1`，非 native 不加 `app=1`。
 - 三连音分组：`drawTuplets()` 改为每累计 `num` 个音收口一次，连续三连音不再合并成一条跨 6 个音的括号；17 bars 第 6 小节的 6 个三连音八分改为两条 `3`，第 10 小节连续三组也按组显示。新增 `tab-render-tuplet.test.mjs`。
 - 嵌套反复：`buildGpPlayOrder()` 对每个 `|:` 收集到下一个 `|:` 之前的全部 `:|`，最后一个作外层、前面作共享起点内层；播放时递归展开内层，外层每遍先展开 body 再附对应结尾。17 bars 从旧的 20 步 / `37440` tick 修正为 24 步 / `45120` tick，外层 `[11–14]` 与内层 `[11–12]` 同时进入 `repeatBlocks`，第一遍落 m14、第二遍落 m15。新增 `gpif-nested-repeat.test.mjs`。
@@ -44,8 +41,7 @@
 **验证**
 
 
-- 2026-12-04 正式包：`dist/GuitarShell-0.2.4.apk` 覆盖安装 Android 13 `ca14b16`，首页显示 `v0.2.4`，书架 `m11`–`m14` 样本全部保留；打开 `m14-shape` 第 9 小节 `Segno` 正常显示。
-- 2026-12-04：GitHub Release [`v0.2.4`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.4) 已发布，ID `469102474`；asset `GuitarShell-0.2.4.apk`，asset ID `831973396`，`5,119,035` 字节，digest `sha256:7a9717f4a84759bb2dfdae17052ac8be74c7bdaecda7f05e724b739d2f5d3b6d`；tag 指向 `c001f8f`。
+- 2026-12-04：0.2.4 正式候选包 `dist/GuitarShell-0.2.4.apk` 已构建并安装到 Android 13 `ca14b16`，等待用户本人实测；尚未推送 `main` / tag 到远端，尚未创建 GitHub Release。
 - 2026-12-04 M14：`gpif-directions.test.mjs` 9/9 通过；全量 `114/114` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。真实样本 `Shape of my heart.gp` 54 小节 / 93 步，m46 `D.S.` 回 m9、m32 `To Coda` 转 m47 `Coda Ⅱ`；`雨下一整晚.gp` 70 小节 / 36 步，m34 `DaCoda` 直接进 m69 `Coda`；`诗人的眼泪.gp` 38 小节 / 61 步，m38 `Fine` 只作记号。三份 `0` 条 `direction_*` Warning，360 宽预览 `dist/m14-shape-preview.png`、`dist/m14-rain-preview.png`、`dist/m14-tears-preview.png` 无 `NaN`。dev 包 `dist/dev/GuitarShell-dev-20261204-1913-0c20ef5-dirty.apk`（`5,119,071` 字节，SHA-256 `D324CD52D1675B1ABA9C5F372B02897C84CDC708E29F225552D35B8AFA716229`）安装到 Android 13 `ca14b16`。`Shape of my heart` 第 9 小节 `Segno`、第 32 小节 `To Coda`、第 46 小节 `D.S.`、第 47 小节 `Coda Ⅱ` 可见；m46 播放后进度 `240.0 / 364.0 s` 回到 m9，m32 播放后 `336.5 / 364.0 s` 进入 m47。`雨下一整晚` m34 `→Coda` 可见，播放后 `104.6 / 108.0 s` 落到 m69。`诗人的眼泪` m38 `Fine` 可见，61 步未截断。三份无 `direction_*` Warning、无 `NaN`。截图 `dist/device-m13m14-19-shape-after-jump2.png`、`dist/device-m13m14-24-shape-m32-tocoda.png`、`dist/device-m13m14-26-shape-coda-jump.png`、`dist/device-m13m14-47-rain-m34e.png`、`dist/device-m13m14-49-rain-after-jump.png`、`dist/device-m13m14-58-tears-end.png`。
 - 2026-12-04 M13：`gpif-chord-diagram.test.mjs` 5/5 通过；全量 `106/106` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本 `一了白了.gp` 预览、720 宽高把位 `没那么简单.gp` 预览均无 `NaN`；G / Em / Csus2 / F/A 等图带 `data-source="gp"`。M14 dev 包 `0.2.3-dev.20261204-1913` 安装到 Android 13 `ca14b16`。`一了白了` 4 小节 / 8 和弦，`F7M` / `Em` / `Am` / `G` / `F` / `G/B` 的 GP 图弦位与开弦 / 闷弦标记一致；`没那么简单` 12 小节 / 10 和弦，`F(no5)` / `C/E` / `Bb` / `F/G` / `Csus2 3fr` / `F/A 5fr` / `C7M` / `Dm/C` 逐小节可见，`3fr` / `5fr` 标签、横按条与按弦点正确，无 `NaN`。截图 `dist/device-m13m14-68-yiliaobai-open2.png`、`dist/device-m13m14-69-yiliaobai-chords.png`、`dist/device-m13m14-70-meiname-csus2-3fr.png`、`dist/device-m13m14-71-meiname-fa-5fr.png`。
 - 2026-12-04 M12：`gpif-harmonic.test.mjs` 3/3 通过；全量单测 `104/104` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。合成样本 `m12-harmonic-test.gp` 1 小节 4 音符，`mapped 泛音 4`，`degraded` 为自然泛音 1 + 人工 / pinch 缺实际音高 1，事件 MIDI `[67, 73, 73, 90]`，360 宽 3 个 `AH`、无 `NaN`；真机 Info 显示“泛音 4、降级 2 类 / 2 项”，G 弦 12 品菱形无 `AH`、B 弦 2 品两处与高音 E 7 品菱形带 `AH`，播放 2.4 s 正常结束。真实 `白色公路.gp` 首轨 6 处自然泛音，Info 显示“泛音 6、降级 1 类 / 6 项：自然泛音按同品普通音高 6”，播放 2.0 / 171.4 s 正常；真实首轨人工 / pinch 为 0。dev 包 `dist/dev/GuitarShell-dev-20261204-1609-43901e2-dirty.apk`（`5,109,845` 字节，SHA-256 `F8BFAEE66154B67A5C4E3805A1E96CE483189BBA2AF29EEF04C7B498E102DF9D`）安装到 Android 13 `ca14b16`。
