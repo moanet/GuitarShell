@@ -7,6 +7,14 @@
 
 ## [Unreleased]
 
+**修复**
+
+- GP 播放页返回按钮：`openGpLiteRecord()` 在 native 下补齐 `app=1`，与草稿入口共用 `appendNativeAppParam()`；GP 记录进入播放页后 `APP_MODE` 成立，左上角 `app-back` 恢复显示。GT 草稿入口保持 `draft=1&app=1`，非 native 不加 `app=1`。
+
+**验证**
+
+- 2026-12-04 M1 真机：dev 包 `dist/dev/GuitarShell-dev-20261204-1229-efa384b.apk`（`5,087,903` 字节，SHA-256 `ED2720A895BFD62EAAE738549E8EE4E284F8296742D04646B903261935ADA5BB`）覆盖安装到 Android 13 `ca14b16`。从书架打开 `17 bars test.gp`，左上角 `← 返回` 可见并点击回到书架；GT 草稿 `八小节弹唱骨架` 左上角返回正常。无头 Edge 360×900 模拟 native 得到 `?app=1`、`body.app-mode` 成立；非 native 不带 `app=1` 且返回按钮隐藏。截图 `m1-gp-back-real-1080x2400.png`、`m1-gp-return-real-1080x2400.png`、`m1-draft-back-real-1080x2400.png`。
+
 ## [0.2.3] — 2026-12-03
 
 > 版本号 `0.2.3` / `versionCode 144`。M2–M9 GP 导入累积；正式版隐藏 Info，17 bars 样本归档。

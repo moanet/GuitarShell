@@ -1,6 +1,6 @@
 # GP 导入专项方案 v2
 
-> 状态：M1 代码完成，待真机复核；M2–M4 待开工（2026-12-04）
+> 状态：M1 已完成（真机已验）；M2–M4 待开工（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`（已发布）
 > 上一版：[GP_IMPORT-2026-12-03.md](archive/0.2.X/GP_IMPORT-2026-12-03.md)，已冻结。
 > 编号规则：本轮任务表统一用 `M1`、`M2` … 连续编号，不再使用带横杠的层级编号；历史归档里的 `M1–M9` 只用于旧档追溯。
@@ -43,7 +43,7 @@ v2 的目标分三层：
 
 | ID | 任务 | 优先级 | 批次 | 状态 |
 | --- | --- | --- | --- | --- |
-| M1 | GP 播放页返回按钮 | P0 | 第一批 | 待真机复核 |
+| M1 | GP 播放页返回按钮 | P0 | 第一批 | 已完成 |
 | M2 | 三连音分组修正 | P0 | 第一批 | 待开工 |
 | M3 | 嵌套反复解析修正 | P0 | 第一批 | 待开工 |
 | M4 | 上扫 / 下扫音频差异 | P1 | 第一批 | 待开工 |
@@ -68,7 +68,8 @@ v2 的目标分三层：
 - 代码落点：`js/components/sheet-reader.js` 的 `openGpLiteRecord()` / `openGpLiteDraft()`；`gp-lite/engine/pages/player.template.html` 的 `APP_MODE` / `app-back`。
 - 根因方向：`openGpLiteDraft()` 会给 native 设置 `app=1`，`openGpLiteRecord()` 当前没有，导致 `APP_MODE` 不成立、`app-back` 不显示。
 - 验收：真机 360×900 从书架打开 `.gp` 记录，左上角返回按钮可见；点击回到书架；草稿入口和普通阅读器返回不回归。
-- 当前结果：`npm run check` 通过；dev APK `GuitarShell-dev-20261204-1229-efa384b.apk` 已构建。无头 Edge 360×900 模拟 native 打开 `.gp` 得到 `?app=1`，返回按钮可见并回到 `index.html`；草稿入口仍带 `draft=1&app=1`；非 native 不带 `app=1`、返回按钮隐藏。
+- 当前结果：`npm run check` 通过；dev APK `GuitarShell-dev-20261204-1229-efa384b.apk` 已构建并覆盖安装到 Android 13 真机 `ca14b16`。真机从书架打开 `17 bars test.gp` 后左上角返回按钮可见，点击回到书架；GT 草稿入口返回按钮正常；无头 Edge 360×900 模拟 native 得到 `?app=1`、返回按钮可见，非 native 不带 `app=1`、返回按钮隐藏。
+- 证据：`dist/gp-import-samples/extracted/render/m1-gp-back-real-1080x2400.png`、`m1-gp-return-real-1080x2400.png`、`m1-draft-back-real-1080x2400.png`。
 - 边界：只修 GP 记录入口参数与返回显示，不改全局层级栈。
 
 ### M2 三连音分组修正
