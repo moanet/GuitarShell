@@ -1,4 +1,4 @@
-# GP 真实样本覆盖审计（0.2.3 dev / M7 基线 + M8–M11 补记）
+# GP 真实样本覆盖审计（0.2.3 dev / M7 基线 + M8–M12 补记）
 
 > 日期：2026-12-04
 > 范围：`I:\吉他` 下 18 份可解析 `.gp` / `.gpx`，另有 2 份 GP7 和弦图样本用于 M6。
@@ -106,6 +106,12 @@
 
 - `Trill` 在本地真实样本中仍为 0。`dart_gp_tab_reader` 0.4.0 的 GPIF 读取器确认 `<Trill>` 是 `<Note>` 直接子节点、文本为辅助音 MIDI，但结构证据不等于真实曲谱覆盖。
 - 只使用合成夹具 `dist/m11-trill-grace-test.gp` 验证：高音 E 7 品 + `<Trill>72</Trill>`，解析为辅助音 8 品 / MIDI 72 / `period_ticks 120`，120 BPM 四分音符得到 4 次交替；不能声称真实 Trill 覆盖。
+
+### M12 泛音真实覆盖
+
+- `白色公路.gp` 首轨 6 处 `HType=Natural`、`HFret=12.000000`，均为 G 弦 / B 弦 12 品；解析 `type:'natural'`、`midi:null`，按同品普通音高发声，报告 `degraded.natural_harmonic = 6`。真机 Info 显示“泛音 6”，与解析一致。
+- `guitarpro8__faulty.gp`（Marooned）66 处 `HType=Artificial`、`HFret=12`，均不在 App 采用的首轨；首轨读取口径下不计入真实覆盖，只能作为结构样本，不能声称首轨人工泛音覆盖。
+- 本地全部 `.gp` 扫描后，首轨 `Artificial` / `PinchHarmonic` 均为 0；`tap` / `semi` / `feedback` 也未出现。人工 / pinch 仍只用合成夹具 `dist/m12-harmonic-test.gp` 验证，覆盖文档保留缺口。
 
 ## 回归
 

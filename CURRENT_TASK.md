@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.3-dev-gp-import-batch3
 
-> 状态：进行中，M8 / M9 / M10 谱面与报告完成、音频待重做；M11 解析 / 谱面 / 报告完成，真机谱面已确认，音频待听感验收（2026-12-04）
+> 状态：进行中，M8 / M9 / M10 谱面与报告完成、音频待重做；M11 谱面 / 报告完成，震音音频与装饰音本音显示待重做；M12 解析 / 谱面 / 报告完成，合成样本与真实自然泛音已确认（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
 > 当前批次：`M8–M12` GP 导入 v2 第三批
 > 编号：本轮统一用 `M8`、`M9`、`M10`、`M11`、`M12`；第二批 `M5–M7` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch2.md`。
@@ -9,7 +9,7 @@
 
 ## 当前阶段
 
-`0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 的解析、谱面、报告与真实样本已完成，真机谱面已确认，但用户反馈推弦音频不好，音频部分挂起后续重做，不阻塞第三批；M9 已完成普通揉弦的解析、谱面、发声 LFO、合成样本与真机谱面 / 报告验证，但用户反馈听不出揉弦与普通音的差别，音频转后续重做；M10 已完成 Let Ring / Ghost 的解析、发声、谱面、真实 / 合成样本与真机验证，但用户反馈 Let Ring 只剩强度不变的延长、Ghost 弱化不够明显，音频转后续重做；M11 已完成 Trill / Grace 的解析、短音序列、谱面、合成样本与真实样本验证，真机谱面 / 报告已确认，音频待听感验收；M12 未开工。
+`0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 的解析、谱面、报告与真实样本已完成，真机谱面已确认，但用户反馈推弦音频不好，音频部分挂起后续重做，不阻塞第三批；M9 已完成普通揉弦的解析、谱面、发声 LFO、合成样本与真机谱面 / 报告验证，但用户反馈听不出揉弦与普通音的差别，音频转后续重做；M10 已完成 Let Ring / Ghost 的解析、发声、谱面、真实 / 合成样本与真机验证，但用户反馈 Let Ring 只剩强度不变的延长、Ghost 弱化不够明显，音频转后续重做；M11 已完成 Trill / Grace 的解析、短音序列、谱面、合成样本与真实样本验证，真机谱面 / 报告已确认，但用户反馈震音没有震动感、装饰音谱面只显示主音未显示装饰音本音，两项转后续重做，不阻塞第三批；M12 已完成自然 / 人工 / pinch 泛音的解析、实际音高覆盖、AH 谱面与报告调整，合成样本与真实自然泛音真机验证通过。
 
 第三批的样本现实要先说清楚：18 份主审计集里 `LetRing` 有真实出现（`白色公路.gp` 2 处、`难忘的一天 尾奏solo 新修指法 练习.gp` 261 处），`Grace` 也有真实样本（按首轨口径合计 6 份 35 处，其中 `白色公路.gp` 18 处），`Bend` / `Bended`、`Vibrato`、`Ghost`、`Trill`、`PinchHarmonic` 在主审计集里为 0。补充真实样本 `dist/gp-import-samples/guitarpro8__faulty.gp`（Marooned，98 小节）后，M8 有 144 处真实 `Bended`，M12 有 66 处 `Harmonic`；`Trill` 在本地真实样本中仍为 0。没有真实样本的项继续用结构正确的合成 GPIF 夹具，并在覆盖文档保留缺口标注，不拿合成样本冒充真实覆盖。
 
@@ -22,8 +22,8 @@
 | M8 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 谱面完成，音频待重做 |
 | M9 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 谱面 / 报告完成，音频待重做 |
 | M10 | Let Ring / Ghost | P1 | `LetRing` 延长发声，`Ghost` 弱化并保留幽灵音标记；两者不互相误判 | 谱面 / 报告完成，音频待重做 |
-| M11 | 震音 / 装饰音 | P1 | `Trill` 与 `GraceNote` / `Grace` 的短音序列、主音衔接和谱面标记 | 谱面 / 报告完成，音频待听感验收 |
-| M12 | 人工泛音 / 复杂泛音 | P1 | 区分自然泛音与人工泛音，按实际发声口径处理，不再只当简单自然泛音 | 未开工 |
+| M11 | 震音 / 装饰音 | P1 | `Trill` 与 `GraceNote` / `Grace` 的短音序列、主音衔接和谱面标记 | 谱面 / 报告完成，震音音频与装饰音本音显示待重做 |
+| M12 | 人工泛音 / 复杂泛音 | P1 | 区分自然泛音与人工泛音，按实际发声口径处理，不再只当简单自然泛音 | 谱面 / 报告完成，合成与真实自然泛音已验证 |
 
 执行顺序按 `M8 → M9 → M10 → M11 → M12`。M8 / M10 / M12 是发声与谱面都能感知的变化；M9 / M11 以听感和标记为主。
 
@@ -64,7 +64,7 @@
 - 目标：`Trill` 读辅助品并生成主音与辅助音交替的短序列，主音仍按原 tick 起音；`GraceNote` / `Grace` 读装饰音品数与弦号，在主音前极短起音并快速接到主音；谱面分别画 `tr` 与斜线小音符。实现前先用合成夹具确认 GPIF 的真实字段名，不猜结构。
 - 验收：合成 GPIF 含 `Trill` 与 `GraceNote` 各一条；断言交替次数、装饰音提前量、主音 tick 不被改写、SVG 含 `trill-mark` / `grace-mark`；报告不再把两者记为降级；360×900 无 `NaN`。
 - 实现：`gpif.js` 新增 `trillOf()`，同时兼容 Note 直下 `<Trill>` 与 `Property name="Trill">`，节点文本按 MIDI 读、按本弦空弦换算品数，写 `modifier.trill`（`period_ticks 120` / `max_changes 16`）；新增 `graceNotesOf()` 读取 Beat 级 `<GraceNotes>BeforeBeat</GraceNotes>` / `OnBeat`，从装饰音 Beat 的 Note 取弦号 / 品数，`BeforeBeat` 提前 60 tick（32 分音符）、`OnBeat` 提前 30 tick，写 `event.graces`；Voice 遍历跳过装饰音 Beat 且不累加 tick，主音 tick 不被推后。`audio-scheduler.js` 的 `buildGraceEvent()` 在主音前生成 `cut:true` 短事件；`tone-voices.js` 的 `normalizeTrill()` 把 trill 转为 `mode:"step"` 的主音 / 辅助音硬切换，有 trill 时不叠 vibrato、有推弦时不叠 trill。`tab-render-svg.js` 新增 `trill-mark`（`tr`）与 `grace-mark`（斜线小音符）。
-- 实际验证：`gpif-trill-grace.test.mjs` 5/5，全量 `100/100`，`npm run check` 通过（`v0.2.3`、46 个 JS 文件、SW 缓存一致）；合成样本 `m11-trill-grace-test.gp` 1 小节 3 音符，Info 显示“映射 3 类 / 5 项：音符 3、震音 1、装饰音 1；降级 0 类 / 0 项”，第 1 小节高音 E 7 品上方有 `tr`、B 弦 7 品左侧有斜线小音符，播放 2.0 s 正常结束；真实 `白色公路.gp` 首轨 40 小节 454 音符、`装饰音 18`、`degraded` 仅自然泛音 6，360 宽 18 个 `grace-mark`、无 `NaN`，真机 Info 与解析一致，第 2 小节 D 弦 2 品左侧可见倚音斜线。dev 包 `dist/dev/GuitarShell-dev-20261204-1544-7cce39b-dirty.apk`（`5,106,250` 字节，SHA-256 `8429D921C61B5F31AE84E269EB2A723AB9E4A5D86A1AA7EF4414EC1C320D26A5`）安装到 Android 13 `ca14b16`；真实样本因导入器按内容哈希去重，使用附标记副本 `m11-white-road-v2.gp` 导入，乐谱内容不变。谱面 / 报告已确认，音频待用户听感验收。
+- 实际验证：`gpif-trill-grace.test.mjs` 5/5，全量 `100/100`，`npm run check` 通过（`v0.2.3`、46 个 JS 文件、SW 缓存一致）；合成样本 `m11-trill-grace-test.gp` 1 小节 3 音符，Info 显示“映射 3 类 / 5 项：音符 3、震音 1、装饰音 1；降级 0 类 / 0 项”，第 1 小节高音 E 7 品上方有 `tr`、B 弦 7 品左侧有斜线小音符，播放 2.0 s 正常结束；真实 `白色公路.gp` 首轨 40 小节 454 音符、`装饰音 18`、`degraded` 仅自然泛音 6，360 宽 18 个 `grace-mark`、无 `NaN`，真机 Info 与解析一致，第 2 小节 D 弦 2 品左侧可见倚音斜线。dev 包 `dist/dev/GuitarShell-dev-20261204-1544-7cce39b-dirty.apk`（`5,106,250` 字节，SHA-256 `8429D921C61B5F31AE84E269EB2A723AB9E4A5D86A1AA7EF4414EC1C320D26A5`）安装到 Android 13 `ca14b16`；真实样本因导入器按内容哈希去重，使用附标记副本 `m11-white-road-v2.gp` 导入，乐谱内容不变。谱面 / 报告已确认，音频待用户听感验收；用户反馈震音没有震动感、装饰音谱面只显示主音（如主音 3 未显示辅助音 2），两项转后续重做，不阻塞 M12。
 - 边界：不做长震音的自由速率曲线，不做多装饰音组合；GP 字段缺失时保留普通音并报告，不伪造装饰音。
 
 ### M12 人工泛音 / 复杂泛音
@@ -73,6 +73,8 @@
 - 代码落点：`gpif.js` 的 `harmonicKind()` / `fretOf()`；`model.js` 的 `fret.harmonic` 结构；`audio-scheduler.js` 的 `noteMidi()`；`tab-render-svg.js` 的泛音菱形；运行时内嵌解析器同步。
 - 目标：保留 `harmonic.type`（`natural` / `artificial`）与停指品；自然泛音维持现有同品发声口径并在报告里明确标注；人工 / pinch 泛音优先用 GP 提供的实际发声音高（`Midi` / `Pitch`），缺失时才用明确的八度上移兜底，不再混同为自然泛音。谱面对人工泛音加可区分的 `AH` 标记。
 - 验收：合成 GPIF 同时含自然泛音、`PinchHarmonic` 与 `HarmonicType=Artificial`；断言 `fret.harmonic.type`、实际 `midi` 差异、SVG 标记；报告 `artificial_harmonic` 降级归零或只剩明确兜底项；360×900 无 `NaN`。
+- 实现：`model.js` 把 `fret.harmonic` 从裸数字改成 `{ fret, type, hfret, midi, fallback }`，保留 `natural` / `artificial` / `pinch` 与停指品；`gpif.js` 新增 `pitchMidiOf()` / `harmonicMidiOf()` / `harmonicOf()`，人工 / pinch 优先读 `ConcertPitch`、再读 `TransposedPitch`，缺失时按 `openMidi + fret + 12` 兜底并在 `harmonic.fallback` 标记；自然泛音继续 `midi:null`、按同品普通音高发声；`buildImportReport()` 改为 `natural_harmonic` / `artificial_harmonic_fallback`，删除旧 `harmonic_pitch` / `artificial_harmonic`。`audio-scheduler.js` 在 `collectNoteHeads()` 覆盖人工 / pinch 的实际 MIDI，事件带 `harmonic_type` / `harmonic_fallback`；`numericFret()` 兼容旧数字结构。`tab-render-svg.js` 保留菱形，人工 / pinch 额外画 `AH`（`harmonic-artificial-mark`）。
+- 实际验证：`gpif-harmonic.test.mjs` 3/3，全量 `104/104`，`npm run check` 通过（`v0.2.3`、46 个 JS 文件、SW 缓存一致）；合成样本 `m12-harmonic-test.gp` 1 小节 4 音符，`mapped 泛音 4`，`degraded` 为自然泛音 1 + 人工 / pinch 缺实际音高 1，事件 MIDI `[67, 73, 73, 90]`，360 宽 3 个 `AH`、无 `NaN`；真机 Info 显示“泛音 4、降级 2 类 / 2 项”，G 弦 12 品菱形无 `AH`、B 弦 2 品两处与高音 E 7 品菱形带 `AH`，播放 2.4 s 正常结束。真实 `白色公路.gp` 首轨 6 处自然泛音，Info 显示“泛音 6、降级 1 类 / 6 项：自然泛音按同品普通音高 6”，播放 2.0 / 171.4 s 正常。真实首轨人工 / pinch 泛音为 0，只由合成夹具验证，不声称真实覆盖。dev 包 `dist/dev/GuitarShell-dev-20261204-1609-43901e2-dirty.apk`（`5,109,845` 字节，SHA-256 `F8BFAEE66154B67A5C4E3805A1E96CE483189BBA2AF29EEF04C7B498E102DF9D`）安装到 Android 13 `ca14b16`。
 - 边界：不实现泛音节点物理建模；不扩大到 7 / 8 弦；GP 没给实际音高时只能兜底并在报告写清楚，不声称完全还原。
 
 ## 回归与发布口径
