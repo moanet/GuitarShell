@@ -2,6 +2,8 @@
 
 本目录是当前生效的唯一标准入口。修改标准时只改这里，不再回到根目录 `docs/` 或历史目录找旧副本。
 
+> **发布前先读**：[RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md) §0 发布授权；未获用户当轮指令与本人真机验收，不得改正式版本号、推 `main`、打 tag、建 Release。
+
 | 文档 | 用途 |
 | --- | --- |
 | [VERSIONING.md](VERSIONING.md) | 版本号、dev 包、稳定快照、tag 与 Release 的唯一流程规则 |
