@@ -7,6 +7,7 @@ import { tickToSeconds } from './tab-timeline.js';
 const EPSILON = 1e-6;
 const DEFAULT_TUNING = [64, 59, 55, 50, 45, 40]; // 1 弦到 6 弦，标准定弦
 const STRUM_STEP_SECONDS = 0.018; // 相邻弦 18 ms：手机上比 12 ms 更容易听出扫弦方向
+const ARPEGGIO_STEP_SECONDS = 0.06; // 琶音逐音 60 ms，明显慢于扫弦，仍落在同一拍内
 const STRUM_LEVEL_SWING = 0.1; // 起手弦略强、收尾弦略弱，强化方向感
 
 // 每拍一个 click；第一拍重音。拍长按所在小节的拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
@@ -415,6 +416,7 @@ function collectStrumEvents(score, baseEvents) {
       seenTicks.add(tick);
 
       const strum = kind.strum || {};
+      const technique = strum.technique === 'arpeggio' ? 'arpeggio' : 'brush';
       const range = strumRangeOf(strum.strings);
       const candidates = (byTick.get(tick) || []).filter((event) => (
         event.string >= range.min && event.string <= range.max
@@ -422,6 +424,8 @@ function collectStrumEvents(score, baseEvents) {
       if (!candidates.length) return;
 
       const direction = strum.direction === 'Up' ? 1 : -1;
+      const stepSeconds = technique === 'arpeggio' ? ARPEGGIO_STEP_SECONDS : STRUM_STEP_SECONDS;
+      const levelSwing = technique === 'arpeggio' ? 0 : STRUM_LEVEL_SWING;
       const palmMuted = candidates.every((event) => event.palm_mute);
       const cut = candidates.every((event) => event.cut);
       const baseVelocity = (strum.accent ? 1.25 : 1) * (palmMuted ? 0.55 : 1) * (cut ? 0.92 : 1);
@@ -430,15 +434,17 @@ function collectStrumEvents(score, baseEvents) {
       candidates.forEach((event, index) => {
         covered.add(noteKey(event));
         const levelTaper = candidates.length > 1
-          ? 1 + STRUM_LEVEL_SWING / 2 - STRUM_LEVEL_SWING * (index / span)
+          ? 1 + levelSwing / 2 - levelSwing * (index / span)
           : 1;
         events.push({
           ...event,
-          strum: true,
+          technique,
+          strum: technique === 'brush',
+          arpeggio: technique === 'arpeggio',
           accent: Boolean(strum.accent),
           palm_mute: palmMuted,
           cut,
-          offsetSeconds: index * STRUM_STEP_SECONDS,
+          offsetSeconds: index * stepSeconds,
           durationSeconds: Math.min(event.durationSeconds, cut ? 0.12 : palmMuted ? 0.18 : 0.5),
           velocity: baseVelocity * levelTaper
         });

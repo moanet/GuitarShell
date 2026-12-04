@@ -645,8 +645,8 @@ function clampFret(value) {
 
 // ---------- Kind ----------
 const kind = {
-  strum: ({ direction = 'Down', muted = false, accent = false, from = 6, to = 1 } = {}) => ({
-    strum: { direction, muted, accent, strings: { from, to } }
+  strum: ({ direction = 'Down', muted = false, accent = false, from = 6, to = 1, technique = 'brush' } = {}) => ({
+    strum: { direction, muted, accent, technique, strings: { from, to } }
   }),
   pluck: (string, fretValue = null) => ({ pluck: { string, fret: fretValue, fret_from_chord: true } }),
   note: (string, fretValue) => ({ note: { string, fret: fretValue } }),
@@ -2814,13 +2814,28 @@ function noteStaccato(note) {
   return (accentFlags(note) & 0x01) !== 0 || noteFlagOn(note, 'Staccato');
 }
 
+// GP8 的琶音写在 Beat 直下 <Arpeggio>Down</Arpeggio>，旧式导出也可能写成 Property。
+// 扫弦与琶音共用 kind.strum，用 technique 区分，音频层再决定展开间隔。
+function beatSweepType(beat) {
+  if (beatProp(beat, 'Brush')) return 'brush';
+  if (kid(beat, 'Arpeggio') || beatProp(beat, 'Arpeggio')) return 'arpeggio';
+  return '';
+}
+
+function beatSweepDirection(node) {
+  const raw = textOf(node, 'Direction', '') || (node?.text || '').trim();
+  return raw.toLowerCase() === 'up' ? 'Up' : 'Down';
+}
+
 function beatStrum(beat, entries) {
   const brush = beatProp(beat, 'Brush');
-  if (!brush) return null;
-  const direction = textOf(brush, 'Direction', '').toLowerCase() === 'up' ? 'Up' : 'Down';
+  const arpeggio = kid(beat, 'Arpeggio') || beatProp(beat, 'Arpeggio');
+  const technique = brush ? 'brush' : arpeggio ? 'arpeggio' : '';
+  if (!technique) return null;
+  const direction = beatSweepDirection(brush || arpeggio);
   const muted = entries.length > 0 && entries.every((entry) => Boolean(entry.kind?.note?.fret?.muted));
   const accent = entries.some((entry) => noteAccent(entry.note));
-  return { direction, muted, accent };
+  return { direction, muted, accent, technique };
 }
 
 const LYRIC_EXTEND_TOKENS = new Set(['-', '—', '–', '_']);
@@ -3202,7 +3217,7 @@ function slideInKind(flags) {
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
   const stats = {
-    tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, lyrics: 0, accent: 0,
+    tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
     rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, skipped: 0
   };
   const seenTies = new Set();
@@ -3280,7 +3295,10 @@ function applyTechniques(measures, entries, issues) {
   for (const measure of measures) {
     for (const item of measure.items || []) {
       if (item.kind?.rest) stats.rest += 1;
-      if (item.kind?.strum) stats.strum += 1;
+      if (item.kind?.strum) {
+        if (item.kind.strum.technique === 'arpeggio') stats.arpeggio += 1;
+        else stats.strum += 1;
+      }
       if (item.kind?.strum?.accent || (item.modifiers || []).some((m) => m.accent)) stats.accent += 1;
       if ((item.modifiers || []).some((m) => m.dotted)) stats.dotted += 1;
       if ((item.modifiers || []).some((m) => m.tuplet)) stats.tuplet += 1;
@@ -3302,6 +3320,7 @@ const MAPPED_LABELS = [
   ['slide', '滑音'],
   ['slideIn', '滑入'],
   ['strum', '扫弦'],
+  ['arpeggio', '琶音'],
   ['lyrics', '歌词'],
   ['accent', '重音'],
   ['rest', '休止'],
@@ -3614,7 +3633,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
     let conflicts = 0;
     for (const tick of [...byTick.keys()].sort((a, b) => a - b)) {
       const events = byTick.get(tick);
-      const strumEvent = events.find((event) => beatProp(event.beat, 'Brush'));
+      const strumEvent = events.find((event) => beatSweepType(event.beat));
       const seenStrings = new Set();
       const eventNotes = [];
       for (const event of events) {
@@ -5737,6 +5756,7 @@ const { tickToSeconds } = MODULES['tab-timeline.js'];
 const EPSILON = 1e-6;
 const DEFAULT_TUNING = [64, 59, 55, 50, 45, 40]; // 1 弦到 6 弦，标准定弦
 const STRUM_STEP_SECONDS = 0.018; // 相邻弦 18 ms：手机上比 12 ms 更容易听出扫弦方向
+const ARPEGGIO_STEP_SECONDS = 0.06; // 琶音逐音 60 ms，明显慢于扫弦，仍落在同一拍内
 const STRUM_LEVEL_SWING = 0.1; // 起手弦略强、收尾弦略弱，强化方向感
 
 // 每拍一个 click；第一拍重音。拍长按所在小节的拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
@@ -6145,6 +6165,7 @@ function collectStrumEvents(score, baseEvents) {
       seenTicks.add(tick);
 
       const strum = kind.strum || {};
+      const technique = strum.technique === 'arpeggio' ? 'arpeggio' : 'brush';
       const range = strumRangeOf(strum.strings);
       const candidates = (byTick.get(tick) || []).filter((event) => (
         event.string >= range.min && event.string <= range.max
@@ -6152,6 +6173,8 @@ function collectStrumEvents(score, baseEvents) {
       if (!candidates.length) return;
 
       const direction = strum.direction === 'Up' ? 1 : -1;
+      const stepSeconds = technique === 'arpeggio' ? ARPEGGIO_STEP_SECONDS : STRUM_STEP_SECONDS;
+      const levelSwing = technique === 'arpeggio' ? 0 : STRUM_LEVEL_SWING;
       const palmMuted = candidates.every((event) => event.palm_mute);
       const cut = candidates.every((event) => event.cut);
       const baseVelocity = (strum.accent ? 1.25 : 1) * (palmMuted ? 0.55 : 1) * (cut ? 0.92 : 1);
@@ -6160,15 +6183,17 @@ function collectStrumEvents(score, baseEvents) {
       candidates.forEach((event, index) => {
         covered.add(noteKey(event));
         const levelTaper = candidates.length > 1
-          ? 1 + STRUM_LEVEL_SWING / 2 - STRUM_LEVEL_SWING * (index / span)
+          ? 1 + levelSwing / 2 - levelSwing * (index / span)
           : 1;
         events.push({
           ...event,
-          strum: true,
+          technique,
+          strum: technique === 'brush',
+          arpeggio: technique === 'arpeggio',
           accent: Boolean(strum.accent),
           palm_mute: palmMuted,
           cut,
-          offsetSeconds: index * STRUM_STEP_SECONDS,
+          offsetSeconds: index * stepSeconds,
           durationSeconds: Math.min(event.durationSeconds, cut ? 0.12 : palmMuted ? 0.18 : 0.5),
           velocity: baseVelocity * levelTaper
         });
@@ -6760,15 +6785,31 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
         ? metrics.twoDigitFontSize * 0.34 * 2 + 1.5 + 11.5
         : metrics.fretFontSize * 0.34 + 1.5 + 11.5;
       const rawX = attackX(box, item.tick, layout);
-      const x = Math.max(box.x + 2, rawX - offset);
+      const numberInset = box.measureNumber
+        ? String(box.measureNumber).length * (metrics.measureNumberFontSize || 10) * 0.6 + 8
+        : 2;
+      const x = Math.max(box.x + numberInset, rawX - offset);
 
       const down = data.direction === 'Down';
       const baseY = down ? lineTop : lineBottom;
       const apexY = down ? lineTop - headH : lineBottom + headH;
       const headWidth = data.accent ? headW + 2 : headW;
 
-      out.push(`<line class="strum-arrow${data.accent ? ' strum-accent' : ''}" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="${data.accent ? 4.2 : 2.6}"/>`);
-      out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+      if (data.technique === 'arpeggio') {
+        const amp = 2.2;
+        const steps = 6;
+        let d = `M ${round(x)} ${round(lineTop)}`;
+        for (let i = 1; i <= steps; i += 1) {
+          const yy = lineTop + (lineBottom - lineTop) * (i / steps);
+          const xx = x + (i % 2 ? amp : -amp);
+          d += ` L ${round(xx)} ${round(yy)}`;
+        }
+        out.push(`<path class="arpeggio-arrow${data.accent ? ' strum-accent' : ''}" d="${d}" fill="none" stroke="${color.barline}" stroke-width="${data.accent ? 3.6 : 2.2}" stroke-linejoin="round"/>`);
+        out.push(`<path class="arpeggio-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+      } else {
+        out.push(`<line class="strum-arrow${data.accent ? ' strum-accent' : ''}" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="${data.accent ? 4.2 : 2.6}"/>`);
+        out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+      }
     }
   }
 }

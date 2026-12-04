@@ -371,15 +371,31 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
         ? metrics.twoDigitFontSize * 0.34 * 2 + 1.5 + 11.5
         : metrics.fretFontSize * 0.34 + 1.5 + 11.5;
       const rawX = attackX(box, item.tick, layout);
-      const x = Math.max(box.x + 2, rawX - offset);
+      const numberInset = box.measureNumber
+        ? String(box.measureNumber).length * (metrics.measureNumberFontSize || 10) * 0.6 + 8
+        : 2;
+      const x = Math.max(box.x + numberInset, rawX - offset);
 
       const down = data.direction === 'Down';
       const baseY = down ? lineTop : lineBottom;
       const apexY = down ? lineTop - headH : lineBottom + headH;
       const headWidth = data.accent ? headW + 2 : headW;
 
-      out.push(`<line class="strum-arrow${data.accent ? ' strum-accent' : ''}" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="${data.accent ? 4.2 : 2.6}"/>`);
-      out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+      if (data.technique === 'arpeggio') {
+        const amp = 2.2;
+        const steps = 6;
+        let d = `M ${round(x)} ${round(lineTop)}`;
+        for (let i = 1; i <= steps; i += 1) {
+          const yy = lineTop + (lineBottom - lineTop) * (i / steps);
+          const xx = x + (i % 2 ? amp : -amp);
+          d += ` L ${round(xx)} ${round(yy)}`;
+        }
+        out.push(`<path class="arpeggio-arrow${data.accent ? ' strum-accent' : ''}" d="${d}" fill="none" stroke="${color.barline}" stroke-width="${data.accent ? 3.6 : 2.2}" stroke-linejoin="round"/>`);
+        out.push(`<path class="arpeggio-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+      } else {
+        out.push(`<line class="strum-arrow${data.accent ? ' strum-accent' : ''}" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="${data.accent ? 4.2 : 2.6}"/>`);
+        out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+      }
     }
   }
 }

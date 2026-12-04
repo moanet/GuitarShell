@@ -406,13 +406,28 @@ function noteStaccato(note) {
   return (accentFlags(note) & 0x01) !== 0 || noteFlagOn(note, 'Staccato');
 }
 
+// GP8 的琶音写在 Beat 直下 <Arpeggio>Down</Arpeggio>，旧式导出也可能写成 Property。
+// 扫弦与琶音共用 kind.strum，用 technique 区分，音频层再决定展开间隔。
+function beatSweepType(beat) {
+  if (beatProp(beat, 'Brush')) return 'brush';
+  if (kid(beat, 'Arpeggio') || beatProp(beat, 'Arpeggio')) return 'arpeggio';
+  return '';
+}
+
+function beatSweepDirection(node) {
+  const raw = textOf(node, 'Direction', '') || (node?.text || '').trim();
+  return raw.toLowerCase() === 'up' ? 'Up' : 'Down';
+}
+
 function beatStrum(beat, entries) {
   const brush = beatProp(beat, 'Brush');
-  if (!brush) return null;
-  const direction = textOf(brush, 'Direction', '').toLowerCase() === 'up' ? 'Up' : 'Down';
+  const arpeggio = kid(beat, 'Arpeggio') || beatProp(beat, 'Arpeggio');
+  const technique = brush ? 'brush' : arpeggio ? 'arpeggio' : '';
+  if (!technique) return null;
+  const direction = beatSweepDirection(brush || arpeggio);
   const muted = entries.length > 0 && entries.every((entry) => Boolean(entry.kind?.note?.fret?.muted));
   const accent = entries.some((entry) => noteAccent(entry.note));
-  return { direction, muted, accent };
+  return { direction, muted, accent, technique };
 }
 
 const LYRIC_EXTEND_TOKENS = new Set(['-', '—', '–', '_']);
@@ -794,7 +809,7 @@ function slideInKind(flags) {
 // 同时写入目标音的绝对 tick / 弦号，音频层据此只拨一次弦，再改音高或延长时值。
 function applyTechniques(measures, entries, issues) {
   const stats = {
-    tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, lyrics: 0, accent: 0,
+    tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
     rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, skipped: 0
   };
   const seenTies = new Set();
@@ -872,7 +887,10 @@ function applyTechniques(measures, entries, issues) {
   for (const measure of measures) {
     for (const item of measure.items || []) {
       if (item.kind?.rest) stats.rest += 1;
-      if (item.kind?.strum) stats.strum += 1;
+      if (item.kind?.strum) {
+        if (item.kind.strum.technique === 'arpeggio') stats.arpeggio += 1;
+        else stats.strum += 1;
+      }
       if (item.kind?.strum?.accent || (item.modifiers || []).some((m) => m.accent)) stats.accent += 1;
       if ((item.modifiers || []).some((m) => m.dotted)) stats.dotted += 1;
       if ((item.modifiers || []).some((m) => m.tuplet)) stats.tuplet += 1;
@@ -894,6 +912,7 @@ const MAPPED_LABELS = [
   ['slide', '滑音'],
   ['slideIn', '滑入'],
   ['strum', '扫弦'],
+  ['arpeggio', '琶音'],
   ['lyrics', '歌词'],
   ['accent', '重音'],
   ['rest', '休止'],
@@ -1206,7 +1225,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
     let conflicts = 0;
     for (const tick of [...byTick.keys()].sort((a, b) => a - b)) {
       const events = byTick.get(tick);
-      const strumEvent = events.find((event) => beatProp(event.beat, 'Brush'));
+      const strumEvent = events.find((event) => beatSweepType(event.beat));
       const seenStrings = new Set();
       const eventNotes = [];
       for (const event of events) {

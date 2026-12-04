@@ -37,8 +37,8 @@ function clampFret(value) {
 
 // ---------- Kind ----------
 export const kind = {
-  strum: ({ direction = 'Down', muted = false, accent = false, from = 6, to = 1 } = {}) => ({
-    strum: { direction, muted, accent, strings: { from, to } }
+  strum: ({ direction = 'Down', muted = false, accent = false, from = 6, to = 1, technique = 'brush' } = {}) => ({
+    strum: { direction, muted, accent, technique, strings: { from, to } }
   }),
   pluck: (string, fretValue = null) => ({ pluck: { string, fret: fretValue, fret_from_chord: true } }),
   note: (string, fretValue) => ({ note: { string, fret: fretValue } }),
