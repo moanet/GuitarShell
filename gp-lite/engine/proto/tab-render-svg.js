@@ -737,6 +737,9 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       }
       const bend = (item.modifiers || []).find((m) => m.bend)?.bend;
       if (bend) drawBend(out, { x, y, size }, bend, metrics, color);
+      const vibrato = (item.modifiers || []).find((m) => m.vibrato)?.vibrato;
+      // 推弦优先：同一音既有推弦又有揉弦时只画推弦，避免两个音高轨迹互相抢位置。
+      if (vibrato && !bend) drawVibrato(out, { x, y, size }, color);
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
@@ -884,6 +887,14 @@ function drawBend(out, note, bend, metrics, color) {
     anchor: 'start'
   }));
   out.push('</g>');
+}
+
+// 揉弦：品数字上方一条小波浪。
+function drawVibrato(out, note, color) {
+  const width = 9;
+  const x = note.x - width / 2;
+  const y = note.y - note.size - 6;
+  out.push(`<path class="vibrato-mark" d="M ${round(x)} ${round(y)} q 2.25 -3 4.5 0 t 4.5 0" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
 }
 
 // 滑入：在目标音左侧画一小段进入线，编号仍在音上。

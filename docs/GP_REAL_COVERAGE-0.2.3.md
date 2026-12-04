@@ -85,12 +85,13 @@
 - 单测：`gpif-slide-loop.test.mjs` 新增结构守卫，断言 `8` 映射 `outUp`、`64` 映射 `pickDown`、`128` 映射 `pickUp`，报告滑音计数 `7`。
 - 结论：代码分支有单测，真实样本书面豁免。
 
-## 补充样本（M8）
+## 补充样本（M8–M9）
 
 - 样本：`dist/gp-import-samples/guitarpro8__faulty.gp`（Marooned，98 小节，708 音符）。
-- `Bended` 144 处，全部解析为 `modifier.bend`；`Harmonic` 66 处，留给 M12 做真实覆盖。
-- `Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 仍为 0；`VibratoWTremBar` 22 处，按设计继续降级。
-- 真机：Android 13 `ca14b16` 打开该谱，Info 显示“推弦 144”，第 33 小节可见上推箭头与 `½`；听感待确认。
+- `Bended` 144 处，全部解析为 `modifier.bend`；`Harmonic` 66 处，留给 M12 做真实覆盖。推弦谱面 / 报告已达验收，音频听感不好，后续重做。
+- 普通 `Vibrato` 仍为 0，M9 只能用结构正确的合成 GPIF 夹具 `dist/m9-vibrato-test.gp` 验证，不能算真实覆盖。`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 也仍为 0。
+- `VibratoWTremBar` 22 处，全部是 Beat 属性；一个 Beat 可带多个音符，按受影响音符计为 48 个，M9 起进入“摇把颤音”降级，不再只查 Note。
+- 真机：Android 13 `ca14b16` 打开该谱，Info 显示“推弦 144”；合成揉弦样本 Info 显示“揉弦 4 / 摇把颤音 1”，第 1 小节首音、第 2 小节第 1/2/4 拍有波浪标记，第 2 小节第 3 拍摇把颤音无标记；听感待确认。
 
 ## 回归
 

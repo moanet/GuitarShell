@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.3-dev-gp-import-batch3
 
-> 状态：进行中，M8 真机谱面已确认，听感待确认（2026-12-04）
+> 状态：进行中，M8 谱面完成、音频待重做；M9 真机谱面 / 报告已确认，听感待确认（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
 > 当前批次：`M8–M12` GP 导入 v2 第三批
 > 编号：本轮统一用 `M8`、`M9`、`M10`、`M11`、`M12`；第二批 `M5–M7` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch2.md`。
@@ -9,7 +9,7 @@
 
 ## 当前阶段
 
-`0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 已完成解析、发声计划、谱面标记与真实样本验证，真机谱面和报告已确认，听感待用户确认；M9–M12 未开工。
+`0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 的解析、谱面、报告与真实样本已完成，真机谱面已确认，但用户反馈推弦音频不好，音频部分挂起后续重做，不阻塞第三批；M9 已完成普通揉弦的解析、谱面、发声 LFO、合成样本与真机谱面 / 报告验证，听感待确认；M10–M12 未开工。
 
 第三批的样本现实要先说清楚：18 份主审计集里只有 `LetRing` 有真实出现（`白色公路.gp` 2 处、`难忘的一天 尾奏solo 新修指法 练习.gp` 261 处），`Bend` / `Bended`、`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 都是 0。补充真实样本 `dist/gp-import-samples/guitarpro8__faulty.gp`（Marooned，98 小节）后，M8 有 144 处真实 `Bended`，M12 有 66 处 `Harmonic`；`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 仍为 0。没有真实样本的项继续用结构正确的合成 GPIF 夹具，并在覆盖文档保留缺口标注，不拿合成样本冒充真实覆盖。
 
@@ -19,8 +19,8 @@
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M8 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 真机谱面已确认，听感待确认 |
-| M9 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 未开工 |
+| M8 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 谱面完成，音频待重做 |
+| M9 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 真机谱面 / 报告已确认，听感待确认 |
 | M10 | Let Ring / Ghost | P1 | `LetRing` 延长发声，`Ghost` 弱化并保留幽灵音标记；两者不互相误判 | 未开工 |
 | M11 | 震音 / 装饰音 | P1 | `Trill` 与 `GraceNote` / `Grace` 的短音序列、主音衔接和谱面标记 | 未开工 |
 | M12 | 人工泛音 / 复杂泛音 | P1 | 区分自然泛音与人工泛音，按实际发声口径处理，不再只当简单自然泛音 | 未开工 |
@@ -36,7 +36,7 @@
 - 目标：读取 `Property name="Bend"` 下的 `BendPoint`（`BendOffset` 0–60 归一化为音符时值比例，`BendValue` 按 1/4 音换算为 `value / 2` 半音）；同时读取 GP8 简式 `Property name="Bended"` 的 `BendOrigin*` / `BendDestination*`（0–100 时值百分比与全音百分比）；保留“起手即高”的预推弦、保持段和回落释放。谱面画推弦箭头与目标音程，发声按时间点改音高，报告不再把推弦计入降级。
 - 实现：`gpif.js` 的 `bendPoints()` 同时支持 `BendPoint` 与 GP8 简式；`bendFloat()` 读取 `Float` 属性；`modifier.bend` 保存 `points` / `kind` / `text`；`audio-scheduler.js` 首点 `step`、后续点 `glide`；`tab-render-svg.js` 输出 `bend-mark`。GP8 的 `100` 对应全音（2 半音），`150` 对应 1½ 音。
 - 验收：合成 GPIF 同时含全音推弦、半音预推弦后释放；断言 `modifier.bend.points` 的 `at` / `semitones`、`buildNoteEvents()` 的 `bends[].midi` / `atSeconds`、SVG 含 `bend-mark`；报告 `mapped` 有推弦计数、`degraded` 不再有 `bend`；360×900 无 `NaN`。
-- 实际验证：`gpif-bend.test.mjs` 4/4，全量 `89/89`，`npm run check` 通过；真实样本 `guitarpro8__faulty.gp` 98 小节、144 处推弦全部映射，360 宽 144 个 `bend-mark`、无 `NaN`；dev 包 `GuitarShell-dev-20261204-1438-59a9d0d-dirty.apk` 在 Android 13 `ca14b16` 打开 Marooned，Info 显示“推弦 144”，第 33 小节可见上推箭头与 `½`。听感待用户确认。
+- 实际验证：`gpif-bend.test.mjs` 4/4，全量 `89/89`，`npm run check` 通过；真实样本 `guitarpro8__faulty.gp` 98 小节、144 处推弦全部映射，360 宽 144 个 `bend-mark`、无 `NaN`；dev 包 `GuitarShell-dev-20261204-1438-59a9d0d-dirty.apk` 在 Android 13 `ca14b16` 打开 Marooned，Info 显示“推弦 144”，第 33 小节可见上推箭头与 `½`。谱面 / 报告已确认；用户反馈推弦音频不好，音频部分标记为后续重做，不阻塞第三批。
 - 边界：不做摇把、不做推弦之外的连续弯音曲线；GP 推弦点缺失、值全为 0 或偏移不可解析时按普通音处理，不猜时间点。
 
 ### M9 普通揉弦（`Vibrato`）
@@ -46,6 +46,7 @@
 - 目标：普通 `Vibrato` 写 `modifier.vibrato`，发声在音符持续段内做有界周期音高摆动；`VibratoWTremBar` 继续降级并保留报告，不误标成普通揉弦。
 - 验收：合成 GPIF 含普通 `Vibrato` 与 `VibratoWTremBar` 各一条；断言前者进入 `mapped` 且有 `modifier.vibrato` / SVG `vibrato-mark`，后者仍在 `degraded`；调度器有周期音高计划；360×900 无 `NaN`。
 - 边界：揉弦速率 / 深度先用固定可听参数，不读 GP 的曲线细节；不做摇把；不在长音上叠加推弦与揉弦的冲突计划，冲突时推弦优先。
+- 实际验证：`gpif-vibrato.test.mjs` 4/4，全量 `92/92`，`npm run check` 通过；合成样本 `m9-vibrato-test.gp` 2 小节 8 音符，普通揉弦 4、摇把颤音降级 1，360 宽 4 个 `vibrato-mark`、无 `NaN`；真实样本 `guitarpro8__faulty.gp` 98 小节，普通揉弦 0，`VibratoWTremBar` 22 处 Beat 属性覆盖 48 个音符，全部进入“摇把颤音”降级、无普通揉弦误标；dev 包 `GuitarShell-dev-20261204-1503-9b5fffe-dirty.apk` 在 Android 13 `ca14b16` 导入合成样本，Info 显示“揉弦 4 / 摇把颤音 1”，第 1 小节首音、第 2 小节第 1/2/4 拍有波浪标记，第 2 小节第 3 拍摇把颤音无标记。听感待用户确认。
 
 ### M10 Let Ring / Ghost
 

@@ -89,6 +89,8 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       glideSeconds: Math.min(0.06, Math.max(0.018, bendSeconds * 0.08)),
       midi: note.midi + (Number(point.semitones) || 0)
     }));
+    // 同一音上推弦与揉弦冲突时推弦优先：推弦已有明确的音高轨迹，不再叠加 LFO。
+    const vibrato = bendPlan.length ? null : modifierOf(note, 'vibrato');
     const event = {
       tick: note.tick,
       duration: note.duration,
@@ -104,7 +106,14 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
       measureIndex: note.measureIndex,
       slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
-      bends: bendPlan
+      bends: bendPlan,
+      vibrato: vibrato
+        ? {
+          rate_hz: Number(vibrato.rate_hz) || 5.5,
+          depth_cents: Number(vibrato.depth_cents) || 32,
+          strength: vibrato.strength || ''
+        }
+        : null
     };
     let current = note;
     let endTick = note.tick + note.duration;

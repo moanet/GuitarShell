@@ -1887,6 +1887,7 @@ function makeNote(at, event) {
     destination: getNoteBus(),
     level: Number(event.velocity) || 1,
     bends,
+    vibrato: event.vibrato || null,
     slideIn: event.slideIn || null,
     sustain: Boolean(event.sustain)
   });

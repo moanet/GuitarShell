@@ -97,6 +97,13 @@ function normalizeBends(bends, duration) {
     .sort((a, b) => a.atSeconds - b.atSeconds);
 }
 
+function normalizeVibrato(vibrato, duration) {
+  if (!vibrato || !(duration > 0.14)) return null;
+  const rate = Math.min(9, Math.max(3, Number(vibrato.rate_hz) || 5.5));
+  const depth = Math.min(120, Math.max(4, Number(vibrato.depth_cents) || 32));
+  return { rate, depth };
+}
+
 // 击弦 / 勾弦的指尖瞬态：极短噪声 click，不改音高，也不是重新拨弦。
 function scheduleTouch(context, destination, atTime, touch) {
   if (touch !== 'hammer' && touch !== 'pull') return null;
@@ -137,6 +144,7 @@ export function createToneNote(context, voiceId, {
   destination = context.destination,
   level = 1,
   bends = [],
+  vibrato = null,
   slideIn = null,
   sustain = false
 } = {}) {
@@ -207,6 +215,24 @@ export function createToneNote(context, voiceId, {
     nodes.push(osc);
     return osc;
   });
+
+  const vibratoPlan = normalizeVibrato(vibrato, duration);
+  if (vibratoPlan) {
+    const lfo = context.createOscillator();
+    const depth = context.createGain();
+    const rampIn = Math.min(0.09, Math.max(0.02, duration * 0.16));
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(vibratoPlan.rate, start);
+    depth.gain.setValueAtTime(0.0001, start);
+    depth.gain.exponentialRampToValueAtTime(vibratoPlan.depth, start + rampIn);
+    depth.gain.setValueAtTime(vibratoPlan.depth, start + Math.max(rampIn, duration - 0.06));
+    depth.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    lfo.connect(depth);
+    for (const osc of oscillators) depth.connect(osc.detune);
+    lfo.start(start);
+    lfo.stop(start + duration + 0.03);
+    nodes.push(lfo);
+  }
 
   for (const bend of bendPlan) {
     if (bend.touch) {

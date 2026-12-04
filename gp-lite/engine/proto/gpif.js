@@ -596,6 +596,21 @@ function bendText(semitones) {
   return `${whole}${half}`;
 }
 
+// GP8 常把普通揉弦写在 Beat 的 Properties 下，旧式导出也可能写在 Note 上。
+// 只认 `Vibrato`；`VibratoWTremBar` 是摇把颤音，继续走降级，不能混为一谈。
+function vibratoOf(note, beat) {
+  const prop = noteProp(note, 'Vibrato') || beatProp(beat, 'Vibrato');
+  const direct = kid(note, 'Vibrato') || kid(beat, 'Vibrato');
+  const node = prop ? (kid(prop, 'Vibrato') || prop) : direct;
+  if (!node) return null;
+  const strength = textOf(node, 'Strength', '') || textOf(node, 'Type', '') || 'Slight';
+  const raw = strength.toLowerCase();
+  const depth = raw.includes('wide') || raw === '2'
+    ? 60
+    : raw.includes('slight') || raw === '1' ? 32 : 40;
+  return { strength, rate_hz: 5.5, depth_cents: depth };
+}
+
 function kindFret(kindValue) {
   const value = kindFretBody(kindValue);
   if (typeof value?.fret === 'number') return Math.round(value.fret);
@@ -917,7 +932,7 @@ function slideInKind(flags) {
 function applyTechniques(measures, entries, issues) {
   const stats = {
     tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
-    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, skipped: 0
+    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, vibrato: 0, skipped: 0
   };
   const seenTies = new Set();
   const byString = new Map();
@@ -1003,6 +1018,7 @@ function applyTechniques(measures, entries, issues) {
       if ((item.modifiers || []).some((m) => m.tuplet)) stats.tuplet += 1;
       if ((item.modifiers || []).some((m) => m.cut)) stats.cut += 1;
       if ((item.modifiers || []).some((m) => m.bend)) stats.bend += 1;
+      if ((item.modifiers || []).some((m) => m.vibrato)) stats.vibrato += 1;
       const fretBody = kindFretBody(item.kind);
       if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
       if (fretBody?.palm_muted) stats.palmMute += 1;
@@ -1028,12 +1044,13 @@ const MAPPED_LABELS = [
   ['tuplet', '三连音'],
   ['harmonic', '泛音'],
   ['bend', '推弦'],
+  ['vibrato', '揉弦'],
   ['palmMute', '手掌闷音'],
   ['cut', '切音']
 ];
 
 const DEGRADED_FLAGS = [
-  ['vibrato', '揉弦 / 宽幅揉弦', ['Vibrato', 'VibratoWTremBar']],
+  ['vibrato', '摇把颤音', ['VibratoWTremBar']],
   ['letRing', 'Let Ring', ['LetRing']],
   ['ghost', '幽灵音', ['Ghost']],
   ['tap', '点弦', ['Tap', 'Tapping']],
@@ -1101,7 +1118,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   let artificialHarmonic = 0;
   for (const entry of noteEntries) {
     for (const [key, , names] of DEGRADED_FLAGS) {
-      if (names.some((name) => noteFlagOn(entry.note, name))) {
+      if (names.some((name) => noteFlagOn(entry.note, name) || noteFlagOn(entry.beat, name))) {
         flagCounts.set(key, (flagCounts.get(key) || 0) + 1);
         break;
       }
@@ -1368,6 +1385,8 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         if (kindFretBody(entry.kind)?.staccato) modifiers.push(modifier.cut());
         const bend = bendPoints(entry.note);
         if (bend) modifiers.push(modifier.bend(bend.points, { kind: bend.kind, text: bend.text }));
+        const vibrato = vibratoOf(entry.note, entry.event.beat);
+        if (vibrato) modifiers.push(modifier.vibrato(vibrato));
         const item = {
           tick,
           duration: entry.event.duration,
@@ -1379,6 +1398,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         noteEntries.push({
           item,
           note: entry.note,
+          beat: entry.event.beat,
           measureIndex: index,
           absTick: startTick + tick,
           stringNo: entry.stringNo,
