@@ -62,7 +62,9 @@ export const modifier = {
   slideIn: (direction = 'below', meta = {}) => ({ slideIn: { direction, ...meta } }),
   tuplet: (num, den) => ({ tuplet: { num, den } }),
   bend: (points = [], meta = {}) => ({ bend: { points, ...meta } }),
-  vibrato: (meta = {}) => ({ vibrato: { ...meta } })
+  vibrato: (meta = {}) => ({ vibrato: { ...meta } }),
+  trill: (meta = {}) => ({ trill: { ...meta } }),
+  grace: (meta = {}) => ({ grace: { ...meta } })
 };
 
 export function kindName(kindObj) {

@@ -102,8 +102,18 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       glideSeconds: Math.min(0.06, Math.max(0.018, bendSeconds * 0.08)),
       midi: note.midi + (Number(point.semitones) || 0)
     }));
-    // 同一音上推弦与揉弦冲突时推弦优先：推弦已有明确的音高轨迹，不再叠加 LFO。
-    const vibrato = bendPlan.length ? null : modifierOf(note, 'vibrato');
+    // 同一音上推弦与揉弦 / 震音冲突时推弦优先：推弦已有明确的音高轨迹，不再叠加别的音高计划。
+    const trillMeta = modifierOf(note, 'trill');
+    const trillFret = Number(trillMeta?.fret);
+    const trillMidi = Number.isFinite(trillFret) ? note.midi - note.fret + Math.round(trillFret) : null;
+    const trill = !bendPlan.length && Number.isFinite(trillMidi) && trillMidi !== note.midi
+      ? {
+        midi: trillMidi,
+        periodTicks: Math.max(30, Number(trillMeta.period_ticks) || 120),
+        maxChanges: Math.max(1, Math.min(32, Number(trillMeta.max_changes) || 16))
+      }
+      : null;
+    const vibrato = bendPlan.length || trill ? null : modifierOf(note, 'vibrato');
     const event = {
       tick: note.tick,
       duration: note.duration,
@@ -122,6 +132,7 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       measureIndex: note.measureIndex,
       slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
       bends: bendPlan,
+      trill,
       vibrato: vibrato
         ? {
           rate_hz: Number(vibrato.rate_hz) || 5.5,
@@ -206,10 +217,47 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       sustain: Boolean(event.tieExtended || event.legato || letRingExtended)
     });
     if (event.tieExtended || event.legato || letRingExtended) event.sustain = true;
+    const grace = modifierOf(note, 'grace');
+    if (grace) {
+      const graceEvent = buildGraceEvent(note, grace, tempo);
+      if (graceEvent) events.push(graceEvent);
+    }
     events.push(event);
   }
 
   return events;
+}
+
+// 装饰音是主音前的短事件：只拨一次短音，不改写主音 tick，也不占用主音时值。
+function buildGraceEvent(note, grace, tempo) {
+  const stringNo = Math.max(1, Math.min(6, Number(grace.string) || note.string));
+  const fret = Number(grace.fret);
+  const midi = midiForNote(stringNo, fret, Array.isArray(note.tuning) ? note.tuning : DEFAULT_TUNING);
+  if (midi == null) return null;
+  const leadTicks = Math.max(15, Number(grace.lead_ticks) || 60);
+  const durationTicks = Math.max(15, Number(grace.duration_ticks) || leadTicks);
+  return {
+    tick: Math.max(0, note.tick - leadTicks),
+    duration: durationTicks,
+    durationSeconds: eventSeconds(durationTicks, tempo, { cut: true }),
+    midi,
+    string: stringNo,
+    fret,
+    role: 'note',
+    accent: false,
+    harmonic: false,
+    palm_mute: false,
+    cut: true,
+    ghost: false,
+    let_ring: false,
+    velocity: Math.max(0.2, Math.min(0.9, Number(grace.velocity) || 0.6)),
+    measureIndex: note.measureIndex,
+    slideIn: null,
+    bends: [],
+    trill: null,
+    vibrato: null,
+    grace: true
+  };
 }
 
 function eventSeconds(ticks, tempo, { palmMute = false, cut = false, sustain = false } = {}) {
@@ -259,7 +307,18 @@ export function materializeEventForTempo(event, tempo, { loopEndTick = null } = 
     };
   }).filter((bend) => bend.atSeconds < durationSeconds);
 
-  return { ...event, durationSeconds, bends };
+  const trill = event.trill
+    ? {
+      midi: event.trill.midi,
+      periodSeconds: Math.max(0.04, tickToSeconds(Math.max(30, Number(event.trill.periodTicks) || 120), tempo)),
+      changes: Math.min(
+        Math.max(1, Number(event.trill.maxChanges) || 16),
+        Math.max(0, Math.floor((durationSeconds + 1e-6) / Math.max(0.04, tickToSeconds(Math.max(30, Number(event.trill.periodTicks) || 120), tempo))))
+      )
+    }
+    : null;
+
+  return { ...event, durationSeconds, bends, trill };
 }
 
 function collectNoteHeads(measures, tuning) {
@@ -293,6 +352,7 @@ function collectNoteHeads(measures, tuning) {
         ghost: Boolean(body.fret?.ghost),
         measureIndex: measure.index,
         measureEnd,
+        tuning,
         modifiers: Array.isArray(item.modifiers) ? item.modifiers : []
       });
     });

@@ -748,6 +748,10 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       const vibrato = (item.modifiers || []).find((m) => m.vibrato)?.vibrato;
       // 推弦优先：同一音既有推弦又有揉弦时只画推弦，避免两个音高轨迹互相抢位置。
       if (vibrato && !bend) drawVibrato(out, { x, y, size }, color);
+      const trill = (item.modifiers || []).find((m) => m.trill)?.trill;
+      if (trill) drawTrill(out, { x, y, size }, metrics, color);
+      const grace = (item.modifiers || []).find((m) => m.grace)?.grace;
+      if (grace) drawGrace(out, { x, y, size }, color);
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
@@ -905,7 +909,28 @@ function drawVibrato(out, note, color) {
   out.push(`<path class="vibrato-mark" d="M ${round(x)} ${round(y)} q 2.25 -3 4.5 0 t 4.5 0" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
 }
 
-// 滑入：在目标音左侧画一小段进入线，编号仍在音上。
+// 震音：品数字上方标 `tr`，与揉弦波浪线区分。
+function drawTrill(out, note, metrics, color) {
+  out.push(`<g class="trill-mark">`);
+  out.push(text(note.x, note.y - note.size - 7, 'tr', {
+    size: Math.max(7, metrics.modifierFontSize - 1),
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'middle'
+  }));
+  out.push('</g>');
+}
+
+// 装饰音：主音左侧一个斜线小音符，表示主音前极短起音。
+function drawGrace(out, note, color) {
+  const x = note.x - note.size * 0.86;
+  const y = note.y - 1;
+  out.push('<g class="grace-mark">');
+  out.push(`<ellipse cx="${round(x)}" cy="${round(y)}" rx="2.1" ry="1.45" transform="rotate(-20 ${round(x)} ${round(y)})" fill="${color.modifier}"/>`);
+  out.push(`<line x1="${round(x + 1.4)}" y1="${round(y - 1.1)}" x2="${round(x + 3.8)}" y2="${round(y - 8.5)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push(`<line x1="${round(x + 1.1)}" y1="${round(y - 7.2)}" x2="${round(x + 5.5)}" y2="${round(y - 4.2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  out.push('</g>');
+}
 function drawSlideIn(out, note, y, slideIn, metrics, color) {
   const half = note.size * 0.34;
   const above = slideIn?.direction === 'above';

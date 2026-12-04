@@ -611,6 +611,56 @@ function vibratoOf(note, beat) {
   return { strength, rate_hz: 5.5, depth_cents: depth };
 }
 
+// GPIF 的 Trill 直接写在 Note 下，文本是辅助音的 MIDI 音高，不是品数。
+// 例如主音高音 E 7 品的 Trill 会写 <Trill>72</Trill>，需按本弦空弦换算成品数。
+function trillOf(note, openMidi) {
+  const prop = noteProp(note, 'Trill');
+  const direct = kid(note, 'Trill');
+  const node = prop ? (kid(prop, 'Trill') || prop) : direct;
+  if (!node) return null;
+  const raw = String(node.text || kid(node, 'Trill')?.text || '').trim();
+  const midi = Number.parseInt(raw, 10);
+  if (!Number.isFinite(midi) || !Number.isFinite(openMidi)) return null;
+  const fret = midi - openMidi;
+  if (fret < 0 || fret > 24) return null;
+  // GPIF 不写 Trill 的交替周期；按 PyGuitarPro 的十六分音符口径固定。
+  return { fret, midi, period_ticks: 120, max_changes: 16 };
+}
+
+const GRACE_VELOCITIES = {
+  PPP: 0.28, PP: 0.36, P: 0.44, MP: 0.52, MF: 0.6, F: 0.7, FF: 0.8, FFF: 0.9
+};
+
+// GPIF 的装饰音是独立 Beat，<GraceNotes>BeforeBeat</GraceNotes> 或 OnBeat；
+// 这个 Beat 不占小节时间，必须跳过，并把它的音按同弦挂到下一个真实 Beat 上。
+function graceNotesOf(graceBeat, noteById, stringCount, rhythmById) {
+  const marker = textOf(graceBeat, 'GraceNotes', '');
+  if (!marker) return new Map();
+  const rhythmRef = kid(graceBeat, 'Rhythm')?.attrs?.ref || '';
+  const graceTicks = rhythmTicks(rhythmById.get(rhythmRef));
+  const onBeat = marker.toLowerCase() === 'onbeat';
+  const leadTicks = Math.max(15, Math.min(onBeat ? 30 : 60, graceTicks || 30));
+  const velocity = GRACE_VELOCITIES[textOf(graceBeat, 'Dynamic', 'MF').toUpperCase()] || 0.6;
+  const result = new Map();
+  for (const noteId of textOf(graceBeat, 'Notes').split(/\s+/).filter(Boolean)) {
+    const note = noteById.get(noteId);
+    if (!note) continue;
+    const stringIndex = intText(noteProp(note, 'String'), 'String', 0);
+    const stringNo = Math.max(1, Math.min(stringCount, stringCount - stringIndex));
+    const fret = intText(noteProp(note, 'Fret'), 'Fret', 0);
+    if (fret < 0 || fret > 24) continue;
+    result.set(stringNo, {
+      string: stringNo,
+      fret,
+      on_beat: onBeat,
+      lead_ticks: leadTicks,
+      duration_ticks: leadTicks,
+      velocity
+    });
+  }
+  return result;
+}
+
 function kindFret(kindValue) {
   const value = kindFretBody(kindValue);
   if (typeof value?.fret === 'number') return Math.round(value.fret);
@@ -696,10 +746,14 @@ function fretOf(note, beat = null) {
   return value;
 }
 
-function noteKind(note, stringCount = 6, beat = null) {
+function noteKind(note, stringCount = 6, beat = null, pitches = null) {
   const stringIndex = intText(noteProp(note, 'String'), 'String', 0);
   const stringNo = stringCount - stringIndex;
-  return { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note, beat) } };
+  const openMidi = Array.isArray(pitches) ? Number(pitches[stringCount - stringNo]) : NaN;
+  const trill = trillOf(note, openMidi);
+  const value = { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note, beat) } };
+  if (trill) value.note.trill = trill;
+  return value;
 }
 
 function keyName(masterBar) {
@@ -938,7 +992,7 @@ function applyTechniques(measures, entries, issues) {
   const stats = {
     tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
     rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, vibrato: 0,
-    letRing: 0, ghost: 0, skipped: 0
+    letRing: 0, ghost: 0, trill: 0, grace: 0, skipped: 0
   };
   const seenTies = new Set();
   const byString = new Map();
@@ -1025,6 +1079,8 @@ function applyTechniques(measures, entries, issues) {
       if ((item.modifiers || []).some((m) => m.cut)) stats.cut += 1;
       if ((item.modifiers || []).some((m) => m.bend)) stats.bend += 1;
       if ((item.modifiers || []).some((m) => m.vibrato)) stats.vibrato += 1;
+      if ((item.modifiers || []).some((m) => m.trill)) stats.trill += 1;
+      stats.grace += (item.modifiers || []).filter((m) => m.grace).length;
       const fretBody = kindFretBody(item.kind);
       if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
       if (fretBody?.palm_muted) stats.palmMute += 1;
@@ -1055,6 +1111,8 @@ const MAPPED_LABELS = [
   ['vibrato', '揉弦'],
   ['letRing', 'Let Ring'],
   ['ghost', '幽灵音'],
+  ['trill', '震音'],
+  ['grace', '装饰音'],
   ['palmMute', '手掌闷音'],
   ['cut', '切音']
 ];
@@ -1063,9 +1121,7 @@ const DEGRADED_FLAGS = [
   ['vibrato', '摇把颤音', ['VibratoWTremBar']],
   ['tap', '点弦', ['Tap', 'Tapping']],
   ['slap', 'Slap', ['Slap']],
-  ['pop', 'Pop', ['Pop']],
-  ['trill', '震音 / 颤音', ['Trill']],
-  ['grace', '装饰音 / 倚音', ['GraceNote', 'Grace']]
+  ['pop', 'Pop', ['Pop']]
 ];
 
 function issueCount(issues, code) {
@@ -1324,14 +1380,20 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       const voice = voiceById.get(voiceId);
       if (!voice) continue;
       let tick = 0;
+      let pendingGrace = null;
       for (const beatId of textOf(voice, 'Beats').split(/\s+/).filter(Boolean)) {
         const beat = beatById.get(beatId);
         if (!beat) continue;
+        // 装饰音 Beat 不占小节时间：跳过它的时值，把音符挂到下一个真实 Beat。
+        if (textOf(beat, 'GraceNotes', '')) {
+          pendingGrace = beat;
+          continue;
+        }
         const rhythmRef = kid(beat, 'Rhythm')?.attrs?.ref || '';
         const rhythm = rhythmById.get(rhythmRef);
         const marks = rhythmMarks(rhythm);
         const duration = rhythmTicks(rhythm, marks);
-        voiceEvents.push({
+        const event = {
           tick,
           duration,
           dots: marks.dots,
@@ -1341,7 +1403,12 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
           voice: voiceId,
           voiceOrder: voiceIndex,
           chord: textOf(beat, 'Chord')
-        });
+        };
+        if (pendingGrace) {
+          event.graces = graceNotesOf(pendingGrace, noteById, 6, rhythmById);
+          pendingGrace = null;
+        }
+        voiceEvents.push(event);
         tick += duration;
       }
     }
@@ -1368,7 +1435,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         for (const noteId of event.noteIds) {
           const note = noteById.get(noteId);
           if (!note) continue;
-          const noteValue = noteKind(note, 6, event.beat);
+          const noteValue = noteKind(note, 6, event.beat, pitches);
           const stringNo = noteValue.note.string;
           if (seenStrings.has(stringNo)) {
             conflicts += 1;
@@ -1395,6 +1462,9 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         if (bend) modifiers.push(modifier.bend(bend.points, { kind: bend.kind, text: bend.text }));
         const vibrato = vibratoOf(entry.note, entry.event.beat);
         if (vibrato) modifiers.push(modifier.vibrato(vibrato));
+        if (entry.kind.note.trill) modifiers.push(modifier.trill(entry.kind.note.trill));
+        const grace = entry.event.graces?.get(entry.stringNo);
+        if (grace) modifiers.push(modifier.grace(grace));
         const item = {
           tick,
           duration: entry.event.duration,

@@ -1,0 +1,151 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { parseGpif } from '../proto/gpif.js';
+import { buildNoteEvents, materializeEventForTempo } from '../proto/audio-scheduler.js';
+import { createToneNote } from '../proto/tone-voices.js';
+import { layoutTab } from '../proto/tab-layout.js';
+import { renderTabSVG } from '../proto/tab-render-svg.js';
+
+const QUARTER = '<Rhythm id="0"><NoteValue>Quarter</NoteValue></Rhythm>';
+const THIRTY_SECOND = '<Rhythm id="1"><NoteValue>32nd</NoteValue></Rhythm>';
+
+function note(id, string, fret, extra = '') {
+  return `<Note id="${id}"><Properties>` +
+    `<Property name="String"><String>${string}</String></Property>` +
+    `<Property name="Fret"><Fret>${fret}</Fret></Property>` +
+    `</Properties>${extra}</Note>`;
+}
+
+function scoreXml() {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<GPIF><Score><Title>Trill Grace</Title><Artist>Tester</Artist></Score>
+<MasterTrack><Automations><Automation><Type>Tempo</Type><Value>120 2</Value></Automation></Automations></MasterTrack>
+<Tracks><Track id="1"><Name>Guitar</Name><InstrumentSet><Type>guitar</Type></InstrumentSet>
+<Staves><Staff><Properties><Property name="Tuning"><Pitches>40 45 50 55 59 64</Pitches></Property></Properties></Staff></Staves></Track></Tracks>
+<MasterBars><MasterBar><Time>4/4</Time><Bars>0</Bars></MasterBar></MasterBars>
+<Bars><Bar id="0"><Voices>0</Voices></Bar></Bars>
+<Voices><Voice id="0"><Beats>0 1 2 3</Beats></Voice></Voices>
+<Beats>
+<Beat id="0"><Rhythm ref="0"/><Notes>100</Notes></Beat>
+<Beat id="1"><GraceNotes>BeforeBeat</GraceNotes><Rhythm ref="1"/><Notes>101</Notes></Beat>
+<Beat id="2"><Rhythm ref="0"/><Notes>102</Notes></Beat>
+<Beat id="3"><Rhythm ref="0"/><Notes>103</Notes></Beat>
+</Beats>
+<Notes>
+${note(100, 5, 7, '<Trill>72</Trill>')}
+${note(101, 4, 5)}
+${note(102, 4, 7)}
+${note(103, 3, 4)}
+</Notes>
+<Rhythms>${QUARTER}${THIRTY_SECOND}</Rhythms></GPIF>`;
+}
+
+test('GPIF Trill：读辅助音 MIDI，主音 tick 不变，报告进入映射', () => {
+  const { score, report } = parseGpif(scoreXml());
+  const items = score.tracks[0].measures[0].items;
+  const trillItem = items.find((item) => item.tick === 0);
+  assert.equal(trillItem.kind.note.trill.fret, 8);
+  assert.equal(trillItem.kind.note.trill.midi, 72);
+  assert.equal(trillItem.kind.note.trill.period_ticks, 120);
+  assert.deepEqual(trillItem.modifiers.find((modifier) => modifier.trill).trill, trillItem.kind.note.trill);
+
+  const mapped = Object.fromEntries(report.mapped.map((item) => [item.key, item.count]));
+  const degraded = Object.fromEntries(report.degraded.map((item) => [item.key, item.count]));
+  assert.equal(mapped.trill, 1);
+  assert.equal(degraded.trill, undefined);
+});
+
+test('GPIF Grace：独立 Beat 不占小节时间，挂到下一真实音前', () => {
+  const { score, report } = parseGpif(scoreXml());
+  const items = score.tracks[0].measures[0].items;
+  const target = items.find((item) => item.tick === 480);
+  const following = items.find((item) => item.tick === 960);
+  assert.equal(target.kind.note.fret.fret, 7);
+  assert.equal(target.modifiers.find((modifier) => modifier.grace).grace.fret, 5);
+  assert.equal(target.modifiers.find((modifier) => modifier.grace).grace.lead_ticks, 60);
+  assert.equal(following.tick, 960, '装饰音 Beat 不应把后续音向后推 32 分音符');
+
+  const events = buildNoteEvents(score);
+  const graceEvent = events.find((event) => event.grace);
+  const mainEvent = events.find((event) => !event.grace && event.tick === 480);
+  assert.ok(graceEvent);
+  assert.equal(graceEvent.tick, 420);
+  assert.equal(graceEvent.duration, 60);
+  assert.equal(graceEvent.midi, 64);
+  assert.equal(mainEvent.tick, 480);
+
+  const mapped = Object.fromEntries(report.mapped.map((item) => [item.key, item.count]));
+  const degraded = Object.fromEntries(report.degraded.map((item) => [item.key, item.count]));
+  assert.equal(mapped.grace, 1);
+  assert.equal(degraded.grace, undefined);
+});
+
+test('GPIF Trill：按十六分周期生成 4 次交替，长音不被截成普通短音', () => {
+  const { score } = parseGpif(scoreXml());
+  const events = buildNoteEvents(score);
+  const trillEvent = events.find((event) => event.trill);
+  const runtime = materializeEventForTempo(trillEvent, 120);
+  assert.equal(runtime.durationSeconds, 0.5);
+  assert.equal(runtime.trill.midi, 72);
+  assert.equal(runtime.trill.periodSeconds, 0.125);
+  assert.equal(runtime.trill.changes, 4);
+});
+
+test('GPIF Trill / Grace：360 宽谱面画 tr 与斜线小音符且无 NaN', () => {
+  const { score } = parseGpif(scoreXml());
+  const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));
+  assert.ok(!svg.includes('NaN'));
+  assert.equal((svg.match(/class="trill-mark"/g) || []).length, 1);
+  assert.equal((svg.match(/class="grace-mark"/g) || []).length, 1);
+});
+
+test('createToneNote：震音按周期在主音与辅助音之间硬切换', () => {
+  const calls = [];
+  createToneNote(toneContext(calls), 'tri', {
+    at: 0,
+    midi: 71,
+    seconds: 0.5,
+    destination: {},
+    trill: { midi: 72, periodSeconds: 0.125, changes: 4 }
+  });
+  const sets = calls.filter((call) => call.kind === 'set');
+  const near = (value, target) => Math.abs(value - target) < 0.5;
+  assert.ok(sets.some((call) => Math.abs(call.time - 0.125) < 1e-6 && near(call.value, 523.25)));
+  assert.ok(sets.some((call) => Math.abs(call.time - 0.25) < 1e-6 && near(call.value, 493.88)));
+  assert.ok(sets.some((call) => Math.abs(call.time - 0.375) < 1e-6 && near(call.value, 523.25)));
+});
+
+function toneContext(calls) {
+  const param = (name) => ({
+    value: 0,
+    setValueAtTime(value, time) {
+      if (name === 'freq') calls.push({ kind: 'set', value, time });
+    },
+    linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime(value, time) {
+      if (name === 'freq') calls.push({ kind: 'ramp', value, time });
+    },
+    cancelScheduledValues() {}
+  });
+  return {
+    currentTime: 0,
+    sampleRate: 44100,
+    destination: {},
+    createGain: () => ({ gain: param('gain'), connect() {} }),
+    createOscillator: () => ({
+      type: 'sine',
+      frequency: param('freq'),
+      detune: param('detune'),
+      connect() {},
+      start() {},
+      stop() {},
+      addEventListener() {}
+    }),
+    createBiquadFilter: () => ({
+      type: 'lowpass',
+      frequency: param('filter'),
+      Q: param('q'),
+      connect() {}
+    })
+  };
+}

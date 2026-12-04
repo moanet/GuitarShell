@@ -1880,6 +1880,12 @@ function makeNote(at, event) {
       })
       .filter(Boolean)
     : [];
+  const trill = event.trill
+    ? (() => {
+      const target = capoMidi(event.trill.midi);
+      return target == null ? null : { ...event.trill, midi: target };
+    })()
+    : null;
   return createToneNote(audioCtx, currentVoice, {
     at,
     midi,
@@ -1887,6 +1893,7 @@ function makeNote(at, event) {
     destination: getNoteBus(),
     level: Number(event.velocity) || 1,
     bends,
+    trill,
     vibrato: event.vibrato || null,
     slideIn: event.slideIn || null,
     sustain: Boolean(event.sustain)

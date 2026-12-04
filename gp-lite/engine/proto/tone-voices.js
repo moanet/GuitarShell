@@ -104,6 +104,20 @@ function normalizeVibrato(vibrato, duration) {
   return { rate, depth };
 }
 
+// 震音：主音与辅助音按固定周期硬切换，不重新拨弦；次数由事件持续时长决定。
+function normalizeTrill(trill, duration) {
+  if (!trill || !(duration > 0.08)) return null;
+  const midi = Number(trill.midi);
+  if (!Number.isFinite(midi)) return null;
+  const period = Math.max(0.04, Number(trill.periodSeconds) || 0.125);
+  const changes = Math.min(
+    Math.max(1, Number(trill.maxChanges) || 16),
+    Math.max(0, Number(trill.changes) || Math.floor(duration / period))
+  );
+  if (changes < 1) return null;
+  return { midi, period, changes };
+}
+
 // 击弦 / 勾弦的指尖瞬态：极短噪声 click，不改音高，也不是重新拨弦。
 function scheduleTouch(context, destination, atTime, touch) {
   if (touch !== 'hammer' && touch !== 'pull') return null;
@@ -144,6 +158,7 @@ export function createToneNote(context, voiceId, {
   destination = context.destination,
   level = 1,
   bends = [],
+  trill = null,
   vibrato = null,
   slideIn = null,
   sustain = false
@@ -181,6 +196,20 @@ export function createToneNote(context, voiceId, {
   }
 
   const bendPlan = normalizeBends(bends, duration);
+  const trillPlan = normalizeTrill(trill, duration);
+  if (trillPlan && !bendPlan.length) {
+    for (let index = 1; index <= trillPlan.changes; index += 1) {
+      const atSeconds = index * trillPlan.period;
+      if (!(atSeconds < duration)) break;
+      bendPlan.push({
+        atSeconds,
+        mode: 'step',
+        glideSeconds: 0,
+        touch: '',
+        midi: index % 2 === 1 ? trillPlan.midi : midiNumber
+      });
+    }
+  }
   const nodes = [];
   const oscillators = voice.oscillators.map((spec) => {
     const osc = context.createOscillator();
@@ -216,7 +245,7 @@ export function createToneNote(context, voiceId, {
     return osc;
   });
 
-  const vibratoPlan = normalizeVibrato(vibrato, duration);
+  const vibratoPlan = trillPlan ? null : normalizeVibrato(vibrato, duration);
   if (vibratoPlan) {
     const lfo = context.createOscillator();
     const depth = context.createGain();
