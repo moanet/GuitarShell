@@ -3266,9 +3266,12 @@ function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
   return Math.max(1, Math.round(value));
 }
 
-function fretOf(note) {
+function fretOf(note, beat = null) {
   const palmMuted = noteFlagOn(note, 'PalmMute');
   const staccato = noteStaccato(note);
+  // GP8 常把 LetRing / Ghost 写在 Beat 的 Properties 下，旧式导出也可能写在 Note 上。
+  const letRing = noteFlagOn(note, 'LetRing') || noteFlagOn(beat, 'LetRing');
+  const ghost = noteFlagOn(note, 'Ghost') || noteFlagOn(beat, 'Ghost');
   let value;
   if (noteFlagOn(note, 'Muted')) {
     value = { muted: {} };
@@ -3282,13 +3285,15 @@ function fretOf(note) {
   }
   if (palmMuted) value.palm_muted = {};
   if (staccato) value.staccato = {};
+  if (letRing) value.let_ring = {};
+  if (ghost) value.ghost = {};
   return value;
 }
 
-function noteKind(note, stringCount = 6) {
+function noteKind(note, stringCount = 6, beat = null) {
   const stringIndex = intText(noteProp(note, 'String'), 'String', 0);
   const stringNo = stringCount - stringIndex;
-  return { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note) } };
+  return { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note, beat) } };
 }
 
 function keyName(masterBar) {
@@ -3526,7 +3531,8 @@ function slideInKind(flags) {
 function applyTechniques(measures, entries, issues) {
   const stats = {
     tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
-    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, vibrato: 0, skipped: 0
+    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, vibrato: 0,
+    letRing: 0, ghost: 0, skipped: 0
   };
   const seenTies = new Set();
   const byString = new Map();
@@ -3616,6 +3622,8 @@ function applyTechniques(measures, entries, issues) {
       const fretBody = kindFretBody(item.kind);
       if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
       if (fretBody?.palm_muted) stats.palmMute += 1;
+      if (fretBody?.let_ring) stats.letRing += 1;
+      if (fretBody?.ghost) stats.ghost += 1;
     }
     stats.lyrics += (measure.lyrics || []).length;
   }
@@ -3639,14 +3647,14 @@ const MAPPED_LABELS = [
   ['harmonic', '泛音'],
   ['bend', '推弦'],
   ['vibrato', '揉弦'],
+  ['letRing', 'Let Ring'],
+  ['ghost', '幽灵音'],
   ['palmMute', '手掌闷音'],
   ['cut', '切音']
 ];
 
 const DEGRADED_FLAGS = [
   ['vibrato', '摇把颤音', ['VibratoWTremBar']],
-  ['letRing', 'Let Ring', ['LetRing']],
-  ['ghost', '幽灵音', ['Ghost']],
   ['tap', '点弦', ['Tap', 'Tapping']],
   ['slap', 'Slap', ['Slap']],
   ['pop', 'Pop', ['Pop']],
@@ -3954,7 +3962,7 @@ function parseGpif(xml, { trackIndex = null } = {}) {
         for (const noteId of event.noteIds) {
           const note = noteById.get(noteId);
           if (!note) continue;
-          const noteValue = noteKind(note);
+          const noteValue = noteKind(note, 6, event.beat);
           const stringNo = noteValue.note.string;
           if (seenStrings.has(stringNo)) {
             conflicts += 1;
@@ -6144,11 +6152,24 @@ function buildNoteEvents(score, { loopStartTick = null } = {}) {
   const claimed = new Set();
   const events = [];
 
+  // Let Ring 只延到同弦下一次起音或本小节末，取更早者；不跨过下一次拨弦。
+  const byString = new Map();
+  for (const note of notes) {
+    if (!byString.has(note.string)) byString.set(note.string, []);
+    byString.get(note.string).push(note);
+  }
+  for (const list of byString.values()) {
+    for (let index = 0; index < list.length; index += 1) {
+      list[index].nextOnsetTick = list[index + 1]?.tick ?? null;
+    }
+  }
+
   for (const note of notes) {
     if (suppressed.has(note.key) || claimed.has(note.key)) continue;
     const accented = note.modifiers.some((mod) => mod.accent);
     const palmMute = Boolean(note.palmMute);
     const cut = Boolean(note.cut);
+    const ghost = Boolean(note.ghost);
     const slideIn = modifierOf(note, 'slideIn');
     const bend = modifierOf(note, 'bend');
     const bendSeconds = eventSeconds(note.duration, tempo, { palmMute, cut });
@@ -6172,7 +6193,9 @@ function buildNoteEvents(score, { loopStartTick = null } = {}) {
       harmonic: Boolean(note.harmonic),
       palm_mute: palmMute,
       cut,
-      velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
+      ghost,
+      let_ring: Boolean(note.letRing),
+      velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1) * (ghost ? 0.45 : 1),
       measureIndex: note.measureIndex,
       slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
       bends: bendPlan,
@@ -6244,13 +6267,22 @@ function buildNoteEvents(score, { loopStartTick = null } = {}) {
       break;
     }
 
+    let letRingExtended = false;
+    if (note.letRing) {
+      const ringEnd = Math.min(note.measureEnd, note.nextOnsetTick ?? note.measureEnd);
+      if (ringEnd > endTick) {
+        endTick = ringEnd;
+        letRingExtended = true;
+      }
+    }
+
     event.duration = Math.max(1, endTick - note.tick);
     event.durationSeconds = eventSeconds(event.duration, tempo, {
       palmMute: event.palm_mute,
       cut: event.cut,
-      sustain: Boolean(event.tieExtended || event.legato)
+      sustain: Boolean(event.tieExtended || event.legato || letRingExtended)
     });
-    if (event.tieExtended || event.legato) event.sustain = true;
+    if (event.tieExtended || event.legato || letRingExtended) event.sustain = true;
     events.push(event);
   }
 
@@ -6311,6 +6343,7 @@ function collectNoteHeads(measures, tuning) {
   const notes = [];
   measures.forEach((measure) => {
     const start = Number(measure.start_tick) || 0;
+    const measureEnd = start + (Number(measure.capacity) || 0);
     (measure.items || []).forEach((item) => {
       const kind = item?.kind;
       if (!kind || typeof kind !== 'object') return;
@@ -6333,7 +6366,10 @@ function collectNoteHeads(measures, tuning) {
         harmonic: Boolean(body.fret && body.fret.harmonic !== undefined),
         palmMute: Boolean(body.fret?.palm_muted),
         cut: (item.modifiers || []).some((modifier) => modifier.cut),
+        letRing: Boolean(body.fret?.let_ring),
+        ghost: Boolean(body.fret?.ghost),
         measureIndex: measure.index,
+        measureEnd,
         modifiers: Array.isArray(item.modifiers) ? item.modifiers : []
       });
     });
@@ -8351,6 +8387,14 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
         fill: isMuted ? color.muted : color.fret,
         anchor: 'middle'
       }));
+
+      // 幽灵音：品数字左右加一对括号，仍按弱力度发声。
+      if (fretObj?.ghost && label) {
+        const inset = halfW + 0.5;
+        const height = size * 0.62;
+        const top = y - height / 2;
+        out.push(`<path class="ghost-mark" d="M ${round(x - inset)} ${round(top)} q -2.2 ${round(height / 2)} 0 ${round(height)} M ${round(x + inset)} ${round(top)} q 2.2 ${round(height / 2)} 0 ${round(height)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+      }
 
       // 自然泛音：首版用菱形外框保留标记，音高仍按品数发声。
       if (harmonic) {

@@ -672,9 +672,12 @@ function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
   return Math.max(1, Math.round(value));
 }
 
-function fretOf(note) {
+function fretOf(note, beat = null) {
   const palmMuted = noteFlagOn(note, 'PalmMute');
   const staccato = noteStaccato(note);
+  // GP8 常把 LetRing / Ghost 写在 Beat 的 Properties 下，旧式导出也可能写在 Note 上。
+  const letRing = noteFlagOn(note, 'LetRing') || noteFlagOn(beat, 'LetRing');
+  const ghost = noteFlagOn(note, 'Ghost') || noteFlagOn(beat, 'Ghost');
   let value;
   if (noteFlagOn(note, 'Muted')) {
     value = { muted: {} };
@@ -688,13 +691,15 @@ function fretOf(note) {
   }
   if (palmMuted) value.palm_muted = {};
   if (staccato) value.staccato = {};
+  if (letRing) value.let_ring = {};
+  if (ghost) value.ghost = {};
   return value;
 }
 
-function noteKind(note, stringCount = 6) {
+function noteKind(note, stringCount = 6, beat = null) {
   const stringIndex = intText(noteProp(note, 'String'), 'String', 0);
   const stringNo = stringCount - stringIndex;
-  return { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note) } };
+  return { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note, beat) } };
 }
 
 function keyName(masterBar) {
@@ -932,7 +937,8 @@ function slideInKind(flags) {
 function applyTechniques(measures, entries, issues) {
   const stats = {
     tie: 0, hammer: 0, pull: 0, slide: 0, slideIn: 0, strum: 0, arpeggio: 0, lyrics: 0, accent: 0,
-    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, vibrato: 0, skipped: 0
+    rest: 0, dotted: 0, tuplet: 0, harmonic: 0, palmMute: 0, cut: 0, bend: 0, vibrato: 0,
+    letRing: 0, ghost: 0, skipped: 0
   };
   const seenTies = new Set();
   const byString = new Map();
@@ -1022,6 +1028,8 @@ function applyTechniques(measures, entries, issues) {
       const fretBody = kindFretBody(item.kind);
       if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
       if (fretBody?.palm_muted) stats.palmMute += 1;
+      if (fretBody?.let_ring) stats.letRing += 1;
+      if (fretBody?.ghost) stats.ghost += 1;
     }
     stats.lyrics += (measure.lyrics || []).length;
   }
@@ -1045,14 +1053,14 @@ const MAPPED_LABELS = [
   ['harmonic', '泛音'],
   ['bend', '推弦'],
   ['vibrato', '揉弦'],
+  ['letRing', 'Let Ring'],
+  ['ghost', '幽灵音'],
   ['palmMute', '手掌闷音'],
   ['cut', '切音']
 ];
 
 const DEGRADED_FLAGS = [
   ['vibrato', '摇把颤音', ['VibratoWTremBar']],
-  ['letRing', 'Let Ring', ['LetRing']],
-  ['ghost', '幽灵音', ['Ghost']],
   ['tap', '点弦', ['Tap', 'Tapping']],
   ['slap', 'Slap', ['Slap']],
   ['pop', 'Pop', ['Pop']],
@@ -1360,7 +1368,7 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
         for (const noteId of event.noteIds) {
           const note = noteById.get(noteId);
           if (!note) continue;
-          const noteValue = noteKind(note);
+          const noteValue = noteKind(note, 6, event.beat);
           const stringNo = noteValue.note.string;
           if (seenStrings.has(stringNo)) {
             conflicts += 1;

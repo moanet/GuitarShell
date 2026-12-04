@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.3-dev-gp-import-batch3
 
-> 状态：进行中，M8 谱面完成、音频待重做；M9 真机谱面 / 报告已确认，听感待确认（2026-12-04）
+> 状态：进行中，M8 / M9 谱面与报告完成、音频待重做；M10 谱面 / 报告完成、听感待确认（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
 > 当前批次：`M8–M12` GP 导入 v2 第三批
 > 编号：本轮统一用 `M8`、`M9`、`M10`、`M11`、`M12`；第二批 `M5–M7` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch2.md`。
@@ -9,7 +9,7 @@
 
 ## 当前阶段
 
-`0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 的解析、谱面、报告与真实样本已完成，真机谱面已确认，但用户反馈推弦音频不好，音频部分挂起后续重做，不阻塞第三批；M9 已完成普通揉弦的解析、谱面、发声 LFO、合成样本与真机谱面 / 报告验证，听感待确认；M10–M12 未开工。
+`0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 的解析、谱面、报告与真实样本已完成，真机谱面已确认，但用户反馈推弦音频不好，音频部分挂起后续重做，不阻塞第三批；M9 已完成普通揉弦的解析、谱面、发声 LFO、合成样本与真机谱面 / 报告验证，但用户反馈听不出揉弦与普通音的差别，音频转后续重做；M10 已完成 Let Ring / Ghost 的解析、发声、谱面、真实 / 合成样本与真机验证，听感待确认；M11–M12 未开工。
 
 第三批的样本现实要先说清楚：18 份主审计集里只有 `LetRing` 有真实出现（`白色公路.gp` 2 处、`难忘的一天 尾奏solo 新修指法 练习.gp` 261 处），`Bend` / `Bended`、`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 都是 0。补充真实样本 `dist/gp-import-samples/guitarpro8__faulty.gp`（Marooned，98 小节）后，M8 有 144 处真实 `Bended`，M12 有 66 处 `Harmonic`；`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 仍为 0。没有真实样本的项继续用结构正确的合成 GPIF 夹具，并在覆盖文档保留缺口标注，不拿合成样本冒充真实覆盖。
 
@@ -20,8 +20,8 @@
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
 | M8 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 谱面完成，音频待重做 |
-| M9 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 真机谱面 / 报告已确认，听感待确认 |
-| M10 | Let Ring / Ghost | P1 | `LetRing` 延长发声，`Ghost` 弱化并保留幽灵音标记；两者不互相误判 | 未开工 |
+| M9 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 谱面 / 报告完成，音频待重做 |
+| M10 | Let Ring / Ghost | P1 | `LetRing` 延长发声，`Ghost` 弱化并保留幽灵音标记；两者不互相误判 | 谱面 / 报告完成，听感待确认 |
 | M11 | 震音 / 装饰音 | P1 | `Trill` 与 `GraceNote` / `Grace` 的短音序列、主音衔接和谱面标记 | 未开工 |
 | M12 | 人工泛音 / 复杂泛音 | P1 | 区分自然泛音与人工泛音，按实际发声口径处理，不再只当简单自然泛音 | 未开工 |
 
@@ -46,14 +46,15 @@
 - 目标：普通 `Vibrato` 写 `modifier.vibrato`，发声在音符持续段内做有界周期音高摆动；`VibratoWTremBar` 继续降级并保留报告，不误标成普通揉弦。
 - 验收：合成 GPIF 含普通 `Vibrato` 与 `VibratoWTremBar` 各一条；断言前者进入 `mapped` 且有 `modifier.vibrato` / SVG `vibrato-mark`，后者仍在 `degraded`；调度器有周期音高计划；360×900 无 `NaN`。
 - 边界：揉弦速率 / 深度先用固定可听参数，不读 GP 的曲线细节；不做摇把；不在长音上叠加推弦与揉弦的冲突计划，冲突时推弦优先。
-- 实际验证：`gpif-vibrato.test.mjs` 4/4，全量 `92/92`，`npm run check` 通过；合成样本 `m9-vibrato-test.gp` 2 小节 8 音符，普通揉弦 4、摇把颤音降级 1，360 宽 4 个 `vibrato-mark`、无 `NaN`；真实样本 `guitarpro8__faulty.gp` 98 小节，普通揉弦 0，`VibratoWTremBar` 22 处 Beat 属性覆盖 48 个音符，全部进入“摇把颤音”降级、无普通揉弦误标；dev 包 `GuitarShell-dev-20261204-1503-9b5fffe-dirty.apk` 在 Android 13 `ca14b16` 导入合成样本，Info 显示“揉弦 4 / 摇把颤音 1”，第 1 小节首音、第 2 小节第 1/2/4 拍有波浪标记，第 2 小节第 3 拍摇把颤音无标记。听感待用户确认。
+- 实际验证：`gpif-vibrato.test.mjs` 4/4，全量 `92/92`，`npm run check` 通过；合成样本 `m9-vibrato-test.gp` 2 小节 8 音符，普通揉弦 4、摇把颤音降级 1，360 宽 4 个 `vibrato-mark`、无 `NaN`；真实样本 `guitarpro8__faulty.gp` 98 小节，普通揉弦 0，`VibratoWTremBar` 22 处 Beat 属性覆盖 48 个音符，全部进入“摇把颤音”降级、无普通揉弦误标；dev 包 `GuitarShell-dev-20261204-1503-9b5fffe-dirty.apk` 在 Android 13 `ca14b16` 导入合成样本，Info 显示“揉弦 4 / 摇把颤音 1”，第 1 小节首音、第 2 小节第 1/2/4 拍有波浪标记，第 2 小节第 3 拍摇把颤音无标记。谱面 / 报告已确认；用户反馈听不出揉弦与普通音的差别，音频转后续重做。
 
 ### M10 Let Ring / Ghost
 
 - 背景：`LetRing` 与 `Ghost` 都在降级列表；真实样本只有 `LetRing` 出现，`Ghost` 为 0。两者语义相反：Let Ring 要延长，Ghost 要弱化，不能都按普通音。
-- 代码落点：`gpif.js` 的 `noteFlagOn()` 与 `fretOf()`；`model.js` 的 `fret` / `modifier`；`audio-scheduler.js` 的 `eventSeconds()`；`tab-render-svg.js` 的 `LR` / 幽灵音括号；运行时内嵌解析器同步。
+- 代码落点：`gpif.js` 的 `noteFlagOn()` 与 `fretOf()`；`model.js` 的 `fret` 通过附加字段透传；`audio-scheduler.js` 的同弦下一音 / 小节末截断；`tab-render-svg.js` 的幽灵音括号；运行时内嵌解析器同步。
 - 目标：`LetRing` 写 `fret.let_ring`，发声延长到同弦下一个起音前或本小节末（取更早者），不跨过下一次拨弦；`Ghost` 写 `fret.ghost`，力度约 0.45、画括号标记，但仍发声；两者同时出现时按 Ghost 弱化 + Let Ring 延长，不互相覆盖。
-- 验收：真实 `白色公路.gp` 与 `难忘的一天 尾奏solo 新修指法 练习.gp` 的 `LetRing` 进入 `mapped` 且有计数；合成 GPIF 的 Ghost 断言力度、标记与报告；`LetRing` / `Ghost` 不再出现在 `degraded`；360×900 无 `NaN`。
+- 验收：真实 `白色公路.gp` 的 `LetRing` 进入 `mapped` 且有计数；`难忘的一天 尾奏solo 新修指法 练习.gp` 的 261 处 `LetRing` 位于第 2 轨，当前首轨读取口径下不计入 App 覆盖，只在解析器级用 `trackIndex: 1` 校验；合成 GPIF 的 Ghost 断言力度、标记与报告；`LetRing` / `Ghost` 不再出现在 `degraded`；360×900 无 `NaN`。
+- 实际验证：`gpif-letring-ghost.test.mjs` 3/3，全量 `96/96`，`npm run check` 通过；真实 `白色公路.gp` 首轨 40 小节 472 音符，`Let Ring 2`、`degraded` 仅自然泛音 6（无 Let Ring），两个 Let Ring 事件均延到小节末、360 宽无 `NaN`；`难忘的一天` 第 2 轨 `trackIndex: 1` 解析出 261 处 `LetRing`，首轨“音轨 1”本身为 0；合成样本 `m10-letring-ghost-test.gp` 2 小节 8 音符，`Let Ring 2 / 幽灵音 2`，第 1 小节 `(5)`、第 2 小节 `(7)` 括号可见；dev 包 `GuitarShell-dev-20261204-1522-8e077d0-dirty.apk` 在 Android 13 `ca14b16` 导入后 Info 与谱面一致，播放 4.0 s 正常结束。听感待用户确认。
 - 边界：Let Ring 不无限延长，不跨小节追音；Ghost 不做人工泛音或闷音；真实样本没有 Ghost，覆盖文档继续标缺口。
 
 ### M11 震音 / 装饰音

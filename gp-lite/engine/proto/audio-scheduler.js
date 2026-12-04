@@ -75,11 +75,24 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
   const claimed = new Set();
   const events = [];
 
+  // Let Ring 只延到同弦下一次起音或本小节末，取更早者；不跨过下一次拨弦。
+  const byString = new Map();
+  for (const note of notes) {
+    if (!byString.has(note.string)) byString.set(note.string, []);
+    byString.get(note.string).push(note);
+  }
+  for (const list of byString.values()) {
+    for (let index = 0; index < list.length; index += 1) {
+      list[index].nextOnsetTick = list[index + 1]?.tick ?? null;
+    }
+  }
+
   for (const note of notes) {
     if (suppressed.has(note.key) || claimed.has(note.key)) continue;
     const accented = note.modifiers.some((mod) => mod.accent);
     const palmMute = Boolean(note.palmMute);
     const cut = Boolean(note.cut);
+    const ghost = Boolean(note.ghost);
     const slideIn = modifierOf(note, 'slideIn');
     const bend = modifierOf(note, 'bend');
     const bendSeconds = eventSeconds(note.duration, tempo, { palmMute, cut });
@@ -103,7 +116,9 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       harmonic: Boolean(note.harmonic),
       palm_mute: palmMute,
       cut,
-      velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1),
+      ghost,
+      let_ring: Boolean(note.letRing),
+      velocity: (accented ? 1.25 : 1) * (palmMute ? 0.55 : 1) * (cut ? 0.92 : 1) * (ghost ? 0.45 : 1),
       measureIndex: note.measureIndex,
       slideIn: slideIn ? { direction: slideIn.direction === 'above' ? 'above' : 'below' } : null,
       bends: bendPlan,
@@ -175,13 +190,22 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       break;
     }
 
+    let letRingExtended = false;
+    if (note.letRing) {
+      const ringEnd = Math.min(note.measureEnd, note.nextOnsetTick ?? note.measureEnd);
+      if (ringEnd > endTick) {
+        endTick = ringEnd;
+        letRingExtended = true;
+      }
+    }
+
     event.duration = Math.max(1, endTick - note.tick);
     event.durationSeconds = eventSeconds(event.duration, tempo, {
       palmMute: event.palm_mute,
       cut: event.cut,
-      sustain: Boolean(event.tieExtended || event.legato)
+      sustain: Boolean(event.tieExtended || event.legato || letRingExtended)
     });
-    if (event.tieExtended || event.legato) event.sustain = true;
+    if (event.tieExtended || event.legato || letRingExtended) event.sustain = true;
     events.push(event);
   }
 
@@ -242,6 +266,7 @@ function collectNoteHeads(measures, tuning) {
   const notes = [];
   measures.forEach((measure) => {
     const start = Number(measure.start_tick) || 0;
+    const measureEnd = start + (Number(measure.capacity) || 0);
     (measure.items || []).forEach((item) => {
       const kind = item?.kind;
       if (!kind || typeof kind !== 'object') return;
@@ -264,7 +289,10 @@ function collectNoteHeads(measures, tuning) {
         harmonic: Boolean(body.fret && body.fret.harmonic !== undefined),
         palmMute: Boolean(body.fret?.palm_muted),
         cut: (item.modifiers || []).some((modifier) => modifier.cut),
+        letRing: Boolean(body.fret?.let_ring),
+        ghost: Boolean(body.fret?.ghost),
         measureIndex: measure.index,
+        measureEnd,
         modifiers: Array.isArray(item.modifiers) ? item.modifiers : []
       });
     });

@@ -713,6 +713,14 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
         anchor: 'middle'
       }));
 
+      // 幽灵音：品数字左右加一对括号，仍按弱力度发声。
+      if (fretObj?.ghost && label) {
+        const inset = halfW + 0.5;
+        const height = size * 0.62;
+        const top = y - height / 2;
+        out.push(`<path class="ghost-mark" d="M ${round(x - inset)} ${round(top)} q -2.2 ${round(height / 2)} 0 ${round(height)} M ${round(x + inset)} ${round(top)} q 2.2 ${round(height / 2)} 0 ${round(height)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+      }
+
       // 自然泛音：首版用菱形外框保留标记，音高仍按品数发声。
       if (harmonic) {
         const r = Math.max(5.5, size * 0.62) + (twoDigit ? 2 : 0);
