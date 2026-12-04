@@ -684,10 +684,12 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
 
       const y = system.stringY[stringNo];
       const fretObj = body.fret;
-      const isMuted = Boolean(fretObj?.muted) || (name === 'pluck' && fretObj?.fret == null && fretObj?.harmonic == null);
-      const fretValue = fretObj?.fret ?? fretObj?.harmonic;
+      const harmonicInfo = fretObj?.harmonic;
+      const harmonic = harmonicInfo !== undefined && harmonicInfo !== null;
+      const harmonicType = typeof harmonicInfo === 'object' ? harmonicInfo.type : 'natural';
+      const isMuted = Boolean(fretObj?.muted) || (name === 'pluck' && fretObj?.fret == null && !harmonic);
+      const fretValue = fretObj?.fret ?? (typeof harmonicInfo === 'object' ? harmonicInfo.fret : harmonicInfo);
       const label = isMuted ? 'x' : (fretValue == null ? '' : String(fretValue));
-      const harmonic = fretObj?.harmonic !== undefined;
       const twoDigit = label.length > 1;
       const size = twoDigit ? metrics.twoDigitFontSize : metrics.fretFontSize;
       const prev = previous.get(stringNo);
@@ -721,10 +723,14 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
         out.push(`<path class="ghost-mark" d="M ${round(x - inset)} ${round(top)} q -2.2 ${round(height / 2)} 0 ${round(height)} M ${round(x + inset)} ${round(top)} q 2.2 ${round(height / 2)} 0 ${round(height)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
       }
 
-      // 自然泛音：首版用菱形外框保留标记，音高仍按品数发声。
+      // 泛音：菱形外框；人工 / pinch 泛音再加 AH，和自然泛音区分。
       if (harmonic) {
         const r = Math.max(5.5, size * 0.62) + (twoDigit ? 2 : 0);
         out.push(`<path class="harmonic-marker" d="M ${round(x)} ${round(y - r)} L ${round(x + r)} ${round(y)} L ${round(x)} ${round(y + r)} L ${round(x - r)} ${round(y)} Z" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+        if (harmonicType === 'artificial' || harmonicType === 'pinch') {
+          const ahSize = Math.max(7, metrics.modifierFontSize - 1);
+          out.push(`<text class="harmonic-artificial-mark" x="${round(x)}" y="${round(y - r - 5)}" font-family="${FONT}" font-size="${ahSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">AH</text>`);
+        }
       }
 
       // 重音：品数字上方短横线

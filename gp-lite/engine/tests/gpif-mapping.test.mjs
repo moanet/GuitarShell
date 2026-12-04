@@ -103,7 +103,8 @@ test('GPIF 直接映射：自然泛音写入 fret.harmonic，闷音写入 fret.m
   const harmonic = items.find((item) => item.tick === 0);
   const muted = items.find((item) => item.tick === 480);
   const normal = items.find((item) => item.tick === 960);
-  assert.deepEqual(harmonic.kind.note.fret, { harmonic: 7 });
+  assert.equal(harmonic.kind.note.fret.harmonic.fret, 7);
+  assert.equal(harmonic.kind.note.fret.harmonic.type, 'natural');
   assert.deepEqual(muted.kind.note.fret, { muted: {} });
   assert.deepEqual(normal.kind.note.fret, { fret: 3 });
 

@@ -24,7 +24,15 @@ export function isPowerOfTwo(n) {
 export const fret = {
   at: (value) => ({ fret: clampFret(value) }),
   muted: () => ({ muted: {} }),
-  harmonic: (value) => ({ harmonic: clampFret(value) }),
+  harmonic: (value, meta = {}) => ({
+    harmonic: {
+      fret: clampFret(value),
+      type: meta.type === 'artificial' || meta.type === 'pinch' ? meta.type : 'natural',
+      hfret: Number.isFinite(Number(meta.hfret)) ? Number(meta.hfret) : null,
+      midi: Number.isFinite(Number(meta.midi)) ? Math.round(Number(meta.midi)) : null,
+      fallback: Boolean(meta.fallback)
+    }
+  }),
   palmMuted: (value) => ({ fret: clampFret(value), palm_muted: {} }),
   unknown: () => ({ unknown: {} })
 };

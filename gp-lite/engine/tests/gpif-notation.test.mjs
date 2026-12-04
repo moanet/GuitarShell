@@ -110,7 +110,7 @@ test('GPIF 记号：休止、附点、三连音、泛音、手掌闷音、切音
   assert.equal(report.tuning.strings.length, 6);
   assert.equal(report.mapped.find((item) => item.key === 'rest').count, techStats.rest);
   assert.equal(report.mapped.find((item) => item.key === 'tuplet').count, techStats.tuplet);
-  assert.equal(report.degraded.find((item) => item.key === 'harmonic_pitch').count, 1);
+  assert.equal(report.degraded.find((item) => item.key === 'natural_harmonic').count, 1);
   assert.ok(report.firstTick <= 480);
   assert.ok(report.lastTick >= 6720);
 
@@ -128,7 +128,7 @@ test('GPIF 记号：休止、附点、三连音、泛音、手掌闷音、切音
   assert.ok(first.some((item) => item.kind.rest && item.tick === 0));
 
   const second = measures[1].items;
-  assert.equal(second.find((item) => item.tick === 0).kind.note.fret.harmonic, 12);
+  assert.equal(second.find((item) => item.tick === 0).kind.note.fret.harmonic.fret, 12);
   assert.ok(second.find((item) => item.tick === 480).kind.note.fret.palm_muted);
   assert.ok(second.find((item) => item.tick === 960).modifiers.some((mod) => mod.cut));
 

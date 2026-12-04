@@ -665,6 +665,7 @@ function kindFret(kindValue) {
   const value = kindFretBody(kindValue);
   if (typeof value?.fret === 'number') return Math.round(value.fret);
   if (typeof value?.harmonic === 'number') return Math.round(value.harmonic);
+  if (typeof value?.harmonic?.fret === 'number') return Math.round(value.harmonic.fret);
   return null;
 }
 
@@ -722,7 +723,57 @@ function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
   return Math.max(1, Math.round(value));
 }
 
-function fretOf(note, beat = null) {
+const HARMONIC_INTERVALS = new Map([[12, 12], [7, 19], [5, 24], [4, 28], [3, 31]]);
+
+// GPIF 的 Pitch 是书写音高；人工 / pinch 泛音用它作为实际发声，缺省时按触弦点补八度。
+function pitchMidiOf(node) {
+  const pitch = node ? kid(node, 'Pitch') : null;
+  if (!pitch) return null;
+  const base = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[textOf(pitch, 'Step', '').toUpperCase()];
+  if (base === undefined) return null;
+  const octave = intText(pitch, 'Octave', NaN);
+  if (!Number.isFinite(octave)) return null;
+  const accidental = textOf(pitch, 'Accidental', '').trim().toLowerCase();
+  let alter = 0;
+  if (accidental === 'sharp' || accidental === '#') alter = 1;
+  else if (accidental === 'flat' || accidental === 'b' || accidental === '♭') alter = -1;
+  else if (accidental === '##' || accidental === 'doublesharp') alter = 2;
+  else if (accidental === 'bb' || accidental === 'doubleflat') alter = -2;
+  const midi = (octave + 1) * 12 + base + alter;
+  return midi >= 0 && midi <= 127 ? midi : null;
+}
+
+function harmonicMidiOf(note) {
+  return pitchMidiOf(noteProp(note, 'ConcertPitch'))
+    ?? pitchMidiOf(noteProp(note, 'TransposedPitch'));
+}
+
+function harmonicOf(note, openMidi) {
+  const type = harmonicKind(note);
+  if (!type) return null;
+  const fret = intText(noteProp(note, 'Fret'), 'Fret', 0);
+  const rawHfret = textOf(noteProp(note, 'HarmonicFret'), 'HFret', '');
+  const hfretValue = Number.parseFloat(rawHfret);
+  const hfret = Number.isFinite(hfretValue) ? hfretValue : null;
+  if (type === 'natural') {
+    // 自然泛音维持现有同品普通音高口径，报告里单独标注。
+    return { fret, type, hfret, midi: null, source: 'same-fret', fallback: false };
+  }
+  const provided = harmonicMidiOf(note);
+  if (Number.isFinite(provided)) {
+    return { fret, type, hfret, midi: provided, source: 'pitch', fallback: false };
+  }
+  if (Number.isFinite(openMidi)) {
+    const interval = HARMONIC_INTERVALS.get(Math.round(hfret)) ?? 12;
+    const midi = openMidi + fret + interval;
+    if (midi >= 0 && midi <= 127) {
+      return { fret, type, hfret, midi, source: 'interval', fallback: true };
+    }
+  }
+  return { fret, type, hfret, midi: null, source: 'none', fallback: true };
+}
+
+function fretOf(note, beat = null, openMidi = NaN) {
   const palmMuted = noteFlagOn(note, 'PalmMute');
   const staccato = noteStaccato(note);
   // GP8 常把 LetRing / Ghost 写在 Beat 的 Properties 下，旧式导出也可能写在 Note 上。
@@ -732,12 +783,9 @@ function fretOf(note, beat = null) {
   if (noteFlagOn(note, 'Muted')) {
     value = { muted: {} };
   } else {
-    const harmonic = noteProp(note, 'HarmonicType');
-    if (harmonic && textOf(harmonic, 'HType', '').toLowerCase() !== 'noharmonic') {
-      value = { harmonic: intText(noteProp(note, 'Fret'), 'Fret', 0) };
-    } else {
-      value = { fret: intText(noteProp(note, 'Fret'), 'Fret', 0) };
-    }
+    const harmonic = harmonicOf(note, openMidi);
+    if (harmonic) value = { harmonic };
+    else value = { fret: intText(noteProp(note, 'Fret'), 'Fret', 0) };
   }
   if (palmMuted) value.palm_muted = {};
   if (staccato) value.staccato = {};
@@ -751,7 +799,7 @@ function noteKind(note, stringCount = 6, beat = null, pitches = null) {
   const stringNo = stringCount - stringIndex;
   const openMidi = Array.isArray(pitches) ? Number(pitches[stringCount - stringNo]) : NaN;
   const trill = trillOf(note, openMidi);
-  const value = { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note, beat) } };
+  const value = { note: { string: Math.max(1, Math.min(6, stringNo)), fret: fretOf(note, beat, openMidi) } };
   if (trill) value.note.trill = trill;
   return value;
 }
@@ -1131,11 +1179,16 @@ function issueCount(issues, code) {
 }
 
 function harmonicKind(note) {
+  if (noteFlagOn(note, 'PinchHarmonic')) return 'pinch';
   const harmonic = noteProp(note, 'HarmonicType');
   const type = harmonic ? textOf(harmonic, 'HType', '').toLowerCase() : '';
-  if (noteFlagOn(note, 'PinchHarmonic')) return 'artificial';
-  if (!type || type === 'noharmonic') return '';
-  return type === 'natural' ? 'natural' : 'artificial';
+  if (type && type !== 'noharmonic') {
+    if (type === 'natural') return 'natural';
+    if (type === 'pinch') return 'pinch';
+    return 'artificial';
+  }
+  // 只有 <Harmonic><Enable/></Harmonic> 没写类型时，GP 按自然泛音处理。
+  return noteFlagOn(note, 'Harmonic') ? 'natural' : '';
 }
 
 function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteEntries, techStats, issues, tuning, capo, tempo, timeSignature, repeatCount, repeatBlocks = [], endings = [], playOrder }) {
@@ -1179,7 +1232,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
 
   const flagCounts = new Map();
   let naturalHarmonic = 0;
-  let artificialHarmonic = 0;
+  let harmonicFallback = 0;
   for (const entry of noteEntries) {
     for (const [key, , names] of DEGRADED_FLAGS) {
       if (names.some((name) => noteFlagOn(entry.note, name) || noteFlagOn(entry.beat, name))) {
@@ -1187,9 +1240,13 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
         break;
       }
     }
-    const kind = harmonicKind(entry.note);
-    if (kind === 'natural') naturalHarmonic += 1;
-    if (kind === 'artificial') artificialHarmonic += 1;
+    const harmonic = kindFretBody(entry.item.kind)?.harmonic;
+    if (harmonic && typeof harmonic === 'object') {
+      if (harmonic.type === 'natural') naturalHarmonic += 1;
+      else if (harmonic.fallback) harmonicFallback += 1;
+    } else if (harmonic !== undefined) {
+      naturalHarmonic += 1;
+    }
   }
 
   const degraded = [
@@ -1198,8 +1255,8 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
       label: DEGRADED_FLAGS.find(([flagKey]) => flagKey === key)?.[1] || key,
       count
     })),
-    { key: 'harmonic_pitch', label: '自然泛音按同品普通音高', count: naturalHarmonic },
-    { key: 'artificial_harmonic', label: '人工 / pinch 泛音按自然泛音口径', count: artificialHarmonic },
+    { key: 'natural_harmonic', label: '自然泛音按同品普通音高', count: naturalHarmonic },
+    { key: 'artificial_harmonic_fallback', label: '人工 / pinch 泛音缺实际音高，按八度上移', count: harmonicFallback },
     { key: 'technique_target', label: '技巧目标缺失，保留普通音', count: techStats.skipped || 0 },
     { key: 'voice_conflict', label: '双声部同弦冲突，保留主声部', count: issueCount(issues, 'voice_conflict') }
   ].filter((item) => item.count > 0);

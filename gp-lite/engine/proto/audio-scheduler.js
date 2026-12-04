@@ -124,6 +124,8 @@ export function buildNoteEvents(score, { loopStartTick = null } = {}) {
       role: 'note',
       accent: accented,
       harmonic: Boolean(note.harmonic),
+      harmonic_type: note.harmonicType || '',
+      harmonic_fallback: Boolean(note.harmonicFallback),
       palm_mute: palmMute,
       cut,
       ghost,
@@ -335,8 +337,14 @@ function collectNoteHeads(measures, tuning) {
       const fret = numericFret(body.fret);
       if (fret == null) return;
       const stringNo = Number(body.string);
-      const midi = midiForNote(stringNo, fret, tuning);
+      const harmonicInfo = body.fret?.harmonic;
+      const harmonic = harmonicInfo !== undefined && harmonicInfo !== null;
+      let midi = midiForNote(stringNo, fret, tuning);
       if (midi == null) return;
+      // 自然泛音保持同品普通音高；人工 / pinch 泛音用 GP 的实际音高或触弦点补八度。
+      if (harmonic && typeof harmonicInfo === 'object' && harmonicInfo.type !== 'natural' && Number.isFinite(harmonicInfo.midi)) {
+        midi = harmonicInfo.midi;
+      }
       const tick = start + (Number(item.tick) || 0);
       notes.push({
         key: noteKey({ tick, string: stringNo }),
@@ -345,7 +353,9 @@ function collectNoteHeads(measures, tuning) {
         midi,
         string: stringNo,
         fret,
-        harmonic: Boolean(body.fret && body.fret.harmonic !== undefined),
+        harmonic,
+        harmonicType: typeof harmonicInfo === 'object' ? harmonicInfo.type : 'natural',
+        harmonicFallback: typeof harmonicInfo === 'object' && Boolean(harmonicInfo.fallback),
         palmMute: Boolean(body.fret?.palm_muted),
         cut: (item.modifiers || []).some((modifier) => modifier.cut),
         letRing: Boolean(body.fret?.let_ring),
@@ -469,10 +479,13 @@ function numericFret(fret) {
     return validFret(fret);
   }
   if (fret && typeof fret === 'object') {
-    // 自然泛音首版按普通品发声，保留 harmonic 标记供报告统计。
+    // 泛音对象仍以停指品数作为谱面 / 调度基准；实际音高在 collectNoteHeads 里覆盖。
     // palm_muted 仍带 fret，不能被当成死音。
     if (Number.isFinite(fret.fret)) return validFret(fret.fret);
-    if (Number.isFinite(fret.harmonic)) return validFret(fret.harmonic);
+    if (typeof fret.harmonic === 'number' && Number.isFinite(fret.harmonic)) return validFret(fret.harmonic);
+    if (fret.harmonic && typeof fret.harmonic === 'object' && Number.isFinite(fret.harmonic.fret)) {
+      return validFret(fret.harmonic.fret);
+    }
   }
   return null;
 }
