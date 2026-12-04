@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import { parseGpif } from '../proto/gpif.js';
 import { layoutTab } from '../proto/tab-layout.js';
 import { renderTabSVG } from '../proto/tab-render-svg.js';
+import { resolveChordEntry } from '../proto/chord-resolve.js';
 
 function property(name, inner) {
   return `<Property name="${name}">${inner}</Property>`;
@@ -83,7 +84,7 @@ test('GPIF 和弦图：解析 DiagramCollection 的弦位、品位、指序与�
   ]);
 });
 
-test('GPIF 和弦图：导入和弦仍走内置库绘制，SVG 结构与和弦名一致', () => {
+test('GPIF 和弦图：导入和弦优先使用 GP 自定义 Voicing，SVG 结构与和弦名一致', () => {
   const { score } = parseGpif(chordDiagramXml());
   const layout = layoutTab(score, { width: 720, showChordDiagrams: true });
   const svg = renderTabSVG(score, layout);
@@ -93,11 +94,48 @@ test('GPIF 和弦图：导入和弦仍走内置库绘制，SVG 结构与和弦�
   assert.equal(groups.length, 2);
   assert.ok(groups[0].includes('data-chord="Am"'));
   assert.ok(groups[0].includes('data-base-fret="1"'));
+  assert.ok(groups[0].includes('data-source="gp"'));
   assert.ok(groups[1].includes('data-chord="C"'));
   for (const group of groups) {
     assert.ok((group.match(/<line /g) || []).length >= 11, '缺少弦线或品线');
     assert.ok((group.match(/<circle/g) || []).length >= 2, '缺少按弦点或空弦');
   }
+
+  const am = resolveChordEntry('Am', { diagram: score.tracks[0].measures[0].chords[0].diagram });
+  assert.equal(am.source, 'gp');
+  assert.deepEqual(am.frets, [0, 1, 2, 2, 0, -1]);
+});
+
+test('M13 高把位 D：GP 自定义 Voicing 覆盖内置开把位，横按与 5fr 标签进入 SVG', () => {
+  const xml = fs.readFileSync(new URL('./fixtures/gp7-chord-diagrams.gpif', import.meta.url), 'utf8');
+  const { score } = parseGpif(xml);
+  const chords = score.tracks.flatMap((track) => track.measures.flatMap((measure) => measure.chords || []));
+  const barre = chords.find((chord) => chord.name === 'D' && chord.diagram.base_fret === 5);
+  assert.ok(barre, '真实样本缺少高把位 D');
+
+  const entry = resolveChordEntry('D', { diagram: barre.diagram });
+  assert.equal(entry.source, 'gp');
+  assert.deepEqual(entry.frets, [-1, 5, 7, 7, 7, 5]);
+  assert.deepEqual(entry.barres, [{ fret: 5, from: 1, to: 5 }]);
+
+  const layout = layoutTab(score, { width: 1200, showChordDiagrams: true });
+  const svg = renderTabSVG(score, layout);
+  assert.ok(!svg.includes('NaN'));
+  const groups = [...svg.matchAll(/<g class="chord-diagram"[\s\S]*?<\/g>/g)].map((match) => match[0]);
+  const group = groups.find((item) => item.includes('data-chord="D"') && item.includes('data-base-fret="5"'));
+  assert.ok(group, 'SVG 缺少高把位 D 指法图');
+  assert.ok(group.includes('data-source="gp"'));
+  assert.ok(group.includes('>5fr<'));
+  assert.equal((group.match(/<circle/g) || []).length, 5);
+  assert.ok(group.includes('<rect '), '高把位 D 缺少横按胶囊');
+});
+
+test('M13 非 6 弦 Diagram 不采用，回退内置库', () => {
+  const entry = resolveChordEntry('D', {
+    diagram: { string_count: 7, base_fret: 1, frets: [{ string: 1, fret: 1 }], fingers: [] }
+  });
+  assert.equal(entry.source, 'manual');
+  assert.deepEqual(entry.frets, [-1, -1, 0, 2, 3, 2]);
 });
 
 test('GPIF 和弦图：真实 GP7 样本的枚举指法与高把位 baseFret', () => {

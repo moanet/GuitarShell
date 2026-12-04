@@ -283,7 +283,7 @@ function drawChordDiagrams(out, system, layout, color) {
   for (const box of system.measures) {
     for (const span of box.measure.chords) {
       if (span.start_tick >= segEnd(box) || span.end_tick <= segStart(box)) continue;
-      const entry = resolveChordEntry(span.name);
+      const entry = resolveChordEntry(span.name, { diagram: span.diagram });
       if (!entry) continue; // 手工和生成都查不到：只画和弦名，不画空框
       const dw = diagramWidth(entry, metrics.diagramScale);
       const sx = layout.tickToX(box, span.start_tick);

@@ -406,7 +406,7 @@ function noteStaccato(note) {
   return (accentFlags(note) & 0x01) !== 0 || noteFlagOn(note, 'Staccato');
 }
 
-// GPIF 的指法图：Fret/@string 是 0 基（0 = 一弦），fret 相对 baseFret。
+// GPIF 的指法图：Fret/@string 是 0 基（0 = 六弦），fret 相对 baseFret。
 // 转成谱面统一的 1..stringCount 弦号，供测试与后续 GP Voicing 渲染使用。
 function parseChordDiagram(item) {
   const node = kid(item, 'Diagram');

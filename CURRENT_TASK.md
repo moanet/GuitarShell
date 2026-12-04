@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.3-dev-gp-import-batch4
 
-> 状态：第三批 M8–M12 已归档；第四批 M13–M14 待开工（2026-12-04）
+> 状态：第三批 M8–M12 已归档；M13 代码 / 单测 / 浏览器预览完成，待真机抽查；M14 未开工（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
 > 当前批次：`M13–M14` GP 导入 v2 第四批
 > 编号：第四批统一用 `M13`、`M14`；第三批 `M8–M12` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch3.md`。
@@ -14,13 +14,15 @@
 
 第四批做两件事：先判断和弦指法图是否要改用 GP 自定义 Voicing，再补 D.S. / D.C. / Coda / Fine 的跳转语义。两项都只动解析、`play_order`、谱面与报告，不混入音色 / 包络重做。
 
-执行顺序按 `M13 → M14`。M13 是选做，先做 A/B 与结论；M14 已有真实样本，作为第四批主项推进。每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
+M13 已给出结论：采用 GP 自定义 Voicing，内置库只做缺失 / 非 6 弦回退。代码落在 `chord-resolve.js` 的 `entryFromDiagram()`、`chord-diagram.js` 的 `data-source="gp"` 与 `tab-render-svg.js` 的 `span.diagram` 传递；专项 5/5、全量 106/106、360 宽真实样本预览无 `NaN`。真机已出 dev 包但设备 `ca14b16` 当前未连接，等设备接上后完成抽查，再开始 M14。
+
+执行顺序按 `M13 → M14`。M13 已进入收口，只差真机抽查；M14 已有真实样本，作为第四批主项推进。每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M13 | 和弦指法图保真 | P2 | 评估 GP 自定义 Voicing 是否还原原谱；决定继续用内置库重绘还是改用 GP 原图 | 选做，待开工 |
+| M13 | 和弦指法图保真 | P2 | 评估 GP 自定义 Voicing 是否还原原谱；决定继续用内置库重绘还是改用 GP 原图 | 代码完成，待真机 |
 | M14 | D.S. / D.C. / Coda / Fine | P1 | 读取 `MasterBar/Directions` 的 `Target` / `Jump`，把跳转语义纳入 `play_order` 与谱面标记 | 待开工 |
 
 ## M13–M14 验收口径
@@ -32,6 +34,14 @@
 - 目标：用真实 GP7 样本的 C / Cm / D / Dm 与高把位 `baseFret=5` 做原图 / 当前重绘 A/B；明确哪些和弦必须用 GP 原图，哪些继续用内置库；如果改用原图，保留 `baseFret`、指序与弦位。
 - 验收：真实样本的和弦名、弦位、品位、`start_tick` / `end_tick` 与 GP 原图一致；SVG 有对应结构或 golden；内置库回退不回归；360×900 无 `NaN`。
 - 边界：不做和弦编辑器，不做任意 Voicing 搜索；不删除内置库回退；M13 只决定“是否采用 GP 原图”，不扩大到和弦识别。
+
+#### M13 执行记录（2026-12-04）
+
+- 结论：采用 GP 自定义 Voicing。GP `Diagram` 存在且为 6 弦时优先按 `base_fret`、`Fret`、`Fingering` 重绘；缺失、非 6 弦或没有任何有效弦位时才回退手工库 / 生成候选。
+- 实现：`entryFromDiagram()` 把相对 `base_fret` 的品位换成绝对品位，缺失弦记为 `-1`；`inferBarres()` 只在同一手指、同一品的多个落点跨度 ≥ 2 时生成横按胶囊，避免把普通多音和弦误画成横按。SVG 的 GP 图带 `data-source="gp"`，内置库 / 生成图不改变原有快照。
+- 真实 A/B：扫描 `I:\吉他` 下 18 份 `.gp`，共 89 张和弦图。77 张有内置库 / 生成候选，其中 65 张相同、12 张不同；12 张原本无库（`F7M`、`F(no5)`、`F/G`、`C7M`、`Dm/C`、`C/D` 等）现在由 GP 图补上；0 张超出四品窗口。典型差异：`一了白了.gp` 的 G 为 `32003x`（GP）对 `320003`（内置库）；`没那么简单.gp` 的 Bb 为 `x1x011`（GP）对 `x13331`（内置库）；`Csus2` 为 `x35533` 3 把位、`F/A` 为 `x0x565` 5 把位，均保留 `3fr` / `5fr` 与横按。
+- 验证：`gpif-chord-diagram.test.mjs` 5/5；全量 `106/106`；`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本预览 `dist/m13-real-preview-360x900.png`、720 宽高把位预览 `dist/m13-high-preview-720x900.png` 均无 `NaN`，GP 图带 `data-source="gp"`。
+- 真机：dev 包 `dist/dev/GuitarShell-dev-20261204-1840-d8840b0-dirty.apk` 已构建，`5,111,411` 字节，SHA-256 `73F3A32FE0B09FCC68C082A49C910EE5E71BFE6D2C61E45B2AC561AB0BE096D0`；`adb devices` 当前无设备，待连接 `ca14b16` 后安装抽查 G / Em / Csus2 / F/A 的弦位、横按和 `3fr` / `5fr` 标签。
 
 ### M14 D.S. / D.C. / Coda / Fine
 

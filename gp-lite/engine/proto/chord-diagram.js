@@ -16,7 +16,8 @@ export function renderChordDiagram(out, entry, x, slotTop, options = {}) {
   const boxY = slotTop + m.markSpace;
   const boxH = m.height;
 
-  out.push(`<g class="chord-diagram" data-chord="${escapeAttr(entry.name)}" data-base-fret="${win.base}">`);
+  const sourceAttr = entry.source === 'gp' ? ' data-source="gp"' : '';
+  out.push(`<g class="chord-diagram" data-chord="${escapeAttr(entry.name)}" data-base-fret="${win.base}"${sourceAttr}>`);
 
   // 1. 弦线
   for (let i = 0; i < 6; i += 1) {
