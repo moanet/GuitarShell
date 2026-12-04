@@ -11,7 +11,7 @@
 
 `0.2.3` dev 继续。第二批 `M5–M7` 已收口，第三批转做技巧扩展：推弦、普通揉弦、Let Ring / Ghost、震音 / 装饰音、人工泛音。M8 已完成解析、发声计划、谱面标记与真实样本验证，真机谱面和报告已确认，听感待用户确认；M9–M12 未开工。
 
-第三批的样本现实要先说清楚：现有 18 份真实曲谱审计里，只有 `LetRing` 有真实出现（`白色公路.gp` 2 处标签、`难忘的一天 尾奏solo 新修指法 练习.gp` 261 处标签）；`Bend` / `Bended`、`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 在 18 份样本里都是 0。因此本批以结构正确的合成 GPIF 夹具为主，真实样本只对 `LetRing` 做实测；没有真实样本的项必须在覆盖文档里继续标缺口，不拿合成样本冒充真实覆盖。
+第三批的样本现实要先说清楚：18 份主审计集里只有 `LetRing` 有真实出现（`白色公路.gp` 2 处、`难忘的一天 尾奏solo 新修指法 练习.gp` 261 处），`Bend` / `Bended`、`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 都是 0。补充真实样本 `dist/gp-import-samples/guitarpro8__faulty.gp`（Marooned，98 小节）后，M8 有 144 处真实 `Bended`，M12 有 66 处 `Harmonic`；`Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 仍为 0。没有真实样本的项继续用结构正确的合成 GPIF 夹具，并在覆盖文档保留缺口标注，不拿合成样本冒充真实覆盖。
 
 执行顺序按 `M8 → M9 → M10 → M11 → M12`。每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
 

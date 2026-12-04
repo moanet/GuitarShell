@@ -85,6 +85,13 @@
 - 单测：`gpif-slide-loop.test.mjs` 新增结构守卫，断言 `8` 映射 `outUp`、`64` 映射 `pickDown`、`128` 映射 `pickUp`，报告滑音计数 `7`。
 - 结论：代码分支有单测，真实样本书面豁免。
 
+## 补充样本（M8）
+
+- 样本：`dist/gp-import-samples/guitarpro8__faulty.gp`（Marooned，98 小节，708 音符）。
+- `Bended` 144 处，全部解析为 `modifier.bend`；`Harmonic` 66 处，留给 M12 做真实覆盖。
+- `Vibrato`、`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 仍为 0；`VibratoWTremBar` 22 处，按设计继续降级。
+- 真机：Android 13 `ca14b16` 打开该谱，Info 显示“推弦 144”，第 33 小节可见上推箭头与 `½`；听感待确认。
+
 ## 回归
 
 - 新增结构守卫：`gpif-mapping.test.mjs` 双附点、混合 tuplet；`gpif-slide-loop.test.mjs` Slide `8/64/128`。
