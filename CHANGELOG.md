@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+## [0.2.4] — 2026-12-04
+
+> 版本号 `0.2.4` / `versionCode 145`。从 `0.2.3` 之后的 dev 累积；GP 导入 v2 第三批 M10–M12 与第四批 M13–M14 收口，M13 / M14 已完成合并真机抽查。
+
 **新增**
 
 
@@ -28,11 +32,15 @@
 - 嵌套反复：`buildGpPlayOrder()` 对每个 `|:` 收集到下一个 `|:` 之前的全部 `:|`，最后一个作外层、前面作共享起点内层；播放时递归展开内层，外层每遍先展开 body 再附对应结尾。17 bars 从旧的 20 步 / `37440` tick 修正为 24 步 / `45120` tick，外层 `[11–14]` 与内层 `[11–12]` 同时进入 `repeatBlocks`，第一遍落 m14、第二遍落 m15。新增 `gpif-nested-repeat.test.mjs`。
 - 上下扫听感：`STRUM_STEP_SECONDS` 从 `12 ms` 调到 `18 ms`，新增 `STRUM_LEVEL_SWING = 0.1`，扫弦起手弦 `velocity` 约 `1.05`、收尾约 `0.95`；方向排序与 `offsetSeconds` 消费链保持原逻辑。`gpif-strum.test.mjs` 增加力度递减和调度器级起音断言，`gpif-accent.test.mjs`、`sheet-p3.test.mjs` 同步更新。
 
+**变更**
+
+- 无功能变更。
+
 **验证**
 
 
-- 2026-12-04 M14：`gpif-directions.test.mjs` 9/9 通过；全量 `114/114` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。真实样本 `Shape of my heart.gp` 54 小节 / 93 步，m46 `D.S.` 回 m9、m32 `To Coda` 转 m47 `Coda Ⅱ`；`雨下一整晚.gp` 70 小节 / 36 步，m34 `DaCoda` 直接进 m69 `Coda`；`诗人的眼泪.gp` 38 小节 / 61 步，m38 `Fine` 只作记号。三份 `0` 条 `direction_*` Warning，360 宽预览 `dist/m14-shape-preview.png`、`dist/m14-rain-preview.png`、`dist/m14-tears-preview.png` 无 `NaN`。dev 包 `dist/dev/GuitarShell-dev-20261204-1913-0c20ef5-dirty.apk`（`5,119,071` 字节，SHA-256 `D324CD52D1675B1ABA9C5F372B02897C84CDC708E29F225552D35B8AFA716229`）已构建；未安装真机，与 M13 合并抽查。
-- 2026-12-04 M13：`gpif-chord-diagram.test.mjs` 5/5 通过；全量 `106/106` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本 `一了白了.gp` 预览、720 宽高把位 `没那么简单.gp` 预览均无 `NaN`；G / Em / Csus2 / F/A 等图带 `data-source="gp"`。dev 包 `dist/dev/GuitarShell-dev-20261204-1840-d8840b0-dirty.apk`（`5,111,411` 字节，SHA-256 `73F3A32FE0B09FCC68C082A49C910EE5E71BFE6D2C61E45B2AC561AB0BE096D0`）已构建；`adb devices` 当前无设备，待 `ca14b16` 连接后安装抽查。
+- 2026-12-04 M14：`gpif-directions.test.mjs` 9/9 通过；全量 `114/114` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。真实样本 `Shape of my heart.gp` 54 小节 / 93 步，m46 `D.S.` 回 m9、m32 `To Coda` 转 m47 `Coda Ⅱ`；`雨下一整晚.gp` 70 小节 / 36 步，m34 `DaCoda` 直接进 m69 `Coda`；`诗人的眼泪.gp` 38 小节 / 61 步，m38 `Fine` 只作记号。三份 `0` 条 `direction_*` Warning，360 宽预览 `dist/m14-shape-preview.png`、`dist/m14-rain-preview.png`、`dist/m14-tears-preview.png` 无 `NaN`。dev 包 `dist/dev/GuitarShell-dev-20261204-1913-0c20ef5-dirty.apk`（`5,119,071` 字节，SHA-256 `D324CD52D1675B1ABA9C5F372B02897C84CDC708E29F225552D35B8AFA716229`）安装到 Android 13 `ca14b16`。`Shape of my heart` 第 9 小节 `Segno`、第 32 小节 `To Coda`、第 46 小节 `D.S.`、第 47 小节 `Coda Ⅱ` 可见；m46 播放后进度 `240.0 / 364.0 s` 回到 m9，m32 播放后 `336.5 / 364.0 s` 进入 m47。`雨下一整晚` m34 `→Coda` 可见，播放后 `104.6 / 108.0 s` 落到 m69。`诗人的眼泪` m38 `Fine` 可见，61 步未截断。三份无 `direction_*` Warning、无 `NaN`。截图 `dist/device-m13m14-19-shape-after-jump2.png`、`dist/device-m13m14-24-shape-m32-tocoda.png`、`dist/device-m13m14-26-shape-coda-jump.png`、`dist/device-m13m14-47-rain-m34e.png`、`dist/device-m13m14-49-rain-after-jump.png`、`dist/device-m13m14-58-tears-end.png`。
+- 2026-12-04 M13：`gpif-chord-diagram.test.mjs` 5/5 通过；全量 `106/106` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本 `一了白了.gp` 预览、720 宽高把位 `没那么简单.gp` 预览均无 `NaN`；G / Em / Csus2 / F/A 等图带 `data-source="gp"`。M14 dev 包 `0.2.3-dev.20261204-1913` 安装到 Android 13 `ca14b16`。`一了白了` 4 小节 / 8 和弦，`F7M` / `Em` / `Am` / `G` / `F` / `G/B` 的 GP 图弦位与开弦 / 闷弦标记一致；`没那么简单` 12 小节 / 10 和弦，`F(no5)` / `C/E` / `Bb` / `F/G` / `Csus2 3fr` / `F/A 5fr` / `C7M` / `Dm/C` 逐小节可见，`3fr` / `5fr` 标签、横按条与按弦点正确，无 `NaN`。截图 `dist/device-m13m14-68-yiliaobai-open2.png`、`dist/device-m13m14-69-yiliaobai-chords.png`、`dist/device-m13m14-70-meiname-csus2-3fr.png`、`dist/device-m13m14-71-meiname-fa-5fr.png`。
 - 2026-12-04 M12：`gpif-harmonic.test.mjs` 3/3 通过；全量单测 `104/104` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。合成样本 `m12-harmonic-test.gp` 1 小节 4 音符，`mapped 泛音 4`，`degraded` 为自然泛音 1 + 人工 / pinch 缺实际音高 1，事件 MIDI `[67, 73, 73, 90]`，360 宽 3 个 `AH`、无 `NaN`；真机 Info 显示“泛音 4、降级 2 类 / 2 项”，G 弦 12 品菱形无 `AH`、B 弦 2 品两处与高音 E 7 品菱形带 `AH`，播放 2.4 s 正常结束。真实 `白色公路.gp` 首轨 6 处自然泛音，Info 显示“泛音 6、降级 1 类 / 6 项：自然泛音按同品普通音高 6”，播放 2.0 / 171.4 s 正常；真实首轨人工 / pinch 为 0。dev 包 `dist/dev/GuitarShell-dev-20261204-1609-43901e2-dirty.apk`（`5,109,845` 字节，SHA-256 `F8BFAEE66154B67A5C4E3805A1E96CE483189BBA2AF29EEF04C7B498E102DF9D`）安装到 Android 13 `ca14b16`。
 - 2026-12-04 M11：`gpif-trill-grace.test.mjs` 5/5 通过；全量单测 `100/100` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。合成样本 `m11-trill-grace-test.gp` 1 小节 3 音符，Info 显示“音符 3、震音 1、装饰音 1；降级 0 类 / 0 项”，第 1 小节高音 E 7 品上方 `tr`、B 弦 7 品左侧斜线小音符可见，播放 2.0 s 正常结束。真实 `白色公路.gp` 首轨 40 小节 454 音符、`装饰音 18`、`degraded` 仅自然泛音 6，360 宽 18 个 `grace-mark`、无 `NaN`；真机 Info 与解析一致，第 2 小节 D 弦 2 品左侧倚音斜线可见。dev 包 `dist/dev/GuitarShell-dev-20261204-1544-7cce39b-dirty.apk`（`5,106,250` 字节，SHA-256 `8429D921C61B5F31AE84E269EB2A723AB9E4A5D86A1AA7EF4414EC1C320D26A5`）安装到 Android 13 `ca14b16`；真实样本因导入器按内容哈希去重，使用附标记副本 `m11-white-road-v2.gp` 导入，乐谱内容不变。截图 `m11-trill-player.png`、`m11-trill-playing.png`、`m11-trill-done.png`、`m11-white-player.png`、`m11-white-playing.png`。谱面 / 报告已确认；用户反馈震音没有震动感、装饰音谱面只显示主音未显示装饰音本音，两项转后续重做，不阻塞 M12。
 - 2026-12-04 M10：`gpif-letring-ghost.test.mjs` 3/3 通过；全量单测 `96/96` 通过，`npm run check` 通过。真实样本 `白色公路.gp` 首轨 40 小节 472 音符，`Let Ring 2`、`degraded` 仅自然泛音 6（无 Let Ring），两处均延到小节末，360 宽无 `NaN`；`难忘的一天 尾奏solo 新修指法 练习.gp` 的 261 处 `LetRing` 位于第 2 轨，首轨读取口径下不计入 App 覆盖，`trackIndex: 1` 解析器校验为 261。合成样本 `m10-letring-ghost-test.gp` 2 小节 8 音符，`Let Ring 2 / 幽灵音 2`，第 1 小节 `(5)`、第 2 小节 `(7)` 括号可见。dev 包 `dist/dev/GuitarShell-dev-20261204-1522-8e077d0-dirty.apk`（`5,101,079` 字节，SHA-256 `EBDC9E5886CEB450A331379AAEF786E00839829E9D6B554CC846E3A6D840A653`）覆盖安装到 Android 13 `ca14b16`；真实样本 Info 显示“Let Ring 2”，合成样本 Info 显示“Let Ring 2 / 幽灵音 2”，播放 4.0 s 正常结束。截图 `m10-white-player-360x900.png`、`m10-ghost-player-360x900.png`、`m10-ghost-playing-360x900.png`。用户反馈 Let Ring 延长时值正确但没有自然渐弱、Ghost 弱化不够明显，音频转后续重做。
@@ -49,8 +57,6 @@
 ## [0.2.3] — 2026-12-03
 
 > 版本号 `0.2.3` / `versionCode 144`。M2–M9 GP 导入累积；正式版隐藏 Info，17 bars 样本归档。
-
-## [Unreleased]
 
 **新增**
 

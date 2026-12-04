@@ -55,10 +55,10 @@ v2 的目标分三层：
 | M10 | Let Ring / Ghost | P1 | 第三批 | 谱面 / 报告完成，音频转 A3 / A4 |
 | M11 | 震音 / 装饰音 | P1 | 第三批 | 谱面 / 报告完成，震音转 A5，装饰音本音待重做 |
 | M12 | 人工泛音 / 复杂泛音 | P1 | 第三批 | 谱面 / 报告完成，音频转 A6 |
-| M13 | 和弦指法图保真 | P2 | 第四批 | 代码完成，待真机 |
-| M14 | D.S. / D.C. / Coda / Fine | P1 | 第四批 | 代码完成，待合并真机 |
+| M13 | 和弦指法图保真 | P2 | 第四批 | 真机通过，待 0.2.4 |
+| M14 | D.S. / D.C. / Coda / Fine | P1 | 第四批 | 真机通过，待 0.2.4 |
 
-执行顺序：`M1 → M2 → M3 → M4 → M5 → … → M14`。第一批 `M1–M4` 已完成，第二批 `M5–M7` 已完成，第三批 `M8–M12` 已完成并归档，音频问题 A1–A6 另立专项；第四批 `M13` / `M14` 代码与自动化验证完成，待两项合并真机抽查。
+执行顺序：`M1 → M2 → M3 → M4 → M5 → … → M14`。第一批 `M1–M4` 已完成，第二批 `M5–M7` 已完成，第三批 `M8–M12` 已完成并归档，音频问题 A1–A6 另立专项；第四批 `M13` / `M14` 已完成合并真机抽查，进入 `0.2.4` 发版。
 
 ## 4. 第一批 M1–M4 · GP 可用性修复
 
@@ -152,8 +152,8 @@ v2 的目标分三层：
 
 ## 7. 第四批 M13–M14 · 保真与导航
 
-- `M13` 和弦指法图保真：已决定采用 GP 自定义 Voicing。M6 已读取 `DiagramCollection` 的弦数、品数、`baseFret`、`Fret` 与 `Fingering`；本轮 `entryFromDiagram()` 把 GP 图转成谱面条目并优先渲染，`inferBarres()` 只在同一手指同品的多个落点跨度 ≥ 2 时补横按；缺失 / 非 6 弦才回退内置库。真实 18 份 `.gp` 的 89 张图中 12 张与内置库不同、12 张原本无库，0 张超出四品窗口；`gpif-chord-diagram.test.mjs` 5/5，全量 106/106。真机待 `ca14b16` 连接后抽查。
-- `M14` D.S. / D.C. / Coda / Fine：已读取 `MasterBar/Directions` 的 `Target`（`Segno` / `SegnoSegno` / `Coda` / `DoubleCoda` / `Fine`）与 `Jump`（`DaSegno` / `DaSegnoSegno` / `DaCoda` / `DaCapo` 及 `AlCoda` / `AlFine` 组合），把跳转语义纳入 `play_order` 与谱面标记。同一 `Coda` 出现两次时，第一个作 To Coda 落点、最后一个作尾段；`Coda` + `DoubleCoda` 并存时，单 `Coda` 作 To Coda、`DoubleCoda` 作尾段。`applyDirections()` 只处理一次回跳和一次 Coda 跳转，目标缺失 / 反向目标 / 嵌套跳转保留线性并给 `Warning`。真实样本 `Shape of my heart` 93 步、`雨下一整晚` 36 步、`诗人的眼泪` 61 步；`gpif-directions.test.mjs` 9/9，全量 114/114；360 宽预览无 `NaN`。谱面新增独立导航行，绘制 `Segno` / `To Coda` / `D.S.` / `Coda Ⅱ` / `→Coda` / `Coda` / `Fine`。
+- `M13` 和弦指法图保真：已决定采用 GP 自定义 Voicing。M6 已读取 `DiagramCollection` 的弦数、品数、`baseFret`、`Fret` 与 `Fingering`；本轮 `entryFromDiagram()` 把 GP 图转成谱面条目并优先渲染，`inferBarres()` 只在同一手指同品的多个落点跨度 ≥ 2 时补横按；缺失 / 非 6 弦才回退内置库。真实 18 份 `.gp` 的 89 张图中 12 张与内置库不同、12 张原本无库，0 张超出四品窗口；`gpif-chord-diagram.test.mjs` 5/5，全量 106/106。真机 `0.2.3-dev.20261204-1913` 抽查 `一了白了` 的 `F7M` / `Em` / `Am` / `G` / `F` / `G/B` 与 `没那么简单` 的 `F(no5)` / `C/E` / `Bb` / `F/G` / `Csus2 3fr` / `F/A 5fr` / `C7M` / `Dm/C`，弦位、开弦 / 闷弦、把位标签与横按条一致，无 `NaN`。
+- `M14` D.S. / D.C. / Coda / Fine：已读取 `MasterBar/Directions` 的 `Target`（`Segno` / `SegnoSegno` / `Coda` / `DoubleCoda` / `Fine`）与 `Jump`（`DaSegno` / `DaSegnoSegno` / `DaCoda` / `DaCapo` 及 `AlCoda` / `AlFine` 组合），把跳转语义纳入 `play_order` 与谱面标记。同一 `Coda` 出现两次时，第一个作 To Coda 落点、最后一个作尾段；`Coda` + `DoubleCoda` 并存时，单 `Coda` 作 To Coda、`DoubleCoda` 作尾段。`applyDirections()` 只处理一次回跳和一次 Coda 跳转，目标缺失 / 反向目标 / 嵌套跳转保留线性并给 `Warning`。真实样本 `Shape of my heart` 93 步、`雨下一整晚` 36 步、`诗人的眼泪` 61 步；`gpif-directions.test.mjs` 9/9，全量 114/114；360 宽预览无 `NaN`。谱面新增独立导航行，绘制 `Segno` / `To Coda` / `D.S.` / `Coda Ⅱ` / `→Coda` / `Coda` / `Fine`。真机 `Shape of my heart` 从 m46 播放回 m9、从 m32 播放进 m47 `Coda Ⅱ`；`雨下一整晚` 从 m34 播放直接落 m69；`诗人的眼泪` m38 `Fine` 可见且不截断。
 
 ## 8. 验收矩阵与发布门禁
 
@@ -175,3 +175,4 @@ v2 的目标分三层：
 | 2026-12-04 | 第三批 M8–M12 归档；M8–M12 音频听感问题转 `docs/GP_AUDIO_ISSUES.md` 的 A1–A6；第四批 M13 选做、M14 升为 P1 并补充真实导航样本。 |
 | 2026-12-04 | M13 决定采用 GP 自定义 Voicing：真实 18 份 `.gp` / 89 张图中 12 张与内置库不同、12 张原本无库；代码 / 单测 / 360 宽预览完成，待真机。 |
 | 2026-12-04 | M14 完成 Directions 解析、单层跳转 `play_order`、独立导航行与报告；合成 / 真实样本 9 条测试、全量 114/114，360 宽预览无 `NaN`；与 M13 合并等真机。 |
+| 2026-12-04 | M13 / M14 合并真机通过：M13 覆盖 `Csus2 3fr` / `F/A 5fr` 等 18 张 GP 图，M14 覆盖 D.S. 回跳、To Coda、Da Coda 与 Fine；进入 `0.2.4` 发版。 |

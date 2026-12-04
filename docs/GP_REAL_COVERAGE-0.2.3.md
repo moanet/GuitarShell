@@ -121,7 +121,7 @@
 - 89 张图全部落在四品渲染窗口内，没有因 `chordWindow()` 被裁掉的按弦点；`shape` 跨度较大的 Csus2 / F/A 通过 `3fr` / `5fr` 标签与横按胶囊保留原把位。
 - 横按只从 GP `Fingering` 推断：同一手指、同一品的多个落点跨度 ≥ 2 才画胶囊；`D` 高把位 `5fr` 通过结构断言；`F/A` `5fr`、`Csus2` `3fr` 在真实样本预览中显示正常；普通开放和弦不误画横按。
 - 回退口径：`Diagram` 缺失、`string_count != 6` 或没有任何有效弦位时，仍走手工库 / 生成候选；非 6 弦结构守卫已加入 `gpif-chord-diagram.test.mjs`。
-- 真机待 `ca14b16` 连接后抽查；当前只完成代码、单测与 360 / 720 宽浏览器预览，不把预览当成真机覆盖。
+- 真机 `0.2.3-dev.20261204-1913` 抽查 `一了白了` 的 `F7M` / `Em` / `Am` / `G` / `F` / `G/B` 与 `没那么简单` 的 `F(no5)` / `C/E` / `Bb` / `F/G` / `Csus2 3fr` / `F/A 5fr` / `C7M` / `Dm/C`，弦位、开弦 / 闷弦、`3fr` / `5fr` 标签与横按条一致，无 `NaN`。截图 `dist/device-m13m14-70-meiname-csus2-3fr.png`、`dist/device-m13m14-71-meiname-fa-5fr.png`。
 
 
 ### M14 D.S. / D.C. / Coda / Fine 真实覆盖
@@ -130,7 +130,8 @@
 - `雨下一整晚.gp`：70 个 MasterBar。m34 `Jump=DaCoda`，m69 `Target=Coda`。解析为 36 步：m34 后直接进入 m69，m35–m68 不进入 `play_order`。
 - `诗人的眼泪.gp`：38 个 MasterBar。m38 `Target=Fine`，没有回跳。解析为 61 步，`Fine` 只作谱面记号，不截断线性播放；既有 4 条 `voice_conflict` 仍是双声部口径，不是导航新增。
 - 18 份可解析 `.gp` 中只有这 3 份含 `Directions`；`Coda` / `DoubleCoda` 并存的启发式只在 `Shape of my heart` 成立，其余样本没有足够数据验证多次嵌套。
-- 谱面：360 宽真实样本分别出现 `Segno` / `To Coda` / `D.S.` / `Coda Ⅱ`、`→Coda` / `Coda`、`Fine`，导航行独立占 14 dp，无 `NaN`。真机待与 M13 合并抽查，浏览器预览不算真机覆盖。
+- 谱面：360 宽真实样本分别出现 `Segno` / `To Coda` / `D.S.` / `Coda Ⅱ`、`→Coda` / `Coda`、`Fine`，导航行独立占 14 dp，无 `NaN`。
+- 真机：`Shape of my heart` 从 m46 播放回 m9、从 m32 播放进 m47 `Coda Ⅱ`；`雨下一整晚` 从 m34 播放直接落 m69；`诗人的眼泪` m38 `Fine` 可见且不截断。三份无 `direction_*` Warning、无 `NaN`。
 
 ## 回归
 
