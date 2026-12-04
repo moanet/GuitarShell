@@ -6905,7 +6905,8 @@ function drawRests(out, system, layout, color) {
   }
 }
 
-// 三连音：连续同 tuplet 的音符合并成一条括号，避免每个音都重复写“3”。
+// 三连音：连续同 tuplet 的音按 num 个一组画括号；
+// 例如 6 个三连音八分是两条“3”，不是一条跨 6 个音的括号。
 function drawTuplets(out, system, layout, color) {
   for (const box of system.measures) {
     const entries = [];
@@ -6957,6 +6958,11 @@ function drawTuplets(out, system, layout, color) {
         run = [];
       }
       run.push(entry);
+      // 一个 tuplet 括号只覆盖 num 个音；连续 tuplet 需要按组断开。
+      if (run.length >= entry.num) {
+        drawRun(run);
+        run = [];
+      }
     }
     drawRun(run);
   }
