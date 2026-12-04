@@ -63,6 +63,25 @@ test('GPIF 直接映射：休止占时值，和弦名与时间跨度正确', () 
   assert.ok(!issues.some((issue) => issue.level === 'Error'));
 });
 
+test('GPIF 休止附点：进入 rest modifier 并在谱面画出附点', () => {
+  const { score } = parseGpif(scoreXml({
+    beats: [
+      { rhythm: 1, notes: '' },
+      { rhythm: 0, notes: '100' }
+    ],
+    notes: [note(100, 0, 0)],
+    rhythms: [QUARTER, DOTTED_QUARTER]
+  }));
+  const rest = score.tracks[0].measures[0].items.find((item) => item.tick === 0);
+  assert.equal(rest.duration, 720);
+  assert.equal(rest.modifiers.find((modifier) => modifier.dotted)?.dotted.count, 1);
+
+  const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));
+  assert.ok(svg.includes('class="rest rest-quarter"'));
+  assert.ok(svg.includes('class="rest-dotted-mark" data-dots="1"'));
+  assert.ok(!svg.includes('NaN'));
+});
+
 test('GPIF 直接映射：附点与三连音时值正确，并写入谱面 modifier', () => {
   const { score } = parseGpif(scoreXml({
     beats: [

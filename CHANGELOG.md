@@ -7,6 +7,11 @@
 
 ## [Unreleased]
 
+**修复**
+
+- 谱面：和弦图与三连音同时出现时，`chordToStaffGap` 从 14 dp 增至 30 dp，三连音括号不再压住指法图。
+- 谱面：休止符读取 `AugmentationDot`，附点时值继续计入 `duration`，并在休止符右侧绘制 `rest-dotted-mark`。
+
 ## [0.2.4] — 2026-12-04
 
 > 版本号 `0.2.4` / `versionCode 145`。从 `0.2.3` 之后的 dev 累积；GP 导入 v2 M1–M14 收口，M13 / M14 已完成合并真机抽查。

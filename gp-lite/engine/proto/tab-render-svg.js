@@ -607,6 +607,17 @@ function drawRests(out, system, layout, color) {
         const bottom = mid + gap * 0.55;
         out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(mid - gap * 0.18)} L ${round(x + 2)} ${round(mid)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
       }
+      // 休止符附点：与音符附点分开命名，避免和品数字上的附点混在一起。
+      const dotted = (item.modifiers || []).find((m) => m.dotted);
+      if (dotted) {
+        const count = Math.max(1, Number(dotted.dotted?.count) || 1);
+        const dotY = kindName === 'whole' ? mid - 6 : kindName === 'half' ? mid - 8 : mid;
+        out.push(`<g class="rest-dotted-mark" data-dots="${count}">`);
+        for (let i = 0; i < count; i += 1) {
+          out.push(`<circle cx="${round(x + 8 + i * 4)}" cy="${round(dotY)}" r="1.5" fill="${color.fret}"/>`);
+        }
+        out.push('</g>');
+      }
       out.push('</g>');
     }
   }

@@ -1708,7 +1708,9 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       }
       if (!eventNotes.length) {
         if (events[0].voice === voiceIds[0]) {
-          items.push({ tick, duration: events[0].duration, voice: 0, kind: { rest: {} }, modifiers: [] });
+          const restModifiers = [];
+          if (events[0].dots) restModifiers.push(modifier.dotted(events[0].dots));
+          items.push({ tick, duration: events[0].duration, voice: 0, kind: { rest: {} }, modifiers: restModifiers });
         }
         continue;
       }

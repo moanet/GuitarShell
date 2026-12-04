@@ -26,10 +26,15 @@ export function tabMetricsFor(width, options = {}) {
   const hasNavigation = Boolean(options.hasNavigation);
   const hasStrum = Boolean(options.hasStrum);
   const hasLyrics = Boolean(options.hasLyrics);
+  const hasTuplet = Boolean(options.hasTuplet);
   const tuningLabel = options.tuningLabel || '';
   const tuningRowHeight = tuningLabel ? 14 : 0;
   const diagram = diagramMetrics(TAB_DIAGRAM_SCALE);
   const diagramRowHeight = showChordDiagrams ? Math.ceil(diagram.slotHeight) : 0;
+  // 三连音括号要占谱面上方 24 dp；只有和弦图和三连音同时出现时才加高间距，普通谱面保持原行高。
+  const chordToStaffGap = showChordDiagrams && hasTuplet
+    ? TAB_LAYER.chordToStaffGap + 16
+    : TAB_LAYER.chordToStaffGap;
   let stringGap = 14;
   let fretFontSize = 12;
   let chordFontSize = 13;
@@ -57,11 +62,12 @@ export function tabMetricsFor(width, options = {}) {
     fretMinGap: 12,
     modifierFontSize: 9,
     chordRowHeight: TAB_LAYER.chordHeight,
-    chordToStaffGap: TAB_LAYER.chordToStaffGap,
+    chordToStaffGap,
     padTop: TAB_LAYER.padTop,
     padBottom: TAB_LAYER.padBottom,
     showChordDiagrams,
     hasNavigation,
+    hasTuplet,
     navRowHeight: hasNavigation ? TAB_LAYER.navRowHeight : 0,
     hasStrum,
     hasLyrics,
@@ -78,7 +84,7 @@ export function tabMetricsFor(width, options = {}) {
     lyricRowHeight: hasLyrics ? TAB_LAYER.lyricRowHeight : 0,
     lyricGap: hasLyrics ? TAB_LAYER.lyricGap : 0,
     systemHeight:
-      TAB_LAYER.padTop + (hasNavigation ? TAB_LAYER.navRowHeight : 0) + tuningRowHeight + diagramRowHeight + TAB_LAYER.chordHeight + TAB_LAYER.chordToStaffGap +
+      TAB_LAYER.padTop + (hasNavigation ? TAB_LAYER.navRowHeight : 0) + tuningRowHeight + diagramRowHeight + TAB_LAYER.chordHeight + chordToStaffGap +
       stringGap * 5 + TAB_LAYER.rhythmLaneHeight +
       (hasLyrics ? TAB_LAYER.lyricGap + TAB_LAYER.lyricRowHeight : 0) +
       TAB_LAYER.padBottom
@@ -95,11 +101,12 @@ export function layoutTab(score, options = {}) {
   const hasStrum = options.showStrumArrows !== false && hasStrumInScore;
   const hasLyrics = measures.some((measure) => (measure.lyrics || []).length > 0);
   const hasNavigation = measures.some((measure) => Boolean(measure.navigation));
+  const hasTuplet = measures.some((measure) => measure.items.some((item) => (item.modifiers || []).some((mod) => mod.tuplet)));
   const track = score.tracks[0] || {};
   const tuningLabel = options.tuningLabel !== undefined
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
-  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, tuningLabel });
+  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, tuningLabel });
   const standardCapacity = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacity / 480);
   const changedMeter = (measure) => {

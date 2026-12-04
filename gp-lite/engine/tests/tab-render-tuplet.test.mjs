@@ -23,3 +23,40 @@ test('17 bars 连续三连音按每 3 个音分组', { skip: !existsSync(sample)
   assert.equal(marks.length, 2);
   assert.ok(!svg.includes('NaN'));
 });
+
+test('和弦图与三连音同时出现时，三连音行不压住指法图', () => {
+  const score = {
+    metadata: { time_signature: { numerator: 4, denominator: 4 } },
+    tracks: [{
+      tuning: { name: 'Standard', strings: [40, 45, 50, 55, 59, 64] },
+      measures: [{
+        index: 0,
+        capacity: 1920,
+        items: [
+          { tick: 0, duration: 1440, voice: 0, kind: { rest: {} }, modifiers: [{ dotted: { count: 1 } }] },
+          ...[1440, 1600, 1760].map((tick) => ({
+            tick,
+            duration: 160,
+            voice: 0,
+            kind: { note: { fret: { fret: 0, string: 1 } } },
+            modifiers: [{ tuplet: { num: 3, den: 2 } }]
+          }))
+        ],
+        chords: [{ name: 'C', start_tick: 0, end_tick: 1920 }]
+      }]
+    }]
+  };
+
+  const layout = layoutTab(score, { width: 360, showChordDiagrams: true });
+  const system = layout.systems[0];
+  const diagramBottom = system.diagramTop + layout.metrics.diagramRowHeight;
+  const tupletTop = system.staffTop - 24;
+  assert.ok(tupletTop >= diagramBottom, `三连音顶部 ${tupletTop} 不应高于指法图底部 ${diagramBottom}`);
+  assert.equal(layout.metrics.chordToStaffGap, 30);
+
+  const svg = renderTabSVG(score, layout);
+  assert.ok(svg.includes('class="chord-diagram"'));
+  assert.ok(svg.includes('class="tuplet-mark"'));
+  assert.ok(svg.includes('class="rest-dotted-mark"'));
+  assert.ok(!svg.includes('NaN'));
+});
