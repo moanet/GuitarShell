@@ -5,9 +5,11 @@
 ## 已冻结专项
 
 - 2026-12-03：[GP_IMPORT-2026-12-03.md](0.2.X/GP_IMPORT-2026-12-03.md)：首版 GP 导入专项；随 `0.2.3` 发布，7.1 直接映射整体通过；和弦指法图的自动化专项断言作为测试覆盖缺口保留，不影响首版门禁。后续议题转入 [`GP_IMPORT v2.md`](../GP_IMPORT%20v2.md)。
+- 2026-12-04：[GP_IMPORT v2.md](../GP_IMPORT%20v2.md)：GP 导入 v2（冻结于原路径，未移入 archive）；M1–M15 的可用性 / 解析 / 导入报告与已发布谱面收口；音频 A1–A6 转独立音频版本，M16/M17 转 v3。
 
 ## 历史任务书
 
+- 2026-12-04：[CURRENT_TASK-0.2.4-dev-gp-layout-fixes.md](0.2.X/CURRENT_TASK-0.2.4-dev-gp-layout-fixes.md)：M15 和弦图 / 三连音重叠与休止附点；随 `v0.2.4` 发布；0.2.4 发布后未及时归档，本日补归档。
 - 2026-12-04：[CURRENT_TASK-0.2.3-dev-gp-import-batch4.md](0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch4.md)：第四批 M13 和弦指法图保真、M14 D.S. / D.C. / Coda / Fine；合并真机通过，随 `v0.2.4` 发布。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md](0.2.X/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md)：M9 收口 `v0.2.3`；`Accent` 位掩码、断音 / 切音、小节级 3/4 与 6/8、按小节节拍器、GP3–GP5 专用拒绝，正式版隐藏 Info，17 bars 样本归档并发布。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md](0.2.X/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M6.md)：M6 导入报告；`parseGpif().report` 统一轨号 / 调弦 / capo / BPM / 拍号 / 小节数 / 首末 tick 与已映射 / 降级 / 忽略 / 不支持四类计数，Info 改为 `import_report`，全量 65/65。

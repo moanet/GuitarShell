@@ -153,11 +153,12 @@ Guitar Shell
 ├─ proxy/                      Node / Cloudflare WebDAV 代理
 ├─ samples/trial-scores/       TXT / ChordPro / Markdown 试用谱例
 ├─ docs/
-│  ├─ GP_IMPORT v2.md           下一版 GP 导入专项（占位，任务待讨论）
+│  ├─ GP_IMPORT v2.md           已冻结的 GP 导入 v2 专项（2026-12-04）
+│  ├─ GP_IMPORT v3.md           当前 GP 导入 v3 专项（M16–M17）
 │  ├─ Standard/                当前规范：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
 │  ├─ dev/                     开发流程与一次性设计记录
 │  ├─ history/                 历史归档：旧 GP-lite 流水、旧引擎实验、旧指南（仅本地，不入库）
-│  ├─ archive/                 历史任务书 + 已冻结专项（GP_IMPORT-2026-12-03）
+│  ├─ archive/                 历史任务书 + 已冻结专项（GP_IMPORT-2026-12-03、CURRENT_TASK 归档）
 │  ├─ screenshots/             实机界面截图
 │  ├─ icon/ · posters/ · qr_code/  品牌与发布素材
 ├─ 项目目录结构.txt              项目目录速览
@@ -178,7 +179,8 @@ Guitar Shell
 
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
 - [CURRENT_TASK.md](CURRENT_TASK.md)：当前阶段任务表与开发入口，含阶段任务、目标、边界、代码落点和验收标准；开发时改名为单项任务书，完成后归档到 `docs/archive/`。
-- [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)：下一版 GP 导入专项方案，当前为占位，任务池见 `TASK.md`。
+- [docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md)：当前 GP 导入 v3 专项（M16 装饰音本音、M17 和弦图 golden）；音频 A1–A6 独立。
+- [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)：已冻结的 GP 导入 v2 专项，只读。
 - [docs/archive/0.2.X/GP_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md)：首版 GP 导入专项方案，已随 `0.2.3` 发布并冻结。
 - [docs/Standard/README.md](docs/Standard/README.md)：当前生效规范的总索引（版本、发布、UI、分享卡、品牌）。
 - [docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)：全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件与页面外壳。

@@ -1,8 +1,8 @@
 # GP 音频问题清单与音频专项计划
 
-> 状态：待立项，问题已记录（2026-12-04）
-> 范围：GP 导入 v2 已解析技巧的听感问题；不改变谱面结构、导入报告口径和第四批解析任务
-> 关联：[docs/GP_IMPORT v2.md](GP_IMPORT%20v2.md)、[CURRENT_TASK.md](../CURRENT_TASK.md)
+> 状态：独立音频版本，待排期；问题已记录（2026-12-04）
+> 范围：GP 导入 v2 已解析技巧的听感问题；独立音频版本，不进入 GP 导入 v3；不改变谱面结构、导入报告口径和第四批解析任务
+> 关联：[docs/GP_IMPORT v2.md](GP_IMPORT%20v2.md)、[docs/GP_IMPORT v3.md](GP_IMPORT%20v3.md)、[CURRENT_TASK.md](../CURRENT_TASK.md)
 > 版本建议：单独开一版集中处理，候选版本 `0.2.5`，版本号未锁定；先走 `dev`，真机听感通过后才进入正式版
 
 ## 结论

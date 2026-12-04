@@ -1,32 +1,46 @@
-# CURRENT_TASK-0.2.4-dev-gp-layout-fixes
+# CURRENT_TASK-0.2.4-dev-gp-v3
 
-> 状态：M15 已随 0.2.4 发布（2026-12-04）
-> 基线：`0.2.3` / `versionCode 144`（已发布）
-> 目标版本：`0.2.4` / `versionCode 145`（已发布）
-> 当前批次：`M15` 谱面排版回归
-> 关联方案：[docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)
+> 状态：任务书建立，待启动（2026-12-04）
+> 基线：`0.2.4` / `versionCode 145`（已发布）
+> 目标版本：未锁定
+> 当前批次：GP 导入 v3 第一批 `M16–M17`
+> 关联方案：[docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md)
+> 上一版：[docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)，已冻结
+> 音频专项：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，独立版本，不进 v3
 
-> **发布授权硬门禁**：任何正式发布（改正式版本号、推 `main`、打 tag、建 Release）必须同时满足：用户当轮明确说“发布”、用户本人已对具体 APK 真机验收通过、版本冻结三项复述一致。助手自测不算验收；历史偏好不算授权。详见 `TASK.md` §6.1。
+> **发布授权硬门禁**：本轮只做 dev；未经用户当轮明确说“发布”且本人真机验收通过，不改正式版本号、不推 `main`、不打 tag、不建 Release。助手 ADB / 截图 / 自动化不算验收，历史偏好不算授权。详见 `TASK.md` §6.1。
 
 ## 当前阶段
 
-`0.2.4` 候选阶段用户反馈两处谱面问题：和弦指法图与三连音括号重叠；《一了白了》第 1 小节休止符的附点没有画出。
+v2 已冻结。v3 只接两个从 v2 转出的非音频缺口：
 
-根因一：三连音括号固定在 `staffTop - 18`，占 `staffTop - 24` 到 `staffTop - 14`；和弦图行在 `staffTop - 14` 结束，`chordToStaffGap` 只有 14，括号因此压进指法图底部。修法是在“和弦图 + 三连音同时存在”时把 `chordToStaffGap` 从 14 加到 30，其他谱面行高不变。
+1. `M16` 装饰音本音显示：`drawGrace()` 目前只画斜线小音符，没有显示装饰音本音的品数；真实样本 `白色公路.gp` 首轨 18 处 `Grace` 需要逐个可见。
+2. `M17` 和弦图自动化 golden 补强：M6 已有结构断言，但缺少针对 `DiagramCollection` 自定义 Voicing 的独立 SVG golden；补快照或书面豁免。
 
-根因二：休止符分支只生成 `kind.rest` 和 `duration`，没有把 Beat 的 `AugmentationDot` 写进 `modifiers`；时值已经按附点算对，图上却没有附点。修法是给 rest 写 `modifier.dotted`，`drawRests()` 在符号右侧画 `rest-dotted-mark`。
-
-两项只动 GP-lite 解析与 SVG 渲染，不改音频、导入报告口径和版本号。已验证合成测试、360 宽真实样本和开发侧 `ca14b16` 真机；`0.2.4` 已按用户发布指令推送 `main` / tag 并创建 GitHub Release。
+M8–M12 的音频听感 / 音高问题 A1–A6 不在本任务书内，统一留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本开发。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M15 | 和弦图 / 三连音重叠与休止附点 | P1 | 同时出现指法图与三连音时拉开行距；休止符读取附点并绘制，不改变时值 | 已随 0.2.4 发布 |
+| M16 | 装饰音本音显示 | P1 | `drawGrace()` 消费 `grace.fret`，在斜线小音符旁显示本音品数；`BeforeBeat` / `OnBeat` 都成立，多个装饰音不互相覆盖 | 待启动 |
+| M17 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖高把位 `baseFret=5`、横按、`data-source="gp"`；或书面豁免关闭 | 待启动 |
 
-## 验收记录
+## 验收标准
 
-- `gpif-mapping.test.mjs` 新增休止附点用例，`tab-render-tuplet.test.mjs` 新增指法图 / 三连音几何用例。
-- 全量 38 个测试文件、`116/116` 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。
-- 360 宽《一了白了》预览：第 1 小节休止符右侧出现附点；第 2、3 小节 `F7M` / `Em` / `Am` / `G` 与三连音括号分离，无 `NaN`。
-- 0.2.4 正式包：`dist/GuitarShell-0.2.4.apk`，`5,119,533` 字节，SHA-256 `9EC759C5BD4C09F29CAF2CD2A7B6ECAAAF2C7CE47E05A69DA14A312B1AE91750`，已安装到 `ca14b16`，versionName `0.2.4` / versionCode `145`；GitHub Release ID `469158360`，asset ID `832156056`，tag 指向 `897e9d2`。
+### M16
+
+- 合成样本 1 小节 3 音符：`tr` 与装饰音本音数字同时可见，无 `NaN`。
+- `白色公路.gp` 首轨 18 处 `Grace`：每个 `grace-mark` 都带本音品数，360 宽不压住主音、不越出谱面行。
+- 真机 `ca14b16` 抽查至少 2 个装饰音，确认本音数字可读；开始前明确告知，结束后交还设备。
+- 只改谱面显示，不改装饰音提前量、发声、报告计数与音频调度。
+
+### M17
+
+- golden 覆盖 C / Cm / D / Dm 与 `baseFret=5` 的 D，包含 `data-source="gp"`、`data-base-fret="5"`、横按胶囊与 `5fr`。
+- 快照按 CRLF 归一化后稳定；渲染器无意改动时测试失败。
+- 如果评审认为现有结构断言已足够，必须在 v3 方案写明“豁免 golden”的理由与范围，并把 M17 标为“已豁免关闭”。
+
+## 执行记录
+
+待启动。每完成一项，回写本任务书、[docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) 与 `CHANGELOG.md` 的 `[Unreleased]`；阶段结束立即归档本文件并新建下一份 `CURRENT_TASK.md`。
