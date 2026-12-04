@@ -11,9 +11,11 @@
 
 - GP 播放页返回按钮：`openGpLiteRecord()` 在 native 下补齐 `app=1`，与草稿入口共用 `appendNativeAppParam()`；GP 记录进入播放页后 `APP_MODE` 成立，左上角 `app-back` 恢复显示。GT 草稿入口保持 `draft=1&app=1`，非 native 不加 `app=1`。
 - 三连音分组：`drawTuplets()` 改为每累计 `num` 个音收口一次，连续三连音不再合并成一条跨 6 个音的括号；17 bars 第 6 小节的 6 个三连音八分改为两条 `3`，第 10 小节连续三组也按组显示。新增 `tab-render-tuplet.test.mjs`。
+- 嵌套反复：`buildGpPlayOrder()` 对每个 `|:` 收集到下一个 `|:` 之前的全部 `:|`，最后一个作外层、前面作共享起点内层；播放时递归展开内层，外层每遍先展开 body 再附对应结尾。17 bars 从旧的 20 步 / `37440` tick 修正为 24 步 / `45120` tick，外层 `[11–14]` 与内层 `[11–12]` 同时进入 `repeatBlocks`，第一遍落 m14、第二遍落 m15。新增 `gpif-nested-repeat.test.mjs`。
 
 **验证**
 
+- 2026-12-04 M3：`gpif-nested-repeat.test.mjs` 1/1 通过，断言 17 bars 完整 24 步顺序、总 tick `45120`、外层 `[11–14]` + 内层 `[11–12]`、m14 `[1]` / m15 `[2]`；全量单测 `74/74` 通过，`npm run check` 通过。dev 包 `dist/dev/GuitarShell-dev-20261204-1305-f27b7f0-dirty.apk`（`5,089,770` 字节，SHA-256 `843BBB5C2E7B847D93BE7CCA1C18FBC67FC21894FC94D2D974BC0E1D98C99FD4`）覆盖安装到 Android 13 `ca14b16`；播放页总时长 60.6 s，38.6 s 在 1 结尾 m14，41.6 s 回到 m11 第二遍。截图 `m3-player.png`、`m3-m14-follow.png`、`m3-m11-back-follow.png`、`m3-follow-on.png`。
 - 2026-12-04 M2：`tab-render-tuplet.test.mjs` 1/1 通过；全量单测 `73/73` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。dev 包 `dist/dev/GuitarShell-dev-20261204-1240-38948ce-dirty.apk`（`5,088,079` 字节，SHA-256 `16972130EF253D1D5F10604384C96A4D76D66302670C5D970350563208FA142B`）覆盖安装到 Android 13 `ca14b16`；17 bars 第 6 小节两条 `3` 括号，第 10 小节连续三组也按组显示。截图 `m2-m6d.png`、`m2-m6e.png`、`m2-tuplet-m6-720.png`。
 - 2026-12-04 M1 真机：dev 包 `dist/dev/GuitarShell-dev-20261204-1229-efa384b.apk`（`5,087,903` 字节，SHA-256 `ED2720A895BFD62EAAE738549E8EE4E284F8296742D04646B903261935ADA5BB`）覆盖安装到 Android 13 `ca14b16`。从书架打开 `17 bars test.gp`，左上角 `← 返回` 可见并点击回到书架；GT 草稿 `八小节弹唱骨架` 左上角返回正常。无头 Edge 360×900 模拟 native 得到 `?app=1`、`body.app-mode` 成立；非 native 不带 `app=1` 且返回按钮隐藏。截图 `m1-gp-back-real-1080x2400.png`、`m1-gp-return-real-1080x2400.png`、`m1-draft-back-real-1080x2400.png`。
 
