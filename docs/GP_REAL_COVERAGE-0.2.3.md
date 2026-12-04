@@ -1,8 +1,8 @@
-# GP 真实样本覆盖审计（0.2.3 dev / M7）
+# GP 真实样本覆盖审计（0.2.3 dev / M7 基线 + M8–M11 补记）
 
 > 日期：2026-12-04
 > 范围：`I:\吉他` 下 18 份可解析 `.gp` / `.gpx`，另有 2 份 GP7 和弦图样本用于 M6。
-> 解析器：`gp-lite/engine/proto/gpif.js`；审计使用每份文件的 `Content/score.gpif` 原文。
+> 解析器：`gp-lite/engine/proto/gpif.js`；审计使用每份文件的 `Content/score.gpif` 原文。下表四类计数是 M7 基线；M11 把装饰音 Beat 从普通音口径剔除后，含 `Grace` 的文件音符数会下降，差异见文末“补充样本（M8–M11）”。
 
 ## 结论
 
@@ -85,16 +85,27 @@
 - 单测：`gpif-slide-loop.test.mjs` 新增结构守卫，断言 `8` 映射 `outUp`、`64` 映射 `pickDown`、`128` 映射 `pickUp`，报告滑音计数 `7`。
 - 结论：代码分支有单测，真实样本书面豁免。
 
-## 补充样本（M8–M10）
+## 补充样本（M8–M11）
 
 - 样本：`dist/gp-import-samples/guitarpro8__faulty.gp`（Marooned，98 小节，708 音符）。
 - `Bended` 144 处，全部解析为 `modifier.bend`；`Harmonic` 66 处，留给 M12 做真实覆盖。推弦谱面 / 报告已达验收，音频听感不好，后续重做。
-- 普通 `Vibrato` 仍为 0，M9 只能用结构正确的合成 GPIF 夹具 `dist/m9-vibrato-test.gp` 验证，不能算真实覆盖。`Ghost`、`Trill`、`Grace`、`PinchHarmonic` 也仍为 0。
+- 普通 `Vibrato` 仍为 0，M9 只能用结构正确的合成 GPIF 夹具 `dist/m9-vibrato-test.gp` 验证，不能算真实覆盖。`Ghost`、`Trill`、`PinchHarmonic` 仍为 0；`Grace` 在 M11 已找到真实样本，不再算缺口。
 - `VibratoWTremBar` 22 处，全部是 Beat 属性；一个 Beat 可带多个音符，按受影响音符计为 48 个，M9 起进入“摇把颤音”降级，不再只查 Note。
 - 真机：Android 13 `ca14b16` 打开该谱，Info 显示“推弦 144”；合成揉弦样本 Info 显示“揉弦 4 / 摇把颤音 1”，第 1 小节首音、第 2 小节第 1/2/4 拍有波浪标记，第 2 小节第 3 拍摇把颤音无标记；用户反馈听不出揉弦与普通音差别，音频待重做。
-- `LetRing` 真实覆盖：`白色公路.gp` 首轨 40 小节 472 音符，`LetRing` 2 处，均进入 `mapped.letRing`，`degraded` 无 Let Ring；两个事件分别延到第 1 与第 33 小节末，360 宽无 `NaN`。`难忘的一天 尾奏solo 新修指法 练习.gp` 的 261 处 `LetRing` 全部在第 2 轨 `Steel Guitar`；App 只读首轨“音轨 1”，该轨 `LetRing` 为 0，因此这 261 处只做 `trackIndex: 1` 的解析器级校验，不计入 App 首轨真实覆盖。
+- `LetRing` 真实覆盖：`白色公路.gp` 首轨 40 小节 454 音符（M11 口径；旧 472），`LetRing` 2 处，均进入 `mapped.letRing`，`degraded` 无 Let Ring；两个事件分别延到第 1 与第 33 小节末，360 宽无 `NaN`。`难忘的一天 尾奏solo 新修指法 练习.gp` 的 261 处 `LetRing` 全部在第 2 轨 `Steel Guitar`；App 只读首轨“音轨 1”，该轨 `LetRing` 为 0，因此这 261 处只做 `trackIndex: 1` 的解析器级校验，不计入 App 首轨真实覆盖。
 - `Ghost` 真实样本仍为 0；合成 GPIF 夹具 `dist/m10-letring-ghost-test.gp` 2 小节 8 音符，`Let Ring 2 / 幽灵音 2`，幽灵音力度 `0.45`、谱面括号 `(5)` / `(7)`，360 宽无 `NaN`，不能冒充真实覆盖。
 - 真机：Android 13 `ca14b16` 导入 `m10-white-road.gp`，Info 显示“Let Ring 2”且 `degraded` 仅自然泛音 6；导入合成样本后 Info 显示“Let Ring 2 / 幽灵音 2”，第 1 小节 `(5)`、第 2 小节 `(7)` 括号可见，播放 4.0 s 正常结束；用户反馈 Let Ring 没有自然渐弱、Ghost 弱化不明显，音频待重做。
+
+### M11 Grace 真实覆盖
+
+- 按 App 首轨口径扫描本地真实 `.gp` 的 `Content/score.gpif`，共 6 份文件、35 处 `Grace`：`前奏 她来听我的演唱会.gp` 1、`白色公路.gp` 18、`一了白了.gp` 1、`没那么简单.gp` 6、`难忘的一天 尾奏solo 原速.gp` 5、`难忘的一天 尾奏solo 新修指法 练习.gp` 4。
+- `白色公路.gp` 首轨 40 小节、454 音符、`mapped.grace 18`、`degraded` 仅自然泛音 6；`buildNoteEvents()` 生成 18 个 `grace` 事件，最早 tick 900、midi 57、3 弦 2 品，无负 tick；360 宽谱面 18 个 `grace-mark`、无 `NaN`。装饰音 Beat 不占小节时间，后续主音 tick 不再被整体推后。
+- 真机 Android 13 `ca14b16` 导入真实样本后 Info 显示“454 音符、装饰音 18、降级 1 类 / 6 项：自然泛音 6”，第 2 小节 D 弦 2 品左侧可见倚音斜线；因导入器按内容哈希去重，真实样本使用附标记副本 `m11-white-road-v2.gp` 导入，乐谱内容不变。音频待听感验收。
+
+### M11 Trill 缺口
+
+- `Trill` 在本地真实样本中仍为 0。`dart_gp_tab_reader` 0.4.0 的 GPIF 读取器确认 `<Trill>` 是 `<Note>` 直接子节点、文本为辅助音 MIDI，但结构证据不等于真实曲谱覆盖。
+- 只使用合成夹具 `dist/m11-trill-grace-test.gp` 验证：高音 E 7 品 + `<Trill>72</Trill>`，解析为辅助音 8 品 / MIDI 72 / `period_ticks 120`，120 BPM 四分音符得到 4 次交替；不能声称真实 Trill 覆盖。
 
 ## 回归
 
