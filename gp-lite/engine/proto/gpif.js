@@ -406,6 +406,49 @@ function noteStaccato(note) {
   return (accentFlags(note) & 0x01) !== 0 || noteFlagOn(note, 'Staccato');
 }
 
+// GPIF 的指法图：Fret/@string 是 0 基（0 = 一弦），fret 相对 baseFret。
+// 转成谱面统一的 1..stringCount 弦号，供测试与后续 GP Voicing 渲染使用。
+function parseChordDiagram(item) {
+  const node = kid(item, 'Diagram');
+  if (!node) return null;
+  const stringCount = Math.max(1, Number.parseInt(node.attrs.stringCount || '6', 10) || 6);
+  const fretCount = Math.max(1, Number.parseInt(node.attrs.fretCount || '5', 10) || 5);
+  const baseRaw = Number.parseInt(node.attrs.baseFret || '0', 10) || 0;
+  const toStringNo = (raw) => {
+    const index = Number.parseInt(raw, 10);
+    const stringNo = stringCount - index;
+    return Number.isInteger(index) && stringNo >= 1 && stringNo <= stringCount ? stringNo : null;
+  };
+  const frets = [];
+  for (const fretNode of kids(node, 'Fret')) {
+    const stringNo = toStringNo(fretNode.attrs.string);
+    const fret = Number.parseInt(fretNode.attrs.fret, 10);
+    if (stringNo === null || !Number.isInteger(fret)) continue;
+    frets.push({ string: stringNo, fret });
+  }
+  const fingers = [];
+  // GP8 的 Position/@finger 是枚举名（Index / Middle / Ring / Pinky），
+  // 旧式或测试数据可能直接给数字；None 与未设置品位不进入指法表。
+  const fingerNo = (raw) => {
+    if (Number.isInteger(Number(raw)) && String(raw).trim() !== '') return Number(raw);
+    return { index: 1, middle: 2, ring: 3, pinky: 4, thumb: 5 }[String(raw).toLowerCase()] || 0;
+  };
+  for (const pos of kids(kid(node, 'Fingering'), 'Position')) {
+    const stringNo = toStringNo(pos.attrs.string);
+    const fret = Number.parseInt(pos.attrs.fret, 10);
+    const finger = fingerNo(pos.attrs.finger);
+    if (stringNo === null || !Number.isInteger(fret) || fret < 0 || finger < 1) continue;
+    fingers.push({ string: stringNo, fret, finger });
+  }
+  return {
+    string_count: stringCount,
+    fret_count: fretCount,
+    base_fret: baseRaw + 1,
+    frets,
+    fingers
+  };
+}
+
 // GP8 的琶音写在 Beat 直下 <Arpeggio>Down</Arpeggio>，旧式导出也可能写成 Property。
 // 扫弦与琶音共用 kind.strum，用 technique 区分，音频层再决定展开间隔。
 function beatSweepType(beat) {
@@ -1156,12 +1199,15 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
   }
 
   const chordNames = new Map();
-  // GP7/8 把可显示的和弦名放在 DiagramCollection；ChordCollection 常为空。
+  const chordDiagrams = new Map();
+  // GP7/8 把可显示的和弦名与指法放在 DiagramCollection；ChordCollection 常为空。
   // GP6 也可能只填其中一处，因此两处都读，后读的 DiagramCollection 覆盖前者。
   for (const name of ['ChordCollection', 'DiagramCollection']) {
     for (const item of kids(kid(props[name], 'Items'), 'Item')) {
       const chordName = item.attrs.name || '';
       if (chordName) chordNames.set(item.attrs.id, chordName);
+      const diagram = parseChordDiagram(item);
+      if (diagram) chordDiagrams.set(item.attrs.id, diagram);
     }
   }
 
@@ -1295,18 +1341,19 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
     }
     const chordEvents = [];
     for (const event of voiceEvents) {
-      if (event.chord) chordEvents.push([event.tick, chordNames.get(event.chord) || event.chord]);
+      if (event.chord) chordEvents.push([event.tick, chordNames.get(event.chord) || event.chord, chordDiagrams.get(event.chord) || null]);
     }
     chordEvents.sort((a, b) => a[0] - b[0]);
     const chords = [];
     for (let i = 0; i < chordEvents.length; i += 1) {
-      const [tick, name] = chordEvents[i];
+      const [tick, name, diagram] = chordEvents[i];
       const end = i + 1 < chordEvents.length ? chordEvents[i + 1][0] : measureCapacity;
       if (end <= tick) continue;
       chords.push({
         name,
         start_tick: Math.min(tick, measureCapacity - 1),
-        end_tick: Math.min(end, measureCapacity)
+        end_tick: Math.min(end, measureCapacity),
+        ...(diagram ? { diagram } : {})
       });
     }
 
