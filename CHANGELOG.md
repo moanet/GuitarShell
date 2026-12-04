@@ -7,6 +7,12 @@
 
 ## [Unreleased]
 
+**新增**
+
+- GP 琶音：`gpif.js` 同时读 Beat 直下 `<Arpeggio>` 与旧式 `Property`，`kind.strum.technique` 区分扫弦 / 琶音并保留 `Up` / `Down`；音频按 `60 ms` 逐音展开、不套扫弦力度衰减；谱面画波浪箭头与箭头头部；导入报告新增“琶音”计数。`model.js`、`audio-scheduler.js`、`tab-render-svg.js`、`editor.html`、`player.html` 同步。新增 `gpif-arpeggio.test.mjs` 4 条；真实样本 `还是会寂寞.gp` 解析 63 小节、18 个琶音、0 扫弦。
+- GP 和弦图解析：`parseChordDiagram()` 读取 `DiagramCollection` 的弦数、品数、`baseFret`、`Fret` 与 `Fingering`，支持 GP8 的 `Index` / `Middle` / `Ring` / `Pinky` 枚举指法与高把位；`chordEvents` 与 `measure.chords` 携带 `diagram`。新增 `gpif-chord-diagram.test.mjs` 3 条与真实 GP7 夹具 `gp7-chord-diagrams.gpif`，覆盖 C / Cm / D / Dm、`baseFret=5` 与时间跨度。
+- GP 真实样本审计：新增 [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md)，对 18 份真实曲谱 `6,610` 音符做四类计数与 7 项缺口逐项核对；混合 tuplet 与跨小节结尾有真实样本，其余 5 项书面豁免。补双附点、3/1 + 3/2 混合 tuplet、Slide `8/64/128` 结构守卫，不把合成样本冒充真实覆盖。
+
 **修复**
 
 - GP 播放页返回按钮：`openGpLiteRecord()` 在 native 下补齐 `app=1`，与草稿入口共用 `appendNativeAppParam()`；GP 记录进入播放页后 `APP_MODE` 成立，左上角 `app-back` 恢复显示。GT 草稿入口保持 `draft=1&app=1`，非 native 不加 `app=1`。
@@ -20,10 +26,15 @@
 - 2026-12-04 M3：`gpif-nested-repeat.test.mjs` 1/1 通过，断言 17 bars 完整 24 步顺序、总 tick `45120`、外层 `[11–14]` + 内层 `[11–12]`、m14 `[1]` / m15 `[2]`；全量单测 `74/74` 通过，`npm run check` 通过。dev 包 `dist/dev/GuitarShell-dev-20261204-1305-f27b7f0-dirty.apk`（`5,089,770` 字节，SHA-256 `843BBB5C2E7B847D93BE7CCA1C18FBC67FC21894FC94D2D974BC0E1D98C99FD4`）覆盖安装到 Android 13 `ca14b16`；播放页总时长 60.6 s，38.6 s 在 1 结尾 m14，41.6 s 回到 m11 第二遍。截图 `m3-player.png`、`m3-m14-follow.png`、`m3-m11-back-follow.png`、`m3-follow-on.png`。
 - 2026-12-04 M2：`tab-render-tuplet.test.mjs` 1/1 通过；全量单测 `73/73` 通过，`npm run check` 通过（`v0.2.3`，46 个 JS 文件，SW 缓存一致）。dev 包 `dist/dev/GuitarShell-dev-20261204-1240-38948ce-dirty.apk`（`5,088,079` 字节，SHA-256 `16972130EF253D1D5F10604384C96A4D76D66302670C5D970350563208FA142B`）覆盖安装到 Android 13 `ca14b16`；17 bars 第 6 小节两条 `3` 括号，第 10 小节连续三组也按组显示。截图 `m2-m6d.png`、`m2-m6e.png`、`m2-tuplet-m6-720.png`。
 - 2026-12-04 M1 真机：dev 包 `dist/dev/GuitarShell-dev-20261204-1229-efa384b.apk`（`5,087,903` 字节，SHA-256 `ED2720A895BFD62EAAE738549E8EE4E284F8296742D04646B903261935ADA5BB`）覆盖安装到 Android 13 `ca14b16`。从书架打开 `17 bars test.gp`，左上角 `← 返回` 可见并点击回到书架；GT 草稿 `八小节弹唱骨架` 左上角返回正常。无头 Edge 360×900 模拟 native 得到 `?app=1`、`body.app-mode` 成立；非 native 不带 `app=1` 且返回按钮隐藏。截图 `m1-gp-back-real-1080x2400.png`、`m1-gp-return-real-1080x2400.png`、`m1-draft-back-real-1080x2400.png`。
+- 2026-12-04 M5：`gpif-arpeggio.test.mjs` 4/4 通过；全量 `79/79`，`npm run check` 通过。dev 包 `dist/dev/GuitarShell-dev-20261204-1342-3d0fd41-dirty.apk` 安装到 Android 13 `ca14b16`；真实琶音谱导入报告“琶音 18 / 扫弦 0 / 875 音符”，第 6 小节波浪箭头正常，播放推进到 20 s / m6–m7。截图 `m5-real-report-360x900.png`、`m5-arpeggio-m6-real-360x900.png`、`m5-arpeggio-m6-playing-360x900.png`。60 ms 听感待用户确认。
+- 2026-12-04 M6：`gpif-chord-diagram.test.mjs` 3/3 通过；全量 `82/82`，`npm run check` 通过。真实 GP7 夹具解析出 C / Cm / D / Dm，C 的 `frets` / `fingers`、`start_tick 0` / `end_tick 480` 与 `baseFret=5` 均已断言。
+- 2026-12-04 M7：全量 `85/85`，`npm run check` 通过；18 份真实样本 `0 Error`、`4 Warning`（均为既有 `voice_conflict`），四类合计已映射 `8,549` / 降级 `16` / 忽略 `7` / 不支持 `0`。`一了白了.gp` 与 `白色公路.gp` 360×900 渲染无 `NaN`，分别出现 12 个 tuplet 标记与 5 个结尾括号。
 
 ## [0.2.3] — 2026-12-03
 
 > 版本号 `0.2.3` / `versionCode 144`。M2–M9 GP 导入累积；正式版隐藏 Info，17 bars 样本归档。
+
+## [Unreleased]
 
 **新增**
 
@@ -70,6 +81,8 @@
 
 > 版本号 `0.2.2` / `versionCode 143`。从 `0.2.1` 之后的 dev 累积；四项新增与两项修复均已在 dev 包真机验收，正式包最终复核按用户决定跳过。
 
+## [Unreleased]
+
 **新增**
 
 - GP-lite 音符音量：更多面板新增「音量」滑杆，只控制音符 / 试听音符，不改变节拍器 click。`50%` 对齐旧版音符响度，默认 `75%`，`100%` 约 `+12 dB`，`0%` 静音；全局记忆，切谱不重置。浏览器探针 360×900 / deep 与真机听感复核通过。
@@ -98,6 +111,8 @@
 
 > GP-lite 实验与 V3 开发流水已移入 `docs/history/gp-lite/DEVLOG.md`（仅本地参考，不入库），本段只保留面向稳定版的变更。
 > 本版包含 GP-lite 谱面禁选 / 从头播放 / 点击定位 / 编辑页语法帮助，以及横屏、补记、常亮、上次位置、循环与加速等练习连续性改动。
+
+## [Unreleased]
 
 **新增**
 
@@ -142,6 +157,8 @@
 
 > 版本号 `0.2.0` / `versionCode 141`。GP-lite 从实验模块转为正式功能，以 `0.1.30` 用户可见状态为基线；不含 dev 中间态和内部迁移细节。
 
+## [Unreleased]
+
 **新增**
 
 - GP-lite 全屏练习视图：书架中的 `.gtm` / `.cho` 卡片可直接进入，支持六线谱与和弦谱渲染、播放 / 暂停 / 继续、播放线、页面跟随、预备拍、节拍器和循环。
@@ -162,6 +179,8 @@
 ## [0.1.30] — 2026-11-30
 
 > 版本号 `0.1.30` / `versionCode 140`。从 `0.1.29` 后的 dev 累积；分享卡、字体、记录页、日历双视图与色板描边均已真机验证并发布。
+
+## [Unreleased]
 
 **新增**
 
@@ -193,6 +212,8 @@
 ## [0.1.29] — 2026-11-29
 
 > 版本号 `0.1.29` / `versionCode 139`。以 `0.1.28` 后的 dev 累积为内容；UI v1.2 三项、记录页收口、分享卡 D2 与预览修复、PDF 导入兜底均已完成真机验证。
+
+## [Unreleased]
 
 **新增**
 
@@ -233,6 +254,8 @@
 
 > 版本号 `0.1.28` / `versionCode 138`。UI 规范 `v1.1` 全站推广（U1–U5）；已完成三轮真机测试与两轮反馈修复，用户确认终稿后发布。
 
+## [Unreleased]
+
 **新增**
 
 - 无新增功能；本版以 UI 统一、体验修复与发布收口为主。
@@ -269,6 +292,8 @@
 ## [0.1.27] — 2026-11-28
 
 > 版本号 `0.1.27` / `versionCode 137`。设置底部弹层与防误触、阅读全屏返回、9:16 分享卡与全局文字禁选；真机验收通过后发布。
+
+## [Unreleased]
 
 **新增**
 

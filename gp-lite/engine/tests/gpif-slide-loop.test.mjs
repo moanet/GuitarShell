@@ -16,7 +16,7 @@ function noteXml(id, string, fret, flags = null) {
 }
 
 // 6 个独立小节的 Slide Flags：16/32 只滑入，1/4/2/17 各有一个目标音。
-function slideXml() {
+function slideXml({ extra = false } = {}) {
   const specs = [
     { string: 0, fret: 5, flags: 16 },
     { string: 1, fret: 5, flags: 32 },
@@ -25,6 +25,13 @@ function slideXml() {
     { string: 4, fret: 5, flags: 2, target: 7 },
     { string: 5, fret: 5, flags: 17, target: 9 }
   ];
+  if (extra) {
+    specs.push(
+      { string: 0, fret: 5, flags: 8, target: 9 },
+      { string: 1, fret: 5, flags: 64, target: 7 },
+      { string: 2, fret: 5, flags: 128, target: 7 }
+    );
+  }
   const masterBars = [];
   const bars = [];
   const voices = [];
@@ -89,6 +96,16 @@ test('Slide Flags：16/32 只滑入，1/4/2/17 按位映射滑出', () => {
   assert.equal(report.mapped.find((item) => item.key === 'slideIn')?.count, 3);
   assert.equal(report.mapped.find((item) => item.key === 'slide')?.count, 4);
   assert.equal(report.degraded.find((item) => item.key === 'technique_target')?.count || 0, 0);
+});
+
+test('Slide Flags：8/64/128 映射上滑、拨片下滑、拨片上滑', () => {
+  const { score, report } = parseGpif(slideXml({ extra: true }));
+  const modifiers = score.tracks[0].measures.map((measure) => measure.items[0].modifiers);
+  assert.equal(modifiers[6].find((m) => m.slide)?.slide.kind, 'outUp');
+  assert.equal(modifiers[6].find((m) => m.slide)?.slide.direction, 'Up');
+  assert.equal(modifiers[7].find((m) => m.slide)?.slide.kind, 'pickDown');
+  assert.equal(modifiers[8].find((m) => m.slide)?.slide.kind, 'pickUp');
+  assert.equal(report.mapped.find((item) => item.key === 'slide').count, 7);
 });
 
 test('滑入 / 滑出有独立谱面标记，跨小节不产生 NaN', () => {

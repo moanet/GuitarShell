@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.3-dev-gp-import-batch2
 
-> 状态：进行中，M5 开工（2026-12-04）
+> 状态：M5–M7 已完成（2026-12-04）
 > 基线：`0.2.3` / `versionCode 144`
 > 当前批次：`M5–M7` GP 导入 v2 第二批
 > 编号：本轮统一用 `M5`、`M6`、`M7`；第一批 `M1–M4` 已归档到 `docs/archive/0.2.X/CURRENT_TASK-0.2.3-dev-gp-fixes.md`。
@@ -8,19 +8,25 @@
 
 ## 当前阶段
 
-`0.2.3` dev 继续。第一批 `M1–M4` 已收口；第二批把琶音从“未识别”补到可听可看，用自动化断言守住和弦图，再补真实样本缺口。
+`0.2.3` dev 继续。第一批 `M1–M4` 已收口；第二批把琶音从“未识别”补到可听可看，用自动化断言守住和弦图，再补真实样本缺口。第二批 `M5–M7` 已完成并推送 `dev`。
 
-先做 `M5`，再做 `M6`，最后做 `M7`；每完成一项立即更新本文件、跑门禁并推送 `dev`，不攒批量。
+`M5 → M6 → M7` 已按顺序完成；每项完成即提交并推送 `dev`。M5 的 60 ms 琶音听感仍以用户真机确认为准，未明确回复前保留为已知边界。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M5 | 琶音识别与音效 | P1 | GPIF `Arpeggio` 进入谱面与播放，方向可辨，报告不再算未识别 | 进行中 |
-| M6 | 和弦指法图自动化专项断言 | P0 | 解析 `DiagramCollection`，断言和弦名、弦位、品位、`start_tick` / `end_tick` | 未开工 |
-| M7 | 真实样本缺口补齐 | P0 | 双附点、混合 tuplet、真实 PalmMute / Staccato、真实 3/4、trailing ending、多行歌词 Offset、Slide Flags 8/64/128 逐项有样本与测试或书面豁免 | 未开工 |
+| M5 | 琶音识别与音效 | P1 | GPIF `Arpeggio` 进入谱面与播放，方向可辨，报告不再算未识别 | 已完成 |
+| M6 | 和弦指法图自动化专项断言 | P0 | 解析 `DiagramCollection`，断言和弦名、弦位、品位、`start_tick` / `end_tick` | 已完成 |
+| M7 | 真实样本缺口补齐 | P0 | 双附点、混合 tuplet、真实 PalmMute / Staccato、真实 3/4、trailing ending、多行歌词 Offset、Slide Flags 8/64/128 逐项有样本与测试或书面豁免 | 已完成 |
 
-执行顺序按 `M5 → M6 → M7`。`M5` 是用户可感知的听感与谱面变化，`M6` 是测试信任，`M7` 是覆盖收口。
+执行顺序按 `M5 → M6 → M7`。`M5` 是用户可感知的听感与谱面变化，`M6` 是测试信任，`M7` 是覆盖收口。三项均已完成。
+
+## 收口记录（2026-12-04）
+
+- M5：`gpif.js` 读入 Beat 直下 / `Property` 两种 `Arpeggio`，`kind.strum.technique` 区分扫弦与琶音；音频按 60 ms 逐音展开；谱面画波浪箭头。提交 `7bf110e`，已推送 `dev`。真实样本 `还是会寂寞.gp` 解析 63 小节、`arpeggio=18`、`strum=0`；真机报告显示“琶音 18”，第 6 小节波浪箭头正常，播放推进到 20 s / m6–m7。真机听感未明确回复。
+- M6：`parseChordDiagram()` 解析 `DiagramCollection` 的 `stringCount` / `fretCount` / `baseFret` / `Fret` / `Fingering`，支持 GP8 的 `Index` / `Middle` / `Ring` / `Pinky` 枚举指法与高把位 `baseFret`；`chordEvents` 与 `measure.chords` 带 `diagram`。真实 GP7 夹具 `gp-lite/engine/tests/fixtures/gp7-chord-diagrams.gpif` 覆盖 C / Cm / D / Dm 与 `baseFret=5`。提交 `011ae84`，已推送 `dev`；专项 3/3，全量 82/82。
+- M7：18 份真实曲谱审计见 [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md)。`6,610` 音符，报告四类合计已映射 `8,549`、降级 `16`、忽略 `7`、不支持 `0`，`0 Error`；4 条 `Warning` 为既有 `voice_conflict`。混合 tuplet 与跨小节结尾有真实样本；双附点、Note 级 PalmMute / Staccato、真实 3/4、repeat close 后多小节第 2 结尾、多行歌词 Offset、Slide Flags `8/64/128` 书面豁免。新增双附点、3/1 + 3/2 混合 tuplet、Slide `8/64/128` 结构守卫；全量 85/85，`npm run check` 通过。
 
 ## M5–M7 验收口径
 
@@ -52,7 +58,7 @@
 ## 回归与发布口径
 
 - 小修回归固定先跑 360×900/deep 一组（四抽一）；触及边界再升级。
-- `M5`、`M7` 需要真机复核；`M6` 以 SVG / 结构断言与 360×900 截图为主。
+- `M5` 已真机复核；`M6` 以 SVG / 结构断言与 360×900 截图为主，`M7` 以真实样本审计与 360×900 渲染为主。M6 / M7 未改用户可见运行时，未另出 APK。
 - 代码批次完成后跑 `npm run check` 与 GP 引擎单测；每个阶段性任务完成立即推送 `dev`。
 - 未经真机验证的构建保持 dev 版；验证通过后才可改正式版号。
 - 第二批不预占版本号，是否进入下一个稳定版在批次收口时再定。

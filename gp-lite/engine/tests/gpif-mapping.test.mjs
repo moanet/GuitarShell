@@ -9,6 +9,8 @@ const QUARTER = '<Rhythm id="0"><NoteValue>Quarter</NoteValue></Rhythm>';
 const DOTTED_QUARTER = '<Rhythm id="1"><NoteValue>Quarter</NoteValue><AugmentationDot count="1"/></Rhythm>';
 const TRIPLET_EIGHTH = '<Rhythm id="2"><NoteValue>Eighth</NoteValue><PrimaryTuplet num="3" den="2"/></Rhythm>';
 const EIGHTH = '<Rhythm id="3"><NoteValue>Eighth</NoteValue></Rhythm>';
+const DOUBLE_DOTTED_QUARTER = '<Rhythm id="4"><NoteValue>Quarter</NoteValue><AugmentationDot count="2"/></Rhythm>';
+const TRIPLET_32ND = '<Rhythm id="5"><NoteValue>32nd</NoteValue><PrimaryTuplet num="3" den="1"/></Rhythm>';
 
 function note(id, string, fret, extra = '') {
   return `<Note id="${id}"><Properties>` +
@@ -117,6 +119,36 @@ test('GPIF 直接映射：自然泛音写入 fret.harmonic，闷音写入 fret.m
   assert.ok(!svg.includes('NaN'));
   assert.ok(svg.includes('>x</text>'), '闷音应显示为 x');
   assert.ok(svg.includes('harmonic-marker'), '泛音应画菱形标记');
+});
+
+test('GPIF 直接映射：双附点 count=2 的时值与标记', () => {
+  const { score, report } = parseGpif(scoreXml({
+    beats: [{ rhythm: 4, notes: '100' }],
+    notes: [note(100, 0, 0)],
+    rhythms: [QUARTER, DOUBLE_DOTTED_QUARTER]
+  }));
+  const first = score.tracks[0].measures[0].items[0];
+  assert.equal(first.duration, 840);
+  assert.ok(first.modifiers.some((modifier) => modifier.dotted?.count === 2));
+  assert.equal(report.mapped.find((item) => item.key === 'dotted').count, 1);
+});
+
+test('GPIF 直接映射：同一份谱内混合 3/1 与 3/2 tuplet', () => {
+  const { score } = parseGpif(scoreXml({
+    beats: [
+      { rhythm: 2, notes: '100' },
+      { rhythm: 5, notes: '101' },
+      { rhythm: 0, notes: '102' },
+      { rhythm: 0, notes: '103' }
+    ],
+    notes: [note(100, 0, 0), note(101, 1, 2), note(102, 2, 3), note(103, 3, 5)],
+    rhythms: [QUARTER, TRIPLET_EIGHTH, TRIPLET_32ND]
+  }));
+  const items = new Map(score.tracks[0].measures[0].items.map((item) => [item.tick, item]));
+  assert.equal(items.get(0).duration, 160);
+  assert.ok(items.get(0).modifiers.some((modifier) => modifier.tuplet?.num === 3 && modifier.tuplet?.den === 2));
+  assert.equal(items.get(160).duration, 20);
+  assert.ok(items.get(160).modifiers.some((modifier) => modifier.tuplet?.num === 3 && modifier.tuplet?.den === 1));
 });
 
 test('GPIF 直接映射：3/4 与 6/8 初始拍号进入 metadata 与小节容量', () => {
