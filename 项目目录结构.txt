@@ -68,7 +68,7 @@ GuitarShell/
 ├─ lab/                          后续实验区（不参与正式构建）
 ├─ docs/
 │  ├─ GP_IMPORT v2.md            已冻结的 GP 导入 v2 专项（2026-12-04）
-│  ├─ GP_IMPORT v3.md            当前 GP 导入 v3 专项（M16–M18）
+│  ├─ GP_IMPORT v3.md            当前 GP 导入 v3 专项（M16–M18；M19 后续候选）
 │  ├─ GP_REAL_COVERAGE-0.2.3.md  GP 真实样本覆盖审计（M7 四类计数与逐项豁免）
 │  ├─ Standard/                  当前规范区：VERSIONING、RELEASE_CHECKLIST、UI、分享卡、BRAND、palette
 │  ├─ dev/                       开发流程与一次性设计记录（DEVELOPMENT_WORKFLOW 等）

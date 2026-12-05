@@ -18,7 +18,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.4 已发布；GP 导入 v2 已冻结；v3 任务书已建立（M16 装饰音本音、M17 和弦图 golden、M18 双轨待确认口径）；音频 A1–A6 独立版本待排期。 |
+| 当前阶段 | 0.2.4 已发布；GP 导入 v2 已冻结；v3 任务书已建立（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一；M19 同屏后续候选）；音频 A1–A6 独立版本待排期。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -112,7 +112,7 @@
 
 ## 4. 活跃待办
 
-当前无代码开发批次；GP 导入 v3 任务书已建立（M16–M17 待启动；M18 双轨待确认“同屏”或“二选一”口径）。`0.2.4` 已发布，M13–M15 已随版发布；v2 已冻结，M8–M12 音频听感问题 A1–A6 留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本，不进 v3。下一轮从 `dev` 开始。
+当前无代码开发批次；GP 导入 v3 任务书已建立（M16–M17 待启动；M18 双轨二选一待启动；M19 双轨同屏后续候选，暂不排期）。`0.2.4` 已发布，M13–M15 已随版发布；v2 已冻结，M8–M12 音频听感问题 A1–A6 留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本，不进 v3。下一轮从 `dev` 开始。
 
 下一轮：
 
@@ -155,7 +155,8 @@
 | --- | --- | --- | --- | --- | --- |
 | M16 | 第一批 | 装饰音本音显示 | P1 | `drawGrace()` 消费 `grace.fret`，斜线小音符旁显示本音品数；`BeforeBeat` / `OnBeat` 都成立；`白色公路.gp` 首轨 18 处可见；只改谱面显示 | 待启动 |
 | M17 | 第一批 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖 `baseFret=5` / 横按 / `data-source="gp"`；或书面豁免关闭 | 待启动 |
-| M18 | 第二批 | 双轨导入与双轨同屏播放 | P1 | 两条 6 弦非打击乐轨，A/B 同屏、共享播放线、独立静音 / 独奏；不做七弦、GP3–GP5、曲中变速；同屏或二选一启动前确认 | 待确认口径 |
+| M18 | 第二批 | 双轨导入与二选一播放 | P1 | 两条 6 弦非打击乐轨；只显示、只播放当前选中 A 或 B，切轨保留位置；不做上下同屏、七弦、GP3–GP5、曲中变速 | 待启动 |
+| M19 | 后续 | 双轨同屏 | P3 | A/B 上下两套谱表、共享播放线、独立静音 / 独奏；在 M18 数据稳定后再做 | 暂不排期 |
 
 ### GP 导入明确不做 / 悬置
 
@@ -314,7 +315,7 @@ npm run apk:release
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
 | [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | GP 导入专项方案 v2（已冻结；M16/M17 与音频 A1–A6 已转出） | 不再维护 |
-| [docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) | GP 导入专项方案 v3（M16 装饰音本音、M17 和弦图 golden、M18 双轨同屏） | 任务或验收变化 |
+| [docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) | GP 导入专项方案 v3（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一；M19 同屏后续候选） | 任务或验收变化 |
 | [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md) | GP 真实样本覆盖审计（M7 四类计数与逐项豁免） | 真实样本或覆盖口径变化 |
 | [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md) | GP 音频问题清单与独立音频版本（A1–A6，待排期；不进 v2/v3） | 音频听感、音色或包络口径变化 |
 | [docs/archive/0.2.X/GP_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |
