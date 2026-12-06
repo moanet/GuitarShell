@@ -173,5 +173,4 @@ Guitar Shell
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
 - [CURRENT_TASK.md](CURRENT_TASK.md)：当前阶段任务表与开发入口，含阶段任务、目标、边界、代码落点和验收标准；开发时改名为单项任务书，完成后归档到 `docs/archive/`。
 - [CHANGELOG.md](CHANGELOG.md)：逐版本交付内容、测试与历史决策。
-- `docs/` 的专项、规范、归档、品牌素材与 `项目目录结构.txt` 只保留在本机，不随仓库同步；README 只引用 `docs/screenshots/` 的 6 张界面图。
 
