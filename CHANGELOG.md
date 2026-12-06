@@ -9,6 +9,7 @@
 
 **新增**
 
+- GP 双轨同屏（M19）：`layoutTabPair()` 让 A/B 两条 6 弦轨上下堆叠，按小节序号共用列宽与一条竖直播放线，短轨尾部补空小节；A 轨头在页顶、B 轨头紧贴 A 谱表下方，各自显示轨名、调弦与 `Capo`；播放页音轨选择器新增「同屏」，同屏默认两轨同时发声，支持每轨静音 / 独奏（`S` 优先于 `M`），隐藏全局变调夹并按每轨 `capo` 发声；单轨 / 同屏切换保留 tick，`viewMode` 与双轨 M/S 写入 `gpMeta`，重开恢复。
 - GP 双轨导入与二选一播放（M18）：`parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes`；`makeScore()` 接受 `tracks`，轨 id 固定 `guitar-1` / `guitar-2`，`score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页顶部新增 A/B 轨选择器，只显示、只播放当前轨；切轨保留 tick，播放中切轨停止并进入暂停；选择写入 `gpMeta.selectedTrackId`，重新打开恢复上次选择。新增 `gpif-multitrack.test.mjs` 9 条，含真实双轨样本 A「音轨 1」/ B「Steel Guitar」、B 轨 261 个 `LetRing` 音符与 `capo 1` 断言。
 
 **修复**

@@ -1,94 +1,84 @@
-# CURRENT_TASK-0.2.4-dev-gp-dual-track
+# CURRENT_TASK-0.2.4-dev-gp-pair-controls
 
-> 状态：M19 代码与浏览器验收完成，待真机复验（2026-12-06）
+> 状态：M20 文档建立，代码未开始（2026-12-06）
 > 基线：`0.2.4` / `versionCode 145`（已发布）
-> 目标版本：未锁定
-> 当前批次：GP 导入 v3 后续 `M19` 双轨同屏
-> 上一档：[docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-v3.md](docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-v3.md)
+> 目标版本：未锁定，只做 dev
+> 当前批次：GP 导入 v3 后续 `M20` 双轨控制面板
+> 上一档：[docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-dual-track.md](docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-dual-track.md)
 > 关联方案：[docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md)
-> 音频专项：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，独立版本，不进 M19
+> 音频专项：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，独立版本，不进 M20
 
-> **发布授权硬门禁**：本轮只做 dev；未经用户当轮明确说“发布”且本人真机验收通过，不改正式版本号、不推 `main`、不打 tag、不建 Release。助手 ADB / 截图 / 自动化不算验收，历史偏好不算授权。详见 `TASK.md` §6.1。
+> **发布授权硬门禁**：本轮只做 dev；未经用户当轮明确说“发布”且本人真机验收通过，不改正式版本号、不推 `main`、不打 tag、不建 Release。助手 ADB / 截图 / 自动化不算验收，历史偏好不算授权。
 
 ## 当前阶段
 
-`M16–M18` 已归档，`M18` 的 A/B 二选一播放作为既有能力保留。`M19` 从 v3 的后续候选转为当前批次，只做一件事：同一份双轨 GP 在播放页上下同时显示 A、B 两套六线谱，共用一条播放线，并给两轨独立的静音 / 独奏。
+`M16–M19` 已完成，M19 双轨同屏作为基础版归档。M20 只把双轨的演奏控制从谱面收进一个独立面板：两轨 M/S、每轨音量、每轨音色，以及对应的 `gpMeta` 记忆。
 
-本批不重写 GP 导入器，不改 M16 装饰音、M17 和弦图、M18 单轨 A/B 的既有行为；只在双轨数据和单轨模式之上增加“同屏”视图与双轨发声。
+M20 不改双轨布局、共享小节列宽、共享播放线，也不改 M16 装饰音、M17 和弦图、M18 单轨 A/B、M19 同屏排版。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| M19 | 双轨同屏 | P3 | 两条 6 弦非打击乐轨上下两套谱表；共享播放线与小节列；两轨独立静音 / 独奏；单轨 A/B 模式不回归 | 代码完成，浏览器验收通过，待真机复验 |
+| M20 | 双轨控制面板 | P3 | 谱面移除 M/S 胶囊；同屏新增独立 `A/B 轨` 面板，集中两轨 M/S、音量、音色；状态写入 `gpMeta` | 代码未开始 |
 
 ## 产品口径
 
-1. **入口**：现有音轨选择器保留 A、B 两项，新增第三项“同屏”。选 A / B 仍走 M18 的单轨模式；选“同屏”才进入上下两套谱表。
-2. **上下顺序**：A 在上、B 在下；每套谱表前有轨头，显示 `A · 轨名` / `B · 轨名`、`Capo N 品`、调弦。B 轨 `Capo 1 品` 必须首屏可见。
-3. **共享时间轴**：两套谱表按小节序号对齐，使用同一组小节列宽与同一条竖直播放线；播放、暂停、定位、循环、跟随滚动只操作一个 tick。
-4. **小节数不一致**：以两轨最大小节数为准，短轨在尾部补空白小节；不把短轨拉伸到不同列宽。
-5. **和弦图**：两轨各自显示自己的和弦图，不合并、不共用；某一轨该小节无和弦时留空，不挤占另一轨。
-6. **默认发声**：进入同屏时两轨同时发声；每轨提供静音 `M` 与独奏 `S`。`S` 优先于 `M`；两轨都 `S` 等于两轨都发声；退出同屏回到单轨时，只保留当前选中轨发声。
-7. **变调夹**：同屏时隐藏全局“变调夹”选择器，改用每轨自己的 `capo`；A / B 可以不同。单轨模式继续按 M18 的谱面 `capo` 处理。
-8. **切换**：单轨 A/B 与同屏之间切换保留当前 tick；播放中切换先暂停并保留播放线，不从头开始。
-9. **记忆**：同屏 / 单轨模式与当前选中轨写入该谱的 `gpMeta`，重新打开恢复上次模式；旧记录没有该字段时默认单轨 A。
+1. **入口**：只在同屏显示音轨选择器后的 `A/B 轨` 胶囊；点开底部「双轨控制」面板。`更多` 不重复放控件，最多保留一个指向同面板的入口。
+2. **不占谱面**：删除谱面轨头的 M/S 胶囊与 32×32 热区；轨头只保留不可点的灰色 `M` / `S` 状态字，方便面板收起后识别静音 / 独奏。若字样影响谱面，再整体移除。
+3. **面板形态**：底部抽屉，不遮挡顶部播放工具条；A、B 两张轨卡上下排列，360 宽不做左右双列。
+4. **轨卡信息**：`A 轨` / `B 轨` 徽标、轨名、调弦、`Capo N 品`、小节数；数据取自 `layout.pairHeader.rows` 与曲谱轨对象，不重新解析 GP。
+5. **M/S**：每轨一行 44px 高按钮，`M 静音` / `S 独奏`；`S` 优先于 `M`，两轨都 `S` 等于都发声；过滤逻辑沿用 M19。
+6. **音量**：每轨 0–100 推子，默认 100；这是相对「更多」总音量的轨增益，100% 不额外放大；播放中实时生效，不暂停。
+7. **音色**：每轨独立选择，默认继承当前全局音色；轨音色优先于全局音色。切换轨音色沿用现有口径：暂停并保留 tick，点继续。
+8. **持久化**：`viewMode`、选中轨、`pairMute`、`pairSolo`、`pairVolume`、`pairVoice` 写入 `gpMeta`；重开恢复。旧记录缺字段时音量 100、音色取当前全局音色。
+9. **单轨不回归**：单轨不显示 `A/B 轨` 入口和双轨面板；全局音色 / 音量、全局变调夹与 M18 行为不变。
+10. **标记去歧义**：轨标记统一写 `A 轨` / `B 轨`，避免与 `tone-voices.js` 现有的 A/B/C/D 音色简称混淆。
 
 ## 验收标准
 
-- 真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp`：同屏显示 A「音轨 1」与 B「Steel Guitar」两套六线谱；两轨均为 33 小节、一小节一行；B 轨 `Capo 1 品` 在轨头可见。
-- 共享播放线：在第 1、17、33 小节定位时，A/B 两套谱表的播放线落在同一小节列的同一横向位置；滚动只跟随一个锚点，不出现两套谱各滚各的。
-- 双轨发声：同屏默认两轨都响；静音 A 后只剩 B；独奏 B 后只剩 B；A、B 都独奏时两轨都响；退出同屏后不残留 B 轨声音。
-- 切模式：单轨 A → 同屏 → 单轨 B 往返时保留 tick；播放中切换会暂停并保留当前位置。
-- 单轨不回归：单轨文件不出现“同屏”入口；双轨文件选 A / B 时仍只有一套谱表、只响一轨。
-- 小节数不一致的合成样本：短轨补空白小节，两轨列宽一致，无 `NaN`、无越界。
-- 360×900 浅色与 deep 主题：无横向溢出、无谱表互相压盖、无 `NaN`；320 宽只在触及边界时补测。
-- 全新打开旧双轨记录：默认单轨 A；同屏模式保存后重开能恢复同屏与两轨静音 / 独奏状态。
+- 360×900 浅色 / deep：同屏首屏出现 `A/B 轨` 入口；面板打开后 A、B 两卡完整显示，按钮 ≥44px，无横向溢出、无控件重叠、无 `NaN`。
+- 谱面：原 M/S 胶囊和热区消失；轨头只在有状态时显示灰色 `M` / `S` 字，点击不会触发静音 / 独奏。
+- 双轨发声：默认 497 音符事件；B 静音 236、A 静音 261、两轨独奏 497；面板按钮与探针 `togglePairMute()` / `togglePairSolo()` 结果一致。
+- 音量：A 100 / B 100 时两轨事件不变；A 降到 0 时 A 轨总线增益为 0、B 不变；音量调节不暂停播放。
+- 音色：A 选任意音色只影响 A 事件，B 保持自己的音色；切音色暂停并保留 tick。
+- 持久化：保存同屏、M/S、A/B 音量、A/B 音色后 reload，`__m1.pairState()` 与面板值全部恢复；旧 `gpMeta` 无新字段时默认 100 / 当前全局音色。
+- 单轨：A/B 单项仍只有一套谱表，无 `A/B 轨` 入口、无双轨面板，全局音色 / 音量 / capo 正常。
+- 真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp`：A「音轨 1」、B「Steel Guitar」、B `Capo 1 品` 仍首屏可见；两轨 33 小节共享列宽与播放线不回归。
 
 ## 代码落点
 
-- `gp-lite/engine/proto/tab-layout.js`：新增双轨堆叠布局入口（暂定 `layoutTabPair(score, options)`），一次计算 A/B 两套 `systems`，共用 `measureCount = max(A, B)`、列宽与总高度；短轨补空小节；保留现有单轨 `layoutTab()` 不改语义。
-- `gp-lite/engine/proto/tab-render-svg.js`：接受堆叠布局，按 A 上 B 下输出两组谱表；轨头、每轨和弦图、共享播放线；单轨渲染路径保持原输出。
-- `gp-lite/engine/proto/audio-scheduler.js`：支持按 `trackIndexes: [0, 1]` 生成两轨事件并带 `track` 标识；每轨使用自己的 `capo`；静音 / 独奏在播放页合并事件时处理，不改单轨 `buildAudioEvents()` 的默认行为。
-- `gp-lite/engine/proto/tab-timeline.js`：同屏总时长取两轨最大 tick；定位与循环仍用同一套 tick → 秒换算。
-- `gp-lite/engine/pages/player.template.html`：`viewMode = 'single' | 'pair'`；音轨选择器增加“同屏”；同屏分支构建双布局、双轨事件与轨头 M/S；`updatePlayhead()` 同时驱动两套谱表；`switchTrack()` 与 session 写入扩展到 `viewMode`、`pairMute`、`pairSolo`。
-- `gp-lite/engine/tests/gpif-multitrack.test.mjs`：补双轨堆叠布局、短轨补齐、共享列宽断言；新增渲染断言，确认 A/B 两组谱表与单一播放线。
-- `gp-lite/engine/pages/player.template.html` 的 `window.__m1` 探针：补 `setViewMode()`、`pairState()`，供 Edge 360×900 探针检查同屏、静音 / 独奏与切模式保留 tick。
+- `gp-lite/engine/proto/tab-render-svg.js`：删除 `drawPairToggle()` 与 `data-pair-action` 输出；改为 `drawPairStateMarks()`，只画不可点的 `M` / `S` 状态字；`drawPairHeader()` 不再依赖 `pairMute` / `pairSolo` 做交互。
+- `gp-lite/engine/pages/player.template.html`：
+  - 新增 `pair-mix` 入口胶囊与 `pair-panel` 底部抽屉；`renderPairPanel()` 生成两张轨卡。
+  - 新增 `pairVolume`、`pairVoice`、`trackBuses`；`getTrackBus(index)`、`trackVolumeGain(percent)`、`applyPairVolume()`。
+  - `makeNote()` 在同屏按 `event.trackIndex` 选轨总线和 `pairVoice`；单轨仍用 `currentVoice` 与 `getNoteBus()`。
+  - `togglePairState()` 改由面板按钮调用；删除 SVG 点击代理与 `pairControlAt()`。
+  - `persistGpMeta()` 写入 `pairVolume` / `pairVoice`；`loadGpScore()` 读取并归一化。
+  - `window.__m1` 增加 `pairVolume`、`pairVoice`、`setPairVolume()`、`setPairVoice()` 探针。
+- `gp-lite/engine/proto/audio-scheduler.js`：M19 已为双轨事件写入 `trackIndex`，M20 只消费，不改事件生成语义。
+- `gp-lite/engine/tests/gpif-multitrack.test.mjs`：补双轨事件 `trackIndex` 完整性、每轨 `capo` 与事件计数基线；音量 / 音色页面行为由 Edge 探针覆盖。
+- 构建产物：`gp-lite/player.html`、`gp-lite/editor.html`。
 
 ## 边界 / 非目标
 
-- 只支持两条 6 弦非打击乐轨；不做 3 轨以上、不做混音台、不做每轨音量 / 声像推子。
-- 不做两轨独立缩放、独立滚动、独立循环、轨排序、轨合并、轨编辑或 GP 回写。
-- 不做上下同屏的七弦谱、GP3–GP5、曲中变速；这些继续按 M18 的既有拒绝 / 降级口径处理。
-- 不重做音色与包络；M19 只决定哪些轨发声、以什么 capo 发声，音色仍走现有 `tone-voices.js`。
-- 不改变 M16 装饰音、M17 和弦图 golden、M18 单轨 A/B 的验收口径。
-
-## 开工前确认（默认口径，未改按此实施）
-
-1. 同屏默认两轨同时发声；若希望默认只响当前 A，改默认静音位即可。
-2. 音轨选择器用第三项“同屏”，不另做独立开关。
-3. 两轨和弦图都显示，不做重复和弦合并。
+- 不做声像、EQ、压缩、效果器、每轨独立速度 / 循环 / 缩放 / 滚动。
+- 不做三轨以上、混音台、轨排序、轨合并、轨编辑、GP 回写。
+- 不做七弦、GP3–GP5、曲中变速。
+- 不改 `tone-voices.js` 的音色库与包络；M20 只决定每轨用哪个已有音色。
+- 不改变 M16 装饰音、M17 和弦图 golden、M18 单轨 A/B、M19 同屏布局的验收口径。
 
 ## 执行记录
 
-- 2026-12-06：建立 M19 任务书；上一档 `CURRENT_TASK-0.2.4-dev-gp-v3.md` 已归档。尚未改代码。
-- 2026-12-06：完成首版代码。`layoutTabPair()` 共用 33 小节列宽、A/B 交错堆叠、短轨补空小节；A 轨头在页顶，B 轨头紧贴 A 谱表下方，`Capo 1 品` 首屏可见；同屏隐藏全局变调夹，双轨事件带 `trackIndex` / `capo`，页面按 `S` 优先于 `M` 过滤；`viewMode`、选中轨、双轨 M/S 写入 `gpMeta`，读改写串行化。
-- 2026-12-06：修正 `buildAudioEvents()` 透传 `loopStartScoreTick` 时丢失 `loopStartTick` 的回归，循环从 tie 目标起播恢复独立起音。
-- 2026-12-06：源码与文档提交 `e2bc62e feat: M19 双轨同屏` 并推送 `dev`；构建 dev 1602 并安装到 `ca14b16`，交还用户做真机验收。
+- 2026-12-06：M19 任务书归档为 `docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-dual-track.md`；建立 M20 任务书。尚未改代码。
 
-## 验证记录（截至 2026-12-06）
+## 验证记录
 
-- GP 引擎全量 135/135 通过（含新增同屏布局、短轨补齐、共享列宽、单条播放线、双轨 `capo` 音频事件、gpMeta 页面探针）。
-- `npm run check` 通过：`v0.2.4`，46 个 JS 文件，SW 缓存一致。
-- Edge 360×900 真实双轨样本：同屏 66 个 system、A/B 各 33 个，A/B 第 1 小节 `x=12`、`width=318`；第 1/17/33 小节播放线只画一条且贯穿两套谱表；默认 497 个音符事件，B 静音 236、A 静音 261、两轨独奏 497、退出同屏 236；M/S 轨头真实点击生效；浅色 / deep 无 `NaN`、无脚本错误。
-- gpMeta：旧记录无 `viewMode` 默认单轨 A；保存同屏 + M/S 后重开恢复。
-- M18 单轨 A/B 回归探针通过；单轨文件仍不出现“同屏”入口。
-- 尚未做真机触摸命中、真机音频听感、360×900 以外的 320 边界；M19 dev 包已构建并安装，真机验收未开始。
-- M19 dev 包：`dist/dev/GuitarShell-dev-20261206-1602-e2bc62e.apk`，5,140,831 字节，SHA-256 `14671E728286608308019D283A462DC4432295ABFA6586323A33007E9A9679CD`；已安装到 `ca14b16`，首页显示 `dev 1602`。
+- 待 M20 代码完成后填写。
 
 ## 回归与发布口径
 
 - 小修回归固定先跑 360×900 / deep 一组（四抽一）；同屏涉及布局边界，完成后至少补 360 宽浅色 / deep 与真实双轨样本。
 - 每个阶段性任务完成立即推送 `dev`，不攒批量；代码完成后跑 `npm run check` 与 GP 引擎全量单测。
-- 只出 dev 包；未经用户本人真机验收与当轮明确“发布”，不推 `main`、不打 tag、不建 Release。
-- 阶段结束把本文件归档为 `docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-dual-track.md`，再重建新的 `CURRENT_TASK.md`。
+- 只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确“发布”，不推 `main`、不打 tag、不建 Release。
+- 阶段结束把本文件归档为 `docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-pair-controls.md`，再重建新的 `CURRENT_TASK.md`。
