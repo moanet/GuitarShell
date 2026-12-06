@@ -9,6 +9,7 @@
 
 **新增**
 
+- GP 双轨控制面板（M20）：同屏音轨选择器后新增 `A/B 轨` 入口，点开底部「双轨控制」抽屉；A/B 两张轨卡集中轨名、调弦、`Capo`、小节数、44px 高的 `M 静音` / `S 独奏`、0–100 轨音量与每轨音色。轨音量是相对「更多」总音量的增益，播放中实时生效；轨音色独立覆盖全局音色，切换时暂停并保留 tick。`pairVolume` / `pairVoice` 与 `viewMode`、M/S 一起写入 `gpMeta`，重开恢复；旧记录缺字段时默认 100、跟随当前全局音色。谱面删除 M/S 胶囊与热区，轨头只在有状态时显示不可点的 `M` / `S`。
 - GP 双轨同屏（M19）：`layoutTabPair()` 让 A/B 两条 6 弦轨上下堆叠，按小节序号共用列宽与一条竖直播放线，短轨尾部补空小节；A 轨头在页顶、B 轨头紧贴 A 谱表下方，各自显示轨名、调弦与 `Capo`；播放页音轨选择器新增「同屏」，同屏默认两轨同时发声，支持每轨静音 / 独奏（`S` 优先于 `M`），隐藏全局变调夹并按每轨 `capo` 发声；单轨 / 同屏切换保留 tick，`viewMode` 与双轨 M/S 写入 `gpMeta`，重开恢复。
 - GP 双轨导入与二选一播放（M18）：`parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes`；`makeScore()` 接受 `tracks`，轨 id 固定 `guitar-1` / `guitar-2`，`score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页顶部新增 A/B 轨选择器，只显示、只播放当前轨；切轨保留 tick，播放中切轨停止并进入暂停；选择写入 `gpMeta.selectedTrackId`，重新打开恢复上次选择。新增 `gpif-multitrack.test.mjs` 9 条，含真实双轨样本 A「音轨 1」/ B「Steel Guitar」、B 轨 261 个 `LetRing` 音符与 `capo 1` 断言。
 
@@ -22,6 +23,8 @@
 - GP 和弦图 golden（M17）：`gpif-chord-diagram.test.mjs` 新增 1200 宽 golden 用例，使用 `fixtures/gp7-chord-diagrams.gpif` 断言 8 张图、C / Cm / D / Dm、`baseFret=5` 的 D / Dm、`data-source="gp"`、`5fr` 与横按胶囊，再与 `proto/snapshots/tab-gp-chord-diagram.svg` 逐字对比；快照读取按 CRLF → LF 归一化。
 
 **验证**
+
+- 2026-12-06 M20：GP 引擎全量 136/136 通过，`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）；`npm run build:gp-lite` 生成 `player.html` 529,592 字节、`editor.html` 393,708 字节。Edge 360×900 真实双轨样本覆盖入口 / 面板两卡 / 44px 按钮 / 无横向溢出 / 无 `data-pair-action`、默认 497 事件、A 音量 0 时轨总线增益 0 且不暂停、切音色暂停保留 tick、`gpMeta` 重开恢复与旧记录兼容；浅色 / deep 截图 `dist/m20-panel-360x900.png`、`dist/m20-panel-360x900-deep.png`。M20 dev APK 尚未构建，真机验收待用户本人完成。
 
 - 2026-12-06 M16 连续装饰音修正：`gpif-trill-grace.test.mjs` 新增同弦连续两个 `GraceNotes` 用例与真实 `一了白了.gp` 断言；GP 引擎全量 131/131 通过，`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。真实第 3 小节解析为装饰音 `[3,5]`，SVG 输出 `data-grace-count="2"` 的 `3`、`5` 两个 `grace-mark`；360 宽预览 `dist/m16-grace-360x1700.png` 与放大图 `dist/m16-grace-zoom.png` 已检查。
 
@@ -1971,3 +1974,4 @@
 
 - 旧版「返回书架存 scrollTop」有三重问题：iframe 内滚动父级读不到、药丸读书架旧快照、像素值换缩放 / 设备即失效。
 - 现方案：统一 Canvas 渲染；存「页码 + 页内比例 + scrollY + 时间戳」；手动档（📍 / 打卡勾选）+ 弱自动档（返回书架必存、每 5 分钟静默存，切走 tab 不写）；打开谱现取最新记录；药丸按页码 + 比例精确跳转；打卡日志带页码；备份 / 恢复 / 云同步共用同一份载荷。
+
