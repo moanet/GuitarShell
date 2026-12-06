@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.5-dev-score-layout
 
-> 状态：S1/S2/S3/S6/S5 代码与自动测试完成，S4 浏览器验证通过，待收尾真机（2026-12-06）
+> 状态：S3/S6 用户确认正常；S2 时值、S4 宽屏、S5 横屏已按四项反馈修复；S2/S4/S5 待用户装 2102 包复验，S1 待单独确认（2026-12-06）
 > 基线：`0.2.5` / `versionCode 146`（已发布）
 > 目标版本：未锁定；先按 dev 小步累积
 > 当前批次：谱面逻辑拍格、标记避让、GP 返回链路与移动端 / 网页布局小修
@@ -22,11 +22,11 @@
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| S2 | 小节内逻辑拍格 | P0 | 按拍号预置隐形拍格，4/4 四等分、3/4 三等分、2/4 二等分、6/8 按 `3+3` 两组；不再按音符时值累加切分 | 代码完成，待真机 |
-| S1 | 小节序号与反复 / 导航标记避让 | P0 | 一次性覆盖反复小节标记、反复次数 `x2`、D.S.、D.C.、Coda、Fine 与小节序号的避让 | 代码完成，待真机 |
-| S3/S6 | GP 查看页返回入口与返回栈 | P0 | 增加可见返回按钮；按钮、手势、Android 返回键统一回谱库；返回时直接停止播放、不保留位置；修复横屏返回退出应用 | 代码完成，待真机 |
-| S5 | 手机横屏左侧白条 | P0 | 进入乐谱后横置屏幕，左侧不再出现等于竖屏状态栏高度的白色空白区 | 代码完成，待真机 |
-| S4 | Web 谱库区域宽度自适应 | P1 | 导入按钮、搜索栏所在区域与下方乐谱卡片列表整体跟随浏览器宽度，卡片保持现有大小感并靠列数铺满 | 浏览器验证通过，待真机 |
+| S2 | 小节内逻辑拍格 | P0 | 按拍号预置隐形拍格，4/4 四等分、3/4 三等分、2/4 二等分、6/8 按 `3+3` 两组；不再按音符时值累加切分 | 时值修复完成，待真机复核 |
+| S1 | 小节序号与反复 / 导航标记避让 | P0 | 一次性覆盖反复小节标记、反复次数 `x2`、D.S.、D.C.、Coda、Fine 与小节序号的避让 | 代码完成，待单独确认 |
+| S3/S6 | GP 查看页返回入口与返回栈 | P0 | 增加可见返回按钮；按钮、手势、Android 返回键统一回谱库；返回时直接停止播放、不保留位置；修复横屏返回退出应用 | 用户确认正常 |
+| S5 | 手机横屏左侧白条 | P0 | 进入乐谱后横置屏幕，左侧不再出现等于竖屏状态栏高度的白色空白区 | DecorView 不内缩修复，ADB 左右横屏通过，待真机 |
+| S4 | Web 谱库区域宽度自适应 | P1 | 导入按钮、搜索栏所在区域与下方乐谱卡片列表整体跟随浏览器宽度，卡片保持现有大小感并靠列数铺满 | 宽屏修复完成，待复验 |
 
 ## 产品口径
 
@@ -103,6 +103,11 @@
 - 2026-12-06：S3/S6 代码完成。`player.template.html` 的 `#app-back` 去掉 `hidden`，浏览器独立页也可见；按钮与 `gs-back-request` 统一走 `goBackToApp()`。返回时先 `stopVoiceDemo()`、`stopPlayback({ saveSession: false })`，再 `resetPracticeSessionPosition()` 把 tick / scrollTop 清零但保留 BPM / capo / loop / accel。返回目标只接受同源 `index.html` 或根路径，外部 referrer 直接回落 `../index.html`；回落使用 `location.replace`，不再导航到错误的 `../../index.html`。先 `restorePortraitOrientation()`，完成或失败后再回谱库，最多等 1.2s。Android 侧新增 `BackGuard.setViewerActive()`，GP 页加载置 true、`pagehide` 置 false，`MainActivity.onBackPressed()` 优先派发 `gs-back-request`，不覆盖主页面已有 `layerDepth`。新增 `gp-lite/engine/tests/sheet-s3-back.test.mjs` 5 项断言。GP 引擎全量 `146/146` 通过，`npm run check` 通过，`gradlew :app:compileDebugJavaWithJavac --offline` 通过；Edge 360×900 验证按钮可见、tick 500→0、点击后回到 `index.html`，无控制台错误。按用户要求不构建 APK，真机左右横屏返回留到收尾统一验收。
 - 2026-12-06：S5 代码完成。ADB 实机（1080×2400 / 440dpi / 挖孔 94px）确认横屏时窗口为 `2306×1080`，左侧 94px 是 Android 默认把短边挖孔整条让出，不是谱面 CSS 造成。`MainActivity` 新增 `applyCutoutLayout()`，API 28+ 设 `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`，让窗口铺进挖孔短边。`player.template.html` 横屏 `.shell` 去掉左右 `env(safe-area-inset-*)` 整页内边距，只保留 8px；新增 `--cutout-left/right = max(0px, env(...) - 8px)`，仅 `#topbar`、`.meta`、`.toolbar` 用 calc 叠加局部避让，谱面视口继续铺满。新增 `gp-lite/engine/tests/sheet-s5-landscape-cutout.test.mjs` 4 项断言。GP 引擎全量 `147/147` 通过，`npm run check` 通过，`gradlew :app:compileDebugJavaWithJavac --offline` 通过；按用户要求本阶段不构建 APK，真机左右横屏浅色 / deep 留到收尾统一验收。
 - 2026-12-06：S4 浏览器验证通过。现有 `sheet-reader.js` 已是响应式：`.filter-bar` 与 `.shelf-view` 均 `width:100%` / `max-width:1400px` / `margin:0 auto`；`.shelf-view` 用 `repeat(auto-fill, minmax(190px,1fr))`，640 以下两列、340 以下一列、1200 以上六列。本地 HTTP + Edge 探针在 360 / 390 / 768 / 1280 / 1440 宽实测：均无横向滚动；列数分别为 2 / 2 / 3 / 6 / 6，卡片宽 162 / 177 / 240 / 199 / 219，1440 宽时搜索栏与谱库同为 1400 并居中；控制台错误 0。未改现有 CSS，新增 `gp-lite/engine/tests/sheet-s4-library-width.test.mjs` 4 项断言锁住宽度与断点。真机浏览器宽度表现留到收尾统一看。
+- 2026-12-06：用户安装 `2e00a0a` 后反馈四项：S5 左右横屏仍有白条；S3/S6 正常；S2 拍组改善但八分音符时值仍异常（《难忘的一天》solo 音轨 A 第 7 小节 `8-s-6` 的 8 被画成四分、6 无时值，后面 `6 6-s-5 6` 同样）；S4 宽屏浏览器两侧仍有空间。
+- 2026-12-06：S2 时值修复。`collectAttacks()` 不再把 h/p/s 目标音判为非起音，所有 note/pluck 与 tie 目标都进 `byTick`；`attack.beams = beamCount(attack.duration || next - attack.tick)`，改按音符自身时值判断；`beamCount()` 明确 ≤240 一道梁、≤360 一道梁（附点八分）；`drawRhythmStems()` 给孤立八分/十六分补 `rhythm-flag`。真实样本第 7 小节复渲染为 8 根符干、4 组连梁、0 符尾；新增 2 项回归，`sheet-m3.test.mjs` 的 h/p 断言改为 2 根符干，4 个 golden snapshot 因孤立八分符尾更新。GP 全量 `150/150` 通过。
+- 2026-12-06：S4 宽屏修复。`sheet-reader.js` 删除 `.filter-bar` / `.shelf-view` 的 `max-width:1400px` 和 1200 以上固定六列，保留 `repeat(auto-fill, minmax(190px,1fr))`、640 以下两列、340 以下一列。Edge 实测 1920 宽 9 列、2560 宽 12 列，filterBar / shelf 从 0 铺到视口宽，无横向滚动、控制台错误 0。
+- 2026-12-06：S5 第一次修复（`ALWAYS`）装 `2e00a0a` 后仍见 94px 左条。ADB 查 `dumpsys window`：窗口 `mAttrs` 已是 `layoutInDisplayCutoutMode=always`，但应用根视图只有 `2306×1080`，`android:id/content` 从 `[94,94]` 起；确认 `ALWAYS` 只放开窗口，DecorView 仍 `fitsSystemWindows` 自动内缩。`MainActivity.onCreate()` 在 `super.onCreate()` 后补 `WindowCompat.setDecorFitsSystemWindows(getWindow(), false)`，让 WebView 铺到整屏，顶栏仍由 CSS safe-area 局部避让。新增 1 项 S5 断言。`gradlew :app:compileDebugJavaWithJavac --offline` 通过。ADB 实机左横屏、右横屏截图均无 94px 空白，内容铺满 2400 宽。
+- 2026-12-06：提交 `2e00a0a`（S2/S4/S5 第一轮）；S5 补 `9da764d` 并推送 `dev`。最终 dev 包 `GuitarShell-dev-20261206-2102-9da764d.apk`，`0.2.5-dev.20261206-2102` / `versionCode 146`，已 `adb install -r` 成功。S1/S2/S4/S5 仍待用户本人真机复验，未推 `main`、不打 tag、不建 Release。
 
 ## 回归与发布口径
 
