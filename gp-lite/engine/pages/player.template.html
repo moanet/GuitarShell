@@ -799,8 +799,16 @@
   @media (orientation: landscape) and (max-height: 520px) {
     .shell {
       max-width: none;
-      padding: max(4px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px))
-        max(4px, env(safe-area-inset-bottom, 0px)) max(8px, env(safe-area-inset-left, 0px));
+      /* 横屏左右不再给整页留安全区，否则刘海侧会出现贯穿全高的空白带。
+         只让顶栏、信息行和工具栏避让挖孔；谱面视口继续铺满。 */
+      --cutout-left: max(0px, calc(env(safe-area-inset-left, 0px) - 8px));
+      --cutout-right: max(0px, calc(env(safe-area-inset-right, 0px) - 8px));
+      padding: max(4px, env(safe-area-inset-top, 0px)) 8px max(4px, env(safe-area-inset-bottom, 0px));
+    }
+    #topbar,
+    .meta {
+      padding-left: calc(2px + var(--cutout-left));
+      padding-right: calc(2px + var(--cutout-right));
     }
     #topbar { min-height: 36px; padding-bottom: 3px; }
     #topbar h1 { font-size: 16px; }
@@ -808,7 +816,11 @@
     .meta-chip { min-height: 21px; padding: 0 6px; font-size: 10px; }
     .meta-bpm { padding-left: 7px; }
     .meta-bpm-btn { width: 20px; height: 20px; }
-    .toolbar { gap: 5px; padding: 4px 6px; border-radius: 10px; }
+    .toolbar {
+      gap: 5px;
+      padding: 4px calc(6px + var(--cutout-right)) 4px calc(6px + var(--cutout-left));
+      border-radius: 10px;
+    }
     .play-btn { min-width: 62px; padding: 7px 12px; }
     .ghost-btn { padding: 6px 9px; }
     .check { gap: 4px; font-size: 11px; }

@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.5-dev-score-layout
 
-> 状态：S1/S2/S3/S6 代码与自动测试完成，待收尾真机（2026-12-06）
+> 状态：S1/S2/S3/S6/S5 代码与自动测试完成，待收尾真机（2026-12-06）
 > 基线：`0.2.5` / `versionCode 146`（已发布）
 > 目标版本：未锁定；先按 dev 小步累积
 > 当前批次：谱面逻辑拍格、标记避让、GP 返回链路与移动端 / 网页布局小修
@@ -25,7 +25,7 @@
 | S2 | 小节内逻辑拍格 | P0 | 按拍号预置隐形拍格，4/4 四等分、3/4 三等分、2/4 二等分、6/8 按 `3+3` 两组；不再按音符时值累加切分 | 代码完成，待真机 |
 | S1 | 小节序号与反复 / 导航标记避让 | P0 | 一次性覆盖反复小节标记、反复次数 `x2`、D.S.、D.C.、Coda、Fine 与小节序号的避让 | 代码完成，待真机 |
 | S3/S6 | GP 查看页返回入口与返回栈 | P0 | 增加可见返回按钮；按钮、手势、Android 返回键统一回谱库；返回时直接停止播放、不保留位置；修复横屏返回退出应用 | 代码完成，待真机 |
-| S5 | 手机横屏左侧白条 | P0 | 进入乐谱后横置屏幕，左侧不再出现等于竖屏状态栏高度的白色空白区 | 待开始 |
+| S5 | 手机横屏左侧白条 | P0 | 进入乐谱后横置屏幕，左侧不再出现等于竖屏状态栏高度的白色空白区 | 代码完成，待真机 |
 | S4 | Web 谱库区域宽度自适应 | P1 | 导入按钮、搜索栏所在区域与下方乐谱卡片列表整体跟随浏览器宽度，卡片保持现有大小感并靠列数铺满 | 待开始 |
 
 ## 产品口径
@@ -101,6 +101,7 @@
 - 2026-12-06：S2 代码完成。`tab-layout.js` 新增 `beatGridFor()` / `beatGroupIndexForTick()`，每个小节 box 带 `beatGrid`；4/4、3/4、2/4 按拍分组，6/8 按 `3+3`，非常规拍号保持默认。`tab-render-svg.js` 符杠分组改用拍组；扫弦拆行也只在完整拍组边界拆。新增 `gp-lite/engine/tests/sheet-s2-beat-grid.test.mjs` 5 项断言。GP 引擎全量 `141/141` 通过，`npm run check` 通过。按用户要求本阶段不构建 APK，真机验收留到收尾统一做。
 - 2026-12-06：S1 代码完成。`tab-render-svg.js` 去掉结尾房子小节跳过小节号的逻辑；m14/m15 序号恢复。`drawRepeatMarks()` 在反复结束线后新增 `drawRepeatCount()`，按 `repeat_count` 画 `x2` / `x3`。房子编号从小节号右侧起排，结尾房子小节号右移避开房子左竖钩；`drawTimeSignatureChanges()` 用 `max(box.x + 18, 小节号右缘 + 4)` 让变拍号。`tab-layout.js` 对含结尾房子的谱面在 `chordToStaffGap` 增加 12 dp，给房子编号与小节号两行头部留空间。新增 `gp-lite/engine/tests/sheet-s1-markers.test.mjs` 4 项断言：m14/m15 包围盒不重叠、`x3`、变拍号、Segno/To Coda/Fine/D.C.。GP 引擎全量 `145/145` 通过，`npm run check` 通过；360 / 720 / 1024 宽截图检查无 NaN、无标记覆盖。按用户要求不构建 APK，真机验收留到收尾统一做。
 - 2026-12-06：S3/S6 代码完成。`player.template.html` 的 `#app-back` 去掉 `hidden`，浏览器独立页也可见；按钮与 `gs-back-request` 统一走 `goBackToApp()`。返回时先 `stopVoiceDemo()`、`stopPlayback({ saveSession: false })`，再 `resetPracticeSessionPosition()` 把 tick / scrollTop 清零但保留 BPM / capo / loop / accel。返回目标只接受同源 `index.html` 或根路径，外部 referrer 直接回落 `../index.html`；回落使用 `location.replace`，不再导航到错误的 `../../index.html`。先 `restorePortraitOrientation()`，完成或失败后再回谱库，最多等 1.2s。Android 侧新增 `BackGuard.setViewerActive()`，GP 页加载置 true、`pagehide` 置 false，`MainActivity.onBackPressed()` 优先派发 `gs-back-request`，不覆盖主页面已有 `layerDepth`。新增 `gp-lite/engine/tests/sheet-s3-back.test.mjs` 5 项断言。GP 引擎全量 `146/146` 通过，`npm run check` 通过，`gradlew :app:compileDebugJavaWithJavac --offline` 通过；Edge 360×900 验证按钮可见、tick 500→0、点击后回到 `index.html`，无控制台错误。按用户要求不构建 APK，真机左右横屏返回留到收尾统一验收。
+- 2026-12-06：S5 代码完成。ADB 实机（1080×2400 / 440dpi / 挖孔 94px）确认横屏时窗口为 `2306×1080`，左侧 94px 是 Android 默认把短边挖孔整条让出，不是谱面 CSS 造成。`MainActivity` 新增 `applyCutoutLayout()`，API 28+ 设 `LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES`，让窗口铺进挖孔短边。`player.template.html` 横屏 `.shell` 去掉左右 `env(safe-area-inset-*)` 整页内边距，只保留 8px；新增 `--cutout-left/right = max(0px, env(...) - 8px)`，仅 `#topbar`、`.meta`、`.toolbar` 用 calc 叠加局部避让，谱面视口继续铺满。新增 `gp-lite/engine/tests/sheet-s5-landscape-cutout.test.mjs` 4 项断言。GP 引擎全量 `147/147` 通过，`npm run check` 通过，`gradlew :app:compileDebugJavaWithJavac --offline` 通过；按用户要求本阶段不构建 APK，真机左右横屏浅色 / deep 留到收尾统一验收。
 
 ## 回归与发布口径
 

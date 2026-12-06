@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -45,9 +46,22 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GalleryPickerPlugin.class);
         registerPlugin(ShareCardPlugin.class);
         super.onCreate(savedInstanceState);
+        applyCutoutLayout();
         String theme = readStoredTheme(this);
         applyThemeSystemBars(theme);
         if (savedInstanceState == null) showSplashOverlay(theme);
+    }
+
+    /**
+     * 横屏时挖孔在短边，系统默认会把整条窗口往内缩，留下贯穿全高的黑/白条。
+     * 放开短边挖孔，让 WebView 铺满；页面再用 safe-area-inset 只避让顶栏控件。
+     */
+    private void applyCutoutLayout() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return;
+        WindowManager.LayoutParams params = getWindow().getAttributes();
+        params.layoutInDisplayCutoutMode =
+            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        getWindow().setAttributes(params);
     }
 
     public static String readStoredTheme(Context context) {
