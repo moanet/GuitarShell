@@ -212,24 +212,29 @@ function drawPairHeader(out, layout, color, options) {
       anchor: 'start',
       className: 'pair-track-meta'
     }));
-    drawPairToggle(out, layout.width - 56, center - 10, 'M', row.trackIndex, isMuted, 'mute', color);
-    drawPairToggle(out, layout.width - 22, center - 10, 'S', row.trackIndex, isSolo, 'solo', color);
+    drawPairStateMarks(out, layout.width, center, row.trackIndex, isMuted, isSolo, color);
     out.push('</g>');
   });
   out.push('</g>');
 }
 
-function drawPairToggle(out, x, y, label, trackIndex, active, action, color) {
-  out.push(`<g class="pair-toggle${active ? ' is-active' : ''}" data-pair-action="${action}" data-pair-track="${trackIndex}" data-active="${active ? '1' : '0'}" style="cursor:pointer">`);
-  // 可见胶囊 20×20，实际触控区扩到 32×32，避免真机上点不中。
-  out.push(`<rect x="${round(x - 6)}" y="${round(y - 6)}" width="32" height="32" fill="${color.surface}" fill-opacity="0.01"/>`);
-  out.push(`<rect x="${round(x)}" y="${round(y)}" width="20" height="20" rx="5" fill="${active ? color.accent : color.surface}" fill-opacity="${active ? '1' : '0.01'}" stroke="${active ? color.accent : color.barline}" stroke-opacity="${active ? '1' : '0.55'}" stroke-width="1"/>`);
-  out.push(text(x + 10, y + 10.4, label, {
-    size: 9,
-    weight: 700,
-    fill: active ? color.surface : color.muted,
-    anchor: 'middle'
-  }));
+// M20：谱面只保留不可点的 M/S 状态字，不再绘制胶囊与触控区。
+function drawPairStateMarks(out, width, center, trackIndex, isMuted, isSolo, color) {
+  const labels = [];
+  if (isMuted) labels.push('M');
+  if (isSolo) labels.push('S');
+  if (!labels.length) return;
+  out.push(`<g class="pair-track-state" data-pair-state-track="${trackIndex}" data-muted="${isMuted ? '1' : '0'}" data-solo="${isSolo ? '1' : '0'}">`);
+  labels.forEach((label, index) => {
+    const x = width - 10 - (labels.length - 1 - index) * 13;
+    out.push(text(x, center + 3.4, label, {
+      size: 9,
+      weight: 700,
+      fill: label === 'S' ? color.accent : color.muted,
+      anchor: 'end',
+      className: 'pair-track-state-label'
+    }));
+  });
   out.push('</g>');
 }
 

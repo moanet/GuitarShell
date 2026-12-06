@@ -160,6 +160,21 @@ test('同屏渲染：两套轨头、双车道标记、单条播放线贯穿 A/B'
   assert.equal((svg.match(/data-pair-track-head=/g) || []).length, 2);
   assert.equal((svg.match(/pair-lane-badge/g) || []).length, 2);
   assert.equal((svg.match(/data-role="playhead"/g) || []).length, 1);
+  assert.equal((svg.match(/data-pair-action/g) || []).length, 0, '谱面不应再有可点的 M/S 热区');
+});
+
+test('同屏渲染：M/S 只画不可点状态字', () => {
+  const { score } = parseGpif(multitrackXml());
+  const pair = layoutTabPair(score, { width: 360, showChordDiagrams: true });
+  const svg = renderTabSVG(score, pair, {
+    pairMute: [true, false],
+    pairSolo: [false, true]
+  });
+  assert.ok(!svg.includes('data-pair-action'));
+  assert.equal((svg.match(/class="pair-track-state"/g) || []).length, 2);
+  assert.match(svg, /data-muted="1"/);
+  assert.match(svg, /data-solo="1"/);
+  assert.equal((svg.match(/pair-track-state-label/g) || []).length, 2);
 });
 
 const realDual = 'I:/吉他/经典弹唱歌曲学习/难忘的一天 尾奏solo 新修指法 练习.gp';

@@ -293,6 +293,174 @@
     line-height: 1.65;
     white-space: normal;
   }
+  .pair-mix-chip {
+    font: inherit;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .pair-mix-chip[hidden] { display: none; }
+  .pair-mix-chip[aria-expanded="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pair-panel {
+    position: fixed;
+    z-index: 70;
+    left: max(10px, env(safe-area-inset-left, 0px));
+    right: max(10px, env(safe-area-inset-right, 0px));
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 10px);
+    width: auto;
+    max-width: 520px;
+    max-height: min(64dvh, 620px);
+    margin: 0 auto;
+    overflow: auto;
+    padding: 12px 14px 14px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 -12px 44px rgba(0,0,0,.22);
+  }
+  .pair-panel[hidden] { display: none; }
+  .pair-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .pair-panel-title { min-width: 0; }
+  .pair-panel-title strong { display: block; font-size: 14px; letter-spacing: .04em; }
+  .pair-panel-title span { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+  #pair-panel-close {
+    flex: none;
+    padding: 4px 2px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .pair-mix-card {
+    padding: 12px 0 2px;
+    border-top: 1px solid var(--line);
+  }
+  .pair-mix-card:first-child { margin-top: 10px; }
+  .pair-mix-top {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+  }
+  .pair-mix-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .02em;
+  }
+  .pair-mix-title { min-width: 0; }
+  .pair-mix-title strong {
+    display: block;
+    overflow: hidden;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pair-mix-meta {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pair-mix-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .pair-mix-action {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .pair-mix-action.is-active {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .pair-mix-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 40px;
+    margin-top: 6px;
+  }
+  .pair-mix-row > span {
+    flex: none;
+    width: 34px;
+    color: var(--muted);
+    font-size: 11px;
+    letter-spacing: .04em;
+  }
+  .pair-mix-row input[type="range"] {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 72px;
+    height: 32px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pair-mix-row input[type="range"]:focus:not(:focus-visible),
+  .pair-mix-row input[type="range"]:active:not(:focus-visible) { outline: none !important; }
+  .pair-mix-row input[type="range"]:focus-visible { outline: 2px solid var(--accent-soft) !important; outline-offset: 2px; border-radius: 6px; }
+  .pair-mix-row output {
+    flex: none;
+    min-width: 38px;
+    color: var(--ink);
+    font-size: 11px;
+    line-height: 1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .pair-mix-row select {
+    flex: 1 1 auto;
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+  }
+  .pair-panel-hint {
+    margin: 10px 0 0;
+    padding-top: 9px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 10px;
+    line-height: 1.6;
+  }
   button {
     font: inherit;
     -webkit-tap-highlight-color: transparent;
@@ -664,6 +832,7 @@
 
   <div class="meta" id="meta">
     <select class="track-select" id="track-select" aria-label="选择音轨" title="选择音轨" hidden></select>
+    <button class="meta-chip pair-mix-chip" id="pair-mix" type="button" aria-label="双轨控制" aria-controls="pair-panel" aria-expanded="false" hidden>A/B 轨</button>
     <div class="meta-chip meta-bpm" id="meta-bpm" role="group" aria-label="练习速度">
       <span id="meta-bpm-text">84 BPM</span>
       <button class="meta-bpm-btn" id="meta-bpm-down" type="button" aria-label="降低 BPM" title="降低 1 BPM">−</button>
@@ -760,6 +929,18 @@
     <button class="open-btn" id="open" type="button">打开 .gtm / .cho</button>
   </div>
   <div class="more-hint" id="hint">点开即读谱；播放线走，页面跟随。手动滚动会暂时接管，点“回到播放位置”恢复。预备拍只在新开始或重播时数，继续不重数。循环只支持不含反复的连续小节，跨入反复段会禁用。音色可选后点“试听”做 AB。音量只调播放音符，不改变节拍器。变调夹只移播放音高，谱面和弦名不变。打开 `.cho` 进入 ChordPro 弹唱谱：一行按一小节、按 `{time: N/D}`（默认 4/4）计算，滚动 + 节拍器 / 预备拍；当前和弦起点高亮，不画区间横线 / 边界竖线 / 音符级光标，也不自动伴奏。</div>
+</div>
+
+<div class="pair-panel" id="pair-panel" hidden role="dialog" aria-label="双轨控制">
+  <div class="pair-panel-head">
+    <div class="pair-panel-title">
+      <strong>双轨控制</strong>
+      <span>A 上 · B 下 · 共享播放线</span>
+    </div>
+    <button id="pair-panel-close" type="button">关闭</button>
+  </div>
+  <div class="pair-mix-list" id="pair-mix-list"></div>
+  <p class="pair-panel-hint">S 优先于 M；两轨都 S 时同时发声。轨音量相对「更多」里的总音量，音色切换会暂停并保留播放位置。</p>
 </div>
 
 <script>
@@ -8978,24 +9159,29 @@ function drawPairHeader(out, layout, color, options) {
       anchor: 'start',
       className: 'pair-track-meta'
     }));
-    drawPairToggle(out, layout.width - 56, center - 10, 'M', row.trackIndex, isMuted, 'mute', color);
-    drawPairToggle(out, layout.width - 22, center - 10, 'S', row.trackIndex, isSolo, 'solo', color);
+    drawPairStateMarks(out, layout.width, center, row.trackIndex, isMuted, isSolo, color);
     out.push('</g>');
   });
   out.push('</g>');
 }
 
-function drawPairToggle(out, x, y, label, trackIndex, active, action, color) {
-  out.push(`<g class="pair-toggle${active ? ' is-active' : ''}" data-pair-action="${action}" data-pair-track="${trackIndex}" data-active="${active ? '1' : '0'}" style="cursor:pointer">`);
-  // 可见胶囊 20×20，实际触控区扩到 32×32，避免真机上点不中。
-  out.push(`<rect x="${round(x - 6)}" y="${round(y - 6)}" width="32" height="32" fill="${color.surface}" fill-opacity="0.01"/>`);
-  out.push(`<rect x="${round(x)}" y="${round(y)}" width="20" height="20" rx="5" fill="${active ? color.accent : color.surface}" fill-opacity="${active ? '1' : '0.01'}" stroke="${active ? color.accent : color.barline}" stroke-opacity="${active ? '1' : '0.55'}" stroke-width="1"/>`);
-  out.push(text(x + 10, y + 10.4, label, {
-    size: 9,
-    weight: 700,
-    fill: active ? color.surface : color.muted,
-    anchor: 'middle'
-  }));
+// M20：谱面只保留不可点的 M/S 状态字，不再绘制胶囊与触控区。
+function drawPairStateMarks(out, width, center, trackIndex, isMuted, isSolo, color) {
+  const labels = [];
+  if (isMuted) labels.push('M');
+  if (isSolo) labels.push('S');
+  if (!labels.length) return;
+  out.push(`<g class="pair-track-state" data-pair-state-track="${trackIndex}" data-muted="${isMuted ? '1' : '0'}" data-solo="${isSolo ? '1' : '0'}">`);
+  labels.forEach((label, index) => {
+    const x = width - 10 - (labels.length - 1 - index) * 13;
+    out.push(text(x, center + 3.4, label, {
+      size: 9,
+      weight: 700,
+      fill: label === 'S' ? color.accent : color.muted,
+      anchor: 'end',
+      className: 'pair-track-state-label'
+    }));
+  });
   out.push('</g>');
 }
 
@@ -10528,6 +10714,10 @@ const appBackBtn = $('app-back');
 const moreBtn = $('more');
 const morePanel = $('more-panel');
 const moreCloseBtn = $('more-close');
+const pairMixBtn = $('pair-mix');
+const pairPanel = $('pair-panel');
+const pairPanelCloseBtn = $('pair-panel-close');
+const pairMixList = $('pair-mix-list');
 const transportEl = $('transport');
 const transportToggle = $('transport-toggle');
 const logSaveBtn = $('log-save');
@@ -10588,6 +10778,7 @@ if (APP_MODE) {
 
 function setMoreOpen(open) {
   const next = Boolean(open);
+  if (next) setPairPanelOpen(false);
   morePanel.hidden = !next;
   moreBtn.setAttribute('aria-expanded', String(next));
 }
@@ -10603,14 +10794,51 @@ moreBtn.addEventListener('click', (event) => {
   setMoreOpen(morePanel.hidden);
 });
 moreCloseBtn.addEventListener('click', () => setMoreOpen(false));
+pairMixBtn?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  setPairPanelOpen(pairPanel.hidden);
+});
+pairPanelCloseBtn?.addEventListener('click', () => setPairPanelOpen(false));
+pairMixList?.addEventListener('click', (event) => {
+  const control = event.target.closest?.('[data-pair-mix]');
+  if (!control) return;
+  const action = control.dataset.pairMix;
+  if (action !== 'mute' && action !== 'solo') return;
+  event.preventDefault();
+  event.stopPropagation();
+  togglePairState(action, Number(control.dataset.pairTrack));
+});
+pairMixList?.addEventListener('input', (event) => {
+  const input = event.target.closest?.('input[data-pair-mix="volume"]');
+  if (!input) return;
+  setPairVolume(Number(input.dataset.pairTrack), input.value, { save: false });
+});
+pairMixList?.addEventListener('change', (event) => {
+  const control = event.target.closest?.('[data-pair-mix]');
+  if (!control) return;
+  const action = control.dataset.pairMix;
+  const track = Number(control.dataset.pairTrack);
+  if (action === 'volume') setPairVolume(track, control.value, { save: true, announce: true });
+  else if (action === 'voice') setPairVoice(track, control.value, { save: true });
+});
 if (logSaveBtn) logSaveBtn.addEventListener('click', () => { savePracticeRecordFromPage(); });
 document.addEventListener('click', (event) => {
   if (morePanel.hidden) return;
   if (morePanel.contains(event.target) || moreBtn.contains(event.target)) return;
   setMoreOpen(false);
 });
+document.addEventListener('click', (event) => {
+  if (!pairPanel || pairPanel.hidden) return;
+  if (pairPanel.contains(event.target) || pairMixBtn?.contains(event.target)) return;
+  setPairPanelOpen(false);
+});
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && !morePanel.hidden) setMoreOpen(false);
+  if (event.key !== 'Escape') return;
+  if (pairPanel && !pairPanel.hidden) {
+    setPairPanelOpen(false);
+    return;
+  }
+  if (!morePanel.hidden) setMoreOpen(false);
 });
 transportToggle.addEventListener('click', (event) => {
   event.stopPropagation();
@@ -10629,6 +10857,8 @@ let currentTrackIndex = 0;
 let currentViewMode = 'single';
 let pairMute = [false, false];
 let pairSolo = [false, false];
+let pairVolume = [100, 100];
+let pairVoice = [null, null];
 let playMode = 'tab';
 let currentSource = '';
 let currentName = 'first-study.gtm';
@@ -10644,6 +10874,7 @@ let starting = false;
 let audioCtx = null;
 let masterLimiter = null;
 let noteBus = null;
+const trackBuses = [null, null];
 let scheduler = null;
 let schedulerTimer = 0;
 let lastEventStats = { total: 0, clicks: 0, notes: 0 };
@@ -11538,6 +11769,50 @@ function applyNoteVolume(percent, immediate = false) {
   }
 }
 
+function clampPairVolume(value) {
+  const number = Number(value);
+  if (!Number.isFinite(number)) return 100;
+  return Math.max(0, Math.min(100, Math.round(number)));
+}
+
+// 轨音量是相对总音量的推子：100% = 1.0，不再额外放大；50% 约 -12 dB。
+function trackVolumeGain(percent) {
+  const value = clampPairVolume(percent);
+  return Math.pow(value / 100, 2);
+}
+
+function getTrackBus(index) {
+  if (!audioCtx) return null;
+  const lane = index === 1 ? 1 : 0;
+  if (!trackBuses[lane]) {
+    const bus = audioCtx.createGain();
+    bus.gain.value = trackVolumeGain(pairVolume[lane]);
+    bus.connect(getNoteBus());
+    trackBuses[lane] = bus;
+  }
+  return trackBuses[lane];
+}
+
+function applyPairVolume(index, percent, immediate = false) {
+  const lane = index === 1 ? 1 : 0;
+  pairVolume[lane] = clampPairVolume(percent);
+  const bus = trackBuses[lane];
+  if (!bus || !audioCtx) return;
+  const value = trackVolumeGain(pairVolume[lane]);
+  const now = audioCtx.currentTime;
+  try {
+    bus.gain.cancelScheduledValues(now);
+    if (immediate) {
+      bus.gain.setValueAtTime(value, now);
+    } else {
+      bus.gain.setValueAtTime(bus.gain.value, now);
+      bus.gain.linearRampToValueAtTime(value, now + 0.02);
+    }
+  } catch (_) {
+    bus.gain.value = value;
+  }
+}
+
 function attachFadeOut(osc, gain) {
   osc.fadeOut = () => {
     const now = audioCtx.currentTime;
@@ -11593,11 +11868,17 @@ function makeNote(at, event) {
       return target == null ? null : { ...event.trill, midi: target };
     })()
     : null;
-  return createToneNote(audioCtx, currentVoice, {
+  const pair = currentTab?.viewMode === 'pair';
+  const rawTrack = Number(event.trackIndex);
+  const lane = Number.isInteger(rawTrack) && rawTrack >= 0 && rawTrack < 2
+    ? rawTrack
+    : (currentTab?.primaryTrackIndex === 1 ? 1 : 0);
+  const voice = pair ? (pairVoice[lane] || currentVoice) : currentVoice;
+  return createToneNote(audioCtx, voice, {
     at,
     midi,
     seconds,
-    destination: getNoteBus(),
+    destination: pair ? getTrackBus(lane) : getNoteBus(),
     level: Number(event.velocity) || 1,
     bends,
     trill,
@@ -11764,6 +12045,7 @@ function selectVoice(id) {
   currentVoice = next;
   voiceSelect.value = next;
   saveVoicePref();
+  renderPairPanel();
   setStatus(`音色 ${voiceLabel(next)} · ${paused ? '点继续' : '就绪'}`);
 }
 
@@ -12147,18 +12429,6 @@ function renderWindow(force = false) {
   if (lastTick != null) updatePlayhead(lastTick);
 }
 
-function pairControlAt(target) {
-  return target?.closest?.('[data-pair-action]') || null;
-}
-
-windowEl.addEventListener('click', (event) => {
-  const control = pairControlAt(event.target);
-  if (!control) return;
-  event.preventDefault();
-  event.stopPropagation();
-  togglePairState(control.dataset.pairAction, Number(control.dataset.pairTrack));
-});
-
 function currentTabTheme() {
   return document.documentElement.dataset.theme === 'deep' ? 'dark' : 'light';
 }
@@ -12305,7 +12575,6 @@ function canSeekScorePoint() {
 
 stage.addEventListener('pointerdown', (event) => {
   if (!canSeekScorePoint() || event.button !== 0) return;
-  if (pairControlAt(event.target)) return;
   const hit = playMode === 'tab'
     ? measureBarAtPoint(event.clientX, event.clientY)
     : chordProLineAtPoint(event.clientX, event.clientY);
@@ -12322,7 +12591,6 @@ stage.addEventListener('pointerdown', (event) => {
 stage.addEventListener('pointerup', (event) => {
   const start = measurePointer;
   measurePointer = null;
-  if (pairControlAt(event.target)) return;
   if (!start || start.id !== event.pointerId || start.mode !== playMode || !canSeekScorePoint()) return;
   const dx = event.clientX - start.x;
   const dy = event.clientY - start.y;
@@ -12666,6 +12934,7 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   updateMeta();
   syncTrackSelect();
   syncCapoSection();
+  syncPairPanel();
   document.title = `${title} · 播放`;
   showIssues(issues);
 
@@ -12684,6 +12953,147 @@ function trackOptionLabel(track, index) {
 
 function normalizePairFlags(value) {
   return [Boolean(value?.[0]), Boolean(value?.[1])];
+}
+
+function normalizePairVolume(value) {
+  return [clampPairVolume(value?.[0]), clampPairVolume(value?.[1])];
+}
+
+function normalizePairVoice(value) {
+  return [0, 1].map((index) => {
+    const id = value?.[index];
+    return id ? normalizeToneVoiceId(id) : null;
+  });
+}
+
+function pairLaneLabel(index) {
+  return index === 1 ? 'B 轨' : 'A 轨';
+}
+
+function toneVoiceOptionText(voice) {
+  if (voice.id === 'tri') return '原 · 旧三角波';
+  return `${voice.short} · ${voice.name}${voice.id === DEFAULT_TONE_VOICE ? '（默认）' : ''}`;
+}
+
+function pairPanelTrackMeta(row, track) {
+  const tuning = row?.tuning || tuningDisplayName(track?.tuning?.strings, track?.tuning?.name);
+  const capo = row?.capoLabel || (Number(track?.capo) ? `Capo ${Number(track.capo)} 品` : '无变调夹');
+  const measures = track?.measures?.length || 0;
+  return [tuning, capo, `${measures} 小节`].filter(Boolean).join(' · ');
+}
+
+function renderPairPanel() {
+  if (!pairMixList) return;
+  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+  if (!pair) {
+    pairMixList.innerHTML = '';
+    return;
+  }
+  const tracks = currentTab?.fullScore?.tracks || [];
+  const rows = currentTab?.layout?.pairHeader?.rows || [];
+  pairMixList.innerHTML = [0, 1].map((index) => {
+    const row = rows.find((item) => Number(item.trackIndex) === index) || rows[index];
+    const track = tracks[index];
+    const name = row?.name || track?.name || `轨 ${index + 1}`;
+    const lane = index === 1 ? 'B' : 'A';
+    const mute = Boolean(pairMute[index]);
+    const solo = Boolean(pairSolo[index]);
+    const volume = pairVolume[index];
+    const voice = pairVoice[index] || currentVoice;
+    const options = TONE_VOICES.map((item) => {
+      const selected = item.id === voice ? ' selected' : '';
+      return `<option value="${item.id}"${selected}>${escapeHtml(toneVoiceOptionText(item))}</option>`;
+    }).join('');
+    return `<div class="pair-mix-card" data-pair-mix-card="${index}">
+      <div class="pair-mix-top">
+        <span class="pair-mix-badge">${lane} 轨</span>
+        <div class="pair-mix-title">
+          <strong>${escapeHtml(name)}</strong>
+          <span class="pair-mix-meta">${escapeHtml(pairPanelTrackMeta(row, track))}</span>
+        </div>
+      </div>
+      <div class="pair-mix-actions">
+        <button type="button" class="pair-mix-action${mute ? ' is-active' : ''}" data-pair-mix="mute" data-pair-track="${index}" aria-pressed="${mute}">M 静音</button>
+        <button type="button" class="pair-mix-action${solo ? ' is-active' : ''}" data-pair-mix="solo" data-pair-track="${index}" aria-pressed="${solo}">S 独奏</button>
+      </div>
+      <label class="pair-mix-row">
+        <span>音量</span>
+        <input type="range" min="0" max="100" step="1" value="${volume}" data-pair-mix="volume" data-pair-track="${index}" aria-label="${lane} 轨音量">
+        <output data-pair-volume-value="${index}">${volume}%</output>
+      </label>
+      <label class="pair-mix-row">
+        <span>音色</span>
+        <select class="select" data-pair-mix="voice" data-pair-track="${index}" aria-label="${lane} 轨音色">${options}</select>
+      </label>
+    </div>`;
+  }).join('');
+}
+
+function syncPairPanel() {
+  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+  if (pairMixBtn) pairMixBtn.hidden = !pair;
+  if (!pair) {
+    if (pairPanel) pairPanel.hidden = true;
+    if (pairMixBtn) pairMixBtn.setAttribute('aria-expanded', 'false');
+    if (pairMixList) pairMixList.innerHTML = '';
+    return;
+  }
+  if (pairPanel && !pairPanel.hidden) renderPairPanel();
+}
+
+function setPairPanelOpen(open) {
+  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+  const next = Boolean(open) && pair;
+  if (!pairPanel || !pairMixBtn) return;
+  pairPanel.hidden = !next;
+  pairMixBtn.setAttribute('aria-expanded', String(next));
+  if (next) {
+    setMoreOpen(false);
+    renderPairPanel();
+  }
+}
+
+function setPairVolume(index, value, { save = true, announce = false } = {}) {
+  const lane = index === 1 ? 1 : 0;
+  const next = clampPairVolume(value);
+  const changed = next !== pairVolume[lane];
+  pairVolume[lane] = next;
+  applyPairVolume(lane, next);
+  const output = pairPanel?.querySelector(`[data-pair-volume-value="${lane}"]`);
+  if (output) output.textContent = `${next}%`;
+  const input = pairPanel?.querySelector(`[data-pair-mix="volume"][data-pair-track="${lane}"]`);
+  if (input && Number(input.value) !== next) input.value = String(next);
+  if (save) {
+    persistGpMeta({
+      viewMode: 'pair',
+      pairMute: [...pairMute],
+      pairSolo: [...pairSolo],
+      pairVolume: [...pairVolume],
+      pairVoice: [...pairVoice]
+    });
+  }
+  if (announce && changed) {
+    setStatus(`${pairLaneLabel(lane)}音量 ${next}% · ${playState ? '播放中' : paused ? '点继续' : '就绪'}`);
+  }
+}
+
+function setPairVoice(index, id, { save = true } = {}) {
+  const lane = index === 1 ? 1 : 0;
+  const next = normalizeToneVoiceId(id);
+  if ((pairVoice[lane] || currentVoice) === next) return;
+  if (playState) pausePlayback(`${pairLaneLabel(lane)}音色已切换，已暂停`);
+  pairVoice[lane] = next;
+  renderPairPanel();
+  if (save) {
+    persistGpMeta({
+      viewMode: 'pair',
+      pairMute: [...pairMute],
+      pairSolo: [...pairSolo],
+      pairVolume: [...pairVolume],
+      pairVoice: [...pairVoice]
+    });
+  }
+  setStatus(`${pairLaneLabel(lane)}音色 ${voiceLabel(next)} · ${paused ? '点继续' : '就绪'}`);
 }
 
 function syncTrackSelect() {
@@ -12807,6 +13217,7 @@ function setViewMode(mode) {
   if (next === currentViewMode) {
     syncTrackSelect();
     syncCapoSection();
+    syncPairPanel();
     return;
   }
   const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
@@ -12830,7 +13241,13 @@ function setViewMode(mode) {
   setStatus(next === 'pair'
     ? `已切到双轨同屏 · A 上 B 下${suffix}`
     : `已切到 ${trackOptionLabel(tracks[currentTab.trackIndex], currentTab.trackIndex)}${suffix}`);
-  persistGpMeta({ viewMode: next, pairMute, pairSolo });
+  persistGpMeta({
+    viewMode: next,
+    pairMute: [...pairMute],
+    pairSolo: [...pairSolo],
+    pairVolume: [...pairVolume],
+    pairVoice: [...pairVoice]
+  });
 }
 
 function togglePairState(action, trackIndex) {
@@ -12857,7 +13274,14 @@ function togglePairState(action, trackIndex) {
   const lane = index === 0 ? 'A' : 'B';
   const state = action === 'mute' ? '静音' : '独奏';
   setStatus(`${lane} 轨${active ? `已${state}` : `已取消${state}`}`);
-  persistGpMeta({ viewMode: 'pair', pairMute, pairSolo });
+  persistGpMeta({
+    viewMode: 'pair',
+    pairMute: [...pairMute],
+    pairSolo: [...pairSolo],
+    pairVolume: [...pairVolume],
+    pairVoice: [...pairVoice]
+  });
+  renderPairPanel();
   updateMeta();
 }
 
@@ -13070,6 +13494,8 @@ async function loadGpScore(scoreId) {
     currentTrackIndex = chosenTrack;
     pairMute = normalizePairFlags(record.gpMeta?.pairMute);
     pairSolo = normalizePairFlags(record.gpMeta?.pairSolo);
+    pairVolume = normalizePairVolume(record.gpMeta?.pairVolume);
+    pairVoice = normalizePairVoice(record.gpMeta?.pairVoice);
     const savedViewMode = record.gpMeta?.viewMode === 'pair' && tracks.length >= 2 ? 'pair' : 'single';
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
@@ -13336,6 +13762,8 @@ fileInput.addEventListener('change', async () => {
       currentViewMode = 'single';
       pairMute = [false, false];
       pairSolo = [false, false];
+      pairVolume = [100, 100];
+      pairVoice = [null, null];
       applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, { trackIndex: 0, viewMode: 'single' });
       setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
       return;
@@ -13428,6 +13856,8 @@ window.__m1 = {
     viewMode: currentTab?.viewMode || 'single',
     pairMute: [...pairMute],
     pairSolo: [...pairSolo],
+    pairVolume: [...pairVolume],
+    pairVoice: [pairVoice[0] || currentVoice, pairVoice[1] || currentVoice],
     systems: currentTab?.layout?.systems?.length ?? 0,
     laneSystems: currentTab?.layout?.lanes?.map((lane) => lane.systems.length) || [],
     width: currentTab?.layout?.width ?? 0,
@@ -13541,6 +13971,11 @@ window.__m1 = {
     viewMode: currentTab?.viewMode || 'single',
     mute: [...pairMute],
     solo: [...pairSolo],
+    volume: [...pairVolume],
+    gains: [0, 1].map((index) => (trackBuses[index] ? trackBuses[index].gain.value : trackVolumeGain(pairVolume[index]))),
+    voice: [pairVoice[0] || currentVoice, pairVoice[1] || currentVoice],
+    voiceOverride: [...pairVoice],
+    panelOpen: Boolean(pairPanel && !pairPanel.hidden),
     tracks: currentTab?.layout?.pairHeader?.rows || [],
     laneSystems: currentTab?.layout?.lanes?.map((lane) => lane.systems.length) || [],
     laneBoxes: currentTab?.layout?.lanes?.map((lane) => (lane.systems[0]?.measures || []).map((box) => ({
@@ -13551,6 +13986,18 @@ window.__m1 = {
   }),
   togglePairMute: (index) => { togglePairState('mute', Number(index)); return window.__m1.pairState(); },
   togglePairSolo: (index) => { togglePairState('solo', Number(index)); return window.__m1.pairState(); },
+  setPairVolume: (index, value, options = {}) => {
+    setPairVolume(Number(index), value, options);
+    return window.__m1.pairState();
+  },
+  setPairVoice: (index, id, options = {}) => {
+    setPairVoice(Number(index), id, options);
+    return window.__m1.pairState();
+  },
+  openPairPanel: (open = true) => {
+    setPairPanelOpen(open);
+    return window.__m1.pairState();
+  },
   loopInfo: () => selectedLoop(),
   pickLoop: (bar) => { applyLoopPick(bar); return selectedLoop(); },
   sessionInfo: () => getSession(window.localStorage, currentFingerprint, currentMeasureCount()),
