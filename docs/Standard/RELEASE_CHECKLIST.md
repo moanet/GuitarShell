@@ -171,7 +171,7 @@
 - [ ] 提交并推送 `main`；提交信息按 `feat:` / `fix:` / `docs:` / `chore:` 规范。
 - [ ] 先建 draft Release（`tag_name` 为 `vX.Y.Z`，指向版本提交）；上传签名 APK，用 API 核对 asset 名称、大小、digest，不下载。
 - [ ] asset 成功后再创建 / 推送 tag `vX.Y.Z`，publish draft；Release 标题严格为 `vX.Y.Z`，不加副标题。
-- [ ] Release notes **只写**“新增 / 修复 / 变更”三段，不放验收情况、测试结果、APK 校验、dev 包或内部批次；无新增时写“无新增功能”；被并入的未发布版本单独说明。
+- [ ] Release notes 按 `VERSIONING.md` 2.3 执行：只写“新增 / 修复 / 变更”三段，基线固定为上一稳定版 tag；不把 dev 迭代写成“移除 / 收窄 / 修复”，旧版没有的旧行为只能写“新增”或不写；不放验收情况、测试结果、APK 校验、dev 包或内部批次；无新增时写“无新增功能”；被并入的未发布版本单独说明。
 - [ ] 发布后不替换、不重传已发布 asset；不删除 tag、Release 或远端分支，除非用户当轮明确要求。
 - [ ] 上传或下载超时按 `VERSIONING.md` 第 5 节处理：立即报告并停止，不重试、不下载校验；停在 draft，不 publish、不打 tag。
 - [ ] README 下载入口、版本徽标、界面预览按需更新；目录变更同步 `项目目录结构.txt`。

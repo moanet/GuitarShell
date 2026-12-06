@@ -112,7 +112,7 @@
 
 ## 4. 活跃待办
 
-GP 导入 v3 的 M16–M20 已完成，并随 `0.2.5` 发布；M20 双轨控制面板把谱面 M/S 胶囊收进独立 `A/B 轨` 面板，集中两轨 M/S、每轨音量与每轨音色，并写入 `gpMeta`。`0.2.4` 之前 M13–M15 已随版发布；v2 已冻结，M8–M12 音频听感问题 A1–A6 留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本，不进 v3。下一轮从 `dev` 开始。
+GP 导入 v3 的 M16–M20 已完成，并随 `0.2.5` 发布；M20 双轨控制面板把 M/S 操作集中到独立 `A/B 轨` 面板，并提供每轨音量与每轨音色，状态写入 `gpMeta`。`0.2.4` 的 M13–M15 已随版发布；v2 已冻结，M8–M12 音频听感问题 A1–A6 留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本，不进 v3。下一轮从 `dev` 开始。
 
 下一轮：
 
@@ -149,7 +149,7 @@ GP 导入 v3 的 M16–M20 已完成，并随 `0.2.5` 发布；M20 双轨控制�
 | M14 | 第四批 | D.S. / D.C. / Coda / Fine | P1 | 读取 `MasterBar/Directions` 的 `Target` / `Jump`，把跳转语义纳入 `play_order` 与谱面标记；目标缺失时保留线性并 Warning | 已随 0.2.4 发布 |
 | M15 | 0.2.4 后修复 | 和弦图 / 三连音重叠与休止附点 | P1 | 指法图与三连音同时出现时拉开 16 dp；休止符读取 `AugmentationDot` 并绘制附点，不改变时值 | 已随 0.2.4 发布 |
 
-### GP 导入 v3 任务表（0.2.4 dev 准备）
+### GP 导入 v3 任务表（已随 0.2.5 发布）
 
 | ID | 批次 | 任务 | 优先级 | 验收口径 | 状态 |
 | --- | --- | --- | --- | --- | --- |
@@ -157,7 +157,7 @@ GP 导入 v3 的 M16–M20 已完成，并随 `0.2.5` 发布；M20 双轨控制�
 | M17 | 第一批 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖 C / Cm / D / Dm、`baseFret=5` / 横按 / `data-source="gp"` / `5fr` | 已完成 |
 | M18 | 第二批 | 双轨导入与二选一播放 | P1 | 两条 6 弦非打击乐轨；只显示、只播放当前选中 A 或 B，切轨保留位置；B 轨 `capo` 首屏可见，单个扫弦不把整首谱拆成两行；不做上下同屏、七弦、GP3–GP5、曲中变速 | 已完成 |
 | M19 | 后续 | 双轨同屏 | P3 | A/B 上下两套谱表、共享播放线、独立静音 / 独奏；在 M18 数据稳定后再做 | 已完成并归档 |
-| M20 | 后续 | 双轨控制面板 | P3 | 谱面移除 M/S 胶囊；独立面板集中两轨 M/S、每轨音量、每轨音色；播放中音量实时生效；状态写入 `gpMeta` | 用户验收通过，随 0.2.5 发布 |
+| M20 | 后续 | 双轨控制面板 | P3 | M/S 操作集中到独立面板；谱面轨头只在有状态时显示不可点状态字；每轨音量、每轨音色；播放中音量实时生效；状态写入 `gpMeta` | 用户验收通过，随 0.2.5 发布 |
 
 ### GP 导入明确不做 / 悬置
 
@@ -316,7 +316,7 @@ npm run apk:release
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
 | [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | GP 导入专项方案 v2（已冻结；M16/M17 与音频 A1–A6 已转出） | 不再维护 |
-| [docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) | GP 导入专项方案 v3（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一、M19 双轨同屏） | 任务或验收变化 |
+| [docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) | GP 导入专项方案 v3（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一、M19 双轨同屏、M20 双轨控制面板） | 任务或验收变化 |
 | [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md) | GP 真实样本覆盖审计（M7 四类计数与逐项豁免） | 真实样本或覆盖口径变化 |
 | [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md) | GP 音频问题清单与独立音频版本（A1–A6，待排期；不进 v2/v3） | 音频听感、音色或包络口径变化 |
 | [docs/archive/0.2.X/GP_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |
