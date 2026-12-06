@@ -19,10 +19,10 @@ function test(name, fn) {
 
 console.log('S4 · library width');
 
-test('搜索栏与导入区跟随容器宽度，上限 1400', () => {
+test('搜索栏与导入区跟随容器宽度，不再锁 1400', () => {
   const rule = css.match(/\.filter-bar \{[^}]*\}/);
   assert.ok(rule, '找不到 .filter-bar');
-  assert.match(rule[0], /max-width:\s*1400px/);
+  assert.equal(/max-width:\s*1400px/.test(rule[0]), false);
   assert.match(rule[0], /width:\s*100%/);
   assert.match(rule[0], /margin:\s*0 auto/);
 });
@@ -32,13 +32,13 @@ test('卡片网格按现有卡片宽度自动填充并铺满', () => {
   assert.ok(rule, '找不到 .shelf-view');
   assert.match(rule[0], /grid-template-columns:\s*repeat\(auto-fill, minmax\(190px, 1fr\)\)/);
   assert.match(rule[0], /width:\s*100%/);
-  assert.match(rule[0], /max-width:\s*1400px/);
+  assert.equal(/max-width:\s*1400px/.test(rule[0]), false);
 });
 
-test('手机两列、窄屏一列、桌面六列', () => {
+test('手机两列、窄屏一列，桌面不再锁六列', () => {
   assert.match(css, /@media \(max-width: 640px\) \{[\s\S]*?\.shelf-view \{[^}]*repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(css, /@media \(max-width: 340px\) \{[\s\S]*?\.shelf-view \{[^}]*minmax\(0, 1fr\)/);
-  assert.match(css, /@media \(min-width: 1200px\) \{[\s\S]*?\.shelf-view \{[^}]*repeat\(6, minmax\(0, 1fr\)\)/);
+  assert.equal(/@media \(min-width: 1200px\) \{[\s\S]*?\.shelf-view \{[^}]*repeat\(6, minmax\(0, 1fr\)\)/.test(css), false);
 });
 
 test('谱库区域没有固定 360 宽容器', () => {

@@ -42,8 +42,10 @@ test('顶栏、信息行和工具栏按 cutout 局部避让', () => {
   assert.match(css, /\.toolbar \{[\s\S]*?padding:\s*4px calc\(6px \+ var\(--cutout-right\)\) 4px calc\(6px \+ var\(--cutout-left\)\)/);
 });
 
-test('原生放开短边挖孔，避免窗口整体内缩', () => {
+test('原生 API 30+ 放开长边挖孔，API 28/29 退回短边', () => {
+  assert.match(mainActivity, /LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS/);
   assert.match(mainActivity, /LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES/);
+  assert.match(mainActivity, /Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.R/);
   assert.match(mainActivity, /layoutInDisplayCutoutMode/);
   assert.match(mainActivity, /applyCutoutLayout\(\);/);
   assert.match(mainActivity, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.P/);

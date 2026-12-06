@@ -27,6 +27,10 @@
 <line class="rhythm-stem" x1="228" y1="170" x2="228" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="386" y1="170" x2="386" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="544" y1="170" x2="544" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<rect class="rhythm-flag" x="70" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="228" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="386" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="544" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
 <rect x="64.1" y="94" width="11.8" height="16" fill="#ffffff"/>
 <text x="70" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
 <rect x="64.1" y="110" width="11.8" height="16" fill="#ffffff"/>

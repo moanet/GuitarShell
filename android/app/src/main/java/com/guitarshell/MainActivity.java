@@ -53,14 +53,16 @@ public class MainActivity extends BridgeActivity {
     }
 
     /**
-     * 横屏时挖孔在短边，系统默认会把整条窗口往内缩，留下贯穿全高的黑/白条。
-     * 放开短边挖孔，让 WebView 铺满；页面再用 safe-area-inset 只避让顶栏控件。
+     * 横屏时挖孔在长边：SHORT_EDGES 只允许铺进短边，仍会整条让出挖孔。
+     * API 30+ 用 ALWAYS 让窗口铺进长边挖孔；API 28/29 没有 ALWAYS，退回 SHORT_EDGES。
+     * 页面再用 safe-area-inset 只避让顶栏控件，谱面视口继续铺满。
      */
     private void applyCutoutLayout() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return;
         WindowManager.LayoutParams params = getWindow().getAttributes();
-        params.layoutInDisplayCutoutMode =
-            WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        params.layoutInDisplayCutoutMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+            ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         getWindow().setAttributes(params);
     }
 

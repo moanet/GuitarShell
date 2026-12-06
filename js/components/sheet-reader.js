@@ -90,7 +90,7 @@ const readerCSS = `
   }
   .reader-more .tool-btn .tl { font-size: 13px; }
 
-  .filter-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface-deep); border-bottom: 1px solid var(--line); max-width: 1400px; margin: 0 auto; box-sizing: border-box; width: 100%; }
+  .filter-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface-deep); border-bottom: 1px solid var(--line); margin: 0 auto; box-sizing: border-box; width: 100%; }
   .search-row { display: flex; gap: 8px; align-items: center; }
   .import-btn {
     flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border-radius: 8px;
@@ -159,15 +159,12 @@ const readerCSS = `
   .search-inp:disabled, .sort-btn:disabled { opacity: .45; cursor: not-allowed; }
   .import-btn:focus-visible, .import-folder:focus-visible, .tag-chip:focus-visible, .manage-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
-  .shelf-view { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-content: start; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-width: 1400px; margin: 0 auto; box-sizing: border-box; width: 100%; }
+  .shelf-view { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-content: start; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 0 auto; box-sizing: border-box; width: 100%; }
   @media (max-width: 640px) {
     .shelf-view { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 12px; }
   }
   @media (max-width: 340px) {
     .shelf-view { grid-template-columns: minmax(0, 1fr); }
-  }
-  @media (min-width: 1200px) {
-    .shelf-view { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   }
   .shelf-view.managing { padding-bottom: 118px; }
   .score-card { box-sizing: border-box; min-height: 148px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; display: flex; flex-direction: row; align-items: flex-start; gap: 8px; position: relative; transition: 0.2s; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }

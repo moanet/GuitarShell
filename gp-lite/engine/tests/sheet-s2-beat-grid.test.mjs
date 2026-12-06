@@ -81,6 +81,37 @@ test('6/8 符杠按 3+3 分组，每三个八分音符连成一组', () => {
   assert.equal((svg.match(/class="rhythm-beam"/g) || []).length, 4);
 });
 
+test('八分滑音的目标音保留符干，按自身时值成对连梁', () => {
+  const frets = [8, 6, 6, 6, 5, 6];
+  const items = [0, 240, 480, 720, 960, 1200].map((tick, i) => ({
+    tick,
+    duration: 240,
+    voice: 0,
+    kind: { note: { string: 3, fret: { fret: frets[i] } } },
+    modifiers: []
+  }));
+  items[0].modifiers = [{ slide: { to_fret: 6, direction: 'Down', kind: 'legato', target_tick: 240 } }];
+  items[3].modifiers = [{ slide: { to_fret: 5, direction: 'Down', kind: 'legato', target_tick: 960 } }];
+  const score = scoreFor(meter(4, 4), items);
+  const layout = layoutTab(score, { width: 720 });
+  const svg = renderTabSVG(score, layout);
+  assert.equal((svg.match(/class="rhythm-stem"/g) || []).length, 6, '六个八分音符都应有符干');
+  assert.equal((svg.match(/class="rhythm-beam"/g) || []).length, 3, '每个拍组两根八分应连梁');
+  assert.equal((svg.match(/class="rhythm-flag"/g) || []).length, 0, '成对八分不应再画孤立符尾');
+});
+
+test('孤立八分音符用符尾表示，不被画成四分', () => {
+  const score = scoreFor(meter(4, 4), [
+    note(0, 240),
+    note(480, 480),
+    { tick: 960, duration: 960, voice: 0, kind: { rest: {} }, modifiers: [] }
+  ]);
+  const layout = layoutTab(score, { width: 720 });
+  const svg = renderTabSVG(score, layout);
+  assert.equal((svg.match(/class="rhythm-flag"/g) || []).length, 1);
+  assert.equal((svg.match(/class="rhythm-beam"/g) || []).length, 0);
+});
+
 test('6/8 扫弦拆行只允许在 720 tick 的拍组边界拆开', () => {
   const score = scoreFor(meter(6, 8), [0, 240, 480, 720, 960, 1200].map((tick) => ({
     tick,

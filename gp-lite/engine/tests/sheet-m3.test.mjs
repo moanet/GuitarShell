@@ -223,7 +223,7 @@ E|${'-'.repeat(32)}`);
   assert.equal((out.match(/class="rhythm-beam"/g) || []).length, 84); // 每拍 8 音 → 7 对 × 4 拍 × 3 道梁
 });
 
-test('h/p 的目标音不单独起符干', () => {
+test('h/p 的源音与目标音各有一根符干', () => {
   const { score: s2 } = parse(`# syntax=tab
 # time=4/4
 
@@ -235,7 +235,7 @@ D|--------|
 A|--------|
 E|--------|`);
   const out = renderTabSVG(s2, layoutTab(s2, { width: 720 }), {});
-  assert.equal((out.match(/class="rhythm-stem"/g) || []).length, 1);
+  assert.equal((out.match(/class="rhythm-stem"/g) || []).length, 2);
 });
 
 console.log('M3 · 扫弦方向层');

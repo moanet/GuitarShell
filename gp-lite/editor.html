@@ -8343,6 +8343,17 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
     // 同拍内的八分/十六分连梁；四分及更长不连梁
     let group = [];
     const flush = () => {
+      // 单个八分/十六分没有相邻符梁时，用符尾（flag）表示时值，
+      // 不能因为“没有下一根梁”就画成四分音符。
+      if (group.length === 1) {
+        const lone = group[0];
+        const x = attackX(box, lone.tick, layout);
+        const flagWidth = Math.max(5, metrics.rhythmBeamThickness * 2.4);
+        for (let level = 0; level < lone.beams; level += 1) {
+          const y = stemBottom - metrics.rhythmBeamThickness - level * (metrics.rhythmBeamThickness + metrics.rhythmBeamGap);
+          out.push(`<rect class="rhythm-flag" x="${round(x)}" y="${round(y)}" width="${round(flagWidth)}" height="${metrics.rhythmBeamThickness}" fill="${color.barline}"/>`);
+        }
+      }
       for (let i = 0; i + 1 < group.length; i += 1) {
         const a = group[i];
         const b = group[i + 1];
@@ -8375,12 +8386,11 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
   }
 }
 
-const BEAT_TICKS = 480;
-
-// 发声点：同一 tick 的多弦（和弦堆叠）合并成一根符干；h/p/s 的目标音不单独起符干
+// 发声点：同一 tick 的多弦（和弦堆叠）合并成一根符干。
+// 滑音 / 击弦 / 勾弦的目标音在音频上不重新拨弦，但在谱面上仍是一个有独立时值的音符，
+// 必须保留符干；否则源音会被下一根符干推成“四分”，目标音则看起来没有时值。
 function collectAttacks(box, tieTargets = []) {
   const sorted = [...box.measure.items].sort((a, b) => a.tick - b.tick);
-  const lastByString = new Map();
   const byTick = new Map();
   const tieTargetTicks = new Set(
     tieTargets
@@ -8388,45 +8398,46 @@ function collectAttacks(box, tieTargets = []) {
       .map((target) => target.tick)
   );
 
+  const addAttack = (tick, duration = 0) => {
+    const prev = byTick.get(tick);
+    if (!prev) {
+      byTick.set(tick, { tick, duration: Number(duration) || 0 });
+      return;
+    }
+    prev.duration = Math.max(prev.duration || 0, Number(duration) || 0);
+  };
+
   for (const item of sorted) {
     const name = Object.keys(item.kind)[0];
     if (name === 'tie') {
-      // tie 目标没有独立 note 事件，合成后仍要有自己的时值线。
-      if (tieTargetTicks.has(item.tick)) byTick.set(item.tick, { tick: item.tick });
+      // tie 目标没有独立 note 事件，合成后仍要保留自己的时值线。
+      if (tieTargetTicks.has(item.tick)) addAttack(item.tick, item.duration);
       continue;
     }
     if (name !== 'note' && name !== 'pluck') continue;
     if (!inSegment(box, item.tick)) continue;
     const body = item.kind[name];
-    const stringNo = body.string;
-    if (!stringNo) continue;
-    const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
-    const prev = lastByString.get(stringNo);
-    let isAttack = true;
-    if (name === 'note' && prev?.tech && item.tick - prev.tick === BEAT_TICKS / 2) {
-      const target = prev.tech.hammer?.target_fret ?? prev.tech.pull?.target_fret ?? prev.tech.slide?.to_fret;
-      if (Number(target) === Number(body.fret?.fret)) isAttack = false;
-    }
-    if (isAttack) {
-      byTick.set(item.tick, { tick: item.tick });
-    }
-    lastByString.set(stringNo, { tick: item.tick, tech });
+    if (!body.string) continue;
+    addAttack(item.tick, item.duration);
   }
 
   const attacks = [...byTick.values()].sort((a, b) => a.tick - b.tick);
   attacks.forEach((attack, i) => {
     const next = attacks[i + 1] ? attacks[i + 1].tick : segEnd(box);
-    attack.beams = beamCount(next - attack.tick);
+    // 以音符自身时值判断符尾数量；只有导入层缺失时值时才退回“到下一根符干”的间距。
+    attack.beams = beamCount(attack.duration > 0 ? attack.duration : next - attack.tick);
   });
   return attacks;
 }
 
-function beamCount(gap) {
-  if (!Number.isFinite(gap)) return 1;
-  if (gap <= 60) return 3;   // 三十二分
-  if (gap <= 120) return 2;  // 十六分
-  if (gap <= 240) return 1;  // 八分
-  return 0;                  // 四分及更长
+function beamCount(duration) {
+  if (!Number.isFinite(duration) || duration <= 0) return 1;
+  if (duration <= 60) return 3;   // 三十二分
+  if (duration <= 120) return 2;  // 十六分
+  if (duration <= 180) return 2;  // 附点十六分
+  if (duration <= 240) return 1;  // 八分
+  if (duration <= 360) return 1;  // 附点八分
+  return 0;                       // 四分及更长
 }
 
 function segStart(box) {
