@@ -7,6 +7,14 @@
 
 ## [Unreleased]
 
+**修复**
+
+- GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGrace()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制 `class="grace-fret"` 的本音品数，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position`；同一弦前一音与主音距离小于 22 dp 时品数自动上移，避免密集音符的数字互相覆盖。`BeforeBeat` / `OnBeat` 都显示本音；只改谱面显示，不改提前量、发声、报告计数与音频调度。`gpif-trill-grace.test.mjs` 扩到 7 条；真实 `白色公路.gp` 首轨 18 处 `Grace` 输出 18 个本音品数，360 宽无 `NaN`。
+
+**验证**
+
+- 2026-12-06 M16：`gpif-trill-grace.test.mjs` 7/7 通过；GP 引擎全量 118/118 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本 `白色公路.gp` 18 个 `grace-mark` / 18 个 `grace-fret`，无 `NaN`；预览 `dist/m16-preview-360x900.png` 已检查。按用户本轮要求跳过真机验证，未构建 dev APK。
+
 ## [0.2.4] — 2026-12-04
 
 > 版本号 `0.2.4` / `versionCode 145`。从 `0.2.3` 之后的 dev 累积；GP 导入 v2 M1–M15 收口，M13 / M14 / M15 已完成开发侧真机抽查，并经用户确认发布。

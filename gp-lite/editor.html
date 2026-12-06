@@ -7909,7 +7909,7 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       const trill = (item.modifiers || []).find((m) => m.trill)?.trill;
       if (trill) drawTrill(out, { x, y, size }, metrics, color);
       const grace = (item.modifiers || []).find((m) => m.grace)?.grace;
-      if (grace) drawGrace(out, { x, y, size }, color);
+      if (grace) drawGrace(out, { x, y, size }, grace, metrics, color, prev?.x);
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
@@ -8079,14 +8079,33 @@ function drawTrill(out, note, metrics, color) {
   out.push('</g>');
 }
 
-// 装饰音：主音左侧一个斜线小音符，表示主音前极短起音。
-function drawGrace(out, note, color) {
+// 装饰音：主音左侧一个斜线小音符，并标出装饰音自己的品数。
+// 同一弦上前一音过近时把品数移到斜线小音符上方，避免两个音的数字叠在一起。
+function drawGrace(out, note, grace, metrics, color, prevX = null) {
   const x = note.x - note.size * 0.86;
   const y = note.y - 1;
-  out.push('<g class="grace-mark">');
+  const fretValue = Number(grace?.fret);
+  const hasFret = Number.isFinite(fretValue);
+  const fret = hasFret ? String(Math.round(fretValue)) : '';
+  const dense = Number.isFinite(prevX) && note.x - prevX < 22;
+  const labelSize = Math.max(6.5, Math.min(7.5, metrics.modifierFontSize - 1));
+  const labelX = dense ? x - 1.8 : x - 3.2;
+  const labelY = dense ? y - 7.4 : y + 0.6;
+  const anchor = dense ? 'middle' : 'end';
+  const fretAttr = hasFret ? ` data-grace-fret="${fret}"` : '';
+  out.push(`<g class="grace-mark"${fretAttr} data-grace-on-beat="${grace?.on_beat ? 'true' : 'false'}" data-grace-label-position="${dense ? 'above' : 'left'}">`);
   out.push(`<ellipse cx="${round(x)}" cy="${round(y)}" rx="2.1" ry="1.45" transform="rotate(-20 ${round(x)} ${round(y)})" fill="${color.modifier}"/>`);
   out.push(`<line x1="${round(x + 1.4)}" y1="${round(y - 1.1)}" x2="${round(x + 3.8)}" y2="${round(y - 8.5)}" stroke="${color.modifier}" stroke-width="1"/>`);
   out.push(`<line x1="${round(x + 1.1)}" y1="${round(y - 7.2)}" x2="${round(x + 5.5)}" y2="${round(y - 4.2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+  if (hasFret) {
+    out.push(text(labelX, labelY, fret, {
+      size: labelSize,
+      weight: 600,
+      fill: color.modifier,
+      anchor,
+      className: 'grace-fret'
+    }));
+  }
   out.push('</g>');
 }
 function drawSlideIn(out, note, y, slideIn, metrics, color) {
@@ -8337,12 +8356,13 @@ function drawPlayhead(out, score, layout, color, tick) {
   out.push(`<line class="playhead" data-role="playhead" x1="${round(pos.x)}" y1="${round(pos.yTop)}" x2="${round(pos.x)}" y2="${round(pos.yBottom)}" stroke="${color.accent}" stroke-width="1.5" stroke-opacity="0.6"/>`);
 }
 
-function text(x, y, content, { size, weight, fill, anchor }) {
+function text(x, y, content, { size, weight, fill, anchor, className = '' }) {
   const escaped = String(content)
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
-  return `<text x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle">${escaped}</text>`;
+  const classAttr = className ? ` class="${className}"` : '';
+  return `<text${classAttr} x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" dominant-baseline="middle">${escaped}</text>`;
 }
 
 function round(n) {

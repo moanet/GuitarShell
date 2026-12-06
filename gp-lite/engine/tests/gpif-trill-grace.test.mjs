@@ -91,13 +91,48 @@ test('GPIF Trill：按十六分周期生成 4 次交替，长音不被截成普�
   assert.equal(runtime.trill.changes, 4);
 });
 
-test('GPIF Trill / Grace：360 宽谱面画 tr 与斜线小音符且无 NaN', () => {
+test('GPIF Trill / Grace：360 宽谱面画 tr、斜线小音符与本音品数且无 NaN', () => {
   const { score } = parseGpif(scoreXml());
   const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));
   assert.ok(!svg.includes('NaN'));
   assert.equal((svg.match(/class="trill-mark"/g) || []).length, 1);
   assert.equal((svg.match(/class="grace-mark"/g) || []).length, 1);
+  assert.equal((svg.match(/class="grace-fret"/g) || []).length, 1);
+  assert.match(svg, /class="grace-mark" data-grace-fret="5" data-grace-on-beat="false"/);
+  assert.match(svg, /class="grace-fret"[^>]*>5<\/text>/);
 });
+
+test('GPIF Grace：OnBeat 同样显示本音品数', () => {
+  const { score } = parseGpif(scoreXml().replace('<GraceNotes>BeforeBeat</GraceNotes>', '<GraceNotes>OnBeat</GraceNotes>'));
+  const target = score.tracks[0].measures[0].items.find((item) => item.tick === 480);
+  const grace = target.modifiers.find((modifier) => modifier.grace).grace;
+  assert.equal(grace.on_beat, true);
+  assert.equal(grace.lead_ticks, 30);
+
+  const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));
+  assert.match(svg, /class="grace-mark" data-grace-fret="5" data-grace-on-beat="true"/);
+  assert.match(svg, /class="grace-fret"[^>]*>5<\/text>/);
+});
+
+test('GPIF Grace：多个装饰音各自标品数，不合并成一个标记', () => {
+  const twoGraceXml = scoreXml()
+    .replace('<Beats>0 1 2 3</Beats>', '<Beats>0 1 2 3 4</Beats>')
+    .replace(
+      '<Beat id="3"><Rhythm ref="0"/><Notes>103</Notes></Beat>',
+      '<Beat id="3"><GraceNotes>BeforeBeat</GraceNotes><Rhythm ref="1"/><Notes>104</Notes></Beat>\n<Beat id="4"><Rhythm ref="0"/><Notes>103</Notes></Beat>'
+    )
+    .replace(note(103, 3, 4), `${note(103, 3, 4)}\n${note(104, 3, 6)}`);
+  const { score } = parseGpif(twoGraceXml);
+  const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));
+
+  assert.equal((svg.match(/class="grace-mark"/g) || []).length, 2);
+  assert.equal((svg.match(/class="grace-fret"/g) || []).length, 2);
+  assert.match(svg, /class="grace-mark" data-grace-fret="5"/);
+  assert.match(svg, /class="grace-mark" data-grace-fret="6"/);
+  assert.match(svg, /class="grace-fret"[^>]*>5<\/text>/);
+  assert.match(svg, /class="grace-fret"[^>]*>6<\/text>/);
+});
+
 
 test('createToneNote：震音按周期在主音与辅助音之间硬切换', () => {
   const calls = [];

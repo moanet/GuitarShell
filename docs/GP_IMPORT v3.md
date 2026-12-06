@@ -47,7 +47,7 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 | ID  | 批次  | 任务               | 优先级 | 状态  |
 | --- | --- | ---------------- | --- | --- |
-| M16 | 第一批 | 装饰音本音显示          | P1  | 待启动 |
+| M16 | 第一批 | 装饰音本音显示          | P1  | 已完成 |
 | M17 | 第一批 | 和弦图自动化 golden 补强 | P2  | 待启动 |
 | M18 | 第二批 | 双轨导入与二选一播放      | P1  | 待启动 |
 | M19 | 后续  | 双轨同屏（上下两套谱表）    | P3  | 暂不排期 |
@@ -60,37 +60,37 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 装饰音不只是主音左侧一个斜线小音符，还要显示装饰音本音的品数；`BeforeBeat` / `OnBeat` 两种挂法都要成立，多个装饰音不能互相覆盖。
 
-### 现状
+### 实现
 
+* `gpif.js` 的 `graceNotesOf()` 已把 `fret`、`string`、`lead_ticks`、`duration_ticks` 写入 `modifier.grace`，渲染层直接消费，不重新解析 GP。
 
+* `tab-render-svg.js` 的 `drawGrace()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制 `class="grace-fret"` 的本音品数；`grace-mark` 同时带 `data-grace-fret`、`data-grace-on-beat` 与 `data-grace-label-position`，便于测试和后续定位。
 
-* `gpif.js` 的 `graceNotesOf()` 已把 `fret`、`string`、`lead_ticks`、`duration_ticks` 写入 `modifier.grace`。
+* 同一弦上前一音与主音距离小于 22 dp 时，品数自动移到斜线小音符上方；否则放在左侧。这样密集十六分、前一音很近时，本音数字不会和前一音品数重叠。
 
-* `tab-render-svg.js` 的 `drawGrace(out, note, color)` 只画斜线小音符，没有消费 `grace.fret`；真实样本因此只能看到主音，看不到装饰音本音。
-
-* `gpif-trill-grace.test.mjs` 目前只断言 `grace-mark` 存在，没有断言本音数字。
-
-### 代码落点
-
-
-
-* `gp-lite/engine/proto/tab-render-svg.js`：`drawGrace()` 接收 `grace` 元数据，绘制本音品数。
-
-* `gp-lite/engine/tests/gpif-trill-grace.test.mjs`：增加本音文本断言。
-
-* 如需调整布局，只动 `tab-layout.js` 的装饰音占位，不改主音 tick。
+* `gpif-trill-grace.test.mjs` 增加 `grace-fret` 文本、`BeforeBeat` / `OnBeat`、多个装饰音三组断言。
 
 ### 验收
-
-
 
 * 合成样本 1 小节 3 音符：`tr` 与装饰音本音数字同时可见，无 `NaN`。
 
 * `白色公路.gp` 首轨 18 处 `Grace`：每个 `grace-mark` 都带本音品数，360 宽不压住主音、不越出谱面行。
 
-* 真机 `ca14b16` 抽查至少 2 个装饰音，确认本音数字可读；开始前明确告知，结束后交还设备。
+* 真机 `ca14b16` 抽查：本轮按用户要求跳过，改以单测、360 宽 SVG 预览和真实样本计数代替。
 
 * `npm run check` 与 GP 引擎全量单测通过。
+
+### 验收记录
+
+* `node --test gp-lite/engine/tests/gpif-trill-grace.test.mjs`：7/7 通过，覆盖 `BeforeBeat`、`OnBeat`、多个装饰音与 360 宽无 `NaN`。
+
+* GP 引擎全量单测：118/118 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。
+
+* `白色公路.gp` 首轨 18 处 `Grace`：18 个 `grace-mark`、18 个 `grace-fret`，18 个品数均已输出，无 `NaN`。
+
+* 360 宽预览 `dist/m16-preview-360x900.png`：第 1 / 2 / 3 / 5 小节本音数字可见，未压住主音；密集位置自动上移。
+
+* 真机验证：按用户本轮明确要求跳过；未构建 dev APK。
 
 ### 边界
 
