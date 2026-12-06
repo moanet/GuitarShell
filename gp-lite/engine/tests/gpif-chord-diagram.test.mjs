@@ -130,6 +130,34 @@ test('M13 高把位 D：GP 自定义 Voicing 覆盖内置开把位，横按与 5
   assert.ok(group.includes('<rect '), '高把位 D 缺少横按胶囊');
 });
 
+test('M17 golden：GP DiagramCollection 自定义 Voicing SVG 稳定', () => {
+  const xml = fs.readFileSync(new URL('./fixtures/gp7-chord-diagrams.gpif', import.meta.url), 'utf8');
+  const { score } = parseGpif(xml);
+  const svg = renderTabSVG(score, layoutTab(score, { width: 1200, showChordDiagrams: true }), {});
+  assert.ok(!svg.includes('NaN'));
+
+  const groups = [...svg.matchAll(/<g class="chord-diagram"[\s\S]*?<\/g>/g)].map((match) => match[0]);
+  assert.equal(groups.length, 8);
+  assert.equal(
+    [...new Set(groups.map((group) => group.match(/data-chord="([^"]+)"/)?.[1]))].sort().join(','),
+    'C,Cm,D,Dm'
+  );
+  assert.ok(groups.some((group) => group.includes('data-chord="C"') && group.includes('data-base-fret="1"')));
+  assert.ok(groups.some((group) => group.includes('data-chord="Cm"') && group.includes('data-base-fret="1"')));
+  const highD = groups.find((group) => group.includes('data-chord="D"') && group.includes('data-base-fret="5"'));
+  const highDm = groups.find((group) => group.includes('data-chord="Dm"') && group.includes('data-base-fret="5"'));
+  assert.ok(highD);
+  assert.ok(highDm);
+  for (const group of [highD, highDm]) {
+    assert.ok(group.includes('data-source="gp"'));
+    assert.ok(group.includes('>5fr<'));
+    assert.ok(group.includes('<rect '), '高把位和弦缺少横按胶囊');
+  }
+
+  const expected = fs.readFileSync(new URL('../proto/snapshots/tab-gp-chord-diagram.svg', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+  assert.equal(svg, expected);
+});
+
 test('M13 非 6 弦 Diagram 不采用，回退内置库', () => {
   const entry = resolveChordEntry('D', {
     diagram: { string_count: 7, base_fret: 1, frets: [{ string: 1, fret: 1 }], fingers: [] }

@@ -11,9 +11,15 @@
 
 - GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGrace()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制 `class="grace-fret"` 的本音品数，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position`；`tab-layout.js` 新增 `graceGapsOf()`，在装饰音目标音前预留 14 dp 横向空隙，`tickToX()` 从行宽中扣除这段空隙，`xToTick()` 改用二分反查，避免第 1 / 3 / 5 小节数字与前音重叠；同一弦前一音与主音距离小于 22 dp 时仍保留品数上移兜底。`BeforeBeat` / `OnBeat` 都显示本音；只改谱面显示，不改提前量、发声、报告计数与音频调度。`gpif-trill-grace.test.mjs` 扩到 8 条；真实 `白色公路.gp` 首轨 18 处 `Grace` 输出 18 个本音品数，360 宽无 `NaN`。
 
+**测试**
+
+- GP 和弦图 golden（M17）：`gpif-chord-diagram.test.mjs` 新增 1200 宽 golden 用例，使用 `fixtures/gp7-chord-diagrams.gpif` 断言 8 张图、C / Cm / D / Dm、`baseFret=5` 的 D / Dm、`data-source="gp"`、`5fr` 与横按胶囊，再与 `proto/snapshots/tab-gp-chord-diagram.svg` 逐字对比；快照读取按 CRLF → LF 归一化。
+
 **验证**
 
 - 2026-12-06 M16：`gpif-trill-grace.test.mjs` 8/8 通过；GP 引擎全量 119/119 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本 `白色公路.gp` 18 个 `grace-mark` / 18 个 `grace-fret`，无 `NaN`，第 1 小节前音与装饰音中心距≥24 dp；预览 `dist/m16-preview-360x900.png` 已检查。按用户本轮要求跳过真机验证，未构建 dev APK。
+
+- 2026-12-06 M17：`gpif-chord-diagram.test.mjs` 6/6 通过；GP 引擎全量 120/120 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。只补测试与快照，未改和弦图渲染行为。
 
 ## [0.2.4] — 2026-12-04
 

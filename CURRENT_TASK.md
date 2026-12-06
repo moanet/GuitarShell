@@ -1,9 +1,9 @@
 # CURRENT_TASK-0.2.4-dev-gp-v3
 
-> 状态：M16 已完成，M17 待启动（2026-12-06）
+> 状态：M16 已完成，M17 已完成，M18 待启动（2026-12-06）
 > 基线：`0.2.4` / `versionCode 145`（已发布）
 > 目标版本：未锁定
-> 当前批次：GP 导入 v3 第一批 `M16–M17`；第二批 `M18` 二选一播放
+> 当前批次：GP 导入 v3 第一批 `M16–M17` 已完成；下一步 `M18` 二选一播放
 > 关联方案：[docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md)
 > 上一版：[docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)，已冻结
 > 音频专项：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，独立版本，不进 v3
@@ -15,7 +15,7 @@
 v2 已冻结。v3 接三个非音频缺口：前两个从 v2 转出，第三个是用户新定的双轨能力。
 
 1. `M16` 装饰音本音显示：已完成。`drawGrace()` 消费 `grace.fret`，斜线小音符旁显示本音品数；布局在装饰音目标音前预留 14 dp 横向空隙，密集位置仍保留上移兜底。真实样本 `白色公路.gp` 首轨 18 处 `Grace` 均已显示，用户本轮明确跳过真机验证。
-2. `M17` 和弦图自动化 golden 补强：M6 已有结构断言，但缺少针对 `DiagramCollection` 自定义 Voicing 的独立 SVG golden；补快照或书面豁免。
+2. `M17` 和弦图自动化 golden 补强：已完成。新增 `tab-gp-chord-diagram.svg` 与专项 golden，覆盖 C / Cm / D / Dm、`baseFret=5` 的 D / Dm、`data-source="gp"`、`5fr` 与横按胶囊。
 3. `M18` 双轨导入与二选一播放：同一份 GP 保留两条 6 弦非打击乐轨；播放页只显示、只播放当前选中的 A 或 B，切轨保留播放位置；不做上下同屏，双轨同屏留 M19 后续候选。
 
 M8–M12 的音频听感 / 音高问题 A1–A6 不在本任务书内，统一留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本开发。
@@ -25,7 +25,7 @@ M8–M12 的音频听感 / 音高问题 A1–A6 不在本任务书内，统一�
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
 | M16 | 装饰音本音显示 | P1 | `drawGrace()` 消费 `grace.fret`，在斜线小音符旁显示本音品数；`BeforeBeat` / `OnBeat` 都成立，多个装饰音不互相覆盖；目标音前留出数字可读间距 | 已完成 |
-| M17 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖高把位 `baseFret=5`、横按、`data-source="gp"`；或书面豁免关闭 | 待启动 |
+| M17 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖 C / Cm / D / Dm、高把位 `baseFret=5`、横按、`data-source="gp"`、`5fr` | 已完成 |
 | M18 | 双轨导入与二选一播放 | P1 | 导入并保留两条 6 弦非打击乐轨；播放页只显示、只播放当前选中 A 或 B，切轨保留播放位置；不做上下同屏、七弦、GP3–GP5 与曲中变速 | 待启动 |
 
 ## 验收标准
@@ -56,5 +56,7 @@ M8–M12 的音频听感 / 音高问题 A1–A6 不在本任务书内，统一�
 - 2026-12-06 M16：`drawGrace()` 接收 `grace` / `metrics`，输出 `grace-fret` 本音品数；同一弦前一音过近时自动上移。`gpif-trill-grace.test.mjs` 扩到 7 条，覆盖 `BeforeBeat`、`OnBeat`、多个装饰音与 360 宽无 `NaN`。`npm run check` 通过；GP 引擎全量 118/118 通过；`白色公路.gp` 首轨 18 处 `Grace` 输出 18 个 `grace-fret`，无 `NaN`。360 宽预览 `dist/m16-preview-360x900.png` 已检查。按用户要求跳过真机，未构建 dev APK。
 
 - 2026-12-06 M16 间距修正：用户指出第 1、3、5 小节装饰音品数仍与前音重叠。`tab-layout.js` 新增 `graceGapsOf()`，在装饰音目标 tick 前预留 14 dp；`tickToX()` 从行宽中扣除这段空隙，`xToTick()` 改为二分反查并补边界夹紧。`gpif-trill-grace.test.mjs` 扩到 8 条，新增真实样本中心距 ≥24 dp 与坐标往返断言。`node --test gp-lite/engine/tests/*.test.mjs` 119/119 通过；`npm run check` 通过；已重建 `player.html` / `editor.html`。360 宽预览第 1 小节 G 弦已呈 `0·2 2/4` 分离效果，第 3 / 5 小节同模式。
+
+- 2026-12-06 M17：`gpif-chord-diagram.test.mjs` 新增 golden 用例，使用 `fixtures/gp7-chord-diagrams.gpif` 在 1200 宽渲染，断言 8 张图、C / Cm / D / Dm、`baseFret=5` 的 D / Dm、`data-source="gp"`、`5fr` 与横按胶囊，再与 `proto/snapshots/tab-gp-chord-diagram.svg` 逐字对比。快照读取按 CRLF → LF 归一化，写入保持 LF。专项 6/6 通过；GP 引擎全量 120/120 通过；`npm run check` 通过。只补测试与快照，未改渲染行为。
 
 每完成一项，回写本任务书、[docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) 与 `CHANGELOG.md` 的 `[Unreleased]`；阶段结束立即归档本文件并新建下一份 `CURRENT_TASK.md`。

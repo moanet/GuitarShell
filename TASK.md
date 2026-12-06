@@ -112,7 +112,7 @@
 
 ## 4. 活跃待办
 
-当前 M16 已完成，M17 待启动；GP 导入 v3 任务书已建立（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一；M19 同屏后续候选，暂不排期）。`0.2.4` 已发布，M13–M15 已随版发布；v2 已冻结，M8–M12 音频听感问题 A1–A6 留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本，不进 v3。下一轮从 `dev` 开始。
+当前 M16、M17 已完成，M18 待启动；GP 导入 v3 任务书已建立（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一；M19 同屏后续候选，暂不排期）。`0.2.4` 已发布，M13–M15 已随版发布；v2 已冻结，M8–M12 音频听感问题 A1–A6 留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本，不进 v3。下一轮从 `dev` 开始。
 
 下一轮：
 
@@ -138,7 +138,7 @@
 | M3 | 第一批 | 嵌套反复解析修正 | P0 | 17 bars 为共享起点内外两层反复；正确 `play_order` 24 步、总 tick `45120`，第一遍落 m14、第二遍落 m15；简单反复 / count > 2 / 一二结尾不回归 | 已完成 |
 | M4 | 第一批 | 上扫 / 下扫音频差异 | P1 | 上扫高音弦先出，下扫低音弦先出；同一和弦 A/B 可辨，单测断言起音顺序，真机听感复核 | 已完成 |
 | M5 | 第二批 | 琶音识别与音效 | P1 | `Arpeggio` 进入 `beatStrum` / 音频事件；谱面标记与逐音错开发声，明确上 / 下行；补真实样本与单测 | 已完成 |
-| M6 | 第二批 | 和弦指法图自动化专项断言 | P0 | 解析 `DiagramCollection`，断言和弦名、弦位、品位、`start_tick` / `end_tick`；补 SVG / 截图 golden；不能只靠人工看图 | 结构断言完成；golden 补强转 v3 M17 |
+| M6 | 第二批 | 和弦指法图自动化专项断言 | P0 | 解析 `DiagramCollection`，断言和弦名、弦位、品位、`start_tick` / `end_tick`；补 SVG / 截图 golden；不能只靠人工看图 | 结构断言完成；golden 已在 v3 M17 完成 |
 | M7 | 第二批 | 真实样本缺口补齐 | P0 | 双附点、混合 / 跨小节 tuplet、真实 Note 级 PalmMute / Staccato、真实 3/4 歌曲、repeat close 后多小节 trailing ending、多行歌词 Offset、Slide Flags `8/64/128`；每项真实样本 + 测试，或书面豁免；核对报告四类计数 | 已完成 |
 | M8 | 第三批 | 推弦 / 预推弦 / 释放 | P1 | `Bended` / `Bend` 的时间点与目标音高进入谱面和发声；报告不再记为降级 | 谱面 / 报告完成；音频转独立音频版本 A1 |
 | M9 | 第三批 | 普通揉弦（`Vibrato`） | P1 | 只做普通揉弦的谱面标记与周期音高变化；`VibratoWTremBar` 不做 | 谱面 / 报告完成；音频转独立音频版本 A2 |
@@ -154,7 +154,7 @@
 | ID | 批次 | 任务 | 优先级 | 验收口径 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | M16 | 第一批 | 装饰音本音显示 | P1 | `drawGrace()` 消费 `grace.fret`，斜线小音符旁显示本音品数；`BeforeBeat` / `OnBeat` 都成立；目标音前预留 14 dp 横向间距；`白色公路.gp` 首轨 18 处可见；只改谱面显示 | 已完成（跳过真机） |
-| M17 | 第一批 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖 `baseFret=5` / 横按 / `data-source="gp"`；或书面豁免关闭 | 待启动 |
+| M17 | 第一批 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖 C / Cm / D / Dm、`baseFret=5` / 横按 / `data-source="gp"` / `5fr` | 已完成 |
 | M18 | 第二批 | 双轨导入与二选一播放 | P1 | 两条 6 弦非打击乐轨；只显示、只播放当前选中 A 或 B，切轨保留位置；不做上下同屏、七弦、GP3–GP5、曲中变速 | 待启动 |
 | M19 | 后续 | 双轨同屏 | P3 | A/B 上下两套谱表、共享播放线、独立静音 / 独奏；在 M18 数据稳定后再做 | 暂不排期 |
 

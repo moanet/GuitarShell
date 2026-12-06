@@ -48,7 +48,7 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 | ID  | 批次  | 任务               | 优先级 | 状态  |
 | --- | --- | ---------------- | --- | --- |
 | M16 | 第一批 | 装饰音本音显示          | P1  | 已完成 |
-| M17 | 第一批 | 和弦图自动化 golden 补强 | P2  | 待启动 |
+| M17 | 第一批 | 和弦图自动化 golden 补强 | P2  | 已完成 |
 | M18 | 第二批 | 双轨导入与二选一播放      | P1  | 待启动 |
 | M19 | 后续  | 双轨同屏（上下两套谱表）    | P3  | 暂不排期 |
 
@@ -118,9 +118,9 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 
 
-* `gp-lite/engine/tests/gpif-chord-diagram.test.mjs`：新增 golden 对比用例。
+* `gp-lite/engine/tests/gpif-chord-diagram.test.mjs`：新增 `M17 golden` 用例，先断言 8 张图、C / Cm / D / Dm 四种和弦名、`baseFret=5` 的 D / Dm、`data-source="gp"`、`5fr` 与横按胶囊，再与快照逐字对比。
 
-* `gp-lite/engine/proto/snapshots/`：新增 `tab-gp-chord-diagram.svg` 或同类命名快照。
+* `gp-lite/engine/proto/snapshots/tab-gp-chord-diagram.svg`：新增 1200 宽完整 SVG 快照；读取时按 CRLF → LF 归一化，写入快照保持 LF。
 
 * 使用现有 `fixtures/gp7-chord-diagrams.gpif`，不新增真实样本依赖。
 
@@ -133,6 +133,16 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 * 快照按 CRLF 归一化后稳定；渲染器无意改动时测试失败。
 
 * 专项与全量测试通过，360 宽无 `NaN`。
+
+### 验收记录
+
+* `node --test gp-lite/engine/tests/gpif-chord-diagram.test.mjs`：6/6 通过，其中 M17 golden 断言 8 张图、四种和弦名与高把位 D / Dm 的 `5fr` / 横按胶囊，完整 SVG 与 `tab-gp-chord-diagram.svg` 一致。
+
+* GP 引擎全量单测：120/120 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。
+
+* 快照文件为 LF；读取测试会归一化 CRLF，跨平台检出不会因换行差异误报。
+
+* 边界：只补测试与快照，未改和弦图渲染行为。
 
 ### 豁免口径
 
