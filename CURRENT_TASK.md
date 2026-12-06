@@ -20,5 +20,5 @@
 
 ## 待规划
 
-- GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布并归档。
+- GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布并归档，v3 文档已冻结。
 - 音频 A1–A6 仍留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本排期。
