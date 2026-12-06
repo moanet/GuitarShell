@@ -60,10 +60,11 @@ export function renderTabSVG(score, layout, options = {}) {
   // 渲染阶段的 Warning 不混进 parser 的 issues；页面把两者合并展示。
   layout.issues = [];
 
-  // tie 目标目前不是独立 note 事件：由源音 + tie.tick 合成目标音，
-  // 既补目标品数字，也让它参与节奏符干收集。已有目标 note 时不重复。
-  const tieTargets = collectTieTargets(score, layout);
-  const stringLabels = stringLabelsForTuning(score?.tracks?.[layout.trackIndex ?? 0]?.tuning?.strings);
+  const isPair = Boolean(layout.pair && Array.isArray(layout.lanes) && layout.lanes.length > 1);
+  const tieTargets = isPair ? null : collectTieTargets(score, layout);
+  const stringLabels = isPair
+    ? null
+    : stringLabelsForTuning(score?.tracks?.[layout.trackIndex ?? 0]?.tuning?.strings);
 
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">`);
   out.push(`<rect x="0" y="0" width="${round(width)}" height="${round(height)}" fill="${color.surface}"/>`);
@@ -72,38 +73,79 @@ export function renderTabSVG(score, layout, options = {}) {
   const windowed = Array.isArray(options.systems) || offsetY !== 0;
   if (windowed) out.push(`<g${offsetY ? ` transform="translate(0,${-round(offsetY)})"` : ''}>`);
 
+  if (isPair && systems.some((system) => system.pairIndex === 0)) {
+    drawPairHeader(out, layout, color, options);
+  }
+
   if (options.loopRange) drawLoopHighlights(out, systems, options.loopRange, color);
 
-  for (const system of systems) {
-    drawTuningLabel(out, system, layout, color);
-    drawStaffLines(out, system, layout, color);
-    drawStringLabels(out, system, layout, color, stringLabels);
-    drawBarlines(out, system, color);
-    drawRepeatMarks(out, system, color);
-    drawNavigationMarks(out, system, color);
-    drawMeasureNumbers(out, system, color);
-    drawTimeSignatureChanges(out, system, color);
-    drawRests(out, system, layout, color);
-    drawStrumArrows(out, system, layout, color, tieTargets);
-    drawRhythmStems(out, system, layout, color, tieTargets);
-    const anchors = drawChordDiagrams(out, system, layout, color);
-    drawChords(out, system, layout, color, anchors, {
-      showDegrees: Boolean(options.showDegrees),
-      keySignature: score.metadata.key_signature
-    });
-    drawNotes(out, system, layout, color);
-    drawTuplets(out, system, layout, color);
-    drawPalmMutes(out, system, layout, color);
-    drawLyrics(out, system, layout, color);
-  }
+  if (isPair) {
+    for (const lane of layout.lanes) {
+      const laneLayout = lane.layout;
+      const laneSystems = systems.filter((system) => system.laneIndex === lane.index);
+      if (!laneSystems.length) continue;
+      const laneTargets = collectTieTargets(score, laneLayout);
+      const laneLabels = stringLabelsForTuning(score?.tracks?.[lane.trackIndex]?.tuning?.strings);
+      for (const system of laneSystems) {
+        drawPairLaneBadge(out, system, lane, color);
+        drawTuningLabel(out, system, laneLayout, color);
+        drawStaffLines(out, system, laneLayout, color);
+        drawStringLabels(out, system, laneLayout, color, laneLabels);
+        drawBarlines(out, system, color);
+        drawRepeatMarks(out, system, color);
+        drawNavigationMarks(out, system, color);
+        drawMeasureNumbers(out, system, color);
+        drawTimeSignatureChanges(out, system, color);
+        drawRests(out, system, laneLayout, color);
+        drawStrumArrows(out, system, laneLayout, color, laneTargets);
+        drawRhythmStems(out, system, laneLayout, color, laneTargets);
+        const anchors = drawChordDiagrams(out, system, laneLayout, color);
+        drawChords(out, system, laneLayout, color, anchors, {
+          showDegrees: Boolean(options.showDegrees),
+          keySignature: score.metadata.key_signature
+        });
+        drawNotes(out, system, laneLayout, color);
+        drawTuplets(out, system, laneLayout, color);
+        drawPalmMutes(out, system, laneLayout, color);
+        drawLyrics(out, system, laneLayout, color);
+      }
+      for (const system of laneSystems) {
+        drawTieTargetNotes(out, system, laneLayout, color, laneTargets);
+      }
+      drawTies(out, score, laneLayout, color, { tieYOffset, systems: laneSystems });
+    }
+  } else {
+    for (const system of systems) {
+      drawTuningLabel(out, system, layout, color);
+      drawStaffLines(out, system, layout, color);
+      drawStringLabels(out, system, layout, color, stringLabels);
+      drawBarlines(out, system, color);
+      drawRepeatMarks(out, system, color);
+      drawNavigationMarks(out, system, color);
+      drawMeasureNumbers(out, system, color);
+      drawTimeSignatureChanges(out, system, color);
+      drawRests(out, system, layout, color);
+      drawStrumArrows(out, system, layout, color, tieTargets);
+      drawRhythmStems(out, system, layout, color, tieTargets);
+      const anchors = drawChordDiagrams(out, system, layout, color);
+      drawChords(out, system, layout, color, anchors, {
+        showDegrees: Boolean(options.showDegrees),
+        keySignature: score.metadata.key_signature
+      });
+      drawNotes(out, system, layout, color);
+      drawTuplets(out, system, layout, color);
+      drawPalmMutes(out, system, layout, color);
+      drawLyrics(out, system, layout, color);
+    }
 
-  // 跨系统 tie 的目标音必须晚于所有系统的底色/弦线绘制，
-  // 否则会被目标系统的白底盖住（源系统先渲染、目标系统后渲染）。
-  for (const system of systems) {
-    drawTieTargetNotes(out, system, layout, color, tieTargets);
-  }
+    // 跨系统 tie 的目标音必须晚于所有系统的底色/弦线绘制，
+    // 否则会被目标系统的白底盖住（源系统先渲染、目标系统后渲染）。
+    for (const system of systems) {
+      drawTieTargetNotes(out, system, layout, color, tieTargets);
+    }
 
-  drawTies(out, score, layout, color, { tieYOffset, systems });
+    drawTies(out, score, layout, color, { tieYOffset, systems });
+  }
 
   if (options.playheadTick !== null && options.playheadTick !== undefined) {
     drawPlayhead(out, score, layout, color, options.playheadTick);
@@ -124,6 +166,81 @@ function drawLoopHighlights(out, systems, range, color) {
       out.push(`<rect class="loop-highlight" data-loop-highlight="${bar}" x="${round(box.x)}" y="${round(system.y)}" width="${round(box.width)}" height="${round(system.height)}" fill="${color.accent}" fill-opacity="0.075" stroke="${color.accent}" stroke-opacity="0.32" stroke-width="1" pointer-events="none"/>`);
     }
   }
+}
+
+function drawPairHeader(out, layout, color, options) {
+  const header = layout.pairHeader;
+  if (!header) return;
+  const mute = Array.isArray(options.pairMute) ? options.pairMute : [];
+  const solo = Array.isArray(options.pairSolo) ? options.pairSolo : [];
+  // A 轨头固定在页面顶部；B 轨头紧贴 A 谱表下方、B 谱表上方，而不是两行都堆在页顶。
+  const firstB = (layout.systems || []).find((system) => system.laneIndex === 1 && system.pairIndex === 0);
+  const tops = header.rows.map((row, index) => (
+    index === 0 || !firstB
+      ? header.padTop + index * header.rowBlock
+      : firstB.y - header.rowBlock
+  ));
+  out.push(`<g class="pair-header" data-pair-header="1">`);
+  header.rows.forEach((row, index) => {
+    const top = tops[index];
+    const center = top + header.rowHeight / 2;
+    const isMuted = Boolean(mute[row.trackIndex]);
+    const isSolo = Boolean(solo[row.trackIndex]);
+    out.push(`<g class="pair-track-head" data-pair-track-head="${row.trackIndex}" data-pair-lane="${row.lane}">`);
+    out.push(`<rect x="0" y="${round(top)}" width="${round(layout.width)}" height="${header.rowHeight}" fill="${color.surface}" fill-opacity="0.94"/>`);
+    if (index > 0) {
+      out.push(`<line x1="0" y1="${round(top)}" x2="${round(layout.width)}" y2="${round(top)}" stroke="${color.staffLine}" stroke-opacity="0.18" stroke-width="0.8"/>`);
+    }
+    out.push(`<circle cx="13" cy="${round(center)}" r="8.5" fill="${row.lane === 'A' ? color.accent : color.barline}" fill-opacity="0.9"/>`);
+    out.push(text(13, center + 0.4, row.lane, {
+      size: 9,
+      weight: 700,
+      fill: color.surface,
+      anchor: 'middle'
+    }));
+    out.push(text(27, center - 5.6, `${row.lane} · ${row.name}`, {
+      size: 11,
+      weight: 600,
+      fill: color.fret,
+      anchor: 'start',
+      className: 'pair-track-name'
+    }));
+    out.push(text(27, center + 7.2, `${row.capoLabel} · ${row.tuning}`, {
+      size: 9,
+      weight: 500,
+      fill: color.muted,
+      anchor: 'start',
+      className: 'pair-track-meta'
+    }));
+    drawPairToggle(out, layout.width - 56, center - 10, 'M', row.trackIndex, isMuted, 'mute', color);
+    drawPairToggle(out, layout.width - 22, center - 10, 'S', row.trackIndex, isSolo, 'solo', color);
+    out.push('</g>');
+  });
+  out.push('</g>');
+}
+
+function drawPairToggle(out, x, y, label, trackIndex, active, action, color) {
+  out.push(`<g class="pair-toggle${active ? ' is-active' : ''}" data-pair-action="${action}" data-pair-track="${trackIndex}" data-active="${active ? '1' : '0'}" style="cursor:pointer">`);
+  // 可见胶囊 20×20，实际触控区扩到 32×32，避免真机上点不中。
+  out.push(`<rect x="${round(x - 6)}" y="${round(y - 6)}" width="32" height="32" fill="${color.surface}" fill-opacity="0.01"/>`);
+  out.push(`<rect x="${round(x)}" y="${round(y)}" width="20" height="20" rx="5" fill="${active ? color.accent : color.surface}" fill-opacity="${active ? '1' : '0.01'}" stroke="${active ? color.accent : color.barline}" stroke-opacity="${active ? '1' : '0.55'}" stroke-width="1"/>`);
+  out.push(text(x + 10, y + 10.4, label, {
+    size: 9,
+    weight: 700,
+    fill: active ? color.surface : color.muted,
+    anchor: 'middle'
+  }));
+  out.push('</g>');
+}
+
+function drawPairLaneBadge(out, system, lane, color) {
+  out.push(text(4, system.staffTop + 5, lane.lane, {
+    size: 8,
+    weight: 700,
+    fill: color.stringLabel,
+    anchor: 'start',
+    className: 'pair-lane-badge'
+  }));
 }
 
 function drawStaffLines(out, system, layout, color) {  for (const k of system.strings) {
@@ -1311,6 +1428,18 @@ function addTieWarning(layout, message) {
 function drawPlayhead(out, score, layout, color, tick) {
   const pos = locateTick(score, layout, tick);
   if (!pos) return;
+  if (layout.pair) {
+    const measureIndex = pos.measure?.index;
+    const rows = (layout.systems || []).filter((system) => (
+      (system.measures || []).some((box) => box.index === measureIndex)
+    ));
+    if (rows.length) {
+      const yTop = Math.min(...rows.map((system) => system.staffTop));
+      const yBottom = Math.max(...rows.map((system) => system.staffBottom + 38));
+      out.push(`<line class="playhead" data-role="playhead" x1="${round(pos.x)}" y1="${round(yTop)}" x2="${round(pos.x)}" y2="${round(yBottom)}" stroke="${color.accent}" stroke-width="1.5" stroke-opacity="0.6"/>`);
+      return;
+    }
+  }
   out.push(`<line class="playhead" data-role="playhead" x1="${round(pos.x)}" y1="${round(pos.yTop)}" x2="${round(pos.x)}" y2="${round(pos.yBottom)}" stroke="${color.accent}" stroke-width="1.5" stroke-opacity="0.6"/>`);
 }
 

@@ -37,7 +37,8 @@ export function locateTick(score, layout, globalTick) {
   const systems = layout?.systems || [];
   if (!measures.length || !systems.length) return null;
 
-  const total = scoreTotalTicks(score, layout?.trackIndex ?? 0);
+  const total = (Array.isArray(layout?.trackIndexes) ? layout.trackIndexes : [layout?.trackIndex ?? 0])
+    .reduce((max, index) => Math.max(max, scoreTotalTicks(score, index)), 0);
   const tick = Math.min(Math.max(Number(globalTick) || 0, 0), total);
   let measure = measures.find((m) => tick >= m.start_tick && tick < m.start_tick + m.capacity);
   if (!measure) measure = measures[measures.length - 1];

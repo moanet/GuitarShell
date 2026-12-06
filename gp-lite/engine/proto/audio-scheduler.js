@@ -602,15 +602,41 @@ function compareNoteEvent(a, b) {
 }
 
 // P3 的统一事件表：click 与演奏事件按 tick 合并；同一 tick 先 click、再按扫弦/弦号排单音。
-export function buildAudioEvents(score, { click = true, notes = true, playPlan = null, loopStartScoreTick = null } = {}) {
+// M19：trackIndexes 可同时生成两条轨的演奏事件；每个音符事件带 trackIndex / capo，页面按轨静音、独奏。
+export function buildAudioEvents(score, options = {}) {
+  const {
+    click = true,
+    notes = true,
+    playPlan = null,
+    loopStartScoreTick = null,
+    trackIndex = 0,
+    trackIndexes = null
+  } = options;
+  const indexes = (Array.isArray(trackIndexes) ? trackIndexes : [trackIndex])
+    .map((value) => Number(value))
+    .filter((value, position, list) => Number.isInteger(value) && value >= 0 && list.indexOf(value) === position);
+  const primary = indexes[0] ?? 0;
   const events = [];
-  if (click) events.push(...buildClickEvents(score));
-  if (notes) events.push(...buildPerformanceEvents(score, { loopStartTick: loopStartScoreTick }));
+  if (click) events.push(...buildClickEvents(score, { trackIndex: primary }));
+  if (notes) {
+    for (const index of indexes) {
+      const trackEvents = buildPerformanceEvents(score, { ...options, trackIndex: index, loopStartTick: loopStartScoreTick });
+      const capo = Number(score?.tracks?.[index]?.capo) || 0;
+      trackEvents.forEach((event) => {
+        event.trackIndex = index;
+        event.track = index;
+        // 单轨仍由页面的全局变调夹控制；同屏才按每轨自己的 capo 移调。
+        if (indexes.length > 1) event.capo = capo;
+      });
+      events.push(...trackEvents);
+    }
+  }
   const rank = (event) => (event.role === 'note' ? 1 : 0);
   const ranked = events.sort((a, b) => (
     a.tick - b.tick ||
     rank(a) - rank(b) ||
     (Number(a.offsetSeconds) || 0) - (Number(b.offsetSeconds) || 0) ||
+    (a.trackIndex || 0) - (b.trackIndex || 0) ||
     (a.string || 0) - (b.string || 0)
   ));
   return playPlan?.steps?.length ? remapForPlayPlan(ranked, playPlan) : ranked;

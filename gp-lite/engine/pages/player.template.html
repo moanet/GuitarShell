@@ -712,7 +712,7 @@
       <button class="bpm-reset" id="bpm-reset" type="button" title="回到曲谱原速" hidden>原速</button>
     </div>
   </div>
-  <div class="more-section tab-only">
+  <div class="more-section tab-only" id="capo-section">
     <span class="more-label">变调夹</span>
     <select class="select" id="capo" aria-label="变调夹品位" title="只移播放音高，不改谱面和弦名">
       <option value="0" selected>关</option>
@@ -771,7 +771,7 @@ const { parse } = MODULES['parser.js'];
 const { buildPlayPlan, playTickToScoreTick } = MODULES['play-plan.js'];
 const { resolveCapo } = MODULES['model.js'];
 const { importGpBytes } = MODULES['gpif.js'];
-const { layoutTab } = MODULES['tab-layout.js'];
+const { layoutTab, layoutTabPair } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
 const { buildAudioEvents, AudioScheduler } = MODULES['audio-scheduler.js'];
@@ -837,6 +837,7 @@ const bpmDown = $('bpm-down');
 const bpmUp = $('bpm-up');
 const bpmReset = $('bpm-reset');
 const capoSelect = $('capo');
+const capoSection = $('capo-section');
 const countInOn = $('countin-on');
 const countInSelect = $('countin');
 const loopBox = $('loop');
@@ -950,6 +951,9 @@ let currentTab = null;
 let currentChordPro = null;
 let currentGpScore = null;
 let currentTrackIndex = 0;
+let currentViewMode = 'single';
+let pairMute = [false, false];
+let pairSolo = [false, false];
 let playMode = 'tab';
 let currentSource = '';
 let currentName = 'first-study.gtm';
@@ -1303,8 +1307,7 @@ function syncLoopOptions(reset = false) {
     loopEndSelect.disabled = true;
     return;
   }
-  const measures = currentTab?.score?.tracks?.[0]?.measures || [];
-  const count = measures.length;
+  const count = currentTab?.measures || 0;
   const previousStart = Number(loopStartSelect.value) || 1;
   const previousEnd = Number(loopEndSelect.value) || Math.min(4, count || 1);
   const fill = (select, selected) => {
@@ -1335,7 +1338,7 @@ function syncLoopOptions(reset = false) {
 }
 
 function normalizeLoopRange(changed = 'toggle') {
-  const count = currentTab?.score?.tracks?.[0]?.measures?.length || 0;
+  const count = currentTab?.measures || 0;
   if (!count) return;
   let start = Math.max(1, Math.min(count, Number(loopStartSelect.value) || 1));
   let end = Math.max(1, Math.min(count, Number(loopEndSelect.value) || start));
@@ -1579,7 +1582,7 @@ function loopStatusText(tick, tempo, loop = playState?.loop) {
 }
 
 function currentMeasureCount() {
-  return currentTab?.score?.tracks?.[0]?.measures?.length || 0;
+  return currentTab?.measures || 0;
 }
 
 function currentLoopState() {
@@ -1750,6 +1753,15 @@ function updateMeta() {
   if (!currentTab) return;
   const time = currentTab.time || { numerator: 4, denominator: 4 };
   const key = currentTab.score?.metadata?.key_signature;
+  if (currentTab.viewMode === 'pair') {
+    setMetaChips([
+      `${time.numerator}/${time.denominator}`,
+      key ? `Key ${key}` : '',
+      `${currentTab.measures} 小节`,
+      '双轨同屏'
+    ]);
+    return;
+  }
   const tuning = currentTab.score?.tracks?.[0]?.tuning;
   const tuningName = tuningDisplayName(tuning?.strings, tuning?.name);
   setMetaChips([
@@ -1885,7 +1897,8 @@ function makeClick(at, event) {
 
 // M4 P3-tone-min：音色只由 tone-voices.js 决定，调度器仍然只认 createNote。
 function makeNote(at, event) {
-  const midi = capoMidi(event.midi);
+  const capo = event.capo != null && Number.isFinite(Number(event.capo)) ? Number(event.capo) : currentCapo;
+  const midi = capoMidi(event.midi, capo);
   if (midi == null) return null;
   if (firstNoteMidi == null) firstNoteMidi = midi;
   lastNoteMidi = midi;
@@ -1894,14 +1907,14 @@ function makeNote(at, event) {
   const bends = Array.isArray(event.bends)
     ? event.bends
       .map((bend) => {
-        const target = capoMidi(bend.midi);
+        const target = capoMidi(bend.midi, capo);
         return target == null ? null : { ...bend, midi: target };
       })
       .filter(Boolean)
     : [];
   const trill = event.trill
     ? (() => {
-      const target = capoMidi(event.trill.midi);
+      const target = capoMidi(event.trill.midi, capo);
       return target == null ? null : { ...event.trill, midi: target };
     })()
     : null;
@@ -2000,10 +2013,10 @@ function setNoteVolume(value, { save = true, announce = false } = {}) {
   return next;
 }
 
-function capoMidi(midi) {
+function capoMidi(midi, capo = currentCapo) {
   const value = Number(midi);
   if (!Number.isFinite(value)) return null;
-  return Math.max(0, Math.min(127, value + currentCapo));
+  return Math.max(0, Math.min(127, value + Number(capo || 0)));
 }
 
 function capoText() {
@@ -2165,8 +2178,17 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     click: metronomeBox.checked,
     notes: soundBox.checked,
     playPlan: currentTab.plan,
-    loopStartScoreTick
+    loopStartScoreTick,
+    trackIndexes: currentTab.viewMode === 'pair' ? [0, 1] : [0]
   });
+  if (currentTab.viewMode === 'pair') {
+    const anySolo = Boolean(pairSolo[0] || pairSolo[1]);
+    events = events.filter((event) => {
+      if (event.role !== 'note') return true;
+      const index = Number(event.trackIndex) || 0;
+      return anySolo ? Boolean(pairSolo[index]) : !pairMute[index];
+    });
+  }
   if (loop) {
     events = events.filter((event) => event.tick >= loop.startTick && event.tick < loop.endTick);
   }
@@ -2259,13 +2281,25 @@ function setPlayheadMode(mode) {
 function locateTickPlayhead(tick) {
   const pos = locatePlayTick(currentTab.score, currentTab.layout, currentTab.plan, tick);
   if (!pos) return null;
+  let y1 = pos.yTop;
+  let y2 = pos.yBottom;
+  if (currentTab.layout.pair) {
+    const measureIndex = pos.measure?.index;
+    const rows = (currentTab.layout.systems || []).filter((system) => (
+      (system.measures || []).some((box) => box.index === measureIndex)
+    ));
+    if (rows.length) {
+      y1 = Math.min(...rows.map((system) => system.staffTop));
+      y2 = Math.max(...rows.map((system) => system.staffBottom + 38));
+    }
+  }
   return {
     mode: PLAYHEAD_MODE_TICK,
     tick,
     pos,
     x: pos.x,
-    y1: pos.yTop,
-    y2: pos.yBottom
+    y1,
+    y2
   };
 }
 
@@ -2404,24 +2438,51 @@ function renderWindow(force = false) {
   if (playMode === 'chordpro' || !currentTab) return;
   const viewportHeight = stage.clientHeight || 480;
   const win = visibleSystemRange(currentTab.layout, stage.scrollTop, viewportHeight, 1);
-  if (!force && lastWindow && lastWindow.start === win.start && lastWindow.end === win.end) {
+  const pairHeaderHeight = currentTab.layout.pairHeader?.height || 0;
+  const showPairHeader = pairHeaderHeight > 0
+    && win.start === 0
+    && stage.scrollTop < pairHeaderHeight
+    && win.systems.some((system) => system.laneIndex === 0 && system.pairIndex === 0);
+  if (!force && lastWindow
+    && lastWindow.start === win.start
+    && lastWindow.end === win.end
+    && lastWindow.pairHeaderVisible === showPairHeader) {
     if (lastTick != null) updatePlayhead(lastTick);
     return;
   }
-  lastWindow = win;
+  const offsetY = showPairHeader ? 0 : win.offsetY;
+  const lastSystem = win.systems[win.systems.length - 1];
+  const windowHeight = showPairHeader && lastSystem
+    ? lastSystem.y + lastSystem.height
+    : win.height;
+  lastWindow = { ...win, offsetY, height: windowHeight, pairHeaderVisible: showPairHeader };
   spacer.style.width = `${currentTab.layout.width}px`;
   spacer.style.height = `${currentTab.layout.height}px`;
-  windowEl.style.top = `${win.offsetY}px`;
+  windowEl.style.top = `${offsetY}px`;
   windowEl.style.width = `${currentTab.layout.width}px`;
   windowEl.innerHTML = renderTabSVG(currentTab.score, currentTab.layout, {
     systems: win.systems,
-    offsetY: win.offsetY,
-    height: win.height,
+    offsetY,
+    height: windowHeight,
     loopRange: currentLoopRange(),
-    theme: currentTabTheme()
+    theme: currentTabTheme(),
+    pairMute,
+    pairSolo
   });
   if (lastTick != null) updatePlayhead(lastTick);
 }
+
+function pairControlAt(target) {
+  return target?.closest?.('[data-pair-action]') || null;
+}
+
+windowEl.addEventListener('click', (event) => {
+  const control = pairControlAt(event.target);
+  if (!control) return;
+  event.preventDefault();
+  event.stopPropagation();
+  togglePairState(control.dataset.pairAction, Number(control.dataset.pairTrack));
+});
 
 function currentTabTheme() {
   return document.documentElement.dataset.theme === 'deep' ? 'dark' : 'light';
@@ -2569,6 +2630,7 @@ function canSeekScorePoint() {
 
 stage.addEventListener('pointerdown', (event) => {
   if (!canSeekScorePoint() || event.button !== 0) return;
+  if (pairControlAt(event.target)) return;
   const hit = playMode === 'tab'
     ? measureBarAtPoint(event.clientX, event.clientY)
     : chordProLineAtPoint(event.clientX, event.clientY);
@@ -2585,6 +2647,7 @@ stage.addEventListener('pointerdown', (event) => {
 stage.addEventListener('pointerup', (event) => {
   const start = measurePointer;
   measurePointer = null;
+  if (pairControlAt(event.target)) return;
   if (!start || start.id !== event.pointerId || start.mode !== playMode || !canSeekScorePoint()) return;
   const dx = event.clientX - start.x;
   const dy = event.clientY - start.y;
@@ -2848,7 +2911,7 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null } = {}) {
+function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null, viewMode = 'single' } = {}) {
   const fullScore = score;
   const tracks = Array.isArray(fullScore?.tracks) ? fullScore.tracks : [];
   const requested = Number(trackIndex);
@@ -2856,10 +2919,14 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     ? Math.max(0, Math.min(tracks.length - 1, requested))
     : Math.max(0, Math.min(tracks.length - 1, currentTrackIndex));
   currentTrackIndex = nextTrackIndex;
+  const isPair = viewMode === 'pair' && tracks.length >= 2;
+  currentViewMode = isPair ? 'pair' : 'single';
   const selectedTrack = tracks[nextTrackIndex];
-  const measures = selectedTrack?.measures || [];
+  const measures = isPair
+    ? Math.max(0, ...tracks.slice(0, 2).map((track) => track?.measures?.length || 0))
+    : selectedTrack?.measures || [];
   const width = currentWidth();
-  const selectedScore = selectedTrack
+  const selectedScore = !isPair && selectedTrack
     ? {
         ...fullScore,
         metadata: {
@@ -2869,18 +2936,21 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
         tracks: [selectedTrack]
       }
     : fullScore;
-  const layout = layoutTab(selectedScore, { width, showChordDiagrams: true, trackIndex: 0 });
-  const plan = buildPlayPlan(selectedScore, { trackIndex: 0 });
+  const layout = isPair
+    ? layoutTabPair(fullScore, { width, showChordDiagrams: true, trackIndexes: [0, 1] })
+    : layoutTab(selectedScore, { width, showChordDiagrams: true, trackIndex: 0 });
+  const planTrackIndex = isPair ? layout.primaryTrackIndex : 0;
+  const plan = buildPlayPlan(isPair ? fullScore : selectedScore, { trackIndex: planTrackIndex });
   const issues = [
     ...baseIssues,
     ...(layout.issues || []),
     ...(plan.issues || [])
   ];
-  const capoIssue = useScoreCapo ? applyScoreCapo(selectedScore) : null;
+  const capoIssue = !isPair && useScoreCapo ? applyScoreCapo(selectedScore) : null;
   if (capoIssue) issues.push(capoIssue);
-  const title = selectedScore.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
-  const tempo = Number(selectedScore.metadata?.tempo_bpm) || 90;
-  const time = selectedScore.metadata?.time_signature || { numerator: 4, denominator: 4 };
+  const title = fullScore.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
+  const tempo = Number(fullScore.metadata?.tempo_bpm) || 90;
+  const time = fullScore.metadata?.time_signature || { numerator: 4, denominator: 4 };
 
   setPlayMode('tab');
   setTransportCollapsed(false);
@@ -2896,12 +2966,14 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     fullScore,
     trackIndex: nextTrackIndex,
     trackCount: tracks.length,
+    viewMode: currentViewMode,
+    primaryTrackIndex: planTrackIndex,
     layout,
     plan,
     width,
     tempo,
     time,
-    measures: measures.length,
+    measures: Array.isArray(measures) ? measures.length : measures,
     total: plan.totalTicks,
     issues,
     baseIssues
@@ -2918,20 +2990,25 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   titleEl.textContent = title;
   updateMeta();
   syncTrackSelect();
+  syncCapoSection();
   document.title = `${title} · 播放`;
   showIssues(issues);
 
   stage.scrollTop = 0;
   renderWindow(true);
   playBtn.textContent = '播放';
-  playBtn.disabled = !measures.length;
-  setStatus(measures.length ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
-  if (measures.length && restore) restorePracticeSession();
+  playBtn.disabled = !currentTab.measures;
+  setStatus(currentTab.measures ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
+  if (currentTab.measures && restore) restorePracticeSession();
   return { score: selectedScore, issues };
 }
 
 function trackOptionLabel(track, index) {
   return `${String.fromCharCode(65 + index)} · ${track?.name || `轨 ${index + 1}`}`;
+}
+
+function normalizePairFlags(value) {
+  return [Boolean(value?.[0]), Boolean(value?.[1])];
 }
 
 function syncTrackSelect() {
@@ -2945,13 +3022,37 @@ function syncTrackSelect() {
     const option = document.createElement('option');
     option.value = String(index);
     option.textContent = trackOptionLabel(track, index);
-    option.selected = index === currentTab.trackIndex;
+    option.selected = currentViewMode === 'single' && index === currentTab.trackIndex;
     trackSelect.appendChild(option);
   });
+  const pairOption = document.createElement('option');
+  pairOption.value = 'pair';
+  pairOption.textContent = '同屏';
+  pairOption.selected = currentViewMode === 'pair';
+  trackSelect.appendChild(pairOption);
+  trackSelect.value = currentViewMode === 'pair' ? 'pair' : String(currentTab.trackIndex);
 }
 
-async function persistTrackSelection(index) {
+function syncCapoSection() {
+  if (!capoSection) return;
+  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+  capoSection.hidden = pair;
+}
+
+let gpMetaWrite = Promise.resolve();
+
+// 同屏的 M/S 可能连续点击；串行化读改写，避免后一次读到旧 gpMeta 覆盖前一次。
+function persistGpMeta(extra = {}) {
+  gpMetaWrite = gpMetaWrite.then(
+    () => writeGpMeta(extra),
+    () => writeGpMeta(extra)
+  );
+  return gpMetaWrite;
+}
+
+async function writeGpMeta(extra = {}) {
   const scoreId = Number(currentScoreId);
+  const index = currentTab?.trackIndex ?? currentTrackIndex;
   const track = currentGpScore?.tracks?.[index];
   if (!scoreId || !track) return;
   try {
@@ -2961,7 +3062,8 @@ async function persistTrackSelection(index) {
       ...(record.gpMeta || {}),
       trackIndex: track.source_track_index ?? index,
       trackIds: currentGpScore.metadata?.track_ids || [],
-      selectedTrackId: track.id
+      selectedTrackId: track.id,
+      ...extra
     };
     await new Promise((resolve, reject) => {
       const request = indexedDB.open('GuitarShellDB');
@@ -2985,6 +3087,10 @@ async function persistTrackSelection(index) {
   }
 }
 
+function persistTrackSelection() {
+  return persistGpMeta({ viewMode: 'single' });
+}
+
 function switchTrack(index) {
   if (!currentGpScore || !currentTab) return;
   const tracks = currentGpScore.tracks || [];
@@ -2992,7 +3098,7 @@ function switchTrack(index) {
     syncTrackSelect();
     return;
   }
-  if (index === currentTab.trackIndex) return;
+  if (index === currentTab.trackIndex && currentViewMode === 'single') return;
   const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
   const wasRunning = Boolean(playState);
   if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
@@ -3000,7 +3106,8 @@ function switchTrack(index) {
     resetSpeed: false,
     restore: false,
     useScoreCapo: true,
-    trackIndex: index
+    trackIndex: index,
+    viewMode: 'single'
   });
   const pos = tick > 0 ? updatePlayhead(tick) : null;
   if (pos) updateFollow(pos);
@@ -3015,10 +3122,75 @@ function switchTrack(index) {
     : ' · 从头播放';
   const capoSuffix = currentCapo ? ` · Capo ${capoText()}` : '';
   setStatus(`已切到 ${trackOptionLabel(tracks[index], index)}${capoSuffix}${suffix}`);
-  persistTrackSelection(index);
+  persistTrackSelection();
+}
+
+function setViewMode(mode) {
+  if (!currentGpScore || !currentTab) return;
+  const tracks = currentGpScore.tracks || [];
+  const next = mode === 'pair' && tracks.length >= 2 ? 'pair' : 'single';
+  if (next === currentViewMode) {
+    syncTrackSelect();
+    syncCapoSection();
+    return;
+  }
+  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
+  const wasRunning = Boolean(playState);
+  if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
+    resetSpeed: false,
+    restore: false,
+    useScoreCapo: next === 'single',
+    trackIndex: currentTab.trackIndex,
+    viewMode: next
+  });
+  const pos = tick > 0 ? updatePlayhead(tick) : null;
+  if (pos) updateFollow(pos);
+  if (tick > 0 && tick < currentTab.total) {
+    paused = true;
+    pausedTick = tick;
+    playBtn.textContent = '继续';
+  }
+  const suffix = tick > 0 && tick < currentTab.total ? ' · 保留播放位置，点继续' : ' · 从头播放';
+  setStatus(next === 'pair'
+    ? `已切到双轨同屏 · A 上 B 下${suffix}`
+    : `已切到 ${trackOptionLabel(tracks[currentTab.trackIndex], currentTab.trackIndex)}${suffix}`);
+  persistGpMeta({ viewMode: next, pairMute, pairSolo });
+}
+
+function togglePairState(action, trackIndex) {
+  if (currentViewMode !== 'pair' || !currentTab) return;
+  const index = Number(trackIndex);
+  if (!Number.isInteger(index) || index < 0 || index >= 2) return;
+  let active = false;
+  if (action === 'mute') {
+    pairMute[index] = !pairMute[index];
+    active = pairMute[index];
+  } else if (action === 'solo') {
+    pairSolo[index] = !pairSolo[index];
+    active = pairSolo[index];
+  } else return;
+  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
+  if (playState) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  if (tick > 0 && tick < currentTab.total) {
+    paused = true;
+    pausedTick = tick;
+    playBtn.textContent = '继续';
+  }
+  renderWindow(true);
+  if (tick > 0) updatePlayhead(tick);
+  const lane = index === 0 ? 'A' : 'B';
+  const state = action === 'mute' ? '静音' : '独奏';
+  setStatus(`${lane} 轨${active ? `已${state}` : `已取消${state}`}`);
+  persistGpMeta({ viewMode: 'pair', pairMute, pairSolo });
+  updateMeta();
 }
 
 trackSelect?.addEventListener('change', () => {
+  if (trackSelect.value === 'pair') {
+    setViewMode('pair');
+    return;
+  }
   switchTrack(Number(trackSelect.value));
 });
 
@@ -3221,10 +3393,14 @@ async function loadGpScore(scoreId) {
       if (bySource >= 0) chosenTrack = bySource;
     }
     currentTrackIndex = chosenTrack;
+    pairMute = normalizePairFlags(record.gpMeta?.pairMute);
+    pairSolo = normalizePairFlags(record.gpMeta?.pairSolo);
+    const savedViewMode = record.gpMeta?.viewMode === 'pair' && tracks.length >= 2 ? 'pair' : 'single';
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
       restore: true,
-      trackIndex: chosenTrack
+      trackIndex: chosenTrack,
+      viewMode: savedViewMode
     });
     setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
     return result;
@@ -3482,7 +3658,10 @@ fileInput.addEventListener('change', async () => {
       currentScoreId = '';
       currentGpScore = result.score;
       currentTrackIndex = 0;
-      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, { trackIndex: 0 });
+      currentViewMode = 'single';
+      pairMute = [false, false];
+      pairSolo = [false, false];
+      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, { trackIndex: 0, viewMode: 'single' });
       setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
       return;
     }
@@ -3529,7 +3708,8 @@ window.addEventListener('resize', () => {
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
     if (currentGpScore) {
       applyTabScore(currentGpScore, currentName, currentTab?.baseIssues || [], `gp:${currentScoreId}`, {
-        resetSpeed: false, restore: false, useScoreCapo: false, trackIndex: currentTab?.trackIndex ?? 0
+        resetSpeed: false, restore: false, useScoreCapo: false, trackIndex: currentTab?.trackIndex ?? 0,
+        viewMode: currentTab?.viewMode || 'single'
       });
     } else {
       buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
@@ -3559,14 +3739,22 @@ window.__m1 = {
     title: titleEl.textContent,
     mode: playMode,
     theme: currentTabTheme(),
-    measures: currentTab?.score?.tracks?.[0]?.measures?.length ?? 0,
+    measures: currentTab?.measures ?? 0,
     trackIndex: currentTab?.trackIndex ?? 0,
-    trackId: currentTab?.score?.tracks?.[0]?.id ?? '',
-    trackName: currentTab?.score?.tracks?.[0]?.name ?? '',
+    trackId: currentTab?.fullScore?.tracks?.[currentTab?.trackIndex ?? 0]?.id
+      || currentTab?.score?.tracks?.[0]?.id
+      || '',
+    trackName: currentTab?.fullScore?.tracks?.[currentTab?.trackIndex ?? 0]?.name
+      || currentTab?.score?.tracks?.[0]?.name
+      || '',
     trackCount: currentTab?.trackCount ?? 0,
     trackIds: currentTab?.fullScore?.metadata?.track_ids || [],
     trackNames: currentTab?.fullScore?.metadata?.track_names || [],
+    viewMode: currentTab?.viewMode || 'single',
+    pairMute: [...pairMute],
+    pairSolo: [...pairSolo],
     systems: currentTab?.layout?.systems?.length ?? 0,
+    laneSystems: currentTab?.layout?.lanes?.map((lane) => lane.systems.length) || [],
     width: currentTab?.layout?.width ?? 0,
     total: currentTotalTicks(),
     tick: lastTick,
@@ -3673,6 +3861,21 @@ window.__m1 = {
   },
   pause: () => pausePlayback(),
   selectTrack: (index) => { switchTrack(Number(index)); return window.__m1.state(); },
+  setViewMode: (mode) => { setViewMode(mode); return window.__m1.state(); },
+  pairState: () => ({
+    viewMode: currentTab?.viewMode || 'single',
+    mute: [...pairMute],
+    solo: [...pairSolo],
+    tracks: currentTab?.layout?.pairHeader?.rows || [],
+    laneSystems: currentTab?.layout?.lanes?.map((lane) => lane.systems.length) || [],
+    laneBoxes: currentTab?.layout?.lanes?.map((lane) => (lane.systems[0]?.measures || []).map((box) => ({
+      index: box.index,
+      x: box.x,
+      width: box.width
+    }))) || []
+  }),
+  togglePairMute: (index) => { togglePairState('mute', Number(index)); return window.__m1.pairState(); },
+  togglePairSolo: (index) => { togglePairState('solo', Number(index)); return window.__m1.pairState(); },
   loopInfo: () => selectedLoop(),
   pickLoop: (bar) => { applyLoopPick(bar); return selectedLoop(); },
   sessionInfo: () => getSession(window.localStorage, currentFingerprint, currentMeasureCount()),

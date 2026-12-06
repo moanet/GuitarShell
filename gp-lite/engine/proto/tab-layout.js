@@ -1,5 +1,6 @@
 // 六线谱版面（TabView v0.1 的 0.2.x 口径）：只算几何，不画图、不读主题色
 // 复用节奏视图的换行与均分策略，纵向改为「和弦行 + 六条弦线」。
+// M19：同一份 Score 的两条 6 弦轨可以按小节共享列宽，上下堆叠成一套同屏版面。
 
 import { measuresPerLine } from './layout.js';
 import { diagramMetrics, TAB_DIAGRAM_SCALE } from './chord-library.js';
@@ -92,6 +93,166 @@ export function tabMetricsFor(width, options = {}) {
 }
 
 export function layoutTab(score, options = {}) {
+  return layoutTrack(score, options);
+}
+
+// 双轨同屏：A/B 共用一套小节列宽、同一组 system 高度节奏。
+// 单轨仍走 layoutTab，不改变原输出。
+export function layoutTabPair(score, options = {}) {
+  const width = Number(options.width) > 0 ? Number(options.width) : 720;
+  const tracks = Array.isArray(score?.tracks) ? score.tracks : [];
+  const requested = Array.isArray(options.trackIndexes) ? options.trackIndexes : [0, 1];
+  const pairIndexes = requested
+    .map((value) => Number(value))
+    .filter((value, position, list) => Number.isInteger(value) && value >= 0 && value < tracks.length && list.indexOf(value) === position)
+    .slice(0, 2);
+  if (pairIndexes.length < 2) {
+    const single = layoutTrack(score, { ...options, trackIndex: pairIndexes[0] ?? 0 });
+    return {
+      ...single,
+      pair: false,
+      lanes: [{ index: 0, lane: 'A', trackIndex: pairIndexes[0] ?? 0, systems: single.systems }],
+      trackIndexes: pairIndexes,
+      primaryTrackIndex: pairIndexes[0] ?? 0,
+      measureCount: single.systems.reduce((max, system) => Math.max(max, ...system.measures.map((box) => box.index + 1)), 0)
+    };
+  }
+
+  const [trackAIndex, trackBIndex] = pairIndexes;
+  const trackA = tracks[trackAIndex] || {};
+  const trackB = tracks[trackBIndex] || {};
+  const measuresA = trackA.measures || [];
+  const measuresB = trackB.measures || [];
+  const standardCapacity = capacityOf(score?.metadata?.time_signature) || 1920;
+  const measureCount = Math.max(
+    Number(options.measureCount) || 0,
+    measuresA.length,
+    measuresB.length
+  );
+  const showChordDiagrams = Boolean(options.showChordDiagrams);
+
+  const capacities = [];
+  const allMeasures = [];
+  for (let index = 0; index < measureCount; index += 1) {
+    const a = measuresA[index] || emptyMeasure(index, measuresA, standardCapacity);
+    const b = measuresB[index] || emptyMeasure(index, measuresB, standardCapacity);
+    capacities[index] = Math.max(
+      Number(a.capacity) || 0,
+      Number(b.capacity) || 0,
+      standardCapacity
+    );
+    allMeasures.push({ a, b });
+  }
+
+  const probe = tabMetricsFor(width, { showChordDiagrams });
+  const tools = Math.max(1, width - probe.edgeGap * 2 - probe.labelWidth);
+  const hasStrum = allMeasures.some(({ a, b }) => hasStrumIn(a) || hasStrumIn(b));
+  const densest = allMeasures.reduce((max, { a, b }) => (
+    Math.max(max, attackDensity(a), attackDensity(b))
+  ), 1);
+  const maxBeats = allMeasures.reduce((max, { a, b }) => (
+    Math.max(max, (Number(a.capacity) || 0) / 480, (Number(b.capacity) || 0) / 480)
+  ), 1);
+  const cap = measuresPerLine(width);
+  const maxPerLine = (hasStrum || densest >= 6)
+    ? 1
+    : Math.max(1, Math.min(cap, Math.floor(tools / Math.max(1, 48 * 1.35 * maxBeats))));
+
+  const lineCount = Math.max(1, Math.ceil(measureCount / maxPerLine));
+  const basePerLine = Math.floor(measureCount / lineCount);
+  const extraLines = measureCount % lineCount;
+  const perLine = new Array(lineCount).fill(basePerLine);
+  for (let index = 0; index < extraLines; index += 1) perLine[index] += 1;
+
+  // 先按每行共同拍数分配列宽，再让两条轨用同一组 x/width 排版。
+  const columnWidths = new Array(measureCount).fill(0);
+  let cursor = 0;
+  perLine.forEach((count) => {
+    if (!count) return;
+    const lineIndexes = [];
+    for (let i = 0; i < count; i += 1) lineIndexes.push(cursor + i);
+    const totalBeats = lineIndexes.reduce((sum, index) => sum + capacities[index] / 480, 0);
+    const lineBeatWidth = tools / Math.max(1, totalBeats);
+    lineIndexes.forEach((index) => {
+      columnWidths[index] = capacities[index] / 480 * lineBeatWidth;
+    });
+    cursor += count;
+  });
+
+  const laneOptions = {
+    ...options,
+    width,
+    showChordDiagrams,
+    measureCount,
+    perLine,
+    columnWidths,
+    measureCapacities: capacities
+  };
+  const laneA = layoutTrack(score, { ...laneOptions, trackIndex: trackAIndex });
+  const laneB = layoutTrack(score, { ...laneOptions, trackIndex: trackBIndex });
+  const pairHeader = buildPairHeader(score, pairIndexes);
+  const laneGap = 10;
+  const pairGap = 18;
+  const systems = [];
+  let y = pairHeader.height;
+  const systemCount = Math.max(laneA.systems.length, laneB.systems.length);
+
+  for (let index = 0; index < systemCount; index += 1) {
+    const a = laneA.systems[index];
+    const b = laneB.systems[index];
+    if (a) {
+      shiftSystem(a, y - a.y);
+      a.pairIndex = index;
+      a.laneIndex = 0;
+      a.lane = 'A';
+      a.trackIndex = trackAIndex;
+      systems.push(a);
+      y = a.y + a.height + (index === 0 ? pairHeader.rowBlock : laneGap);
+    }
+    if (b) {
+      shiftSystem(b, y - b.y);
+      b.pairIndex = index;
+      b.laneIndex = 1;
+      b.lane = 'B';
+      b.trackIndex = trackBIndex;
+      systems.push(b);
+      y = b.y + b.height + (index < systemCount - 1 ? pairGap : 0);
+    }
+  }
+
+  const last = systems[systems.length - 1];
+  const height = last ? last.y + last.height : pairHeader.height;
+  laneA.height = laneA.systems.length ? laneA.systems[laneA.systems.length - 1].y + laneA.systems[laneA.systems.length - 1].height : pairHeader.height;
+  laneB.height = laneB.systems.length ? laneB.systems[laneB.systems.length - 1].y + laneB.systems[laneB.systems.length - 1].height : pairHeader.height;
+
+  const primaryTrackIndex = trackEnd(trackA) >= trackEnd(trackB) ? trackAIndex : trackBIndex;
+  const tickToX = laneA.tickToX;
+  const xToTick = laneA.xToTick;
+
+  return {
+    width,
+    height,
+    metrics: laneA.metrics,
+    trackIndex: primaryTrackIndex,
+    primaryTrackIndex,
+    trackIndexes: [trackAIndex, trackBIndex],
+    measureCount,
+    labelWidth: laneA.labelWidth,
+    timeSignature: score.metadata.time_signature,
+    systems,
+    lanes: [
+      { index: 0, lane: 'A', trackIndex: trackAIndex, layout: laneA, systems: laneA.systems },
+      { index: 1, lane: 'B', trackIndex: trackBIndex, layout: laneB, systems: laneB.systems }
+    ],
+    pair: true,
+    pairHeader,
+    issues: [],
+    tickToX,
+    xToTick
+  };
+}
+
+function layoutTrack(score, options = {}) {
   const width = Number(options.width) > 0 ? Number(options.width) : 720;
   const tracks = Array.isArray(score?.tracks) ? score.tracks : [];
   const requestedTrack = Number(options.trackIndex);
@@ -99,7 +260,17 @@ export function layoutTab(score, options = {}) {
     ? Math.max(0, Math.min(tracks.length - 1, requestedTrack))
     : 0;
   const track = tracks[trackIndex] || {};
-  const measures = track.measures || [];
+  const standardCapacity = capacityOf(score?.metadata?.time_signature) || 1920;
+  const measureCount = Math.max(
+    Number(options.measureCount) || 0,
+    Array.isArray(track.measures) ? track.measures.length : 0
+  );
+  const measures = [];
+  for (let index = 0; index < measureCount; index += 1) {
+    measures.push(track.measures?.[index] || emptyMeasure(index, track.measures || [], standardCapacity));
+  }
+  const columnWidths = Array.isArray(options.columnWidths) ? options.columnWidths : null;
+  const measureCapacities = Array.isArray(options.measureCapacities) ? options.measureCapacities : null;
   const hasStrumInScore = measures.some((measure) => measure.items.some((item) => {
     const name = Object.keys(item.kind)[0];
     return name === 'strum';
@@ -112,8 +283,8 @@ export function layoutTab(score, options = {}) {
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
   const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, tuningLabel });
-  const standardCapacity = capacityOf(score.metadata.time_signature);
-  const beatsPerMeasure = Math.max(1, standardCapacity / 480);
+  const standardCapacityForScore = capacityOf(score.metadata.time_signature);
+  const beatsPerMeasure = Math.max(1, standardCapacityForScore / 480);
   const changedMeter = (measure) => {
     if (!measure.time_signature || measure.index <= 0) return false;
     const prev = measures[measure.index - 1]?.time_signature;
@@ -141,14 +312,15 @@ export function layoutTab(score, options = {}) {
     }
     return beats;
   };
-  const anySplit = hasStrumInScore && measures.some((measure) => segCount(measure) > 1);
-  const maxPerLine = (anySplit || densest >= 6)
-    ? 1
-    : Math.max(1, Math.min(cap, Math.floor(tools / baseMeasureWidth)));
+  const anySplit = !columnWidths && hasStrumInScore && measures.some((measure) => segCount(measure) > 1);
+  const maxPerLine = Number(options.maxPerLine) > 0
+    ? Number(options.maxPerLine)
+    : (anySplit || densest >= 6)
+      ? 1
+      : Math.max(1, Math.min(cap, Math.floor(tools / baseMeasureWidth)));
 
   const lineCount = Math.max(1, Math.ceil(measures.length / maxPerLine));
-  const perLine = new Array(lineCount).fill(0);
-  for (let i = 0; i < measures.length; i += 1) perLine[i % lineCount] += 1;
+  const perLine = normalizePerLine(options.perLine, lineCount, measures.length);
 
   const systems = [];
   let cursor = 0;
@@ -174,6 +346,42 @@ export function layoutTab(score, options = {}) {
       lineMeasures.push(measures[cursor]);
       cursor += 1;
     }
+    const startX = metrics.edgeGap + metrics.labelWidth;
+
+    if (columnWidths) {
+      const system = makeSystem();
+      system.x0 = startX;
+      let xCursor = startX;
+      lineMeasures.forEach((measure) => {
+        const capacity = Number(measureCapacities?.[measure.index]) > 0
+          ? Number(measureCapacities[measure.index])
+          : Number(measure.capacity) || standardCapacity;
+        const measureWidth = Number(columnWidths[measure.index]) > 0
+          ? Number(columnWidths[measure.index])
+          : Math.max(1, tools / Math.max(1, lineMeasures.length));
+        system.measures.push({
+          index: measure.index,
+          measure,
+          x: xCursor,
+          width: measureWidth,
+          tickStart: 0,
+          tickEnd: capacity,
+          beats: capacity / 480,
+          capacity,
+          graceGaps: graceGapsOf(measure, 0, capacity),
+          measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
+          timeSignature: measure.time_signature || score.metadata.time_signature,
+          timeSignatureChanged: changedMeter(measure),
+          padLeft: 34,
+          padRight: 6
+        });
+        xCursor += measureWidth;
+      });
+      system.x1 = xCursor;
+      systems.push(system);
+      return;
+    }
+
     const totalBeats = lineMeasures.reduce((sum, measure) => sum + measure.capacity / 480, 0);
     const lineWidthBeats = Math.max(totalBeats, beatsPerMeasure);
     // 扫弦谱铺满可用宽度，让每一列都拿到足够的横向间距
@@ -184,7 +392,6 @@ export function layoutTab(score, options = {}) {
     const lineBeatWidth = hasStrumInScore
       ? tools / lineWidthBeats
       : Math.min(tools / lineWidthBeats, Math.max(48 * 1.35, maxDensity * 20));
-    const startX = metrics.edgeGap + metrics.labelWidth;
     const lineWidth = lineBeatWidth * totalBeats;
 
     if (anySplit) {
@@ -192,7 +399,7 @@ export function layoutTab(score, options = {}) {
         const k = segCount(measure);
         for (let s = 0; s < k; s += 1) {
           const system = makeSystem();
-          const width = measure.is_pickup ? tools * (measure.capacity / standardCapacity) : tools;
+          const width = measure.is_pickup ? tools * (measure.capacity / standardCapacityForScore) : tools;
           system.x0 = startX;
           system.x1 = startX + width;
           const span = measure.capacity / k;
@@ -324,6 +531,107 @@ export function layoutTab(score, options = {}) {
   };
 }
 
+function normalizePerLine(value, fallbackLineCount, measureCount) {
+  if (!Array.isArray(value) || !value.length) {
+    const lineCount = Math.max(1, fallbackLineCount);
+    const perLine = new Array(lineCount).fill(0);
+    for (let i = 0; i < measureCount; i += 1) perLine[i % lineCount] += 1;
+    return perLine;
+  }
+  const perLine = value.map((count) => Math.max(0, Math.floor(Number(count) || 0)));
+  let total = perLine.reduce((sum, count) => sum + count, 0);
+  if (total < measureCount) {
+    perLine[perLine.length - 1] += measureCount - total;
+    total = measureCount;
+  }
+  while (total > measureCount && perLine.length) {
+    let index = -1;
+    for (let i = perLine.length - 1; i >= 0; i -= 1) {
+      if (perLine[i] > 0) { index = i; break; }
+    }
+    if (index < 0) break;
+    perLine[index] -= 1;
+    total -= 1;
+  }
+  return perLine;
+}
+
+function emptyMeasure(index, measures, capacity) {
+  const previous = measures[measures.length - 1];
+  const start = previous ? (Number(previous.start_tick) || 0) + (Number(previous.capacity) || 0) : 0;
+  return {
+    index,
+    start_tick: start,
+    capacity,
+    items: [],
+    chords: [],
+    lyrics: [],
+    is_pickup: false
+  };
+}
+
+function trackEnd(track) {
+  const measures = track?.measures || [];
+  const last = measures[measures.length - 1];
+  return last ? (Number(last.start_tick) || 0) + (Number(last.capacity) || 0) : 0;
+}
+
+function hasStrumIn(measure) {
+  return (measure?.items || []).some((item) => item.kind?.strum);
+}
+
+function buildPairHeader(score, indexes) {
+  const names = ['A', 'B'];
+  const rows = indexes.map((trackIndex, position) => {
+    const track = score.tracks?.[trackIndex] || {};
+    const capo = Number(track.capo);
+    return {
+      lane: names[position] || String.fromCharCode(65 + position),
+      trackIndex,
+      name: truncateText(track.name || `轨 ${position + 1}`, 14),
+      capo: Number.isFinite(capo) && capo > 0 ? Math.round(capo) : 0,
+      capoLabel: Number.isFinite(capo) && capo > 0 ? `Capo ${Math.round(capo)} 品` : 'Capo 关',
+      tuning: tuningDisplayName(track.tuning?.strings, track.tuning?.name) || '标准调弦'
+    };
+  });
+  const rowHeight = 34;
+  const padTop = 8;
+  const padBottom = 4;
+  const headerGap = 6;
+  return {
+    rows,
+    rowHeight,
+    padTop,
+    padBottom,
+    headerGap,
+    // A 轨头在页面顶部，占住 A 谱表前的空间；B 轨头随后插在 A/B 两套谱表之间。
+    rowBlock: rowHeight + headerGap,
+    height: padTop + rowHeight + padBottom
+  };
+}
+
+function truncateText(value, max) {
+  const text = String(value ?? '');
+  return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+function shiftSystem(system, dy) {
+  if (!dy) return;
+  system.y += dy;
+  system.navTop += dy;
+  system.tuningTop += dy;
+  system.chordTop += dy;
+  system.diagramTop += dy;
+  system.strumTop += dy;
+  system.strumBottom += dy;
+  system.staffTop += dy;
+  system.lyricTop += dy;
+  system.staffBottom += dy;
+  for (const key of Object.keys(system.stringY || {})) {
+    system.stringY[key] += dy;
+  }
+}
+
 export function tabStringY(system, stringNo) {
   return system.stringY[stringNo];
 }
@@ -347,7 +655,7 @@ function graceGapsOf(measure, startTick, endTick) {
 function attackDensity(measure) {
   const ticks = new Set();
   const counts = new Map();
-  for (const item of measure.items) {
+  for (const item of measure.items || []) {
     const name = Object.keys(item.kind)[0];
     if (name !== 'note' && name !== 'pluck') continue;
     if (ticks.has(item.tick)) continue;
@@ -361,7 +669,7 @@ function attackDensity(measure) {
 // 该小节实际占几列：发声点与扫弦事件取并集，用来判断要不要拆行
 function columnCount(measure) {
   const ticks = new Set();
-  for (const item of measure.items) {
+  for (const item of measure.items || []) {
     const name = Object.keys(item.kind)[0];
     if (name === 'note' || name === 'pluck' || name === 'strum') ticks.add(item.tick);
   }

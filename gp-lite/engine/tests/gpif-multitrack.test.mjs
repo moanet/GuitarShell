@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { importGpBytes, parseGpif } from '../proto/gpif.js';
-import { layoutTab } from '../proto/tab-layout.js';
+import { layoutTab, layoutTabPair } from '../proto/tab-layout.js';
 import { renderTabSVG } from '../proto/tab-render-svg.js';
 import { buildPlayPlan } from '../proto/play-plan.js';
-import { buildNoteEvents } from '../proto/audio-scheduler.js';
+import { buildNoteEvents, buildAudioEvents } from '../proto/audio-scheduler.js';
+import { locateTick } from '../proto/tab-timeline.js';
 
 function tuningsFor(strings, index) {
   if (strings === 7) return '33 38 45 50 55 59 64';
@@ -130,7 +131,96 @@ test('双轨播放计划按当前轨生成，切轨保留同一小节结构', ()
   assert.equal(planA.totalTicks, planB.totalTicks);
 });
 
+test('同屏布局：A/B 交错堆叠、共用列宽、各自轨头', () => {
+  const { score } = parseGpif(multitrackXml());
+  const pair = layoutTabPair(score, { width: 360, showChordDiagrams: true });
+  assert.equal(pair.pair, true);
+  assert.equal(pair.trackIndexes.length, 2);
+  assert.deepEqual(pair.lanes.map((lane) => lane.lane), ['A', 'B']);
+  assert.deepEqual(pair.lanes.map((lane) => lane.systems.length), [1, 1]);
+  assert.deepEqual(pair.systems.map((system) => system.lane), ['A', 'B']);
+  assert.ok(pair.systems[0].y < pair.systems[1].y, 'A 轨应在 B 轨上方');
+
+  const boxA = pair.lanes[0].systems[0].measures[0];
+  const boxB = pair.lanes[1].systems[0].measures[0];
+  assert.equal(boxA.x, boxB.x, 'A/B 同一小节必须共用左边界');
+  assert.equal(boxA.width, boxB.width, 'A/B 同一小节必须共用列宽');
+  assert.equal(pair.pairHeader.rows.length, 2);
+  assert.equal(pair.pairHeader.rows[0].capoLabel, 'Capo 关');
+  assert.equal(pair.pairHeader.rows[1].tuning, 'Drop D');
+  assert.equal(pair.metrics.tuningLabel, '');
+});
+
+test('同屏渲染：两套轨头、双车道标记、单条播放线贯穿 A/B', () => {
+  const { score } = parseGpif(multitrackXml());
+  const pair = layoutTabPair(score, { width: 360, showChordDiagrams: true });
+  const tick = pair.lanes[0].systems[0].measures[0].tickStart + 120;
+  const svg = renderTabSVG(score, pair, { playheadTick: tick });
+  assert.ok(!svg.includes('NaN'));
+  assert.equal((svg.match(/data-pair-track-head=/g) || []).length, 2);
+  assert.equal((svg.match(/pair-lane-badge/g) || []).length, 2);
+  assert.equal((svg.match(/data-role="playhead"/g) || []).length, 1);
+});
+
 const realDual = 'I:/吉他/经典弹唱歌曲学习/难忘的一天 尾奏solo 新修指法 练习.gp';
+
+test('真实双轨同屏：33 小节共用列宽，B 轨 capo 1 写入音频事件', {
+  skip: !existsSync(realDual)
+}, async () => {
+  const { score } = await importGpBytes(readFileSync(realDual));
+  const pair = layoutTabPair(score, { width: 360, showChordDiagrams: true });
+  assert.equal(pair.pair, true);
+  assert.equal(pair.measureCount, 33);
+  assert.equal(pair.systems.length, 66);
+  assert.deepEqual(pair.lanes.map((lane) => lane.systems.length), [33, 33]);
+  for (let index = 0; index < 33; index += 1) {
+    const a = pair.lanes[0].systems[index].measures[0];
+    const b = pair.lanes[1].systems[index].measures[0];
+    assert.equal(a.x, b.x, `第 ${index + 1} 小节 A/B 左边界`);
+    assert.equal(a.width, b.width, `第 ${index + 1} 小节 A/B 列宽`);
+  }
+  assert.equal(pair.pairHeader.rows[1].capoLabel, 'Capo 1 品');
+
+  for (const index of [0, 16, 32]) {
+    const box = pair.lanes[0].systems[index].measures[0];
+    const tick = (box.measure.start_tick || 0) + Math.round((box.tickEnd - box.tickStart) / 2);
+    const pos = locateTick(score, pair, tick);
+    assert.equal(pos?.measure?.index, index, `第 ${index + 1} 小节定位`);
+    assert.ok(pos.x >= box.x && pos.x <= box.x + box.width, `第 ${index + 1} 小节播放线落在共享列内`);
+    const svg = renderTabSVG(score, pair, { playheadTick: tick });
+    const lines = [...svg.matchAll(/data-role="playhead"[^>]*x1="([\d.]+)"[^>]*y1="([\d.]+)"[^>]*x2="([\d.]+)"[^>]*y2="([\d.]+)"/g)];
+    assert.equal(lines.length, 1, `第 ${index + 1} 小节只画一条播放线`);
+    assert.equal(lines[0][1], lines[0][3], '播放线必须竖直');
+    assert.ok(Number(lines[0][4]) - Number(lines[0][2]) > 100, '播放线应贯穿 A/B 两套谱表');
+  }
+
+  const events = buildAudioEvents(score, { click: false, notes: true, trackIndexes: [0, 1] });
+  const aEvents = events.filter((event) => event.trackIndex === 0);
+  const bEvents = events.filter((event) => event.trackIndex === 1);
+  assert.ok(aEvents.length > 0);
+  assert.equal(bEvents.length, 261);
+  assert.ok(aEvents.every((event) => event.capo === 0));
+  assert.ok(bEvents.every((event) => event.capo === 1));
+  assert.equal(events.length, aEvents.length + bEvents.length);
+});
+
+test('真实双轨同屏：短轨尾部补空小节，A/B 仍是 33 对', {
+  skip: !existsSync(realDual)
+}, async () => {
+  const { score } = await importGpBytes(readFileSync(realDual));
+  const short = structuredClone(score);
+  short.tracks[1].measures = short.tracks[1].measures.slice(0, 5);
+  const pair = layoutTabPair(short, { width: 360, showChordDiagrams: true });
+  assert.equal(pair.measureCount, 33);
+  assert.deepEqual(pair.lanes.map((lane) => lane.systems.length), [33, 33]);
+  const lastA = pair.lanes[0].systems[32].measures[0];
+  const lastB = pair.lanes[1].systems[32].measures[0];
+  assert.equal(lastA.x, lastB.x);
+  assert.equal(lastA.width, lastB.width);
+  assert.equal(lastB.measure.items.length, 0, 'B 轨第 33 小节应为空白补齐');
+  const svg = renderTabSVG(short, pair);
+  assert.ok(!svg.includes('NaN'));
+});
 
 test('真实双轨样本：A 音轨 1 / B Steel Guitar，B 轨 261 处 LetRing', {
   skip: !existsSync(realDual)
