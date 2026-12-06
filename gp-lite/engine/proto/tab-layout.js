@@ -198,6 +198,7 @@ export function layoutTab(score, options = {}) {
             tickEnd: Math.round((s + 1) * span),
             beats: measure.capacity / 480 / k,
             capacity: measure.capacity,
+            graceGaps: graceGapsOf(measure, Math.round(s * span), Math.round((s + 1) * span)),
             measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
             timeSignature: measure.time_signature || score.metadata.time_signature,
             timeSignatureChanged: changedMeter(measure),
@@ -226,6 +227,7 @@ export function layoutTab(score, options = {}) {
         tickEnd: measure.capacity,
         beats: measureBeats,
         capacity: measure.capacity,
+        graceGaps: graceGapsOf(measure, 0, measure.capacity),
         measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
         timeSignature: measure.time_signature || score.metadata.time_signature,
         timeSignatureChanged: changedMeter(measure),
@@ -259,6 +261,48 @@ export function layoutTab(score, options = {}) {
   const last = systems[systems.length - 1];
   const height = last ? last.y + last.height : metrics.systemHeight;
 
+  const tickToX = (box, tick) => {
+    const start = box.tickStart ?? 0;
+    const end = box.tickEnd ?? box.capacity;
+    const padLeft = box.padLeft ?? 6;
+    const inner = Math.max(1, box.width - padLeft - (box.padRight ?? 6));
+    const gaps = box.graceGaps || [];
+    const totalGap = gaps.reduce((sum, gap) => sum + gap.gap, 0);
+    // 装饰音品数要占位：先从 tick 均分宽度里让出 totalGap，再在目标音前插入固定空隙。
+    const usable = Math.max(1, inner - totalGap);
+    const pos = (Math.min(Math.max(tick, start), end) - start) / Math.max(1, end - start);
+    let x = box.x + padLeft + pos * usable;
+    for (const gap of gaps) {
+      if (tick >= gap.tick) x += gap.gap;
+    }
+    return x;
+  };
+  // 点击谱面反算：只把横坐标映射回该 box 的本地 tick，repeat / 播放序列由调用方处理。
+  const xToTick = (box, x) => {
+    const start = box.tickStart ?? 0;
+    const end = box.tickEnd ?? box.capacity;
+    if (end <= start) return start;
+    const padLeft = box.padLeft ?? 6;
+    const inner = Math.max(1, box.width - padLeft - (box.padRight ?? 6));
+    const left = box.x + padLeft;
+    const right = left + inner;
+    if (x <= left) return start;
+    if (x >= right) return end;
+    const gaps = box.graceGaps || [];
+    if (!gaps.length) {
+      const pos = (x - left) / inner;
+      return start + pos * (end - start);
+    }
+    let lo = start;
+    let hi = end;
+    for (let i = 0; i < 28; i += 1) {
+      const mid = (lo + hi) / 2;
+      if (tickToX(box, mid) < x) lo = mid;
+      else hi = mid;
+    }
+    return Math.min(end, Math.max(start, (lo + hi) / 2));
+  };
+
   return {
     width,
     height,
@@ -267,27 +311,23 @@ export function layoutTab(score, options = {}) {
     labelWidth: metrics.labelWidth,
     systems,
     issues: [],
-    tickToX: (box, tick) => {
-      const start = box.tickStart ?? 0;
-      const end = box.tickEnd ?? box.capacity;
-      const inner = box.width - (box.padLeft ?? 6) - (box.padRight ?? 6);
-      const pos = (Math.min(Math.max(tick, start), end) - start) / Math.max(1, end - start);
-      return box.x + (box.padLeft ?? 6) + pos * inner;
-    },
-    // 点击谱面反算：只把横坐标映射回该 box 的本地 tick，repeat / 播放序列由调用方处理。
-    xToTick: (box, x) => {
-      const start = box.tickStart ?? 0;
-      const end = box.tickEnd ?? box.capacity;
-      const padLeft = box.padLeft ?? 6;
-      const inner = Math.max(1, box.width - padLeft - (box.padRight ?? 6));
-      const pos = Math.min(1, Math.max(0, (x - box.x - padLeft) / inner));
-      return start + pos * (Math.max(1, end - start));
-    }
+    tickToX,
+    xToTick
   };
 }
 
 export function tabStringY(system, stringNo) {
   return system.stringY[stringNo];
+}
+
+// 装饰音品数需要横向占位：目标音不是小节起点时，在该 tick 前让出一段固定空隙。
+function graceGapsOf(measure, startTick, endTick) {
+  const ticks = new Set();
+  for (const item of measure.items || []) {
+    if (!(item.tick > startTick && item.tick < endTick)) continue;
+    if ((item.modifiers || []).some((modifier) => modifier.grace)) ticks.add(item.tick);
+  }
+  return [...ticks].sort((a, b) => a - b).map((tick) => ({ tick, gap: 14 }));
 }
 
 // 每拍最多几个发声点：用于给 16/32 分密排小节争取更宽的最小间距

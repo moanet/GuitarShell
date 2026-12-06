@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseGpif } from '../proto/gpif.js';
+import { readFileSync } from 'node:fs';
+import { importGpBytes, parseGpif } from '../proto/gpif.js';
 import { buildNoteEvents, materializeEventForTempo } from '../proto/audio-scheduler.js';
 import { createToneNote } from '../proto/tone-voices.js';
 import { layoutTab } from '../proto/tab-layout.js';
@@ -131,6 +132,20 @@ test('GPIF Grace：多个装饰音各自标品数，不合并成一个标记', (
   assert.match(svg, /class="grace-mark" data-grace-fret="6"/);
   assert.match(svg, /class="grace-fret"[^>]*>5<\/text>/);
   assert.match(svg, /class="grace-fret"[^>]*>6<\/text>/);
+});
+
+test('GPIF Grace：360 宽为装饰音本音数字留出横向间距', async () => {
+  const { score } = await importGpBytes(readFileSync('dist/m12-white-road-v4.gp'));
+  const layout = layoutTab(score, { width: 360 });
+  const box = layout.systems[0].measures[0];
+  const previousX = layout.tickToX(box, 840);
+  const targetX = layout.tickToX(box, 960);
+  assert.ok(targetX - previousX >= 24, `装饰音目标音前只留了 ${targetX - previousX}px`);
+  assert.ok(Math.abs(layout.xToTick(box, targetX) - 960) < 1);
+
+  const svg = renderTabSVG(score, layout);
+  assert.equal((svg.match(/class="grace-fret"/g) || []).length, 18);
+  assert.ok(!svg.includes('NaN'));
 });
 
 
