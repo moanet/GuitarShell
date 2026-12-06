@@ -96,6 +96,49 @@ export function layoutTab(score, options = {}) {
   return layoutTrack(score, options);
 }
 
+// S2：小节内“逻辑拍格”。拍格只作为布局与符杠分组依据，不画成真实小节线。
+// 4/4、3/4、2/4 每拍一组；6/8 按 3 个八分音符一组（3+3），不是六个单拍。
+// 5/4、7/8、9/8、12/8 等本轮不做专门分组，按拍号分母单位逐拍排列。
+export function beatGridFor(timeSignature, capacity) {
+  const cap = Number(capacity) > 0 ? Number(capacity) : 1920;
+  const numerator = Math.max(1, Math.floor(Number(timeSignature?.numerator) || 4));
+  const denominator = Math.max(1, Math.floor(Number(timeSignature?.denominator) || 4));
+  const unitTicks = cap / numerator;
+  const groupSize = numerator === 6 && denominator === 8 ? 3 : 1;
+  const groupTicks = unitTicks * groupSize;
+  const groups = [];
+  for (let start = 0; start < cap - 1e-6; start += groupTicks) {
+    groups.push({
+      start: Math.round(start),
+      end: Math.round(Math.min(cap, start + groupTicks))
+    });
+  }
+  if (!groups.length) groups.push({ start: 0, end: Math.round(cap) });
+  return {
+    numerator,
+    denominator,
+    capacity: cap,
+    unitTicks,
+    groupTicks,
+    groupSize,
+    boundaries: [0, ...groups.map((group) => group.end)],
+    groups
+  };
+}
+
+// tick 落在第几个拍组：用于符杠分组，保证 6/8 的三个八分音符连在同一组。
+export function beatGroupIndexForTick(box, tick) {
+  const groups = box?.beatGrid?.groups;
+  if (!Array.isArray(groups) || !groups.length) {
+    return Math.max(0, Math.floor((Number(tick) || 0) / 480));
+  }
+  const value = Number(tick) || 0;
+  for (let i = 0; i < groups.length; i += 1) {
+    if (value < groups[i].end || i === groups.length - 1) return i;
+  }
+  return groups.length - 1;
+}
+
 // 双轨同屏：A/B 共用一套小节列宽、同一组 system 高度节奏。
 // 单轨仍走 layoutTab，不改变原输出。
 export function layoutTabPair(score, options = {}) {
@@ -304,13 +347,14 @@ function layoutTrack(score, options = {}) {
     if (!(measure.items || []).some((item) => item.kind?.strum)) return 1;
     const cols = columnCount(measure);
     const maxCols = Math.max(1, Math.floor(tools / 52));
-    const beats = Math.max(1, Math.round(measure.capacity / 480));
-    const colsPerBeat = Math.ceil(cols / beats);
-    // 只在整拍处拆，避免把一拍里的十六分拦腰截断
-    for (let b = beats; b >= 1; b -= 1) {
-      if (beats % b === 0 && colsPerBeat * b <= maxCols) return beats / b;
+    const grid = beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity);
+    const beatGroups = Math.max(1, grid.groups.length);
+    const colsPerBeat = Math.ceil(cols / beatGroups);
+    // 只在完整拍组处拆，避免把一拍或 6/8 的 3+3 拦腰截断
+    for (let b = beatGroups; b >= 1; b -= 1) {
+      if (beatGroups % b === 0 && colsPerBeat * b <= maxCols) return beatGroups / b;
     }
-    return beats;
+    return beatGroups;
   };
   const anySplit = !columnWidths && hasStrumInScore && measures.some((measure) => segCount(measure) > 1);
   const maxPerLine = Number(options.maxPerLine) > 0
@@ -369,6 +413,7 @@ function layoutTrack(score, options = {}) {
           beats: capacity / 480,
           capacity,
           graceGaps: graceGapsOf(measure, 0, capacity),
+          beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, capacity),
           measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
           timeSignature: measure.time_signature || score.metadata.time_signature,
           timeSignatureChanged: changedMeter(measure),
@@ -413,6 +458,7 @@ function layoutTrack(score, options = {}) {
             beats: measure.capacity / 480 / k,
             capacity: measure.capacity,
             graceGaps: graceGapsOf(measure, Math.round(s * span), Math.round((s + 1) * span)),
+            beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity),
             measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
             timeSignature: measure.time_signature || score.metadata.time_signature,
             timeSignatureChanged: changedMeter(measure),
@@ -442,6 +488,7 @@ function layoutTrack(score, options = {}) {
         beats: measureBeats,
         capacity: measure.capacity,
         graceGaps: graceGapsOf(measure, 0, measure.capacity),
+        beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity),
         measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
         timeSignature: measure.time_signature || score.metadata.time_signature,
         timeSignatureChanged: changedMeter(measure),

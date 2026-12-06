@@ -6,6 +6,7 @@ import { resolveChordEntry } from './chord-resolve.js';
 import { renderChordDiagram } from './chord-diagram.js';
 import { degreeForChord } from './chord-degree.js';
 import { locateTick } from './tab-timeline.js';
+import { beatGroupIndexForTick } from './tab-layout.js';
 import { stringLabelsForTuning } from './tuning.js';
 
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
@@ -627,7 +628,7 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
       }
       if (group.length) {
         const prev = group[group.length - 1];
-        const sameBeat = Math.floor(prev.tick / BEAT_TICKS) === Math.floor(attack.tick / BEAT_TICKS);
+        const sameBeat = beatGroupIndexForTick(box, prev.tick) === beatGroupIndexForTick(box, attack.tick);
         const sameBeams = prev.beams === attack.beams;
         if (!sameBeat || !sameBeams) flush();
       }
