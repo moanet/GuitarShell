@@ -18,6 +18,7 @@ public class BackGuardPlugin extends Plugin {
 
     private volatile boolean busy = false;
     private volatile int layerDepth = 0;
+    private volatile boolean viewerActive = false;
 
     @PluginMethod
     public void setBusy(PluginCall call) {
@@ -36,8 +37,24 @@ public class BackGuardPlugin extends Plugin {
         call.resolve(result);
     }
 
+    /**
+     * GP-lite 等独立页面没有 main.js 的浮层层级，单独占一层返回栈。
+     * 页面加载时置 true，离开时置 false；不覆盖主页面已有的 layerDepth。
+     */
+    @PluginMethod
+    public void setViewerActive(PluginCall call) {
+        viewerActive = Boolean.TRUE.equals(call.getBoolean("active"));
+        JSObject result = new JSObject();
+        result.put("active", viewerActive);
+        call.resolve(result);
+    }
+
     public int getLayerDepth() {
         return layerDepth;
+    }
+
+    public boolean isViewerActive() {
+        return viewerActive;
     }
 
     @PluginMethod

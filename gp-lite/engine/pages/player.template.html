@@ -827,7 +827,7 @@
 <body>
 <div class="shell">
   <header id="topbar">
-    <button class="open-btn" id="app-back" type="button" hidden aria-label="返回 App">← <span class="back-label">返回</span></button>
+    <button class="open-btn" id="app-back" type="button" aria-label="返回谱库">← <span class="back-label">返回</span></button>
     <h1 id="title">正在载入…</h1>
     <div class="head-actions">
       <button class="icon-btn" id="more" type="button" aria-label="更多" aria-expanded="false">⋯</button>
@@ -1072,22 +1072,96 @@ function restorePortraitOrientation() {
   return requestPracticeOrientation(PRACTICE_ORIENTATION.PORTRAIT);
 }
 
-function goBackToApp() {
-  restorePortraitOrientation();
-  flushPracticeSession();
+let leavingGpLite = false;
+
+function syncViewerBackGuard(active) {
   try {
-    if (history.length > 1) {
+    const plugin = window.Capacitor && window.Capacitor.Plugins
+      ? window.Capacitor.Plugins.BackGuard
+      : null;
+    if (!plugin || typeof plugin.setViewerActive !== 'function') return;
+    const result = plugin.setViewerActive({ active: Boolean(active) });
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch (err) {
+    // 浏览器独立页没有原生插件，静默降级。
+  }
+}
+
+function resetPracticeSessionPosition() {
+  if (sessionSaveTimer) {
+    clearTimeout(sessionSaveTimer);
+    sessionSaveTimer = 0;
+  }
+  if (!currentFingerprint) return false;
+  const snapshot = buildSessionSnapshot(0);
+  if (!snapshot) return false;
+  putSession(
+    window.localStorage,
+    currentFingerprint,
+    { ...snapshot, tick: 0, scrollTop: 0 },
+    currentMeasureCount()
+  );
+  return true;
+}
+
+function historyBackStaysInApp() {
+  try {
+    const referrer = document.referrer;
+    if (!referrer) return false;
+    const from = new URL(referrer);
+    const isFile = from.protocol === 'file:' || location.protocol === 'file:';
+    if (!isFile && from.origin !== location.origin) return false;
+    return /(^|\/)index\.html$/.test(from.pathname) || from.pathname.endsWith('/');
+  } catch (err) {
+    return false;
+  }
+}
+
+function navigateToLibrary() {
+  try {
+    if (history.length > 1 && historyBackStaysInApp()) {
       history.back();
       return;
     }
-  } catch { /* 无历史记录时回落到首页 */ }
-  location.href = new URL('../../index.html', location.href).href;
+  } catch (err) { /* 无历史记录时回落到谱库首页 */ }
+  location.replace(new URL('../index.html', location.href).href);
 }
+
+function goBackToApp() {
+  if (leavingGpLite) return;
+  leavingGpLite = true;
+
+  // 先停止播放与试听，再把本次位置清零；清位置放在停止之后，避免 stopPlayback 回写旧 tick。
+  stopVoiceDemo();
+  stopPlayback('', { keepLine: false, suspend: true, saveSession: false });
+  resetPracticeSessionPosition();
+
+  let navigated = false;
+  const finish = () => {
+    if (navigated) return;
+    navigated = true;
+    navigateToLibrary();
+  };
+  const timer = setTimeout(finish, 1200);
+  try {
+    Promise.resolve(restorePortraitOrientation()).then(() => {
+      clearTimeout(timer);
+      finish();
+    }, () => {
+      clearTimeout(timer);
+      finish();
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    finish();
+  }
+}
+
+appBackBtn.addEventListener('click', goBackToApp);
 
 if (APP_MODE) {
   document.body.classList.add('app-mode');
-  appBackBtn.hidden = false;
-  appBackBtn.addEventListener('click', goBackToApp);
+  syncViewerBackGuard(true);
   // 独立播放页不加载 main.js；有浮层时 Android 会派发该事件，尽量回到 App。
   window.addEventListener('gs-back-request', goBackToApp);
   requestPracticeOrientation(PRACTICE_ORIENTATION.USER);
@@ -1098,7 +1172,13 @@ if (APP_MODE) {
       requestPracticeOrientation(PRACTICE_ORIENTATION.USER);
     }
   });
-  window.addEventListener('pagehide', restorePortraitOrientation);
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) syncViewerBackGuard(true);
+  });
+  window.addEventListener('pagehide', () => {
+    syncViewerBackGuard(false);
+    restorePortraitOrientation();
+  });
 }
 
 function setMoreOpen(open) {

@@ -151,6 +151,13 @@ public class MainActivity extends BridgeActivity {
             guard = (BackGuardPlugin) handle.getInstance();
         }
 
+        // GP 查看页自己占返回栈一层：先交给页面处理，确保先恢复竖屏再回谱库，
+        // 不依赖 WebView.canGoBack() 在横屏 / 冷启动直达时是否可用。
+        if (guard != null && guard.isViewerActive()) {
+            dispatchBackRequest("gs-back-request");
+            return;
+        }
+
         // 有浮层时先交给前端关闭最上层；只有层栈为空才考虑退出应用或云同步确认
         if (guard != null && guard.getLayerDepth() > 0) {
             dispatchBackRequest("gs-back-request");

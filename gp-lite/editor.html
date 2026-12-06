@@ -5839,14 +5839,17 @@ function tabMetricsFor(width, options = {}) {
   const hasStrum = Boolean(options.hasStrum);
   const hasLyrics = Boolean(options.hasLyrics);
   const hasTuplet = Boolean(options.hasTuplet);
+  const hasEndings = Boolean(options.hasEndings);
   const tuningLabel = options.tuningLabel || '';
   const tuningRowHeight = tuningLabel ? 14 : 0;
   const diagram = diagramMetrics(TAB_DIAGRAM_SCALE);
   const diagramRowHeight = showChordDiagrams ? Math.ceil(diagram.slotHeight) : 0;
   // 三连音括号要占谱面上方 24 dp；只有和弦图和三连音同时出现时才加高间距，普通谱面保持原行高。
-  const chordToStaffGap = showChordDiagrams && hasTuplet
+  // 结尾房子需要两行头部：房子编号在上、小节号在下；加 12 dp 避免压到和弦行。
+  const baseChordToStaffGap = showChordDiagrams && hasTuplet
     ? TAB_LAYER.chordToStaffGap + 16
     : TAB_LAYER.chordToStaffGap;
+  const chordToStaffGap = baseChordToStaffGap + (hasEndings ? 12 : 0);
   let stringGap = 14;
   let fretFontSize = 12;
   let chordFontSize = 13;
@@ -5880,6 +5883,7 @@ function tabMetricsFor(width, options = {}) {
     showChordDiagrams,
     hasNavigation,
     hasTuplet,
+    hasEndings,
     navRowHeight: hasNavigation ? TAB_LAYER.navRowHeight : 0,
     hasStrum,
     hasLyrics,
@@ -5905,6 +5909,49 @@ function tabMetricsFor(width, options = {}) {
 
 function layoutTab(score, options = {}) {
   return layoutTrack(score, options);
+}
+
+// S2：小节内“逻辑拍格”。拍格只作为布局与符杠分组依据，不画成真实小节线。
+// 4/4、3/4、2/4 每拍一组；6/8 按 3 个八分音符一组（3+3），不是六个单拍。
+// 5/4、7/8、9/8、12/8 等本轮不做专门分组，按拍号分母单位逐拍排列。
+function beatGridFor(timeSignature, capacity) {
+  const cap = Number(capacity) > 0 ? Number(capacity) : 1920;
+  const numerator = Math.max(1, Math.floor(Number(timeSignature?.numerator) || 4));
+  const denominator = Math.max(1, Math.floor(Number(timeSignature?.denominator) || 4));
+  const unitTicks = cap / numerator;
+  const groupSize = numerator === 6 && denominator === 8 ? 3 : 1;
+  const groupTicks = unitTicks * groupSize;
+  const groups = [];
+  for (let start = 0; start < cap - 1e-6; start += groupTicks) {
+    groups.push({
+      start: Math.round(start),
+      end: Math.round(Math.min(cap, start + groupTicks))
+    });
+  }
+  if (!groups.length) groups.push({ start: 0, end: Math.round(cap) });
+  return {
+    numerator,
+    denominator,
+    capacity: cap,
+    unitTicks,
+    groupTicks,
+    groupSize,
+    boundaries: [0, ...groups.map((group) => group.end)],
+    groups
+  };
+}
+
+// tick 落在第几个拍组：用于符杠分组，保证 6/8 的三个八分音符连在同一组。
+function beatGroupIndexForTick(box, tick) {
+  const groups = box?.beatGrid?.groups;
+  if (!Array.isArray(groups) || !groups.length) {
+    return Math.max(0, Math.floor((Number(tick) || 0) / 480));
+  }
+  const value = Number(tick) || 0;
+  for (let i = 0; i < groups.length; i += 1) {
+    if (value < groups[i].end || i === groups.length - 1) return i;
+  }
+  return groups.length - 1;
 }
 
 // 双轨同屏：A/B 共用一套小节列宽、同一组 system 高度节奏。
@@ -6090,10 +6137,11 @@ function layoutTrack(score, options = {}) {
   const hasLyrics = measures.some((measure) => (measure.lyrics || []).length > 0);
   const hasNavigation = measures.some((measure) => Boolean(measure.navigation));
   const hasTuplet = measures.some((measure) => measure.items.some((item) => (item.modifiers || []).some((mod) => mod.tuplet)));
+  const hasEndings = measures.some((measure) => Boolean(measure.ending));
   const tuningLabel = options.tuningLabel !== undefined
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
-  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, tuningLabel });
+  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, hasEndings, tuningLabel });
   const standardCapacityForScore = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacityForScore / 480);
   const changedMeter = (measure) => {
@@ -6115,13 +6163,14 @@ function layoutTrack(score, options = {}) {
     if (!(measure.items || []).some((item) => item.kind?.strum)) return 1;
     const cols = columnCount(measure);
     const maxCols = Math.max(1, Math.floor(tools / 52));
-    const beats = Math.max(1, Math.round(measure.capacity / 480));
-    const colsPerBeat = Math.ceil(cols / beats);
-    // 只在整拍处拆，避免把一拍里的十六分拦腰截断
-    for (let b = beats; b >= 1; b -= 1) {
-      if (beats % b === 0 && colsPerBeat * b <= maxCols) return beats / b;
+    const grid = beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity);
+    const beatGroups = Math.max(1, grid.groups.length);
+    const colsPerBeat = Math.ceil(cols / beatGroups);
+    // 只在完整拍组处拆，避免把一拍或 6/8 的 3+3 拦腰截断
+    for (let b = beatGroups; b >= 1; b -= 1) {
+      if (beatGroups % b === 0 && colsPerBeat * b <= maxCols) return beatGroups / b;
     }
-    return beats;
+    return beatGroups;
   };
   const anySplit = !columnWidths && hasStrumInScore && measures.some((measure) => segCount(measure) > 1);
   const maxPerLine = Number(options.maxPerLine) > 0
@@ -6180,6 +6229,7 @@ function layoutTrack(score, options = {}) {
           beats: capacity / 480,
           capacity,
           graceGaps: graceGapsOf(measure, 0, capacity),
+          beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, capacity),
           measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
           timeSignature: measure.time_signature || score.metadata.time_signature,
           timeSignatureChanged: changedMeter(measure),
@@ -6224,6 +6274,7 @@ function layoutTrack(score, options = {}) {
             beats: measure.capacity / 480 / k,
             capacity: measure.capacity,
             graceGaps: graceGapsOf(measure, Math.round(s * span), Math.round((s + 1) * span)),
+            beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity),
             measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
             timeSignature: measure.time_signature || score.metadata.time_signature,
             timeSignatureChanged: changedMeter(measure),
@@ -6253,6 +6304,7 @@ function layoutTrack(score, options = {}) {
         beats: measureBeats,
         capacity: measure.capacity,
         graceGaps: graceGapsOf(measure, 0, measure.capacity),
+        beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity),
         measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
         timeSignature: measure.time_signature || score.metadata.time_signature,
         timeSignatureChanged: changedMeter(measure),
@@ -6487,7 +6539,7 @@ function columnCount(measure) {
   return ticks.size;
 }
 
-return { TAB_LAYER, tabMetricsFor, layoutTab, layoutTabPair, tabStringY };
+return { TAB_LAYER, tabMetricsFor, layoutTab, beatGridFor, beatGroupIndexForTick, layoutTabPair, tabStringY };
 })();
 MODULES['score-viewport.js'] = (function () {
 // B5-a：长谱视口窗口计算。只算“哪些 system 进 DOM”，不画图、不碰 DOM。
@@ -7655,6 +7707,8 @@ const { degreeForChord } = MODULES['chord-degree.js'];
 
 const { locateTick } = MODULES['tab-timeline.js'];
 
+const { beatGroupIndexForTick } = MODULES['tab-layout.js'];
+
 const { stringLabelsForTuning } = MODULES['tuning.js'];
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
 
@@ -7962,9 +8016,23 @@ function drawRepeatMarks(out, system, color) {
       drawRepeatDotPair(out, x - 7, mid, gap, color);
       out.push(`<line x1="${round(x)}" y1="${round(yTop)}" x2="${round(x)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="2.2"/>`);
       out.push(`<line x1="${round(x - 4)}" y1="${round(yTop)}" x2="${round(x - 4)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="0.8"/>`);
+      drawRepeatCount(out, measure, x, system, color);
     }
   });
   drawEndingBrackets(out, system, color);
+}
+
+// 反复次数写在反复结束线右侧上方；右对齐向左展开，不压下一小节序号。
+function drawRepeatCount(out, measure, x, system, color) {
+  const count = Number.parseInt(measure?.repeat_count, 10);
+  if (!Number.isFinite(count) || count <= 1) return;
+  out.push(text(x - 2, system.staffTop - 6, `x${count}`, {
+    size: 8.5,
+    weight: 600,
+    fill: color.accent,
+    anchor: 'end',
+    className: 'repeat-count'
+  }));
 }
 
 function drawRepeatDotPair(out, x, mid, gap, color) {
@@ -7977,7 +8045,7 @@ function drawRepeatDotPair(out, x, mid, gap, color) {
 // 结尾括号按整组画：第一小节到最后一小节共用一条顶线，组尾再落下两个短竖线。
 // 跨行时每行只画当前段；真正起点画左竖线与编号，真正终点画右竖线。
 function drawEndingBrackets(out, system, color) {
-  const y = system.staffTop - 10;
+  const y = system.staffTop - 12;
   const seen = new Set();
   const boxes = system.measures;
   for (let i = 0; i < boxes.length; i += 1) {
@@ -8006,11 +8074,16 @@ function drawEndingBrackets(out, system, color) {
     if (!rightOpen) parts.push(`M ${round(x2)} ${round(y)} L ${round(x2)} ${round(y + 4)}`);
     out.push(`<path class="ending-bracket" d="${parts.join(' ')}" fill="none" stroke="${color.barline}" stroke-width="0.9"/>`);
     if (!leftOpen) {
-      out.push(text(x1 + 3, y - 4, `${measure.ending_label || measure.ending}.`, {
+      const number = measureNumberLabel(first);
+      const labelX = number == null
+        ? x1 + 3
+        : measureNumberX(first) + measureNumberWidth(number) + 4;
+      out.push(text(labelX, y - 8, `${measure.ending_label || measure.ending}.`, {
         size: 9,
         weight: 600,
         fill: color.barline,
-        anchor: 'start'
+        anchor: 'start',
+        className: 'ending-label'
       }));
     }
   }
@@ -8049,19 +8122,32 @@ function drawNavigationMarks(out, system, color) {
   }
 }
 
-// 小节号：每个小节起始处标在谱体上方，拆行后的续段沿用同一编号
+// 小节号：每个小节起始处标在谱体上方，拆行后的续段沿用同一编号。
+// 结尾房子的小节也要保留编号；房子数字从编号右侧起排，避免同槽覆盖。
 function drawMeasureNumbers(out, system, color) {
   for (const box of system.measures) {
-    if (box.measure?.ending) continue;
-    const number = box.measureNumber ?? (box.measure?.is_pickup ? null : (box.index ?? 0) + 1);
+    const number = measureNumberLabel(box);
     if (number == null) continue;
-    out.push(text(box.x + 2, system.staffTop - 6, String(number), {
+    out.push(text(measureNumberX(box), system.staffTop - 6, String(number), {
       size: 8.5,
       weight: 600,
       fill: color.stringLabel,
       anchor: 'start'
     }));
   }
+}
+
+// 结尾房子左侧有竖向短钩；编号右移，避开短钩后再排房子数字。
+function measureNumberX(box) {
+  return box.x + (box.measure?.ending ? 12 : 2);
+}
+
+function measureNumberLabel(box) {
+  return box.measureNumber ?? (box.measure?.is_pickup ? null : (box.index ?? 0) + 1);
+}
+
+function measureNumberWidth(number) {
+  return String(number).length * 5.2;
 }
 
 // 曲中变拍号：只在小节起点标注新拍号，避免每行重复。
@@ -8071,7 +8157,11 @@ function drawTimeSignatureChanges(out, system, color) {
     const ts = box.timeSignature;
     if (!ts) continue;
     const label = `${ts.numerator}/${ts.denominator}`;
-    const x = box.x + 18;
+    const number = measureNumberLabel(box);
+    const x = Math.max(
+      box.x + 18,
+      measureNumberX(box) + (number == null ? 0 : measureNumberWidth(number) + 4)
+    );
     const y = system.staffTop - 6;
     out.push(`<text class="time-signature-change" data-measure="${(box.index ?? 0) + 1}" x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="9" font-weight="700" fill="${color.accent}" text-anchor="start" dominant-baseline="middle">${label}</text>`);
   }
@@ -8275,7 +8365,7 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
       }
       if (group.length) {
         const prev = group[group.length - 1];
-        const sameBeat = Math.floor(prev.tick / BEAT_TICKS) === Math.floor(attack.tick / BEAT_TICKS);
+        const sameBeat = beatGroupIndexForTick(box, prev.tick) === beatGroupIndexForTick(box, attack.tick);
         const sameBeams = prev.beams === attack.beams;
         if (!sameBeat || !sameBeams) flush();
       }
