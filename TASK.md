@@ -14,9 +14,9 @@
 | --- | --- |
 | 最新正式版 | `0.2.5` / `versionCode 146`（2026-12-06） |
 | GitHub Release | [`v0.2.5`](https://github.com/moanet/GuitarShell/releases/tag/v0.2.5)（2026-12-06，ID `471050195`） |
-| 最终 APK | `dist/GuitarShell-0.2.5.apk`，`5,143,802` 字节 |
+| 最终 APK | `0.2.5` 已发布；本机 `dist/GuitarShell-0.0.7.0-0.2.5.7z`（51.222 MB）与 `dist/dev-20261128-20261206.7z`（36.63 MB）为 APK 备份，不再保留单包 |
 | APK SHA-256 | `2BC2798283AE712F2C44F418F0DC3B3506BA094B51873A9F55B2A0D02FB49C96` |
-| 已覆盖构建 | `0.2.5` / `versionCode 146`、`0.2.4` / `145`、`0.2.3` / `144`、`0.2.2` / `143`、`0.2.1` / `142` 及更早已覆盖；只保留当前正式包 |
+| 已覆盖构建 | `0.2.5` / `versionCode 146`、`0.2.4` / `145`、`0.2.3` / `144`、`0.2.2` / `143`、`0.2.1` / `142` 及更早已覆盖；本机 dist 只保留 APK 备份 7z |
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
@@ -327,8 +327,8 @@ npm run apk:release
 | [docs/archive/0.1.X/UI_UNIFICATION_PLAN.md](docs/archive/0.1.X/UI_UNIFICATION_PLAN.md) | UI v1.1 逐页推广顺序、范围与验收入口（已完成归档，不再维护） | 不再维护 |
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
 | [TASK.md](TASK.md) | 长期基线、路线、活跃待办、开放风险、构建与发布速查、避坑、文档索引 | 每次发版只改基线 / 待办 / 风险 |
-| [docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md) | GP 导入专项方案 v2（已冻结；M16/M17 与音频 A1–A6 已转出） | 不再维护 |
-| [docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) | GP 导入专项方案 v3（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一、M19 双轨同屏、M20 双轨控制面板；已随 `0.2.5` 发布） | 已冻结，不再维护 |
+| [docs/archive/GP_IMPORT v2.md](docs/archive/GP_IMPORT%20v2.md) | GP 导入专项方案 v2（已冻结并移入 archive；M16/M17 与音频 A1–A6 已转出） | 不再维护 |
+| [docs/archive/GP_IMPORT v3.md](docs/archive/GP_IMPORT%20v3.md) | GP 导入专项方案 v3（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一、M19 双轨同屏、M20 双轨控制面板；已随 `0.2.5` 发布） | 已冻结，不再维护 |
 | [docs/GP_REAL_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md) | GP 真实样本覆盖审计（M7 四类计数与逐项豁免） | 真实样本或覆盖口径变化 |
 | [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md) | GP 音频问题清单与独立音频版本（A1–A6，待排期；不进 v2/v3） | 音频听感、音色或包络口径变化 |
 | [docs/archive/0.2.X/GP_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结） | 不再维护 |

@@ -24,3 +24,4 @@
 
 - GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布并归档，v3 文档已冻结。
 - 音频 A1–A6 仍留在 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，作为独立音频版本排期。
+- 文档边界已收口：`docs/` 除 README 六张截图外全部本地保留，`项目目录结构.txt` 仅本地；后续不改回 Git。

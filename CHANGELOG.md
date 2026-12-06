@@ -10,6 +10,7 @@
 - 工程维护：GP 测试夹具从 `dist/` 归位到 `gp-lite/engine/tests/fixtures/gp/`；5 份自建合成谱入库，第三方真实样本与 `device-boundary/` 仅本地保留并在 `.gitignore` 排除；测试中的 `dist/gp-import-samples/...` 路径改为新夹具路径。
 - 工程维护：新增 `npm run check:workspace` 并接入 `npm run check`；`dist` 只允许 APK / 7z 备份，测试文件禁止引用 `dist/`，违规时直接失败并列出路径。
 - 工程维护：`docs/` 只保留 README 直接引用的 6 张截图，其余文档、素材与 `项目目录结构.txt` 加入 `.gitignore`，不再同步 `main` / `dev`。
+- 工程维护：`check-workspace` 增加 Git 索引校验；`docs/` 只允许 6 张截图入库，`项目目录结构.txt` 禁止入库，误加时提交前直接失败。
 
 ## [0.2.5] — 2026-12-06
 
@@ -359,7 +360,7 @@
 **发布**
 
 - tag `v0.1.28` 指向 `b1158bf`；GitHub Release `461597757`；asset `GuitarShell-0.1.28.apk`，`4,484,172` 字节，SHA-256 `3483C121DB96F5850159CA047118D0E265C6E876685EBDF84A379B911167FFCA`。
-- 任务书归档：UI 规范与 U1–U5 从 [CURRENT_TASK-0.1.27-ui-spec-v1.1.md](docs/archive/CURRENT_TASK-0.1.27-ui-spec-v1.1.md) 开始；dev 体验批次见 [CURRENT_TASK-0.1.27-dev-ui-batch.md](docs/archive/CURRENT_TASK-0.1.27-dev-ui-batch.md)。
+- 任务书归档：UI 规范与 U1–U5 从 [CURRENT_TASK-0.1.27-ui-spec-v1.1.md](docs/archive/0.1.X/CURRENT_TASK-0.1.27-ui-spec-v1.1.md) 开始；dev 体验批次见 [CURRENT_TASK-0.1.27-dev-ui-batch.md](docs/archive/0.1.X/CURRENT_TASK-0.1.27-dev-ui-batch.md)。
 - `main` 已推送；`dev` 已同步到发布收尾提交，下一轮从 `dev` 继续。
 
 ## [0.1.27] — 2026-11-28
@@ -425,7 +426,7 @@
 - 提交 `a451e89 release: 0.1.27` 推送 `main`；tag `v0.1.27` 指向 `a451e89`。
 - GitHub Release `v0.1.27`：ID `461378259`，asset ID `803650485`，`https://github.com/moanet/GuitarShell/releases/tag/v0.1.27`。
 - 资产 `GuitarShell-0.1.27.apk`，`4,481,910` 字节，SHA-256 `69E820B5D1158D9E34BDAE210F41E4EB6EAF89D453F3785B053964C266EC0EA0`；`aapt` 校验 `com.guitarshell`、`versionCode 137` / `versionName 0.1.27`、`minSdk 22` / `targetSdk 34`，`apksigner` v1 / v2 签名有效，证书 SHA-256 为 `ca6d27b23e55e5009b6e27c3918ed08c87ce4ed2aec7fff65e3c2f461715ac4e`。GitHub asset digest 与本地一致。
-- 当前任务归档：[docs/archive/CURRENT_TASK-0.1.27.md](docs/archive/CURRENT_TASK-0.1.27.md)。
+- 当前任务归档：[docs/archive/0.1.X/CURRENT_TASK-0.1.27.md](docs/archive/0.1.X/CURRENT_TASK-0.1.27.md)。
 
 ## 0.1.26 — 练习记录页表单折叠（合并 0.1.25 发布，2026-11-27）
 
@@ -455,7 +456,7 @@
 - GitHub Release `v0.1.26`：ID `460687203`，asset ID `800763012`，`https://github.com/moanet/GuitarShell/releases/tag/v0.1.26`。
 - 上传资产 `GuitarShell-0.1.26-release.apk`，GitHub digest `sha256:5ab03b5b7a669d81f025f574f2b00e074679c703d9baf1bc90162f8e1babc801`；下载复核 SHA-256 与本地一致。
 - `0.1.25` 未创建独立 tag / Release，已由 `0.1.26` 覆盖发布。
-- 当前任务归档：[docs/archive/CURRENT_TASK-0.1.26.md](docs/archive/CURRENT_TASK-0.1.26.md)。
+- 当前任务归档：[docs/archive/0.1.X/CURRENT_TASK-0.1.26.md](docs/archive/0.1.X/CURRENT_TASK-0.1.26.md)。
 
 ## 0.1.25 — 书架文件名禁选与长按批量管理（真机验收通过，跳过发布，并入 0.1.26，2026-11-27）
 
