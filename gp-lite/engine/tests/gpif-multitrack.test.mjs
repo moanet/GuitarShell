@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseGpif } from '../proto/gpif.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { importGpBytes, parseGpif } from '../proto/gpif.js';
 import { layoutTab } from '../proto/tab-layout.js';
 import { renderTabSVG } from '../proto/tab-render-svg.js';
 import { buildPlayPlan } from '../proto/play-plan.js';
@@ -59,6 +60,8 @@ test('双轨：自动采用前两条 6 弦轨，报告列出未采用轨', () =>
   assert.equal(report.unused_tracks.length, 1);
   assert.equal(report.unused_tracks[0].name, '第三轨');
   assert.ok(issues.some((issue) => issue.code === 'skip_track'));
+  assert.ok(!report.message.includes('未采用 轨 2'), '已采用的 B 轨不应出现在未采用列表');
+  assert.match(report.message, /已采用 2 条轨/);
 });
 
 test('双轨：A 不含 LetRing，B 含 LetRing，音频按当前轨生成', () => {
@@ -125,4 +128,27 @@ test('双轨播放计划按当前轨生成，切轨保留同一小节结构', ()
   assert.equal(planA.steps.length, 1);
   assert.equal(planB.steps.length, 1);
   assert.equal(planA.totalTicks, planB.totalTicks);
+});
+
+const realDual = 'I:/吉他/经典弹唱歌曲学习/难忘的一天 尾奏solo 新修指法 练习.gp';
+
+test('真实双轨样本：A 音轨 1 / B Steel Guitar，B 轨 261 处 LetRing', {
+  skip: !existsSync(realDual)
+}, async () => {
+  const { score, report } = await importGpBytes(readFileSync(realDual));
+  assert.deepEqual(score.tracks.map((track) => track.name), ['音轨 1', 'Steel Guitar']);
+  assert.deepEqual(score.tracks.map((track) => track.source_track_index), [0, 1]);
+  assert.equal(score.tracks[1].capo, 1);
+  const notesOf = (track) => (track.measures || [])
+    .flatMap((measure) => measure.items || [])
+    .filter((item) => item.kind?.note)
+    .map((item) => item.kind.note);
+  const notesB = notesOf(score.tracks[1]);
+  assert.equal(notesB.length, 261);
+  assert.equal(notesB.filter((note) => note.fret?.let_ring !== undefined).length, 261);
+  assert.equal(buildNoteEvents(score, { trackIndex: 1 }).length, 261);
+  assert.ok(buildNoteEvents(score, { trackIndex: 1 }).every((event) => event.let_ring));
+  assert.equal(report.used_tracks.length, 2);
+  assert.equal(report.unused_tracks.length, 0);
+  assert.ok(!report.message.includes('未采用'));
 });

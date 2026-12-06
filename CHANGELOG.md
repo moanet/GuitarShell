@@ -9,7 +9,7 @@
 
 **新增**
 
-- GP 双轨导入与二选一播放（M18）：`parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes`；`makeScore()` 接受 `tracks`，轨 id 固定 `guitar-1` / `guitar-2`，`score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页顶部新增 A/B 轨选择器，只显示、只播放当前轨；切轨保留 tick，播放中切轨停止并进入暂停；选择写入 `gpMeta.selectedTrackId`，重新打开恢复上次选择。新增 `gpif-multitrack.test.mjs` 8 条。
+- GP 双轨导入与二选一播放（M18）：`parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes`；`makeScore()` 接受 `tracks`，轨 id 固定 `guitar-1` / `guitar-2`，`score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页顶部新增 A/B 轨选择器，只显示、只播放当前轨；切轨保留 tick，播放中切轨停止并进入暂停；选择写入 `gpMeta.selectedTrackId`，重新打开恢复上次选择。新增 `gpif-multitrack.test.mjs` 9 条，含真实双轨样本 A「音轨 1」/ B「Steel Guitar」、B 轨 261 个 `LetRing` 音符与 `capo 1` 断言。
 
 **修复**
 
@@ -25,7 +25,7 @@
 
 - 2026-12-06 M17：`gpif-chord-diagram.test.mjs` 6/6 通过；GP 引擎全量 120/120 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。只补测试与快照，未改和弦图渲染行为。
 
-- 2026-12-06 M18：`gpif-multitrack.test.mjs` 8/8 通过；GP 引擎全量 128/128 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。Edge 360×900 探针覆盖双轨导入、A/B 选择器、播放中切轨保留 tick、B 轨 Drop D 重排、单轨隐藏选择器、deep 主题与重新打开恢复 B；预览 `dist/m18-preview-a-360x900.png` / `dist/m18-preview-b-360x900.png` / `dist/m18-preview-b-360x900-deep.png`。真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 未在项目内找到，真机验收待补。
+- 2026-12-06 M18：`gpif-multitrack.test.mjs` 9/9 通过；GP 引擎全量 129/129 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。Edge 360×900 探针覆盖合成与真实双轨导入、A/B 选择器、播放中切轨保留 tick、B 轨重排、单轨隐藏选择器、deep 主题与重新打开恢复 B；真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 的 B 轨 33 小节、261 个音符全部 `LetRing`。预览 `dist/m18-preview-a-360x900.png` / `dist/m18-preview-b-360x900.png` / `dist/m18-preview-b-360x900-deep.png` / `dist/m18-real-a-360x900.png` / `dist/m18-real-b-360x900.png` / `dist/m18-real-b-360x900-deep.png`。真机验收待做。
 
 ## [0.2.4] — 2026-12-04
 

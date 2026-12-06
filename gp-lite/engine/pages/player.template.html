@@ -104,9 +104,11 @@
   .meta-chips { display: inline-flex; align-items: center; gap: 6px; flex: none; }
   .track-select {
     flex: none;
-    width: min(128px, 34vw);
+    width: auto;
+    max-width: min(144px, 40vw);
+    min-width: 92px;
     min-height: 26px;
-    padding: 0 24px 0 10px;
+    padding: 0 22px 0 9px;
     border: 1px solid var(--line);
     border-radius: 999px;
     background: var(--panel);

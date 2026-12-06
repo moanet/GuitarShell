@@ -1589,6 +1589,7 @@ export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) 
       number: track.source_track_index + 1,
       name: track.name
     }));
+    const baseMessage = String(first.report.message || '').split('｜已采用轨 A「')[0];
     const report = {
       ...first.report,
       track: { ...first.report.track, name: trackNames[0], id: trackIds[0] },
@@ -1604,7 +1605,7 @@ export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) 
         ...(first.report.ignored || []).filter((item) => item.key !== 'other_tracks'),
         ...(unusedTracks.length ? [{ key: 'other_tracks', label: '未采用轨', count: unusedTracks.length }] : [])
       ],
-      message: `导入报告：已采用 ${used.length} 条轨（${used.map((item) => `${item.id === 'guitar-1' ? 'A' : 'B'}「${item.name}」`).join('、')}）${unusedTracks.length ? `｜未采用 ${unusedTracks.map((item) => `轨 ${item.number}「${item.name}」${item.reason}`).join('、')}` : ''}｜${first.report.message.replace(/^导入报告：/, '')}`
+      message: `导入报告：已采用 ${used.length} 条轨（${used.map((item) => `${item.id === 'guitar-1' ? 'A' : 'B'}「${item.name}」`).join('、')}）${unusedTracks.length ? `｜未采用 ${unusedTracks.map((item) => `轨 ${item.number}「${item.name}」${item.reason}`).join('、')}` : ''}｜${baseMessage.replace(/^导入报告：/, '')}`
     };
     issues.push({ level: 'Info', code: 'import_report', message: report.message });
     return {

@@ -181,8 +181,8 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 * `score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`；导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因。
 * `tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 均显式接收 `trackIndex`；播放页用当前轨视图渲染，任一时刻只有一套六线谱。
 * 播放页顶部 `track-select` 显示 `A · 轨名` / `B · 轨名`；单轨谱隐藏。切轨停止播放并保留 tick，选择写回 `gpMeta.selectedTrackId`，重新打开恢复上次选择。
-* 新增 `gpif-multitrack.test.mjs` 8 条；GP 引擎全量 128/128、`npm run check` 通过；Edge 360×900 探针覆盖双轨导入、A/B 切换、播放中切轨、deep 主题、单轨隐藏与恢复选择。
-* 真实双轨样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 当前项目内未找到，261 处 `LetRing` 与真机验收待用户提供样本后补。
+* 新增 `gpif-multitrack.test.mjs` 9 条；GP 引擎全量 129/129、`npm run check` 通过；Edge 360×900 探针覆盖合成与真实双轨导入、A/B 切换、播放中切轨、deep 主题、单轨隐藏与恢复选择。
+* 真实双轨样本 `I:\吉他\经典弹唱歌曲学习\难忘的一天 尾奏solo 新修指法 练习.gp` 解析为 A「音轨 1」/ B「Steel Guitar」；B 轨 33 小节、261 个音符全部带 `LetRing`、`capo 1`。B 轨 360 宽与 deep 预览正常，真机验收待做。
 
 ### 分阶段
 
