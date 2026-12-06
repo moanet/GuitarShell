@@ -301,7 +301,9 @@
   .pair-mix-chip[hidden] { display: none; }
   /* 同屏时音轨选择器只会显示「同屏」，收窄给 A/B 轨入口和右侧 chips 让位。 */
   .meta.is-pair .track-select { max-width: 80px; min-width: 80px; }
-  .meta.is-pair .pair-mix-chip { padding: 0 3px; font-size: 10px; }
+  .meta.is-pair .pair-mix-chip { padding: 0 2px; font-size: 10px; }
+  .meta.is-pair .meta-chips { gap: 5px; }
+  .meta.is-pair .meta-chips .meta-chip { padding: 0 5px; }
   .pair-mix-chip[aria-expanded="true"] {
     border-color: var(--accent);
     background: var(--accent-soft);
