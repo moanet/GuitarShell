@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.5-dev-score-layout
 
-> 状态：S1/S2/S4/S5 用户确认正常；S2 新增四分音符时值问题已修，卡片「原谱 / 源码」标签已移除；待装新 dev 包复验（2026-12-06）
+> 状态：S1/S2/S4/S5 用户确认正常；S2 四分音符时值问题已修，S7 卡片「原谱 / 源码」标签已移除；待装 `908bf59` dev 包复验（2026-12-06）
 > 基线：`0.2.5` / `versionCode 146`（已发布）
 > 目标版本：未锁定；先按 dev 小步累积
 > 当前批次：谱面逻辑拍格、标记避让、GP 返回链路与移动端 / 网页布局小修
@@ -111,6 +111,7 @@
 - 2026-12-06：提交 `2e00a0a`（S2/S4/S5 第一轮）；S5 补 `9da764d` 并推送 `dev`。最终 dev 包 `GuitarShell-dev-20261206-2102-9da764d.apk`，`0.2.5-dev.20261206-2102` / `versionCode 146`，已 `adb install -r` 成功。S1/S2/S4/S5 仍待用户本人真机复验，未推 `main`、不打 tag、不建 Release。
 - 2026-12-06：用户复验确认 S1 相关谱、S2 拍组、S4 宽屏、S5 横屏正常；新报 `test-8bars-arpeggio.gtm` 部分四分音符仍画成八分，点名第 1 小节第 1 音、第 2 小节第 4 音、第 5 小节第 1 音、第 6 小节第 4 音。根因是 `durationForRun()` 只累计数字字符槽位，数字后的连续 `-` 未计入，单音恒为 240。`parser.js` 新增 `applyColumnSustainDurations()`，在无显式 `%` 时值行时按同弦下一音、全谱下一音、小节末依次收口；样例四处已为 `480`。新增 `sheet-s2-text-tab-duration.test.mjs` 5 项断言。4 份 golden 快照因符尾减少更新，差异仅 24 行 `rhythm-flag` 删除；GP 全量 `155/155` 通过。
 - 2026-12-06：S7 完成。`sheet-reader.js` 删除卡片「原谱 / 源码」按钮、`sourceLabel` 与点击 handler，`pointerdown` 只排除编辑按钮，同步删除 `.card-source-btn` CSS 与 `isGtmScore` import；卡片本体仍调用 `openGpLiteFromScore()` 进入练习页。新增 `sheet-card-source-label.test.mjs` 2 项断言。`gp-lite/README.md`、`CHANGELOG.md` 已同步。`npm run check`、`npm run build:gp-lite` 通过。
+- 2026-12-06：提交 `908bf59` 并推送 `dev`。构建 `GuitarShell-dev-20261206-2236-908bf59.apk`，`0.2.5-dev.20261206-2236` / `versionCode 146`；本轮未操作真机，待用户安装复验。
 
 ## 回归与发布口径
 
