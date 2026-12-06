@@ -26,6 +26,8 @@
 
 - 2026-12-06 M16 连音线 / H-P 修正：用户反馈 `0→3` 长弧、`5-p-3` 的 `p` 缺失、`h` 与下方 `3` 重叠。`gpif.js` 为装饰音保留 `hopo_origin` / `hopo_destination`；`tab-render-svg.js` 在多装饰音时抑制前一真实音到主音的长弧，改画 `3→5` 与 `5→主音` 两条 `grace-slur`，标 `h` / `p`，品数固定在斜线左侧，字母抬高避免碰字；`tab-layout.js` 多装饰音空隙改为 `14 + 12 × n` dp。`gpif-trill-grace.test.mjs` 增加两条短弧、`h` / `p` 文本和左侧品数断言；GP 引擎全量 131/131 通过，`npm run check` 通过。360 宽预览、放大图与 6 倍细节图 `dist/m16-grace-detail.png` 已检查。
 
+- 2026-12-06 dev 复验包：构建 `0.2.4-dev.20261206-1527`（versionCode 145，`adf5c10`，5,130,298 字节），安装到 `ca14b16` 并启动；真机复看待用户本人确认。
+
 - 2026-12-06 M18 真机反馈修正：`gpif-multitrack.test.mjs` 新增真实 B 轨 33 个 system、每小节一段断言；真实双轨 Edge 探针通过，B 轨 `capo` 值 `1`、首屏显示 `Capo 1 品`、状态文案含 `Capo 1 品`、无 `NaN`；预览 `dist/m18-real-b-360x900.png` / `dist/m18-real-b-360x900-deep.png` 已检查，B 轨已恢复一小节一行。
 
 - 2026-12-06 dev 复验包：构建 `0.2.4-dev.20261206-1508`（versionCode 145，`0b9bb85`），安装到 `ca14b16` 并启动；真机抽查 B 轨 `Capo 1 品` 首屏可见、一小节一行。M16 样本 `一了白了.gp` 已推到 `/sdcard/Download/`，M16 真机复看仍待用户本人确认。
