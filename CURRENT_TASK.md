@@ -73,10 +73,11 @@ M20 不改双轨布局、共享小节列宽、共享播放线，也不改 M16 �
 - 2026-12-06：M19 任务书归档为 `docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-dual-track.md`；建立 M20 任务书。尚未改代码。
 - 2026-12-06：M20 代码落地。`tab-render-svg.js` 删除 `drawPairToggle()`，改为不可点的 `M` / `S` 状态字；`player.template.html` 新增 `A/B 轨` 入口、底部双轨面板、每轨音量 bus、每轨音色路由和面板事件；`togglePairState()` / `setViewMode()` / `loadGpScore()` / 文件打开重置补齐 `pairVolume` / `pairVoice`；`__m1` 增加 `pairVolume`、`pairVoice`、`gains`、`setPairVolume()`、`setPairVoice()`、`openPairPanel()`。面板与「更多」互斥，Escape 优先关面板。
 - 2026-12-06：补 `gpif-multitrack.test.mjs`：同屏 SVG 不再输出 `data-pair-action`；M/S 只画不可点状态字；原有双轨事件计数、`trackIndex`、每轨 `capo` 基线保持。
+- 2026-12-06：同屏顶栏收口。`meta.is-pair` 下把音轨选择器收窄到 80px、`A/B 轨` 胶囊降为 10px 字号，避免新增入口把 `Key C major` 挤出可视区；单轨宽度不变。
 
 ## 验证记录
 
-- `npm run build:gp-lite`：`gp-lite/player.html` 529,592 字节；`gp-lite/editor.html` 393,708 字节。
+- `npm run build:gp-lite`：`gp-lite/player.html` 529,896 字节；`gp-lite/editor.html` 393,708 字节。
 - `npm run check`：`检查通过：v0.2.4，46 个 JS 文件，SW 缓存与版本一致。`
 - GP 引擎全量：39 个测试文件、136 tests、136 pass、0 fail。
 - Edge 360×900 探针（真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp`）：
@@ -96,4 +97,5 @@ M20 不改双轨布局、共享小节列宽、共享播放线，也不改 M16 �
 - 每个阶段性任务完成立即推送 `dev`，不攒批量；代码完成后跑 `npm run check` 与 GP 引擎全量单测。
 - 只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确“发布”，不推 `main`、不打 tag、不建 Release。
 - 阶段结束把本文件归档为 `docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-pair-controls.md`，再重建新的 `CURRENT_TASK.md`。
+
 
