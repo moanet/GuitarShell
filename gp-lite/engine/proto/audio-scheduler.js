@@ -221,8 +221,7 @@ export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } 
     if (event.tieExtended || event.legato || letRingExtended) event.sustain = true;
     const grace = modifierOf(note, 'grace');
     if (grace) {
-      const graceEvent = buildGraceEvent(note, grace, tempo);
-      if (graceEvent) events.push(graceEvent);
+      for (const graceEvent of buildGraceEvents(note, grace, tempo)) events.push(graceEvent);
     }
     events.push(event);
   }
@@ -230,18 +229,29 @@ export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } 
   return events;
 }
 
+// 一个主音前可能有连续多个装饰音（如 3-h-5 的两个音），要按谱面顺序各发一次短音。
+function buildGraceEvents(note, grace, tempo) {
+  const list = Array.isArray(grace.notes) && grace.notes.length ? grace.notes : [grace];
+  const span = Math.max(15, Number(grace.lead_ticks) || 60);
+  const step = Math.max(8, Math.floor(span / list.length));
+  return list
+    .map((item, index) => buildGraceEvent(note, item, tempo, span - step * index, step))
+    .filter(Boolean);
+}
+
 // 装饰音是主音前的短事件：只拨一次短音，不改写主音 tick，也不占用主音时值。
-function buildGraceEvent(note, grace, tempo) {
+function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks = null) {
   const stringNo = Math.max(1, Math.min(6, Number(grace.string) || note.string));
   const fret = Number(grace.fret);
   const midi = midiForNote(stringNo, fret, Array.isArray(note.tuning) ? note.tuning : DEFAULT_TUNING);
   if (midi == null) return null;
-  const leadTicks = Math.max(15, Number(grace.lead_ticks) || 60);
-  const durationTicks = Math.max(15, Number(grace.duration_ticks) || leadTicks);
+  const span = Math.max(15, Number(grace.lead_ticks) || 60);
+  const leadTicks = Math.max(8, Number(offsetTicks) || span);
+  const duration = Math.max(8, Number(durationTicks) || Number(grace.duration_ticks) || leadTicks);
   return {
     tick: Math.max(0, note.tick - leadTicks),
-    duration: durationTicks,
-    durationSeconds: eventSeconds(durationTicks, tempo, { cut: true }),
+    duration,
+    durationSeconds: eventSeconds(duration, tempo, { cut: true }),
     midi,
     string: stringNo,
     fret,

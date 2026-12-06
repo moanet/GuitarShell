@@ -802,7 +802,7 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       const trill = (item.modifiers || []).find((m) => m.trill)?.trill;
       if (trill) drawTrill(out, { x, y, size }, metrics, color);
       const grace = (item.modifiers || []).find((m) => m.grace)?.grace;
-      if (grace) drawGrace(out, { x, y, size }, grace, metrics, color, prev?.x);
+      if (grace) drawGraces(out, { x, y, size }, grace, metrics, color, prev?.x);
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
@@ -972,34 +972,40 @@ function drawTrill(out, note, metrics, color) {
   out.push('</g>');
 }
 
-// 装饰音：主音左侧一个斜线小音符，并标出装饰音自己的品数。
-// 同一弦上前一音过近时把品数移到斜线小音符上方，避免两个音的数字叠在一起。
-function drawGrace(out, note, grace, metrics, color, prevX = null) {
-  const x = note.x - note.size * 0.86;
+// 装饰音：主音左侧一组斜线小音符，按谱面顺序标出各自品数。
+// 同一弦上前一音过近、或同弦连续多个装饰音时，品数上移，避免互相压字。
+function drawGraces(out, note, grace, metrics, color, prevX = null) {
+  const graces = Array.isArray(grace?.notes) && grace.notes.length ? grace.notes : [grace];
+  const count = graces.length;
+  const step = count > 1 ? 10 : 0;
+  const baseX = note.x - note.size * 0.86 - (count - 1) * step;
   const y = note.y - 1;
-  const fretValue = Number(grace?.fret);
-  const hasFret = Number.isFinite(fretValue);
-  const fret = hasFret ? String(Math.round(fretValue)) : '';
-  const dense = Number.isFinite(prevX) && note.x - prevX < 22;
+  const dense = count > 1 || (Number.isFinite(prevX) && note.x - prevX < 22);
   const labelSize = Math.max(6.5, Math.min(7.5, metrics.modifierFontSize - 1));
-  const labelX = dense ? x - 1.8 : x - 3.2;
-  const labelY = dense ? y - 7.4 : y + 0.6;
-  const anchor = dense ? 'middle' : 'end';
-  const fretAttr = hasFret ? ` data-grace-fret="${fret}"` : '';
-  out.push(`<g class="grace-mark"${fretAttr} data-grace-on-beat="${grace?.on_beat ? 'true' : 'false'}" data-grace-label-position="${dense ? 'above' : 'left'}">`);
-  out.push(`<ellipse cx="${round(x)}" cy="${round(y)}" rx="2.1" ry="1.45" transform="rotate(-20 ${round(x)} ${round(y)})" fill="${color.modifier}"/>`);
-  out.push(`<line x1="${round(x + 1.4)}" y1="${round(y - 1.1)}" x2="${round(x + 3.8)}" y2="${round(y - 8.5)}" stroke="${color.modifier}" stroke-width="1"/>`);
-  out.push(`<line x1="${round(x + 1.1)}" y1="${round(y - 7.2)}" x2="${round(x + 5.5)}" y2="${round(y - 4.2)}" stroke="${color.modifier}" stroke-width="1"/>`);
-  if (hasFret) {
-    out.push(text(labelX, labelY, fret, {
-      size: labelSize,
-      weight: 600,
-      fill: color.modifier,
-      anchor,
-      className: 'grace-fret'
-    }));
-  }
-  out.push('</g>');
+  graces.forEach((item, index) => {
+    const x = baseX + index * step;
+    const fretValue = Number(item?.fret);
+    const hasFret = Number.isFinite(fretValue);
+    const fret = hasFret ? String(Math.round(fretValue)) : '';
+    const labelX = dense ? x - 1.2 : x - 3.2;
+    const labelY = dense ? y - (count > 1 ? 8.8 : 7.4) : y + 0.6;
+    const anchor = dense ? 'middle' : 'end';
+    const fretAttr = hasFret ? ` data-grace-fret="${fret}"` : '';
+    out.push(`<g class="grace-mark"${fretAttr} data-grace-on-beat="${item?.on_beat ? 'true' : 'false'}" data-grace-label-position="${dense ? 'above' : 'left'}" data-grace-index="${index}" data-grace-count="${count}">`);
+    out.push(`<ellipse cx="${round(x)}" cy="${round(y)}" rx="2.1" ry="1.45" transform="rotate(-20 ${round(x)} ${round(y)})" fill="${color.modifier}"/>`);
+    out.push(`<line x1="${round(x + 1.4)}" y1="${round(y - 1.1)}" x2="${round(x + 3.8)}" y2="${round(y - 8.5)}" stroke="${color.modifier}" stroke-width="1"/>`);
+    out.push(`<line x1="${round(x + 1.1)}" y1="${round(y - 7.2)}" x2="${round(x + 5.5)}" y2="${round(y - 4.2)}" stroke="${color.modifier}" stroke-width="1"/>`);
+    if (hasFret) {
+      out.push(text(labelX, labelY, fret, {
+        size: labelSize,
+        weight: 600,
+        fill: color.modifier,
+        anchor,
+        className: 'grace-fret'
+      }));
+    }
+    out.push('</g>');
+  });
 }
 function drawSlideIn(out, note, y, slideIn, metrics, color) {
   const half = note.size * 0.34;

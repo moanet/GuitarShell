@@ -1753,11 +1753,11 @@ function updateMeta() {
   const tuning = currentTab.score?.tracks?.[0]?.tuning;
   const tuningName = tuningDisplayName(tuning?.strings, tuning?.name);
   setMetaChips([
+    currentCapo ? `Capo ${capoText()}` : '',
     `${time.numerator}/${time.denominator}`,
     tabMeterChangeLabel(currentTab.score, time),
     key ? `Key ${key}` : '',
     `${currentTab.measures} 小节`,
-    currentCapo ? `Capo ${capoText()}` : '',
     tuningName,
     '单轨'
   ]);
@@ -3013,7 +3013,8 @@ function switchTrack(index) {
   const suffix = tick > 0 && tick < currentTab.total
     ? ` · 保留${measureNo ? `第 ${measureNo} 小节` : '当前位置'}，点继续`
     : ' · 从头播放';
-  setStatus(`已切到 ${trackOptionLabel(tracks[index], index)}${suffix}`);
+  const capoSuffix = currentCapo ? ` · Capo ${capoText()}` : '';
+  setStatus(`已切到 ${trackOptionLabel(tracks[index], index)}${capoSuffix}${suffix}`);
   persistTrackSelection(index);
 }
 

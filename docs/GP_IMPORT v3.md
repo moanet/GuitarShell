@@ -47,9 +47,9 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 | ID  | 批次  | 任务               | 优先级 | 状态  |
 | --- | --- | ---------------- | --- | --- |
-| M16 | 第一批 | 装饰音本音显示          | P1  | 已完成 |
+| M16 | 第一批 | 装饰音本音显示（含同弦连续装饰音） | P1  | 已完成 |
 | M17 | 第一批 | 和弦图自动化 golden 补强 | P2  | 已完成 |
-| M18 | 第二批 | 双轨导入与二选一播放      | P1  | 代码完成，待真机 |
+| M18 | 第二批 | 双轨导入与二选一播放      | P1  | 代码完成，待真机复验 |
 | M19 | 后续  | 双轨同屏（上下两套谱表）    | P3  | 暂不排期 |
 
 执行顺序：`M16 → M17 → M18`。M16 / M17 是 v3 第一批的收口，只动谱面显示或测试；M18 是第二批双轨能力，范围固定为“两条轨二选一播放”，不做上下同屏。M19 双轨同屏只登记为后续候选，暂不排期。
@@ -58,23 +58,27 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 ### 目标
 
-装饰音不只是主音左侧一个斜线小音符，还要显示装饰音本音的品数；`BeforeBeat` / `OnBeat` 两种挂法都要成立，多个装饰音不能互相覆盖。
+装饰音不只是主音左侧一个斜线小音符，还要显示装饰音本音的品数；`BeforeBeat` / `OnBeat` 两种挂法都要成立，同一主音前连续多个装饰音按谱面顺序全部显示，不能互相覆盖。
 
 ### 实现
 
-* `gpif.js` 的 `graceNotesOf()` 已把 `fret`、`string`、`lead_ticks`、`duration_ticks` 写入 `modifier.grace`，渲染层直接消费，不重新解析 GP。
+* `gpif.js` 的 `graceNotesOf()` 按弦返回装饰音数组；连续多个 `GraceNotes` Beat 用 `pendingGraces` 收集后合并到下一个真实 Beat，`modifier.grace` 同时保留 `notes` 数组与首项字段，报告按实际装饰音数累加。
 
-* `tab-render-svg.js` 的 `drawGrace()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制 `class="grace-fret"` 的本音品数；`grace-mark` 同时带 `data-grace-fret`、`data-grace-on-beat` 与 `data-grace-label-position`，便于测试和后续定位。
+* `tab-render-svg.js` 的 `drawGraces()` 接收 `grace` 与 `metrics`，逐个绘制斜线小音符与本音品数；`grace-mark` 带 `data-grace-fret`、`data-grace-on-beat`、`data-grace-label-position`、`data-grace-index` 与 `data-grace-count`。
 
-* 同一弦上前一音与主音距离小于 22 dp 时，品数自动移到斜线小音符上方；否则放在左侧。这样密集十六分、前一音很近时，本音数字不会和前一音品数重叠。
+* 同一弦上前一音与主音距离小于 22 dp，或同一主音前有多个装饰音时，品数自动移到斜线小音符上方；单装饰音保持原左侧布局。
 
-* `tab-layout.js` 新增 `graceGapsOf()`：带装饰音的目标音不是小节起点时，在该 tick 前预留 14 dp 横向空隙；`tickToX()` 从未被占用的行宽里先扣除这段空隙，`xToTick()` 用二分反查，保证音符、符干、播放线与点击定位仍共用同一套坐标。
+* `tab-layout.js` 的 `graceGapsOf()` 在目标音前按装饰音数量预留空隙：单装饰音 14 dp，每多一个加 10 dp；`tickToX()` 从行宽里先扣除这段空隙，`xToTick()` 用二分反查，保证音符、符干、播放线与点击定位仍共用同一套坐标。
 
-* `gpif-trill-grace.test.mjs` 增加 `grace-fret` 文本、`BeforeBeat` / `OnBeat`、多个装饰音与 360 宽横向留距四组断言。
+* `audio-scheduler.js` 按 `grace.notes` 顺序生成多个短音事件，不再只取第一个装饰音。
+
+* `gpif-trill-grace.test.mjs` 增加 `grace-fret` 文本、`BeforeBeat` / `OnBeat`、同弦连续两个装饰音、真实 `一了白了.gp` 与 360 宽横向留距断言。
 
 ### 验收
 
 * 合成样本 1 小节 3 音符：`tr` 与装饰音本音数字同时可见，无 `NaN`。
+
+* `一了白了.gp` 第 3 小节原谱 `3-h-5-p-3`：装饰音解析为 `[3,5]`，SVG 输出两个 `grace-mark` / `grace-fret`，与原谱一致。
 
 * `白色公路.gp` 首轨 18 处 `Grace`：每个 `grace-mark` 都带本音品数，360 宽不压住主音、不越出谱面行；装饰音数字与前一个音至少留出 24 dp 中心距。
 
@@ -84,19 +88,19 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 ### 验收记录
 
-* `node --test gp-lite/engine/tests/gpif-trill-grace.test.mjs`：8/8 通过，覆盖 `BeforeBeat`、`OnBeat`、多个装饰音、360 宽无 `NaN` 与横向留距。
+* `node --test gp-lite/engine/tests/gpif-trill-grace.test.mjs`：10/10 通过，覆盖 `BeforeBeat`、`OnBeat`、同弦连续两个装饰音、真实样本与 360 宽横向留距。
 
-* GP 引擎全量单测：119/119 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。
+* GP 引擎全量单测：131/131 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。
 
-* `白色公路.gp` 首轨 18 处 `Grace`：18 个 `grace-mark`、18 个 `grace-fret`，18 个品数均已输出，无 `NaN`。
+* `一了白了.gp` 第 3 小节：装饰音 `[3,5]`，SVG 两个 `grace-mark`，`data-grace-fret="3"` / `"5"`，`data-grace-count="2"`。
 
-* 360 宽预览 `dist/m16-preview-360x900.png`：第 1 / 3 / 5 小节前音与装饰音品数已拉开距离，数字不再压住前音；密集位置仍保留上移兜底。
+* 360 宽预览 `dist/m16-grace-360x1700.png` 与放大图 `dist/m16-grace-zoom.png`：第 3 小节显示 `3`、`5` 两个装饰音；`白色公路.gp` 原 18 处装饰音仍正常。
 
 * 真机验证：按用户本轮明确要求跳过；未构建 dev APK。
 
 ### 边界
 
-只改谱面显示，不改装饰音的提前量、发声、报告计数与音频调度；不做装饰音编辑器。
+只改谱面显示与同一主音前的装饰音解析；不改装饰音提前量、主音 tick 与报告降级口径；不做装饰音编辑器。
 
 ## 5. M17 和弦图自动化 golden 补强
 
@@ -182,7 +186,7 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 * `tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 均显式接收 `trackIndex`；播放页用当前轨视图渲染，任一时刻只有一套六线谱。
 * 播放页顶部 `track-select` 显示 `A · 轨名` / `B · 轨名`；单轨谱隐藏。切轨停止播放并保留 tick，选择写回 `gpMeta.selectedTrackId`，重新打开恢复上次选择。
 * 新增 `gpif-multitrack.test.mjs` 9 条；GP 引擎全量 129/129、`npm run check` 通过；Edge 360×900 探针覆盖合成与真实双轨导入、A/B 切换、播放中切轨、deep 主题、单轨隐藏与恢复选择。
-* 真实双轨样本 `I:\吉他\经典弹唱歌曲学习\难忘的一天 尾奏solo 新修指法 练习.gp` 解析为 A「音轨 1」/ B「Steel Guitar」；B 轨 33 小节、261 个音符全部带 `LetRing`、`capo 1`。B 轨 360 宽与 deep 预览正常，真机验收待做。
+* 真实双轨样本 `I:\吉他\经典弹唱歌曲学习\难忘的一天 尾奏solo 新修指法 练习.gp` 解析为 A「音轨 1」/ B「Steel Guitar」；B 轨 33 小节、261 个音符全部带 `LetRing`、`capo 1`。B 轨 360 宽与 deep 预览正常；真机反馈的“一小节两行”已修，`segCount()` 只拆真正含 `strum` 的小节，B 轨恢复 33 个 system、一小节一行。`Capo 1 品` 胶囊已提前到首屏首位，切轨状态文案也带 `Capo 1 品`。
 
 ### 分阶段
 
@@ -265,3 +269,4 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 | ---------- | ----------------------------------------------------------------------- |
 | 2026-12-04 | 建立 v3；承接 v2 冻结转出的 M16 装饰音本音显示、M17 和弦图 golden 补强；A1–A6 音频留在独立音频版本，不进 v3。 |
 | 2026-12-05 | 新增 M18 双轨任务书；范围收窄为两条 6 弦轨二选一播放，不做上下同屏；双轨同屏登记为 M19 后续候选，暂不排期。 |
+| 2026-12-06 | M16 修正同弦连续装饰音：`一了白了.gp` 第 3 小节 `3-h-5-p-3` 保留 `3`、`5` 两个装饰音；M18 修正 B 轨单个 `strum` 导致整首谱拆行、`Capo 1 品` 首屏不可见。 |

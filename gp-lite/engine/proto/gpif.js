@@ -649,7 +649,8 @@ function graceNotesOf(graceBeat, noteById, stringCount, rhythmById) {
     const stringNo = Math.max(1, Math.min(stringCount, stringCount - stringIndex));
     const fret = intText(noteProp(note, 'Fret'), 'Fret', 0);
     if (fret < 0 || fret > 24) continue;
-    result.set(stringNo, {
+    if (!result.has(stringNo)) result.set(stringNo, []);
+    result.get(stringNo).push({
       string: stringNo,
       fret,
       on_beat: onBeat,
@@ -659,6 +660,19 @@ function graceNotesOf(graceBeat, noteById, stringCount, rhythmById) {
     });
   }
   return result;
+}
+
+// GP 允许连续多个 Grace Beat 挂在同一主音前；它们必须按谱面顺序保留，
+// 例如 3-h-5-p-3 的两个装饰音是 3 和 5，不能被后一个 Beat 覆盖。
+function mergeGraceMaps(maps) {
+  const merged = new Map();
+  for (const map of maps) {
+    for (const [stringNo, notes] of map) {
+      if (!merged.has(stringNo)) merged.set(stringNo, []);
+      merged.get(stringNo).push(...notes);
+    }
+  }
+  return merged;
 }
 
 function kindFret(kindValue) {
@@ -1329,7 +1343,9 @@ function applyTechniques(measures, entries, issues) {
       if ((item.modifiers || []).some((m) => m.bend)) stats.bend += 1;
       if ((item.modifiers || []).some((m) => m.vibrato)) stats.vibrato += 1;
       if ((item.modifiers || []).some((m) => m.trill)) stats.trill += 1;
-      stats.grace += (item.modifiers || []).filter((m) => m.grace).length;
+      for (const modifier of item.modifiers || []) {
+        if (modifier.grace) stats.grace += modifier.grace.notes?.length || 1;
+      }
       const fretBody = kindFretBody(item.kind);
       if (fretBody?.harmonic !== undefined) stats.harmonic += 1;
       if (fretBody?.palm_muted) stats.palmMute += 1;
@@ -1742,13 +1758,13 @@ export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) 
       const voice = voiceById.get(voiceId);
       if (!voice) continue;
       let tick = 0;
-      let pendingGrace = null;
+      let pendingGraces = [];
       for (const beatId of textOf(voice, 'Beats').split(/\s+/).filter(Boolean)) {
         const beat = beatById.get(beatId);
         if (!beat) continue;
         // 装饰音 Beat 不占小节时间：跳过它的时值，把音符挂到下一个真实 Beat。
         if (textOf(beat, 'GraceNotes', '')) {
-          pendingGrace = beat;
+          pendingGraces.push(beat);
           continue;
         }
         const rhythmRef = kid(beat, 'Rhythm')?.attrs?.ref || '';
@@ -1766,9 +1782,11 @@ export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) 
           voiceOrder: voiceIndex,
           chord: textOf(beat, 'Chord')
         };
-        if (pendingGrace) {
-          event.graces = graceNotesOf(pendingGrace, noteById, 6, rhythmById);
-          pendingGrace = null;
+        if (pendingGraces.length) {
+          event.graces = mergeGraceMaps(
+            pendingGraces.map((graceBeat) => graceNotesOf(graceBeat, noteById, 6, rhythmById))
+          );
+          pendingGraces = [];
         }
         voiceEvents.push(event);
         tick += duration;
@@ -1827,8 +1845,8 @@ export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) 
         const vibrato = vibratoOf(entry.note, entry.event.beat);
         if (vibrato) modifiers.push(modifier.vibrato(vibrato));
         if (entry.kind.note.trill) modifiers.push(modifier.trill(entry.kind.note.trill));
-        const grace = entry.event.graces?.get(entry.stringNo);
-        if (grace) modifiers.push(modifier.grace(grace));
+        const graces = entry.event.graces?.get(entry.stringNo);
+        if (graces?.length) modifiers.push(modifier.grace({ notes: graces, ...graces[0] }));
         const item = {
           tick,
           duration: entry.event.duration,

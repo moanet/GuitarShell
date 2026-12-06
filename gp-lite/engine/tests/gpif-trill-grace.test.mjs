@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { importGpBytes, parseGpif } from '../proto/gpif.js';
 import { buildNoteEvents, materializeEventForTempo } from '../proto/audio-scheduler.js';
 import { createToneNote } from '../proto/tone-voices.js';
@@ -132,6 +132,46 @@ test('GPIF Grace：多个装饰音各自标品数，不合并成一个标记', (
   assert.match(svg, /class="grace-mark" data-grace-fret="6"/);
   assert.match(svg, /class="grace-fret"[^>]*>5<\/text>/);
   assert.match(svg, /class="grace-fret"[^>]*>6<\/text>/);
+});
+
+test('GPIF Grace：同弦连续多个装饰音按谱面顺序保留，3-h-5-p-3 显示 3 和 5', () => {
+  const xml = scoreXml()
+    .replace(
+      '<Beat id="1"><GraceNotes>BeforeBeat</GraceNotes><Rhythm ref="1"/><Notes>101</Notes></Beat>\n<Beat id="2"><Rhythm ref="0"/><Notes>102</Notes></Beat>\n<Beat id="3"><Rhythm ref="0"/><Notes>103</Notes></Beat>',
+      '<Beat id="1"><GraceNotes>BeforeBeat</GraceNotes><Rhythm ref="1"/><Notes>101</Notes></Beat>\n<Beat id="2"><GraceNotes>BeforeBeat</GraceNotes><Rhythm ref="1"/><Notes>104</Notes></Beat>\n<Beat id="3"><Rhythm ref="0"/><Notes>103</Notes></Beat>'
+    )
+    .replace(note(101, 4, 5), note(101, 4, 3))
+    .replace(note(103, 3, 4), `${note(103, 4, 3)}\n${note(104, 4, 5)}`);
+  const { score, report } = parseGpif(xml);
+  const target = score.tracks[0].measures[0].items.find((item) => item.tick === 480);
+  const grace = target.modifiers.find((modifier) => modifier.grace).grace;
+  assert.deepEqual(grace.notes.map((item) => item.fret), [3, 5]);
+  assert.equal(report.mapped.find((item) => item.key === 'grace').count, 2);
+
+  const events = buildNoteEvents(score).filter((event) => event.grace);
+  assert.equal(events.length, 2);
+  assert.deepEqual(events.map((event) => event.tick), [420, 450]);
+  assert.deepEqual(events.map((event) => event.fret), [3, 5]);
+
+  const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));
+  assert.equal((svg.match(/class="grace-mark"/g) || []).length, 2);
+  assert.equal((svg.match(/class="grace-fret"/g) || []).length, 2);
+  assert.match(svg, /data-grace-fret="3"[^>]*data-grace-index="0"[^>]*data-grace-count="2"/);
+  assert.match(svg, /data-grace-fret="5"[^>]*data-grace-index="1"[^>]*data-grace-count="2"/);
+});
+
+test('GPIF Grace：真实一了白了的 3-h-5-p-3 保留两个装饰音', {
+  skip: !existsSync('I:/吉他/弹指之间/一了白了/一了白了.gp')
+}, async () => {
+  const { score } = await importGpBytes(readFileSync('I:/吉他/弹指之间/一了白了/一了白了.gp'));
+  const measure = score.tracks[0].measures[2];
+  const target = measure.items.find((item) => item.tick === 640 && item.kind?.note?.fret?.fret === 3);
+  const grace = target.modifiers.find((modifier) => modifier.grace).grace;
+  assert.deepEqual(grace.notes.map((item) => item.fret), [3, 5]);
+  const svg = renderTabSVG(score, layoutTab(score, { width: 393, showChordDiagrams: true }));
+  assert.equal((svg.match(/class="grace-fret"/g) || []).length, 2);
+  assert.match(svg, /data-grace-fret="3"/);
+  assert.match(svg, /data-grace-fret="5"/);
 });
 
 test('GPIF Grace：360 宽为装饰音本音数字留出横向间距', async () => {

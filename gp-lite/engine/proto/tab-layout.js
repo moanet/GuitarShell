@@ -129,6 +129,8 @@ export function layoutTab(score, options = {}) {
   // 扫弦谱优先用大箭头；一整小节放不下时按 tick 均分拆成几段，每段单独一行
   const segCount = (measure) => {
     if (!hasStrumInScore) return 1;
+    // 只有真正带扫弦的小节才需要按列拆行；单轨里偶尔一个 strum 不应把整首谱都拆成两行。
+    if (!(measure.items || []).some((item) => item.kind?.strum)) return 1;
     const cols = columnCount(measure);
     const maxCols = Math.max(1, Math.floor(tools / 52));
     const beats = Math.max(1, Math.round(measure.capacity / 480));
@@ -328,12 +330,15 @@ export function tabStringY(system, stringNo) {
 
 // 装饰音品数需要横向占位：目标音不是小节起点时，在该 tick 前让出一段固定空隙。
 function graceGapsOf(measure, startTick, endTick) {
-  const ticks = new Set();
+  const gaps = new Map();
   for (const item of measure.items || []) {
     if (!(item.tick > startTick && item.tick < endTick)) continue;
-    if ((item.modifiers || []).some((modifier) => modifier.grace)) ticks.add(item.tick);
+    const grace = (item.modifiers || []).find((modifier) => modifier.grace)?.grace;
+    if (!grace) continue;
+    const count = Math.max(1, grace.notes?.length || 1);
+    gaps.set(item.tick, Math.max(gaps.get(item.tick) || 0, 14 + 10 * (count - 1)));
   }
-  return [...ticks].sort((a, b) => a - b).map((tick) => ({ tick, gap: 14 }));
+  return [...gaps].sort((a, b) => a[0] - b[0]).map(([tick, gap]) => ({ tick, gap }));
 }
 
 // 每拍最多几个发声点：用于给 16/32 分密排小节争取更宽的最小间距

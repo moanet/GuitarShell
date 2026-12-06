@@ -148,6 +148,11 @@ test('真实双轨样本：A 音轨 1 / B Steel Guitar，B 轨 261 处 LetRing',
   assert.equal(notesB.filter((note) => note.fret?.let_ring !== undefined).length, 261);
   assert.equal(buildNoteEvents(score, { trackIndex: 1 }).length, 261);
   assert.ok(buildNoteEvents(score, { trackIndex: 1 }).every((event) => event.let_ring));
+  const layoutB = layoutTab(score, { width: 393, trackIndex: 1, showChordDiagrams: true });
+  assert.equal(layoutB.systems.length, 33, 'B 轨应一小节一行，不应被单个 strum 拆成两行');
+  assert.ok(layoutB.systems.every((system) => system.measures.length === 1
+    && system.measures[0].tickStart === 0
+    && system.measures[0].tickEnd === system.measures[0].capacity));
   assert.equal(report.used_tracks.length, 2);
   assert.equal(report.unused_tracks.length, 0);
   assert.ok(!report.message.includes('未采用'));

@@ -13,7 +13,8 @@
 
 **修复**
 
-- GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGrace()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制 `class="grace-fret"` 的本音品数，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position`；`tab-layout.js` 新增 `graceGapsOf()`，在装饰音目标音前预留 14 dp 横向空隙，`tickToX()` 从行宽中扣除这段空隙，`xToTick()` 改用二分反查，避免第 1 / 3 / 5 小节数字与前音重叠；同一弦前一音与主音距离小于 22 dp 时仍保留品数上移兜底。`BeforeBeat` / `OnBeat` 都显示本音；只改谱面显示，不改提前量、发声、报告计数与音频调度。`gpif-trill-grace.test.mjs` 扩到 8 条；真实 `白色公路.gp` 首轨 18 处 `Grace` 输出 18 个本音品数，360 宽无 `NaN`。
+- GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGraces()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制本音品数；同一主音前连续多个装饰音时按谱面顺序全部绘制，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position` / `data-grace-index` / `data-grace-count`。`gpif.js` 的 `graceNotesOf()` 改为按弦返回装饰音数组，连续多个 `GraceNotes` Beat 合并到同一主音，不再用后一个覆盖前一个；`audio-scheduler.js` 按顺序生成多个短音，`tab-layout.js` 的 `graceGapsOf()` 按装饰音数量加宽（14 dp + 10 dp/个），`tickToX()` 从行宽中扣除空隙，`xToTick()` 二分反查。修复 `一了白了.gp` 第 3 小节 `3-h-5-p-3` 只显示 `5` 的问题，现显示 `3`、`5` 两个装饰音并依次发声。
+- GP 双轨 B 轨布局与 capo 可见性（M18 真机反馈）：`tab-layout.js` 的 `segCount()` 只有真正含 `strum` 的小节才按列拆行，单轨里偶尔一个扫弦不再把整首谱拆成两行；真实样本 B 轨由 65 个 system 恢复为 33 个，一小节一行。播放页 `updateMeta()` 把 `Capo N 品` 胶囊提前到首屏第一位，`switchTrack()` 状态文案同步显示 `Capo N 品`，切入 B 轨即可看到 `capo 1`。
 
 **测试**
 
@@ -21,7 +22,9 @@
 
 **验证**
 
-- 2026-12-06 M16：`gpif-trill-grace.test.mjs` 8/8 通过；GP 引擎全量 119/119 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本 `白色公路.gp` 18 个 `grace-mark` / 18 个 `grace-fret`，无 `NaN`，第 1 小节前音与装饰音中心距≥24 dp；预览 `dist/m16-preview-360x900.png` 已检查。按用户本轮要求跳过真机验证，未构建 dev APK。
+- 2026-12-06 M16 连续装饰音修正：`gpif-trill-grace.test.mjs` 新增同弦连续两个 `GraceNotes` 用例与真实 `一了白了.gp` 断言；GP 引擎全量 131/131 通过，`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。真实第 3 小节解析为装饰音 `[3,5]`，SVG 输出 `data-grace-count="2"` 的 `3`、`5` 两个 `grace-mark`；360 宽预览 `dist/m16-grace-360x1700.png` 与放大图 `dist/m16-grace-zoom.png` 已检查。
+
+- 2026-12-06 M18 真机反馈修正：`gpif-multitrack.test.mjs` 新增真实 B 轨 33 个 system、每小节一段断言；真实双轨 Edge 探针通过，B 轨 `capo` 值 `1`、首屏显示 `Capo 1 品`、状态文案含 `Capo 1 品`、无 `NaN`；预览 `dist/m18-real-b-360x900.png` / `dist/m18-real-b-360x900-deep.png` 已检查，B 轨已恢复一小节一行。
 
 - 2026-12-06 M17：`gpif-chord-diagram.test.mjs` 6/6 通过；GP 引擎全量 120/120 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。只补测试与快照，未改和弦图渲染行为。
 
