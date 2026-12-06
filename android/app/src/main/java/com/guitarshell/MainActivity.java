@@ -13,6 +13,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.core.view.WindowCompat;
+
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.PluginHandle;
 
@@ -46,6 +48,9 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(GalleryPickerPlugin.class);
         registerPlugin(ShareCardPlugin.class);
         super.onCreate(savedInstanceState);
+        // ALWAYS 只放开窗口，不让 DecorView 自动内缩；不关掉 decorFits，WebView 仍会被
+        // status bar / 横屏长边挖孔挤出 94px，留下一条空白。
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         applyCutoutLayout();
         String theme = readStoredTheme(this);
         applyThemeSystemBars(theme);

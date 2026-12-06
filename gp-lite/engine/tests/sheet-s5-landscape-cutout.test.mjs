@@ -51,5 +51,9 @@ test('原生 API 30+ 放开长边挖孔，API 28/29 退回短边', () => {
   assert.match(mainActivity, /Build\.VERSION\.SDK_INT < Build\.VERSION_CODES\.P/);
 });
 
+test('DecorView 不自动内缩，否则 WebView 仍被挖孔挤出整条', () => {
+  assert.match(mainActivity, /WindowCompat\.setDecorFitsSystemWindows\(getWindow\(\), false\)/);
+});
+
 console.log(`\nS5: ${pass} 通过，${fail.length} 失败`);
 if (fail.length) process.exitCode = 1;
