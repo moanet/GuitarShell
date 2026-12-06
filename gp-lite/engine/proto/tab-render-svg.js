@@ -315,9 +315,23 @@ function drawRepeatMarks(out, system, color) {
       drawRepeatDotPair(out, x - 7, mid, gap, color);
       out.push(`<line x1="${round(x)}" y1="${round(yTop)}" x2="${round(x)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="2.2"/>`);
       out.push(`<line x1="${round(x - 4)}" y1="${round(yTop)}" x2="${round(x - 4)}" y2="${round(yBottom)}" stroke="${color.barline}" stroke-width="0.8"/>`);
+      drawRepeatCount(out, measure, x, system, color);
     }
   });
   drawEndingBrackets(out, system, color);
+}
+
+// 反复次数写在反复结束线右侧上方；右对齐向左展开，不压下一小节序号。
+function drawRepeatCount(out, measure, x, system, color) {
+  const count = Number.parseInt(measure?.repeat_count, 10);
+  if (!Number.isFinite(count) || count <= 1) return;
+  out.push(text(x - 2, system.staffTop - 6, `x${count}`, {
+    size: 8.5,
+    weight: 600,
+    fill: color.accent,
+    anchor: 'end',
+    className: 'repeat-count'
+  }));
 }
 
 function drawRepeatDotPair(out, x, mid, gap, color) {
@@ -330,7 +344,7 @@ function drawRepeatDotPair(out, x, mid, gap, color) {
 // 结尾括号按整组画：第一小节到最后一小节共用一条顶线，组尾再落下两个短竖线。
 // 跨行时每行只画当前段；真正起点画左竖线与编号，真正终点画右竖线。
 function drawEndingBrackets(out, system, color) {
-  const y = system.staffTop - 10;
+  const y = system.staffTop - 12;
   const seen = new Set();
   const boxes = system.measures;
   for (let i = 0; i < boxes.length; i += 1) {
@@ -359,11 +373,16 @@ function drawEndingBrackets(out, system, color) {
     if (!rightOpen) parts.push(`M ${round(x2)} ${round(y)} L ${round(x2)} ${round(y + 4)}`);
     out.push(`<path class="ending-bracket" d="${parts.join(' ')}" fill="none" stroke="${color.barline}" stroke-width="0.9"/>`);
     if (!leftOpen) {
-      out.push(text(x1 + 3, y - 4, `${measure.ending_label || measure.ending}.`, {
+      const number = measureNumberLabel(first);
+      const labelX = number == null
+        ? x1 + 3
+        : measureNumberX(first) + measureNumberWidth(number) + 4;
+      out.push(text(labelX, y - 8, `${measure.ending_label || measure.ending}.`, {
         size: 9,
         weight: 600,
         fill: color.barline,
-        anchor: 'start'
+        anchor: 'start',
+        className: 'ending-label'
       }));
     }
   }
@@ -402,19 +421,32 @@ function drawNavigationMarks(out, system, color) {
   }
 }
 
-// 小节号：每个小节起始处标在谱体上方，拆行后的续段沿用同一编号
+// 小节号：每个小节起始处标在谱体上方，拆行后的续段沿用同一编号。
+// 结尾房子的小节也要保留编号；房子数字从编号右侧起排，避免同槽覆盖。
 function drawMeasureNumbers(out, system, color) {
   for (const box of system.measures) {
-    if (box.measure?.ending) continue;
-    const number = box.measureNumber ?? (box.measure?.is_pickup ? null : (box.index ?? 0) + 1);
+    const number = measureNumberLabel(box);
     if (number == null) continue;
-    out.push(text(box.x + 2, system.staffTop - 6, String(number), {
+    out.push(text(measureNumberX(box), system.staffTop - 6, String(number), {
       size: 8.5,
       weight: 600,
       fill: color.stringLabel,
       anchor: 'start'
     }));
   }
+}
+
+// 结尾房子左侧有竖向短钩；编号右移，避开短钩后再排房子数字。
+function measureNumberX(box) {
+  return box.x + (box.measure?.ending ? 12 : 2);
+}
+
+function measureNumberLabel(box) {
+  return box.measureNumber ?? (box.measure?.is_pickup ? null : (box.index ?? 0) + 1);
+}
+
+function measureNumberWidth(number) {
+  return String(number).length * 5.2;
 }
 
 // 曲中变拍号：只在小节起点标注新拍号，避免每行重复。
@@ -424,7 +456,11 @@ function drawTimeSignatureChanges(out, system, color) {
     const ts = box.timeSignature;
     if (!ts) continue;
     const label = `${ts.numerator}/${ts.denominator}`;
-    const x = box.x + 18;
+    const number = measureNumberLabel(box);
+    const x = Math.max(
+      box.x + 18,
+      measureNumberX(box) + (number == null ? 0 : measureNumberWidth(number) + 4)
+    );
     const y = system.staffTop - 6;
     out.push(`<text class="time-signature-change" data-measure="${(box.index ?? 0) + 1}" x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="9" font-weight="700" fill="${color.accent}" text-anchor="start" dominant-baseline="middle">${label}</text>`);
   }

@@ -28,14 +28,17 @@ export function tabMetricsFor(width, options = {}) {
   const hasStrum = Boolean(options.hasStrum);
   const hasLyrics = Boolean(options.hasLyrics);
   const hasTuplet = Boolean(options.hasTuplet);
+  const hasEndings = Boolean(options.hasEndings);
   const tuningLabel = options.tuningLabel || '';
   const tuningRowHeight = tuningLabel ? 14 : 0;
   const diagram = diagramMetrics(TAB_DIAGRAM_SCALE);
   const diagramRowHeight = showChordDiagrams ? Math.ceil(diagram.slotHeight) : 0;
   // 三连音括号要占谱面上方 24 dp；只有和弦图和三连音同时出现时才加高间距，普通谱面保持原行高。
-  const chordToStaffGap = showChordDiagrams && hasTuplet
+  // 结尾房子需要两行头部：房子编号在上、小节号在下；加 12 dp 避免压到和弦行。
+  const baseChordToStaffGap = showChordDiagrams && hasTuplet
     ? TAB_LAYER.chordToStaffGap + 16
     : TAB_LAYER.chordToStaffGap;
+  const chordToStaffGap = baseChordToStaffGap + (hasEndings ? 12 : 0);
   let stringGap = 14;
   let fretFontSize = 12;
   let chordFontSize = 13;
@@ -69,6 +72,7 @@ export function tabMetricsFor(width, options = {}) {
     showChordDiagrams,
     hasNavigation,
     hasTuplet,
+    hasEndings,
     navRowHeight: hasNavigation ? TAB_LAYER.navRowHeight : 0,
     hasStrum,
     hasLyrics,
@@ -322,10 +326,11 @@ function layoutTrack(score, options = {}) {
   const hasLyrics = measures.some((measure) => (measure.lyrics || []).length > 0);
   const hasNavigation = measures.some((measure) => Boolean(measure.navigation));
   const hasTuplet = measures.some((measure) => measure.items.some((item) => (item.modifiers || []).some((mod) => mod.tuplet)));
+  const hasEndings = measures.some((measure) => Boolean(measure.ending));
   const tuningLabel = options.tuningLabel !== undefined
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
-  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, tuningLabel });
+  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, hasEndings, tuningLabel });
   const standardCapacityForScore = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacityForScore / 480);
   const changedMeter = (measure) => {
