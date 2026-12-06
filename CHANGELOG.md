@@ -9,20 +9,23 @@
 
 ## [0.2.5] — 2026-12-06
 
-> 版本号 `0.2.5` / `versionCode 146`。从 `0.2.4` 之后累积 GP 导入 v3 的 M16–M20；双轨控制面板经用户真机验收通过后随本版发布。
+> 版本号 `0.2.5` / `versionCode 146`。从 `0.2.4` 之后累积 GP 导入 v3 的 M16–M20；双轨控制面板经用户真机验收通过后随本版发布。以下按 `0.2.4 → 0.2.5` 的净变化归纳，M18–M20 的内部迭代过程见验证记录。
 >
 > 发布：tag `v0.2.5`，Release ID `471050195`，asset `GuitarShell-0.2.5.apk`（asset ID `840269757`，`5,143,802` 字节，SHA-256 `2BC2798283AE712F2C44F418F0DC3B3506BA094B51873A9F55B2A0D02FB49C96`）。
 
 **新增**
 
-- GP 双轨控制面板（M20）：同屏音轨选择器后新增 `A/B 轨` 入口，点开底部「双轨控制」抽屉；A/B 两张轨卡集中轨名、调弦、`Capo`、小节数、44px 高的 `M 静音` / `S 独奏`、0–100 轨音量与每轨音色。轨音量是相对「更多」总音量的增益，播放中实时生效；轨音色独立覆盖全局音色，切换时暂停并保留 tick。`pairVolume` / `pairVoice` 与 `viewMode`、M/S 一起写入 `gpMeta`，重开恢复；旧记录缺字段时默认 100、跟随当前全局音色。谱面删除 M/S 胶囊与热区，轨头只在有状态时显示不可点的 `M` / `S`；同屏顶栏同时收窄音轨选择器，避免 `A/B 轨` 入口把调号挤出可视区。
+- GP 双轨控制面板（M20）：同屏音轨选择器后新增 `A/B 轨` 入口，点开底部「双轨控制」抽屉；A/B 两张轨卡集中轨名、调弦、`Capo`、小节数、44px 高的 `M 静音` / `S 独奏`、0–100 轨音量与每轨音色。轨音量是相对「更多」总音量的增益，播放中实时生效；轨音色独立覆盖全局音色，切换时暂停并保留 tick。`pairVolume` / `pairVoice` 与 `viewMode`、M/S 一起写入 `gpMeta`，重开恢复；旧记录缺字段时默认 100、跟随当前全局音色。谱面不再放 M/S 胶囊与热区，轨头只在有状态时显示不可点的 `M` / `S`。
 - GP 双轨同屏（M19）：`layoutTabPair()` 让 A/B 两条 6 弦轨上下堆叠，按小节序号共用列宽与一条竖直播放线，短轨尾部补空小节；A 轨头在页顶、B 轨头紧贴 A 谱表下方，各自显示轨名、调弦与 `Capo`；播放页音轨选择器新增「同屏」，同屏默认两轨同时发声，支持每轨静音 / 独奏（`S` 优先于 `M`），隐藏全局变调夹并按每轨 `capo` 发声；单轨 / 同屏切换保留 tick，`viewMode` 与双轨 M/S 写入 `gpMeta`，重开恢复。
-- GP 双轨导入与二选一播放（M18）：`parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes`；`makeScore()` 接受 `tracks`，轨 id 固定 `guitar-1` / `guitar-2`，`score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页顶部新增 A/B 轨选择器，只显示、只播放当前轨；切轨保留 tick，播放中切轨停止并进入暂停；选择写入 `gpMeta.selectedTrackId`，重新打开恢复上次选择。新增 `gpif-multitrack.test.mjs` 9 条，含真实双轨样本 A「音轨 1」/ B「Steel Guitar」、B 轨 261 个 `LetRing` 音符与 `capo 1` 断言。
+- GP 双轨导入与二选一播放（M18）：`parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes`；`makeScore()` 接受 `tracks`，轨 id 固定 `guitar-1` / `guitar-2`，`score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页顶部新增 A/B 轨选择器，只显示、只播放当前轨；切轨保留 tick，播放中切轨停止并进入暂停；选择写入 `gpMeta.selectedTrackId`，重新打开恢复上次选择；B 轨按小节保持一行，首屏显示 `Capo N 品`。新增 `gpif-multitrack.test.mjs` 9 条，含真实双轨样本 A「音轨 1」/ B「Steel Guitar」、B 轨 261 个 `LetRing` 音符与 `capo 1` 断言。
 
 **修复**
 
 - GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGraces()` 接收 `grace` 与 `metrics`，在斜线小音符左侧绘制本音品数；同一主音前连续多个装饰音时按谱面顺序全部绘制，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position` / `data-grace-index` / `data-grace-count`。`gpif.js` 的 `graceNotesOf()` 改为按弦返回装饰音数组，并保留每个装饰音的 `HopoOrigin` / `HopoDestination`，连续多个 `GraceNotes` Beat 合并到同一主音，不再用后一个覆盖前一个；`audio-scheduler.js` 按顺序生成多个短音，`tab-layout.js` 的 `graceGapsOf()` 按装饰音数量加宽（多装饰音 `14 + 12 × n` dp），`tickToX()` 从行宽中扣除空隙，`xToTick()` 二分反查。修复 `一了白了.gp` 第 3 小节 `3-h-5-p-3` 只显示 `5` 的问题，现显示 `3`、`5` 两个装饰音，连音线只覆盖 `3→5` 与 `5→主音` 并标出 `h` / `p`，不再从 `0` 画到主音。
-- GP 双轨 B 轨布局与 capo 可见性（M18 真机反馈）：`tab-layout.js` 的 `segCount()` 只有真正含 `strum` 的小节才按列拆行，单轨里偶尔一个扫弦不再把整首谱拆成两行；真实样本 B 轨由 65 个 system 恢复为 33 个，一小节一行。播放页 `updateMeta()` 把 `Capo N 品` 胶囊提前到首屏第一位，`switchTrack()` 状态文案同步显示 `Capo N 品`，切入 B 轨即可看到 `capo 1`。
+
+**变更**
+
+- 无功能变更。
 
 **测试**
 
