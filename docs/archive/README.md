@@ -9,6 +9,7 @@
 
 ## 历史任务书
 
+- 2026-12-06：[CURRENT_TASK-0.2.4-dev-gp-pair-controls.md](0.2.X/CURRENT_TASK-0.2.4-dev-gp-pair-controls.md)：M20 双轨控制面板；同屏新增 `A/B 轨` 入口与底部抽屉，集中两轨 M/S、每轨音量与每轨音色；随 `v0.2.5` 发布。
 - 2026-12-04：[CURRENT_TASK-0.2.4-dev-gp-layout-fixes.md](0.2.X/CURRENT_TASK-0.2.4-dev-gp-layout-fixes.md)：M15 和弦图 / 三连音重叠与休止附点；随 `v0.2.4` 发布；0.2.4 发布后未及时归档，本日补归档。
 - 2026-12-04：[CURRENT_TASK-0.2.3-dev-gp-import-batch4.md](0.2.X/CURRENT_TASK-0.2.3-dev-gp-import-batch4.md)：第四批 M13 和弦指法图保真、M14 D.S. / D.C. / Coda / Fine；合并真机通过，随 `v0.2.4` 发布。
 - 2026-12-03：[CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md](0.2.X/CURRENT_TASK-0.2.2-dev-gp-import-mapping-M9.md)：M9 收口 `v0.2.3`；`Accent` 位掩码、断音 / 切音、小节级 3/4 与 6/8、按小节节拍器、GP3–GP5 专用拒绝，正式版隐藏 Info，17 bars 样本归档并发布。
