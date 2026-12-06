@@ -8,8 +8,8 @@ if (keystorePropertiesFile.exists()) {
 
 def gsDevVersionName = project.findProperty('gsDevVersionName')
 def gsDevVersionCode = project.findProperty('gsDevVersionCode')
-def baseVersionName = "0.2.5"
-def baseVersionCode = 146
+def baseVersionName = "0.2.6"
+def baseVersionCode = 147
 
 android {
     namespace "com.guitarshell"
@@ -76,6 +76,7 @@ try {
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
 }
+
 
 
 

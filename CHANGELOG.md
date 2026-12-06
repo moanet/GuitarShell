@@ -7,12 +7,29 @@
 
 ## [Unreleased]
 
+## [0.2.6] — 2026-12-06
+
+> 版本号 `0.2.6` / `versionCode 147`。从 `0.2.5` 之后累积 GP 谱面可读性、文本谱时值、书架入口与横屏 / 宽屏布局收口；以下按 `0.2.5 → 0.2.6` 的净变化归纳。
+
+**新增**
+
+- 无新增功能。
+
+**修复**
+
+- GP 谱面小节序号与反复 / 导航标记避让（S1）：反复小节标记、`x2` / `x3`、D.S.、D.C.、Coda、Fine 与小节序号分区绘制；结尾房子编号与小节号不再重叠，变拍号右移到小节号之后。
+- GP 小节内逻辑拍格与符杠分组（S2）：按拍号预置隐形拍格，`4/4` 四等分、`3/4` / `2/4` 按拍、`6/8` 按 `3+3` 分组；符杠按拍组连接，孤立八分 / 十六分补符尾。
+- 文本六线谱时值：`parser.js` 的 `applyColumnSustainDurations()` 改为按源码横向槽位计算，每个音延续到下一个任意起音，最后一个音延续到小节末；数字之间没有起音的 `-` 就是延音。`test-8bars-arpeggio.gtm` 第 1/5 小节第一个音、第 2/6 小节最后一音为四分，第 2/6 小节第 4 音恢复八分，其余音全部八分。
+- Android 横屏左侧白条（S5）：`MainActivity` 在 `super.onCreate()` 后调用 `WindowCompat.setDecorFitsSystemWindows(getWindow(), false)`，DecorView 不再按 `fitsSystemWindows` 自动内缩；横屏内容铺满，顶栏仍按安全区局部避让。
+
+**变更**
+
+- 书架卡片：移除 `.gtm` / `.cho` 卡片上的「源码 / 原谱」二级按钮及其点击打开逻辑，卡片本体仍直接进入练习页；避免标签误触打开原阅读器。
+- Web 谱库宽度：删除 `.filter-bar` / `.shelf-view` 的 `max-width:1400px` 与 1200 以上固定六列，保留 `repeat(auto-fill, minmax(190px,1fr))` 与窄屏断点；宽屏按列数铺满，卡片大小感不变。
 - 工程维护：GP 测试夹具从 `dist/` 归位到 `gp-lite/engine/tests/fixtures/gp/`；5 份自建合成谱入库，第三方真实样本与 `device-boundary/` 仅本地保留并在 `.gitignore` 排除；测试中的 `dist/gp-import-samples/...` 路径改为新夹具路径。
 - 工程维护：新增 `npm run check:workspace` 并接入 `npm run check`；`dist` 只允许 APK / 7z 备份，测试文件禁止引用 `dist/`，违规时直接失败并列出路径。
 - 工程维护：`docs/` 只保留 README 直接引用的 6 张截图，其余文档、素材与 `项目目录结构.txt` 加入 `.gitignore`，不再同步 `main` / `dev`。
 - 工程维护：`check-workspace` 增加 Git 索引校验；`docs/` 只允许 6 张截图入库，`项目目录结构.txt` 禁止入库，误加时提交前直接失败。
-- 文本六线谱时值：`parser.js` 的 `applyColumnSustainDurations()` 改为按源码横向槽位计算，每个音延续到下一个任意起音，最后一个音延续到小节末；数字之间没有起音的 `-` 就是延音。`test-8bars-arpeggio.gtm` 第 1/5 小节第一个音、第 2/6 小节最后一音为四分，第 2/6 小节第 4 音恢复八分，其余音全部八分。
-- 书架卡片：移除 `.gtm` / `.cho` 卡片上的「源码 / 原谱」二级按钮及其点击打开逻辑，卡片本体仍直接进入练习页；避免标签误触打开原阅读器。
 
 ## [0.2.5] — 2026-12-06
 

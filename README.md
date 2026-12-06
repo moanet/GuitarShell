@@ -16,7 +16,7 @@
   <a href="https://moanet.github.io/GuitarShell/">
     <img src="https://img.shields.io/badge/Open-Web%20App-C7863F" alt="打开网页版">
   </a>
-  <img src="https://img.shields.io/badge/version-0.2.5-8A8075" alt="当前版本 0.2.5">
+  <img src="https://img.shields.io/badge/version-0.2.6-8A8075" alt="当前版本 0.2.6">
   <img src="https://img.shields.io/badge/data-local--first-6B8E23" alt="本地优先">
 </p>
 
@@ -173,4 +173,5 @@ Guitar Shell
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
 - [CURRENT_TASK.md](CURRENT_TASK.md)：当前阶段任务表与开发入口，含阶段任务、目标、边界、代码落点和验收标准；开发时改名为单项任务书，完成后归档到 `docs/archive/`。
 - [CHANGELOG.md](CHANGELOG.md)：逐版本交付内容、测试与历史决策。
+
 
