@@ -77,7 +77,7 @@ M20 不改双轨布局、共享小节列宽、共享播放线，也不改 M16 �
 
 ## 验证记录
 
-- `npm run build:gp-lite`：`gp-lite/player.html` 529,896 字节；`gp-lite/editor.html` 393,708 字节。
+- `npm run build:gp-lite`：`gp-lite/player.html` 529,999 字节；`gp-lite/editor.html` 393,708 字节。
 - `npm run check`：`检查通过：v0.2.4，46 个 JS 文件，SW 缓存与版本一致。`
 - GP 引擎全量：39 个测试文件、136 tests、136 pass、0 fail。
 - Edge 360×900 探针（真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp`）：
@@ -89,7 +89,7 @@ M20 不改双轨布局、共享小节列宽、共享播放线，也不改 M16 �
   - 旧 `gpMeta` 无新字段：默认单轨 A、音量 100 / 100、音色跟随全局，无报错。
   - deep 主题下面板贴底、无横向溢出、无 `NaN`。
 - 截图：`dist/m20-panel-360x900.png`、`dist/m20-panel-360x900-deep.png`。
-- dev APK：`dist/dev/GuitarShell-dev-20261206-1646-1e86ae1.apk`，5,143,810 字节，对应提交 `1e86ae1`；已安装真机 `ca14b16`，首页 `dev 1646`。
+- dev APK：`dist/dev/GuitarShell-dev-20261206-1651-7e97ca9.apk`，5,143,819 字节，对应提交 `7e97ca9`；已安装真机 `ca14b16`，首页 `dev 1651`。
 - 助手真机自检：打开真实双轨样本后同屏首屏正常，顶栏 `4/4`、`Key C major` 完整露出，`A/B 轨` 入口未挤压调号；面板两卡、`Capo 1 品`、33 小节、两个 100% 音量、音色下拉完整；关闭面板并返回书架正常。以上仅为助手 ADB 自检，不代替用户本人验收。
 - 真机验收：待用户本人完成。
 
@@ -99,5 +99,6 @@ M20 不改双轨布局、共享小节列宽、共享播放线，也不改 M16 �
 - 每个阶段性任务完成立即推送 `dev`，不攒批量；代码完成后跑 `npm run check` 与 GP 引擎全量单测。
 - 只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确“发布”，不推 `main`、不打 tag、不建 Release。
 - 阶段结束把本文件归档为 `docs/archive/0.2.X/CURRENT_TASK-0.2.4-dev-gp-pair-controls.md`，再重建新的 `CURRENT_TASK.md`。
+
 
 
