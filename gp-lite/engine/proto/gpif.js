@@ -656,7 +656,9 @@ function graceNotesOf(graceBeat, noteById, stringCount, rhythmById) {
       on_beat: onBeat,
       lead_ticks: leadTicks,
       duration_ticks: leadTicks,
-      velocity
+      velocity,
+      hopo_origin: noteFlagOn(note, 'HopoOrigin'),
+      hopo_destination: noteFlagOn(note, 'HopoDestination')
     });
   }
   return result;

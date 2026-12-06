@@ -3077,7 +3077,9 @@ function graceNotesOf(graceBeat, noteById, stringCount, rhythmById) {
       on_beat: onBeat,
       lead_ticks: leadTicks,
       duration_ticks: leadTicks,
-      velocity
+      velocity,
+      hopo_origin: noteFlagOn(note, 'HopoOrigin'),
+      hopo_destination: noteFlagOn(note, 'HopoDestination')
     });
   }
   return result;
@@ -6145,7 +6147,9 @@ function graceGapsOf(measure, startTick, endTick) {
     const grace = (item.modifiers || []).find((modifier) => modifier.grace)?.grace;
     if (!grace) continue;
     const count = Math.max(1, grace.notes?.length || 1);
-    gaps.set(item.tick, Math.max(gaps.get(item.tick) || 0, 14 + 10 * (count - 1)));
+    // 多装饰音要容下“3 h 5 p 3”三段位置：左边两个小音符 + 最后一个到主音的 p 弧。
+    const gap = count > 1 ? 14 + 12 * count : 14;
+    gaps.set(item.tick, Math.max(gaps.get(item.tick) || 0, gap));
   }
   return [...gaps].sort((a, b) => a[0] - b[0]).map(([tick, gap]) => ({ tick, gap }));
 }
@@ -8047,13 +8051,20 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       const twoDigit = label.length > 1;
       const size = twoDigit ? metrics.twoDigitFontSize : metrics.fretFontSize;
       const prev = previous.get(stringNo);
+      const grace = (item.modifiers || []).find((m) => m.grace)?.grace;
+      const graceCount = grace?.notes?.length || (grace ? 1 : 0);
+      // 同弦连续装饰音自带一整套 h/p 连音：主音前的普通连音弧要让位给装饰音组，
+      // 否则会出现“0→3”的长弧，而原谱的弧只覆盖 3-h-5-p-3。
+      const graceChain = graceCount > 1;
 
       // 技巧记号：前一音带 h/p/滑音修饰，且目标品数与本音一致才配对
+      let legatoMatch = false;
       if (prev && prev.tech) {
         const targetFret = prev.tech.hammer?.target_fret
           ?? prev.tech.pull?.target_fret
           ?? prev.tech.slide?.to_fret;
-        if (Number(targetFret) === Number(fretObj?.fret) && !isMuted) {
+        legatoMatch = Number(targetFret) === Number(fretObj?.fret) && !isMuted;
+        if (legatoMatch && !graceChain) {
           if (prev.tech.slide) drawSlide(out, prev, { x, size }, y, prev.tech, metrics, color);
           else drawArcModifier(out, prev, { x, size }, y, prev.tech, metrics, color);
         }
@@ -8110,8 +8121,10 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       if (vibrato && !bend) drawVibrato(out, { x, y, size }, color);
       const trill = (item.modifiers || []).find((m) => m.trill)?.trill;
       if (trill) drawTrill(out, { x, y, size }, metrics, color);
-      const grace = (item.modifiers || []).find((m) => m.grace)?.grace;
-      if (grace) drawGraces(out, { x, y, size }, grace, metrics, color, prev?.x);
+      if (grace) drawGraces(out, { x, y, size }, grace, metrics, color, prev?.x, {
+        mainLegato: graceChain && legatoMatch,
+        mainFret: fretValue
+      });
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
@@ -8283,24 +8296,26 @@ function drawTrill(out, note, metrics, color) {
 
 // 装饰音：主音左侧一组斜线小音符，按谱面顺序标出各自品数。
 // 同一弦上前一音过近、或同弦连续多个装饰音时，品数上移，避免互相压字。
-function drawGraces(out, note, grace, metrics, color, prevX = null) {
+function drawGraces(out, note, grace, metrics, color, prevX = null, { mainLegato = false, mainFret = null } = {}) {
   const graces = Array.isArray(grace?.notes) && grace.notes.length ? grace.notes : [grace];
   const count = graces.length;
-  const step = count > 1 ? 10 : 0;
-  const baseX = note.x - note.size * 0.86 - (count - 1) * step;
+  const step = count > 1 ? 12 : 0;
+  // 多个装饰音时整组左移 count 个步长，最后一个装饰音与主音之间也要留出 p 弧的位置。
+  const baseX = note.x - note.size * 0.86 - (count > 1 ? count * step : 0);
   const y = note.y - 1;
-  const dense = count > 1 || (Number.isFinite(prevX) && note.x - prevX < 22);
+  const dense = count === 1 && Number.isFinite(prevX) && note.x - prevX < 22;
   const labelSize = Math.max(6.5, Math.min(7.5, metrics.modifierFontSize - 1));
   graces.forEach((item, index) => {
     const x = baseX + index * step;
     const fretValue = Number(item?.fret);
     const hasFret = Number.isFinite(fretValue);
     const fret = hasFret ? String(Math.round(fretValue)) : '';
-    const labelX = dense ? x - 1.2 : x - 3.2;
-    const labelY = dense ? y - (count > 1 ? 8.8 : 7.4) : y + 0.6;
-    const anchor = dense ? 'middle' : 'end';
+    const labelX = count > 1 ? x - 3.2 : (dense ? x - 1.2 : x - 3.2);
+    const labelY = count > 1 ? y + 0.6 : (dense ? y - 7.4 : y + 0.6);
+    const anchor = count > 1 || !dense ? 'end' : 'middle';
+    const labelPosition = dense ? 'above' : 'left';
     const fretAttr = hasFret ? ` data-grace-fret="${fret}"` : '';
-    out.push(`<g class="grace-mark"${fretAttr} data-grace-on-beat="${item?.on_beat ? 'true' : 'false'}" data-grace-label-position="${dense ? 'above' : 'left'}" data-grace-index="${index}" data-grace-count="${count}">`);
+    out.push(`<g class="grace-mark"${fretAttr} data-grace-on-beat="${item?.on_beat ? 'true' : 'false'}" data-grace-label-position="${labelPosition}" data-grace-index="${index}" data-grace-count="${count}">`);
     out.push(`<ellipse cx="${round(x)}" cy="${round(y)}" rx="2.1" ry="1.45" transform="rotate(-20 ${round(x)} ${round(y)})" fill="${color.modifier}"/>`);
     out.push(`<line x1="${round(x + 1.4)}" y1="${round(y - 1.1)}" x2="${round(x + 3.8)}" y2="${round(y - 8.5)}" stroke="${color.modifier}" stroke-width="1"/>`);
     out.push(`<line x1="${round(x + 1.1)}" y1="${round(y - 7.2)}" x2="${round(x + 5.5)}" y2="${round(y - 4.2)}" stroke="${color.modifier}" stroke-width="1"/>`);
@@ -8315,6 +8330,54 @@ function drawGraces(out, note, grace, metrics, color, prevX = null) {
     }
     out.push('</g>');
   });
+
+  if (count > 1) {
+    for (let index = 0; index < count - 1; index += 1) {
+      const from = graces[index];
+      const to = graces[index + 1];
+      if (!(from?.hopo_origin || to?.hopo_destination)) continue;
+      drawGraceSlur(
+        out,
+        baseX + index * step + 2.2,
+        baseX + (index + 1) * step - 2.2,
+        y,
+        Number(to?.fret) >= Number(from?.fret) ? 'h' : 'p',
+        metrics,
+        color
+      );
+    }
+    const last = graces[count - 1];
+    if (mainLegato && last?.hopo_origin) {
+      drawGraceSlur(
+        out,
+        baseX + (count - 1) * step + 2.2,
+        note.x - note.size * 0.48,
+        y,
+        Number(mainFret) >= Number(last?.fret) ? 'h' : 'p',
+        metrics,
+        color
+      );
+    }
+  }
+}
+
+// 装饰音组内部的 h/p 弧：短弧、字在上方，避免压住装饰音品数。
+function drawGraceSlur(out, x1, x2, y, mark, metrics, color) {
+  const left = Math.min(x1, x2);
+  const right = Math.max(x1, x2);
+  if (right - left < 5) return;
+  const baseY = y - 3.4;
+  const arch = Math.min(4.2, Math.max(2.6, (right - left) * 0.3));
+  const midX = (left + right) / 2;
+  out.push(`<path class="grace-slur" data-grace-legato="${mark}" d="M ${round(left)} ${round(baseY)} Q ${round(midX)} ${round(baseY - arch)} ${round(right)} ${round(baseY)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  // 字母再抬高一点：h/p 的底部（p 还有下伸部）不能碰到装饰音的斜线。
+  out.push(text(midX, baseY - arch - 8.4, mark, {
+    size: Math.max(6.5, Math.min(7.5, metrics.modifierFontSize - 1)),
+    weight: 600,
+    fill: color.modifier,
+    anchor: 'middle',
+    className: 'grace-legato'
+  }));
 }
 function drawSlideIn(out, note, y, slideIn, metrics, color) {
   const half = note.size * 0.34;

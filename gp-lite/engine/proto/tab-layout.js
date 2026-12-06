@@ -336,7 +336,9 @@ function graceGapsOf(measure, startTick, endTick) {
     const grace = (item.modifiers || []).find((modifier) => modifier.grace)?.grace;
     if (!grace) continue;
     const count = Math.max(1, grace.notes?.length || 1);
-    gaps.set(item.tick, Math.max(gaps.get(item.tick) || 0, 14 + 10 * (count - 1)));
+    // 多装饰音要容下“3 h 5 p 3”三段位置：左边两个小音符 + 最后一个到主音的 p 弧。
+    const gap = count > 1 ? 14 + 12 * count : 14;
+    gaps.set(item.tick, Math.max(gaps.get(item.tick) || 0, gap));
   }
   return [...gaps].sort((a, b) => a[0] - b[0]).map(([tick, gap]) => ({ tick, gap }));
 }

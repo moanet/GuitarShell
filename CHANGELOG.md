@@ -13,7 +13,7 @@
 
 **修复**
 
-- GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGraces()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制本音品数；同一主音前连续多个装饰音时按谱面顺序全部绘制，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position` / `data-grace-index` / `data-grace-count`。`gpif.js` 的 `graceNotesOf()` 改为按弦返回装饰音数组，连续多个 `GraceNotes` Beat 合并到同一主音，不再用后一个覆盖前一个；`audio-scheduler.js` 按顺序生成多个短音，`tab-layout.js` 的 `graceGapsOf()` 按装饰音数量加宽（14 dp + 10 dp/个），`tickToX()` 从行宽中扣除空隙，`xToTick()` 二分反查。修复 `一了白了.gp` 第 3 小节 `3-h-5-p-3` 只显示 `5` 的问题，现显示 `3`、`5` 两个装饰音并依次发声。
+- GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGraces()` 接收 `grace` 与 `metrics`，在斜线小音符左侧绘制本音品数；同一主音前连续多个装饰音时按谱面顺序全部绘制，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position` / `data-grace-index` / `data-grace-count`。`gpif.js` 的 `graceNotesOf()` 改为按弦返回装饰音数组，并保留每个装饰音的 `HopoOrigin` / `HopoDestination`，连续多个 `GraceNotes` Beat 合并到同一主音，不再用后一个覆盖前一个；`audio-scheduler.js` 按顺序生成多个短音，`tab-layout.js` 的 `graceGapsOf()` 按装饰音数量加宽（多装饰音 `14 + 12 × n` dp），`tickToX()` 从行宽中扣除空隙，`xToTick()` 二分反查。修复 `一了白了.gp` 第 3 小节 `3-h-5-p-3` 只显示 `5` 的问题，现显示 `3`、`5` 两个装饰音，连音线只覆盖 `3→5` 与 `5→主音` 并标出 `h` / `p`，不再从 `0` 画到主音。
 - GP 双轨 B 轨布局与 capo 可见性（M18 真机反馈）：`tab-layout.js` 的 `segCount()` 只有真正含 `strum` 的小节才按列拆行，单轨里偶尔一个扫弦不再把整首谱拆成两行；真实样本 B 轨由 65 个 system 恢复为 33 个，一小节一行。播放页 `updateMeta()` 把 `Capo N 品` 胶囊提前到首屏第一位，`switchTrack()` 状态文案同步显示 `Capo N 品`，切入 B 轨即可看到 `capo 1`。
 
 **测试**
@@ -23,6 +23,8 @@
 **验证**
 
 - 2026-12-06 M16 连续装饰音修正：`gpif-trill-grace.test.mjs` 新增同弦连续两个 `GraceNotes` 用例与真实 `一了白了.gp` 断言；GP 引擎全量 131/131 通过，`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。真实第 3 小节解析为装饰音 `[3,5]`，SVG 输出 `data-grace-count="2"` 的 `3`、`5` 两个 `grace-mark`；360 宽预览 `dist/m16-grace-360x1700.png` 与放大图 `dist/m16-grace-zoom.png` 已检查。
+
+- 2026-12-06 M16 连音线 / H-P 修正：用户反馈 `0→3` 长弧、`5-p-3` 的 `p` 缺失、`h` 与下方 `3` 重叠。`gpif.js` 为装饰音保留 `hopo_origin` / `hopo_destination`；`tab-render-svg.js` 在多装饰音时抑制前一真实音到主音的长弧，改画 `3→5` 与 `5→主音` 两条 `grace-slur`，标 `h` / `p`，品数固定在斜线左侧，字母抬高避免碰字；`tab-layout.js` 多装饰音空隙改为 `14 + 12 × n` dp。`gpif-trill-grace.test.mjs` 增加两条短弧、`h` / `p` 文本和左侧品数断言；GP 引擎全量 131/131 通过，`npm run check` 通过。360 宽预览、放大图与 6 倍细节图 `dist/m16-grace-detail.png` 已检查。
 
 - 2026-12-06 M18 真机反馈修正：`gpif-multitrack.test.mjs` 新增真实 B 轨 33 个 system、每小节一段断言；真实双轨 Edge 探针通过，B 轨 `capo` 值 `1`、首屏显示 `Capo 1 品`、状态文案含 `Capo 1 品`、无 `NaN`；预览 `dist/m18-real-b-360x900.png` / `dist/m18-real-b-360x900-deep.png` 已检查，B 轨已恢复一小节一行。
 

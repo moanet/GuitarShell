@@ -168,10 +168,21 @@ test('GPIF Grace：真实一了白了的 3-h-5-p-3 保留两个装饰音', {
   const target = measure.items.find((item) => item.tick === 640 && item.kind?.note?.fret?.fret === 3);
   const grace = target.modifiers.find((modifier) => modifier.grace).grace;
   assert.deepEqual(grace.notes.map((item) => item.fret), [3, 5]);
+  assert.equal(grace.notes[0].hopo_origin, true);
+  assert.equal(grace.notes[1].hopo_destination, true);
+  assert.equal(grace.notes[1].hopo_origin, true);
   const svg = renderTabSVG(score, layoutTab(score, { width: 393, showChordDiagrams: true }));
   assert.equal((svg.match(/class="grace-fret"/g) || []).length, 2);
   assert.match(svg, /data-grace-fret="3"/);
   assert.match(svg, /data-grace-fret="5"/);
+  // 连音线必须落在装饰音组上：3-h-5 与 5-p-3 两条短弧，且品数仍标在音符左侧。
+  assert.equal((svg.match(/class="grace-slur"/g) || []).length, 2);
+  assert.match(svg, /class="grace-slur" data-grace-legato="h"/);
+  assert.match(svg, /class="grace-slur" data-grace-legato="p"/);
+  assert.match(svg, /class="grace-legato"[^>]*>h<\/text>/);
+  assert.match(svg, /class="grace-legato"[^>]*>p<\/text>/);
+  assert.match(svg, /data-grace-fret="3"[^>]*data-grace-label-position="left"/);
+  assert.match(svg, /data-grace-fret="5"[^>]*data-grace-label-position="left"/);
 });
 
 test('GPIF Grace：360 宽为装饰音本音数字留出横向间距', async () => {

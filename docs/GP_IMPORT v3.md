@@ -62,13 +62,15 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 ### 实现
 
-* `gpif.js` 的 `graceNotesOf()` 按弦返回装饰音数组；连续多个 `GraceNotes` Beat 用 `pendingGraces` 收集后合并到下一个真实 Beat，`modifier.grace` 同时保留 `notes` 数组与首项字段，报告按实际装饰音数累加。
+* `gpif.js` 的 `graceNotesOf()` 按弦返回装饰音数组，并为每个装饰音保留 `hopo_origin` / `hopo_destination`；连续多个 `GraceNotes` Beat 用 `pendingGraces` 收集后合并到下一个真实 Beat，`modifier.grace` 同时保留 `notes` 数组与首项字段，报告按实际装饰音数累加。
 
 * `tab-render-svg.js` 的 `drawGraces()` 接收 `grace` 与 `metrics`，逐个绘制斜线小音符与本音品数；`grace-mark` 带 `data-grace-fret`、`data-grace-on-beat`、`data-grace-label-position`、`data-grace-index` 与 `data-grace-count`。
 
-* 同一弦上前一音与主音距离小于 22 dp，或同一主音前有多个装饰音时，品数自动移到斜线小音符上方；单装饰音保持原左侧布局。
+* 同一弦上前一音与主音距离小于 22 dp 时，单装饰音品数上移；多个装饰音整组左移，品数固定在斜线左侧，不再堆到音符上方。
 
-* `tab-layout.js` 的 `graceGapsOf()` 在目标音前按装饰音数量预留空隙：单装饰音 14 dp，每多一个加 10 dp；`tickToX()` 从行宽里先扣除这段空隙，`xToTick()` 用二分反查，保证音符、符干、播放线与点击定位仍共用同一套坐标。
+* 多装饰音组不再沿用“前一真实音→主音”的连音弧；`drawGraceSlur()` 按 GP 的 `HopoOrigin` / `HopoDestination` 画 `3→5` 与 `5→主音` 两条短弧，分别标 `h` / `p`，字母抬高避免与斜线、品数相碰。
+
+* `tab-layout.js` 的 `graceGapsOf()` 在目标音前按装饰音数量预留空隙：单装饰音 14 dp，多装饰音 `14 + 12 × n` dp；`tickToX()` 从行宽里先扣除这段空隙，`xToTick()` 用二分反查，保证音符、符干、播放线与点击定位仍共用同一套坐标。
 
 * `audio-scheduler.js` 按 `grace.notes` 顺序生成多个短音事件，不再只取第一个装饰音。
 
@@ -78,7 +80,7 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 * 合成样本 1 小节 3 音符：`tr` 与装饰音本音数字同时可见，无 `NaN`。
 
-* `一了白了.gp` 第 3 小节原谱 `3-h-5-p-3`：装饰音解析为 `[3,5]`，SVG 输出两个 `grace-mark` / `grace-fret`，与原谱一致。
+* `一了白了.gp` 第 3 小节原谱 `3-h-5-p-3`：装饰音解析为 `[3,5]`，SVG 输出两个 `grace-mark` / `grace-fret`，连音线只覆盖 `3→5` 与 `5→主音`，并显示 `h` / `p`，不再从 `0` 画到主音。
 
 * `白色公路.gp` 首轨 18 处 `Grace`：每个 `grace-mark` 都带本音品数，360 宽不压住主音、不越出谱面行；装饰音数字与前一个音至少留出 24 dp 中心距。
 
@@ -92,9 +94,9 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 * GP 引擎全量单测：131/131 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。
 
-* `一了白了.gp` 第 3 小节：装饰音 `[3,5]`，SVG 两个 `grace-mark`，`data-grace-fret="3"` / `"5"`，`data-grace-count="2"`。
+* `一了白了.gp` 第 3 小节：装饰音 `[3,5]`，两个装饰音都带 `HopoOrigin` / `HopoDestination`，SVG 输出两个 `grace-mark`、两条 `grace-slur`（`h` / `p`）与左侧品数，主音前不再出现 `0→3` 长弧。
 
-* 360 宽预览 `dist/m16-grace-360x1700.png` 与放大图 `dist/m16-grace-zoom.png`：第 3 小节显示 `3`、`5` 两个装饰音；`白色公路.gp` 原 18 处装饰音仍正常。
+* 360 宽预览 `dist/m16-grace-360x1700.png`、放大图 `dist/m16-grace-zoom.png` 与 6 倍细节图 `dist/m16-grace-detail.png`：第 3 小节显示 `3 h 5 p 3`，`h` / `p` 与斜线、品数无重叠；`白色公路.gp` 原 18 处装饰音仍正常。
 
 * 真机验证：已构建并安装 dev `0.2.4-dev.20261206-1508`，M16 真机复看仍待用户本人确认。
 
