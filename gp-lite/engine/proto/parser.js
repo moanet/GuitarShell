@@ -906,9 +906,9 @@ function buildColumnMeasure({ bodyTexts, pctText, strumText, width, capacity, ch
 }
 
 // 文本六线谱没有显式时值行时，默认每个音只占一个八分栅格（240 tick）。
-// 稀疏小节（少于 8 个八分槽）允许且只允许一个音延长到四分：优先小节第一个音，
-// 且它与下一个起音之间确实空出一格；否则选同弦下一音恰好在一拍后的最高音。
-// 这样 7 音分解里只保留一个被按住的长音，其余仍是八分；8 音连续分解全部为八分。
+// 若某个八分栅格上没有起音，则由它前面最近的音延长覆盖这一格：第 1 小节
+// 第 2 格为空，第一个 A 音变四分；第 2 小节第 8 格为空，最后一个 G 音变四分。
+// 没有空格的满 8 音小节全部保持八分。
 function applyColumnSustainDurations(items, capacity) {
   const notes = items
     .filter((item) => {
@@ -921,32 +921,17 @@ function applyColumnSustainDurations(items, capacity) {
     item.duration = GRID_TICKS;
   });
 
+  const occupied = new Set(notes.map((item) => item.tick));
   const slotCount = Math.max(1, Math.round(capacity / GRID_TICKS));
-  if (notes.length >= slotCount) return;
+  for (let slot = 0; slot < slotCount; slot += 1) {
+    const tick = slot * GRID_TICKS;
+    if (occupied.has(tick)) continue;
 
-  const first = notes[0];
-  const second = notes[1];
-  if (first && first.tick === 0 && (!second || second.tick - first.tick >= GRID_TICKS * 2)) {
-    first.duration = GRID_TICKS * 2;
-    return;
+    const prev = notes.filter((item) => item.tick < tick).at(-1);
+    if (!prev) continue;
+    const end = Math.min(capacity, tick + GRID_TICKS);
+    prev.duration = Math.max(prev.duration, end - prev.tick);
   }
-
-  const candidates = [];
-  notes.forEach((item, index) => {
-    const name = Object.keys(item.kind)[0];
-    const stringNo = item.kind[name].string;
-    const next = notes.slice(index + 1).find((other) => {
-      const otherName = Object.keys(other.kind)[0];
-      return other.kind[otherName].string === stringNo;
-    });
-    if (next && next.tick - item.tick === GRID_TICKS * 2) {
-      candidates.push({ item, stringNo, fret: item.kind[name].fret?.fret ?? 0 });
-    }
-  });
-
-  if (candidates.length === 0) return;
-  candidates.sort((a, b) => a.stringNo - b.stringNo || b.fret - a.fret || a.item.tick - b.item.tick);
-  candidates[0].item.duration = GRID_TICKS * 2;
 }
 
 function buildSpansFromEntries(entries, slots, capacity) {

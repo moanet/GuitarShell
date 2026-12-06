@@ -19,18 +19,21 @@ function noteAt(measure, tick, string) {
   return notesOf(measure).find((item) => item.tick === tick && item.kind.note.string === string);
 }
 
-test('文本六线谱稀疏小节只保留一个四分，其余均为八分', () => {
+test('文本六线谱按下一个起音计算时值，最后一音延到小节末', () => {
   const { score } = parse(readFileSync(SAMPLE, 'utf8'));
   const measures = score.tracks[0].measures;
 
-  // 用户点名的四处：第 1/5 小节第一个音、第 2/6 小节第四个音，均应为四分。
+  // 第 1/5 小节第一个音后面空出一格，为四分；第 2/6 小节第 4 音后面紧接起音，为八分。
   assert.equal(noteAt(measures[0], 0, 5).duration, 480);
-  assert.equal(noteAt(measures[1], 720, 2).duration, 480);
+  assert.equal(noteAt(measures[1], 720, 2).duration, 240);
   assert.equal(noteAt(measures[4], 0, 5).duration, 480);
-  assert.equal(noteAt(measures[5], 720, 2).duration, 480);
+  assert.equal(noteAt(measures[5], 720, 2).duration, 240);
+  // 第 2/6 小节最后一音后面空到小节末，为四分。
+  assert.equal(noteAt(measures[1], 1440, 3).duration, 480);
+  assert.equal(noteAt(measures[5], 1440, 3).duration, 480);
 
-  // 除点名四处外，八小节其余音全部保持八分，不再被同弦延音拉长。
-  const quarterKeys = new Set(['0:0:5', '1:720:2', '4:0:5', '5:720:2']);
+  // 八小节逐音核对：只有这四处为四分，其余全部八分。
+  const quarterKeys = new Set(['0:0:5', '1:1440:3', '4:0:5', '5:1440:3']);
   measures.forEach((measure, measureIndex) => {
     notesOf(measure).forEach((note) => {
       const key = `${measureIndex}:${note.tick}:${note.kind.note.string}`;
@@ -43,7 +46,7 @@ test('文本六线谱稀疏小节只保留一个四分，其余均为八分', ()
   assert.equal(notesOf(measures[3]).every((note) => note.duration === 240), true);
 });
 
-test('单个音只延长到四分，不拖满小节', () => {
+test('单个音延续到小节末', () => {
   const text = [
     '# time=4/4',
     '# syntax=tab',
@@ -56,7 +59,7 @@ test('单个音只延长到四分，不拖满小节', () => {
   ].join('\n');
   const { score } = parse(text);
   const [note] = notesOf(score.tracks[0].measures[0]);
-  assert.equal(note.duration, 480);
+  assert.equal(note.duration, 1920);
 });
 
 test('点名小节渲染后第一个音不再带八分符尾', () => {
