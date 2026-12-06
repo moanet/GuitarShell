@@ -16,7 +16,7 @@
   <a href="https://moanet.github.io/GuitarShell/">
     <img src="https://img.shields.io/badge/Open-Web%20App-C7863F" alt="打开网页版">
   </a>
-  <img src="https://img.shields.io/badge/version-0.2.4-8A8075" alt="当前版本 0.2.4">
+  <img src="https://img.shields.io/badge/version-0.2.5-8A8075" alt="当前版本 0.2.5">
   <img src="https://img.shields.io/badge/data-local--first-6B8E23" alt="本地优先">
 </p>
 
@@ -188,3 +188,4 @@ Guitar Shell
 - [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)：版本号、dev 包、稳定快照、tag 与 Release 的唯一流程规则。
 - [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)：每次发版复用的冒烟清单、测试矩阵与发布门禁。
 - [CHANGELOG.md](CHANGELOG.md)：逐版本交付内容、测试与历史决策。
+

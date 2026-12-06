@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+## [0.2.5] — 2026-12-06
+
+> 版本号 `0.2.5` / `versionCode 146`。从 `0.2.4` 之后累积 GP 导入 v3 的 M16–M20；双轨控制面板经用户真机验收通过后随本版发布。
+
 **新增**
 
 - GP 双轨控制面板（M20）：同屏音轨选择器后新增 `A/B 轨` 入口，点开底部「双轨控制」抽屉；A/B 两张轨卡集中轨名、调弦、`Capo`、小节数、44px 高的 `M 静音` / `S 独奏`、0–100 轨音量与每轨音色。轨音量是相对「更多」总音量的增益，播放中实时生效；轨音色独立覆盖全局音色，切换时暂停并保留 tick。`pairVolume` / `pairVoice` 与 `viewMode`、M/S 一起写入 `gpMeta`，重开恢复；旧记录缺字段时默认 100、跟随当前全局音色。谱面删除 M/S 胶囊与热区，轨头只在有状态时显示不可点的 `M` / `S`；同屏顶栏同时收窄音轨选择器，避免 `A/B 轨` 入口把调号挤出可视区。
@@ -24,7 +28,7 @@
 
 **验证**
 
-- 2026-12-06 M20：GP 引擎全量 136/136 通过，`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）；`npm run build:gp-lite` 生成 `player.html` 529,999 字节、`editor.html` 393,708 字节。Edge 360×900 真实双轨样本覆盖入口 / 面板两卡 / 44px 按钮 / 无横向溢出 / 无 `data-pair-action`、默认 497 事件、A 音量 0 时轨总线增益 0 且不暂停、切音色暂停保留 tick、`gpMeta` 重开恢复与旧记录兼容；浅色 / deep 截图 `dist/m20-panel-360x900.png`、`dist/m20-panel-360x900-deep.png`。dev APK `GuitarShell-dev-20261206-1651-7e97ca9.apk`（5,143,819 字节）已装真机 `ca14b16`，首页 `dev 1651`；助手自检同屏顶栏 `Key C major` 完整、面板两卡与关闭正常，真机验收待用户本人完成。
+- 2026-12-06 M20：GP 引擎全量 136/136 通过，`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）；`npm run build:gp-lite` 生成 `player.html` 529,999 字节、`editor.html` 393,708 字节。Edge 360×900 真实双轨样本覆盖入口 / 面板两卡 / 44px 按钮 / 无横向溢出 / 无 `data-pair-action`、默认 497 事件、A 音量 0 时轨总线增益 0 且不暂停、切音色暂停保留 tick、`gpMeta` 重开恢复与旧记录兼容；浅色 / deep 截图 `dist/m20-panel-360x900.png`、`dist/m20-panel-360x900-deep.png`。dev APK `GuitarShell-dev-20261206-1651-7e97ca9.apk`（5,143,819 字节）已装真机 `ca14b16`，首页 `dev 1651`；助手自检同屏顶栏 `Key C major` 完整、面板两卡与关闭正常；用户本人真机验收通过，确认以该 dev 版作为 `0.2.5` 发布。
 
 - 2026-12-06 M16 连续装饰音修正：`gpif-trill-grace.test.mjs` 新增同弦连续两个 `GraceNotes` 用例与真实 `一了白了.gp` 断言；GP 引擎全量 131/131 通过，`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。真实第 3 小节解析为装饰音 `[3,5]`，SVG 输出 `data-grace-count="2"` 的 `3`、`5` 两个 `grace-mark`；360 宽预览 `dist/m16-grace-360x1700.png` 与放大图 `dist/m16-grace-zoom.png` 已检查。
 
