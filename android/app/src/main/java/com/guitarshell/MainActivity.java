@@ -89,14 +89,14 @@ public class MainActivity extends BridgeActivity {
             return;
         }
         ViewCompat.setOnApplyWindowInsetsListener(webView, (view, insets) -> {
-            applySystemBarPadding(view);
+            applySystemBarMargins(view);
             return insets;
         });
         ViewCompat.requestApplyInsets(webView);
-        webView.post(() -> applySystemBarPadding(webView));
+        webView.post(() -> applySystemBarMargins(webView));
     }
 
-    private void applySystemBarPadding(View view) {
+    private void applySystemBarMargins(View view) {
         WindowInsets insets = view.getRootWindowInsets();
         if (insets == null) return;
         int top;
@@ -109,9 +109,15 @@ public class MainActivity extends BridgeActivity {
             top = insets.getSystemWindowInsetTop();
             bottom = insets.getSystemWindowInsetBottom();
         }
-        if (view.getPaddingTop() != top || view.getPaddingBottom() != bottom) {
-            view.setPadding(view.getPaddingLeft(), top, view.getPaddingRight(), bottom);
-        }
+        ViewGroup.LayoutParams params = view.getLayoutParams();
+        if (!(params instanceof ViewGroup.MarginLayoutParams)) return;
+        ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) params;
+        if (margins.topMargin == top && margins.bottomMargin == bottom) return;
+        // 用外边距把 WebView 整体让进系统栏，而不是给 WebView 加 padding：
+        // padding 会裁掉网页顶部内容，导致主界面顶栏和播放页顶栏一起消失。
+        margins.topMargin = top;
+        margins.bottomMargin = bottom;
+        view.setLayoutParams(margins);
     }
 
     @Override
