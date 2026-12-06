@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.5-dev-score-layout
 
-> 状态：S3/S6 用户确认正常；S2 时值、S4 宽屏、S5 横屏已按四项反馈修复；S2/S4/S5 待用户装 2102 包复验，S1 待单独确认（2026-12-06）
+> 状态：S1/S2/S4/S5 用户确认正常；S2 新增四分音符时值问题已修，卡片「原谱 / 源码」标签已移除；待装新 dev 包复验（2026-12-06）
 > 基线：`0.2.5` / `versionCode 146`（已发布）
 > 目标版本：未锁定；先按 dev 小步累积
 > 当前批次：谱面逻辑拍格、标记避让、GP 返回链路与移动端 / 网页布局小修
@@ -22,11 +22,12 @@
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | --- | --- | --- | --- | --- |
-| S2 | 小节内逻辑拍格 | P0 | 按拍号预置隐形拍格，4/4 四等分、3/4 三等分、2/4 二等分、6/8 按 `3+3` 两组；不再按音符时值累加切分 | 时值修复完成，待真机复核 |
-| S1 | 小节序号与反复 / 导航标记避让 | P0 | 一次性覆盖反复小节标记、反复次数 `x2`、D.S.、D.C.、Coda、Fine 与小节序号的避让 | 代码完成，待单独确认 |
+| S2 | 小节内逻辑拍格 | P0 | 按拍号预置隐形拍格，4/4 四等分、3/4 三等分、2/4 二等分、6/8 按 `3+3` 两组；不再按音符时值累加切分 | 拍组用户确认；文本谱四分时值已修，待复验 |
+| S1 | 小节序号与反复 / 导航标记避让 | P0 | 一次性覆盖反复小节标记、反复次数 `x2`、D.S.、D.C.、Coda、Fine 与小节序号的避让 | 用户确认正常 |
 | S3/S6 | GP 查看页返回入口与返回栈 | P0 | 增加可见返回按钮；按钮、手势、Android 返回键统一回谱库；返回时直接停止播放、不保留位置；修复横屏返回退出应用 | 用户确认正常 |
-| S5 | 手机横屏左侧白条 | P0 | 进入乐谱后横置屏幕，左侧不再出现等于竖屏状态栏高度的白色空白区 | DecorView 不内缩修复，ADB 左右横屏通过，待真机 |
-| S4 | Web 谱库区域宽度自适应 | P1 | 导入按钮、搜索栏所在区域与下方乐谱卡片列表整体跟随浏览器宽度，卡片保持现有大小感并靠列数铺满 | 宽屏修复完成，待复验 |
+| S5 | 手机横屏左侧白条 | P0 | 进入乐谱后横置屏幕，左侧不再出现等于竖屏状态栏高度的白色空白区 | 用户确认正常 |
+| S4 | Web 谱库区域宽度自适应 | P1 | 导入按钮、搜索栏所在区域与下方乐谱卡片列表整体跟随浏览器宽度，卡片保持现有大小感并靠列数铺满 | 用户确认正常 |
+| S7 | 谱库卡片格式标签 | P1 | `.cho` / `.gtm` 卡片不再显示可点击的「原谱 / 源码」二级按钮，避免误触打开原阅读器；卡片本体仍直接进入练习页 | 代码完成，待复验 |
 
 ## 产品口径
 
@@ -108,6 +109,8 @@
 - 2026-12-06：S4 宽屏修复。`sheet-reader.js` 删除 `.filter-bar` / `.shelf-view` 的 `max-width:1400px` 和 1200 以上固定六列，保留 `repeat(auto-fill, minmax(190px,1fr))`、640 以下两列、340 以下一列。Edge 实测 1920 宽 9 列、2560 宽 12 列，filterBar / shelf 从 0 铺到视口宽，无横向滚动、控制台错误 0。
 - 2026-12-06：S5 第一次修复（`ALWAYS`）装 `2e00a0a` 后仍见 94px 左条。ADB 查 `dumpsys window`：窗口 `mAttrs` 已是 `layoutInDisplayCutoutMode=always`，但应用根视图只有 `2306×1080`，`android:id/content` 从 `[94,94]` 起；确认 `ALWAYS` 只放开窗口，DecorView 仍 `fitsSystemWindows` 自动内缩。`MainActivity.onCreate()` 在 `super.onCreate()` 后补 `WindowCompat.setDecorFitsSystemWindows(getWindow(), false)`，让 WebView 铺到整屏，顶栏仍由 CSS safe-area 局部避让。新增 1 项 S5 断言。`gradlew :app:compileDebugJavaWithJavac --offline` 通过。ADB 实机左横屏、右横屏截图均无 94px 空白，内容铺满 2400 宽。
 - 2026-12-06：提交 `2e00a0a`（S2/S4/S5 第一轮）；S5 补 `9da764d` 并推送 `dev`。最终 dev 包 `GuitarShell-dev-20261206-2102-9da764d.apk`，`0.2.5-dev.20261206-2102` / `versionCode 146`，已 `adb install -r` 成功。S1/S2/S4/S5 仍待用户本人真机复验，未推 `main`、不打 tag、不建 Release。
+- 2026-12-06：用户复验确认 S1 相关谱、S2 拍组、S4 宽屏、S5 横屏正常；新报 `test-8bars-arpeggio.gtm` 部分四分音符仍画成八分，点名第 1 小节第 1 音、第 2 小节第 4 音、第 5 小节第 1 音、第 6 小节第 4 音。根因是 `durationForRun()` 只累计数字字符槽位，数字后的连续 `-` 未计入，单音恒为 240。`parser.js` 新增 `applyColumnSustainDurations()`，在无显式 `%` 时值行时按同弦下一音、全谱下一音、小节末依次收口；样例四处已为 `480`。新增 `sheet-s2-text-tab-duration.test.mjs` 5 项断言。4 份 golden 快照因符尾减少更新，差异仅 24 行 `rhythm-flag` 删除；GP 全量 `155/155` 通过。
+- 2026-12-06：S7 完成。`sheet-reader.js` 删除卡片「原谱 / 源码」按钮、`sourceLabel` 与点击 handler，`pointerdown` 只排除编辑按钮，同步删除 `.card-source-btn` CSS 与 `isGtmScore` import；卡片本体仍调用 `openGpLiteFromScore()` 进入练习页。新增 `sheet-card-source-label.test.mjs` 2 项断言。`gp-lite/README.md`、`CHANGELOG.md` 已同步。`npm run check`、`npm run build:gp-lite` 通过。
 
 ## 回归与发布口径
 

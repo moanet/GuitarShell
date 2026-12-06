@@ -1839,12 +1839,48 @@ function buildColumnMeasure({ bodyTexts, pctText, strumText, width, capacity, ch
 
   const measure = makeMeasure(0, 0, capacity);
   measure.items = sortItems(items);
+  if (!pctText) applyColumnSustainDurations(measure.items, capacity);
   measure.chords = chords;
   measure.lyrics = buildLyrics(lyricText, capacity, ctx);
   if (repeatStart) measure.repeat_start = true;
   if (repeatEnd) measure.repeat_end = true;
   if (ending) measure.ending = ending;
   return measure;
+}
+
+// 文本六线谱没有显式时值行时，每个音符默认只占一个八分栅格。
+// 同弦的下一个音才是它的自然截断点：数字之间的 `-` / 空格都应计入时值，
+// 否则四分音符会被画成带符尾的八分音符。某根弦后面没有音时，用全谱下一个
+// 起音收口，避免低音空弦一直拖到小节末；都没有就落到小节末。
+function applyColumnSustainDurations(items, capacity) {
+  const notes = items
+    .filter((item) => {
+      const name = Object.keys(item.kind)[0];
+      return (name === 'note' || name === 'pluck') && item.kind[name].string;
+    })
+    .sort((a, b) => a.tick - b.tick);
+
+  notes.forEach((item, index) => {
+    const name = Object.keys(item.kind)[0];
+    const stringNo = item.kind[name].string;
+    let next = null;
+
+    for (let i = index + 1; i < notes.length; i += 1) {
+      const other = notes[i];
+      const otherName = Object.keys(other.kind)[0];
+      if (other.kind[otherName].string === stringNo) {
+        next = other;
+        break;
+      }
+    }
+
+    if (!next) {
+      next = notes.slice(index + 1).find((other) => other.tick > item.tick) || null;
+    }
+
+    const end = next ? Math.min(next.tick, capacity) : capacity;
+    item.duration = Math.max(1, end - item.tick);
+  });
 }
 
 function buildSpansFromEntries(entries, slots, capacity) {

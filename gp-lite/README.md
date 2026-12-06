@@ -60,6 +60,6 @@ node "gp-lite/bench/probe-v2-00.mjs"
 ## App 入口
 
 - 书架中的 `.gtm` / `.cho` 卡片直接进入 `gp-lite/player.html?draft=1`；
-- 卡片上的「源码 / 原谱」按钮回到原阅读器；
+- 书架卡片直接进入练习页，不再显示「源码 / 原谱」二级按钮；
 - 手机 App 只读，保存只限桌面 / Web 编辑页；
 - Android 返回键优先返回 WebView 上一页。

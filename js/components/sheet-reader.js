@@ -12,7 +12,7 @@ import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectT
 import { splitPdfPages } from '../services/score/pdf-split.js';
 import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/app/gallery-picker.js';
 import { ensureCoverForScore } from '../services/storage/cover-cache.js';
-import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGtmScore, isGpScore, gpLiteFormat } from '../services/score/score-format.js';
+import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGpScore, gpLiteFormat } from '../services/score/score-format.js';
 import { sniffScoreText, withScoreExtension } from '../services/score/score-text-sniff.js';
 import { parseTextScore, readTextBlob } from '../services/score/text-score.js';
 import { inspectGpFile } from '../services/score/gp-import.js';
@@ -200,7 +200,7 @@ const readerCSS = `
     color: var(--on-primary); font-size: 12px; font-weight: 700; display: none;
     align-items: center; justify-content: center;
   }
-  .shelf-view.managing .tag-badge, .shelf-view.managing .card-edit-btn, .shelf-view.managing .card-source-btn { display: none; }
+  .shelf-view.managing .tag-badge, .shelf-view.managing .card-edit-btn { display: none; }
   .shelf-view.managing .select-mark { display: flex; }
   .score-card.selected .select-mark { background: var(--primary); border-color: var(--primary); }
 
@@ -217,16 +217,6 @@ const readerCSS = `
   .card-edit-btn::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
   .card-edit-btn:hover { background: rgba(var(--primary-rgb), .26); }
   .card-edit-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
-
-  .card-source-btn {
-    flex: none; margin-top: 5px; padding: 2px 6px; border-radius: 7px;
-    border: 1px solid rgba(var(--primary-rgb), .28);
-    background: rgba(var(--primary-rgb), .12);
-    color: var(--accent-text); font-family: inherit; font-size: 10px; font-weight: 700;
-    line-height: 1.25; cursor: pointer;
-  }
-  .card-source-btn:hover { background: rgba(var(--primary-rgb), .22); }
-  .card-source-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
   .batch-bar {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 160; display: none;
@@ -1350,7 +1340,6 @@ class SheetReader extends HTMLElement {
         const formatSvg = formatIcon(format, score.name);
         const metaText = formatDisplay(format, score.name, score.pageCount, score.gpMeta);
         const playable = isGpLiteScore(score.name);
-        const sourceLabel = isGtmScore(score.name) ? '源码' : '原谱';
         const tags = uniqueTags(score.tags || []);
         const badgeText = tags.length === 0
           ? ''
@@ -1363,7 +1352,6 @@ class SheetReader extends HTMLElement {
           <div class="score-info">
             <div class="score-name" title="${escapeHtml(score.name)}">${escapeHtml(score.name)}</div>
             <div class="score-meta">${escapeHtml(metaText)}</div>
-            ${playable ? `<button class="card-source-btn" type="button" title="打开${sourceLabel}">${sourceLabel}</button>` : ''}
             ${tags.length ? `<span class="tag-badge" title="${escapeHtml(tags.join('，'))}">${escapeHtml(badgeText)}</span>` : ''}
           </div>
         `;
@@ -1372,7 +1360,7 @@ class SheetReader extends HTMLElement {
         card.addEventListener('pointerdown', (e) => {
           if (this.manageMode) return;
           if (!e.isPrimary || e.button !== 0) return;
-          if (e.target.closest && e.target.closest('.card-edit-btn, .card-source-btn')) return;
+          if (e.target.closest && e.target.closest('.card-edit-btn')) return;
           cancelShelfLongPress();
           this.shelfPressContext = { pointerId: e.pointerId, x: e.clientX, y: e.clientY };
           this.shelfLongPressTimer = setTimeout(() => {
@@ -1415,15 +1403,6 @@ class SheetReader extends HTMLElement {
           if (this.manageMode) return;
           openEditModal(score);
         };
-
-        const sourceBtn = card.querySelector('.card-source-btn');
-        if (sourceBtn) {
-          sourceBtn.onclick = (e) => {
-            e.stopPropagation();
-            if (this.manageMode) return;
-            this.openScore(score.fileBlob, score.name, score.id, score.tags, score);
-          };
-        }
 
         shelfView.appendChild(card);
       });
