@@ -21,10 +21,18 @@
 <line class="rhythm-stem" x1="124.8" y1="170" x2="124.8" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="179.6" y1="170" x2="179.6" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="234.4" y1="170" x2="234.4" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<rect class="rhythm-flag" x="70" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="124.8" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="179.6" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="234.4" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
 <line class="rhythm-stem" x1="329.2" y1="170" x2="329.2" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="384" y1="170" x2="384" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="438.8" y1="170" x2="438.8" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="493.6" y1="170" x2="493.6" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<rect class="rhythm-flag" x="329.2" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="384" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="438.8" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="493.6" y="189.8" width="5.3" height="2.2" fill="#2b3037"/>
 <g class="chord-diagram" data-chord="C" data-base-fret="1">
 <line x1="55.1" y1="37.1" x2="55.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
 <line x1="61.1" y1="37.1" x2="61.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
@@ -175,10 +183,18 @@
 <line class="rhythm-stem" x1="124.8" y1="392" x2="124.8" y2="414" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="179.6" y1="392" x2="179.6" y2="414" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="234.4" y1="392" x2="234.4" y2="414" stroke="#2b3037" stroke-width="1.2"/>
+<rect class="rhythm-flag" x="70" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="124.8" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="179.6" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="234.4" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
 <line class="rhythm-stem" x1="329.2" y1="392" x2="329.2" y2="414" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="384" y1="392" x2="384" y2="414" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="438.8" y1="392" x2="438.8" y2="414" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="493.6" y1="392" x2="493.6" y2="414" stroke="#2b3037" stroke-width="1.2"/>
+<rect class="rhythm-flag" x="329.2" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="384" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="438.8" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
+<rect class="rhythm-flag" x="493.6" y="411.8" width="5.3" height="2.2" fill="#2b3037"/>
 <g class="chord-diagram" data-chord="Am" data-base-fret="1">
 <line x1="55.1" y1="259.1" x2="55.1" y2="293.1" stroke="#4b525c" stroke-width="0.9"/>
 <line x1="61.1" y1="259.1" x2="61.1" y2="293.1" stroke="#4b525c" stroke-width="0.9"/>

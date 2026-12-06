@@ -2247,10 +2247,10 @@ function buildColumnMeasure({ bodyTexts, pctText, strumText, width, capacity, ch
   return measure;
 }
 
-// 文本六线谱没有显式时值行时，每个音符默认只占一个八分栅格。
-// 同弦的下一个音才是它的自然截断点：数字之间的 `-` / 空格都应计入时值，
-// 否则四分音符会被画成带符尾的八分音符。某根弦后面没有音时，用全谱下一个
-// 起音收口，避免低音空弦一直拖到小节末；都没有就落到小节末。
+// 文本六线谱没有显式时值行时，默认每个音只占一个八分栅格（240 tick）。
+// 稀疏小节（少于 8 个八分槽）允许且只允许一个音延长到四分：优先小节第一个音，
+// 且它与下一个起音之间确实空出一格；否则选同弦下一音恰好在一拍后的最高音。
+// 这样 7 音分解里只保留一个被按住的长音，其余仍是八分；8 音连续分解全部为八分。
 function applyColumnSustainDurations(items, capacity) {
   const notes = items
     .filter((item) => {
@@ -2259,27 +2259,36 @@ function applyColumnSustainDurations(items, capacity) {
     })
     .sort((a, b) => a.tick - b.tick);
 
+  notes.forEach((item) => {
+    item.duration = GRID_TICKS;
+  });
+
+  const slotCount = Math.max(1, Math.round(capacity / GRID_TICKS));
+  if (notes.length >= slotCount) return;
+
+  const first = notes[0];
+  const second = notes[1];
+  if (first && first.tick === 0 && (!second || second.tick - first.tick >= GRID_TICKS * 2)) {
+    first.duration = GRID_TICKS * 2;
+    return;
+  }
+
+  const candidates = [];
   notes.forEach((item, index) => {
     const name = Object.keys(item.kind)[0];
     const stringNo = item.kind[name].string;
-    let next = null;
-
-    for (let i = index + 1; i < notes.length; i += 1) {
-      const other = notes[i];
+    const next = notes.slice(index + 1).find((other) => {
       const otherName = Object.keys(other.kind)[0];
-      if (other.kind[otherName].string === stringNo) {
-        next = other;
-        break;
-      }
+      return other.kind[otherName].string === stringNo;
+    });
+    if (next && next.tick - item.tick === GRID_TICKS * 2) {
+      candidates.push({ item, stringNo, fret: item.kind[name].fret?.fret ?? 0 });
     }
-
-    if (!next) {
-      next = notes.slice(index + 1).find((other) => other.tick > item.tick) || null;
-    }
-
-    const end = next ? Math.min(next.tick, capacity) : capacity;
-    item.duration = Math.max(1, end - item.tick);
   });
+
+  if (candidates.length === 0) return;
+  candidates.sort((a, b) => a.stringNo - b.stringNo || b.fret - a.fret || a.item.tick - b.item.tick);
+  candidates[0].item.duration = GRID_TICKS * 2;
 }
 
 function buildSpansFromEntries(entries, slots, capacity) {
