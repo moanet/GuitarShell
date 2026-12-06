@@ -8,6 +8,7 @@
 ## [Unreleased]
 
 - 工程维护：GP 测试夹具从 `dist/` 归位到 `gp-lite/engine/tests/fixtures/gp/`；5 份自建合成谱入库，第三方真实样本与 `device-boundary/` 仅本地保留并在 `.gitignore` 排除；测试中的 `dist/gp-import-samples/...` 路径改为新夹具路径。
+- 工程维护：新增 `npm run check:workspace` 并接入 `npm run check`；`dist` 只允许 APK / 7z 备份，测试文件禁止引用 `dist/`，违规时直接失败并列出路径。
 
 ## [0.2.5] — 2026-12-06
 

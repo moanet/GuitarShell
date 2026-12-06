@@ -39,6 +39,15 @@
 13. **改动同批写 CHANGELOG**。任何用户可见代码改动，在同批提交前写入 `CHANGELOG.md` 的 `[Unreleased]`；任务书验收和收尾都必须核对，不等到发版前补账。
 14. **发布只认本轮指令与本人验收**。用户当轮明确说“发布”且本人真机确认通过，才可改正式版本号、推 `main`、打 tag、建 Release；助手 ADB / 截图 / 自动化不算验收，历史偏好不算授权。
 15. **任务书不跨阶段滞留**。`CURRENT_TASK.md` 在当前批次发布后，或 dev 批次明确结束 / 转入下一版时，必须立即归档为 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md` 并重建新的 `CURRENT_TASK.md`；不得让已完成批次继续占用当前任务书。
+16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG 一律放 `%TEMP%\guitarshell\<任务名>\`，任务结束整目录删除，不丢回收站；测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
+
+### 工作区收尾四步
+
+1. `git status --short` 只应有预期改动。
+2. `Get-ChildItem dist -Recurse` 只应有 APK / 7z。
+3. 删除 `%TEMP%\guitarshell\<任务名>\` 整个目录。
+4. 向用户列出本次新增、移动、删除的文件。
+
 
 ## 1. 长期边界与永久非目标
 
