@@ -1,4 +1,5 @@
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
 const root = process.cwd();
@@ -69,8 +70,50 @@ function checkTestPaths() {
   }
 }
 
+function checkDocsTracking() {
+  const allowed = new Set([
+    'docs/screenshots/reader.png',
+    'docs/screenshots/metronome.png',
+    'docs/screenshots/tuner.png',
+    'docs/screenshots/practice-log.png',
+    'docs/screenshots/metronome-light.png',
+    'docs/screenshots/0.1.14c-settings.png'
+  ]);
+
+  let tracked;
+  try {
+    tracked = execFileSync('git', ['ls-files', '-z', '--', 'docs'], {
+      cwd: root,
+      encoding: 'utf8'
+    })
+      .split('\0')
+      .filter(Boolean);
+  } catch {
+    return;
+  }
+
+  for (const rel of tracked) {
+    if (!allowed.has(rel)) {
+      errors.push(`${rel}：docs 只允许 README 直接引用的 6 张截图入库`);
+    }
+  }
+
+  try {
+    const rootDoc = execFileSync('git', ['ls-files', '-z', '--', '项目目录结构.txt'], {
+      cwd: root,
+      encoding: 'utf8'
+    }).replace(/\0/g, '');
+    if (rootDoc) {
+      errors.push('项目目录结构.txt：仅本地保留，不随仓库同步');
+    }
+  } catch {
+    // 非 Git 环境忽略
+  }
+}
+
 checkDist();
 checkTestPaths();
+checkDocsTracking();
 
 if (errors.length > 0) {
   console.error('工作区检查失败：');
@@ -78,4 +121,4 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
-console.log('工作区检查通过：dist 仅 APK / 7z 备份，测试未引用 dist。');
+console.log('工作区检查通过：dist 仅 APK / 7z 备份，docs 仅 6 张 README 截图，测试未引用 dist。');

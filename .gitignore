@@ -58,7 +58,9 @@ gp-lite/bench/result/
 gp-lite/engine/tests/fixtures/gp/real/
 gp-lite/engine/tests/fixtures/gp/device-boundary/
 
-# docs 截图与本地素材：只保留 README 直接引用的截图，其余不同步 main / dev
+# docs 仅保留 README 直接引用的截图，其余文档与素材仅保留本机
+docs/*
+!docs/screenshots/
 docs/screenshots/*
 !docs/screenshots/reader.png
 !docs/screenshots/metronome.png
@@ -66,11 +68,7 @@ docs/screenshots/*
 !docs/screenshots/practice-log.png
 !docs/screenshots/metronome-light.png
 !docs/screenshots/0.1.14c-settings.png
-docs/icon/
-docs/posters/
-docs/qr_code/
-docs/share-card-backgrounds/
-docs/dev/
+项目目录结构.txt
 
 # 本地功能整理指南（仅本地，不入库）
 docs/功能完善指南.md
