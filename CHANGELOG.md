@@ -20,7 +20,7 @@
 - GP 谱面小节序号与反复 / 导航标记避让（S1）：反复小节标记、`x2` / `x3`、D.S.、D.C.、Coda、Fine 与小节序号分区绘制；结尾房子编号与小节号不再重叠，变拍号右移到小节号之后。
 - GP 小节内逻辑拍格与符杠分组（S2）：按拍号预置隐形拍格，`4/4` 四等分、`3/4` / `2/4` 按拍、`6/8` 按 `3+3` 分组；符杠按拍组连接，孤立八分 / 十六分补符尾。
 - 文本六线谱时值：`parser.js` 的 `applyColumnSustainDurations()` 改为按源码横向槽位计算，每个音延续到下一个任意起音，最后一个音延续到小节末；数字之间没有起音的 `-` 就是延音。`test-8bars-arpeggio.gtm` 第 1/5 小节第一个音、第 2/6 小节最后一音为四分，第 2/6 小节第 4 音恢复八分，其余音全部八分。
-- Android 横屏左侧白条（S5）：`MainActivity` 在 `super.onCreate()` 后调用 `WindowCompat.setDecorFitsSystemWindows(getWindow(), false)`，DecorView 不再按 `fitsSystemWindows` 自动内缩；横屏内容铺满，顶栏仍按安全区局部避让。
+- Android 横屏左侧白条（S5）：`MainActivity` 在 `super.onCreate()` 后调用 `WindowCompat.setDecorFitsSystemWindows(getWindow(), false)`，DecorView 不再按 `fitsSystemWindows` 自动内缩；横屏内容铺满。WebView 上下按系统栏高度整体让位，主界面与播放页顶栏在竖屏、横屏都保持在状态栏下方，左右仍只按挖孔局部避让，不再出现贯穿全高的空白带。
 
 **变更**
 
