@@ -1,18 +1,21 @@
 package com.guitarshell;
 
 import android.content.Context;
+import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewParent;
+import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 
 import com.getcapacitor.BridgeActivity;
@@ -52,6 +55,7 @@ public class MainActivity extends BridgeActivity {
         // status bar / 横屏长边挖孔挤出 94px，留下一条空白。
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         applyCutoutLayout();
+        applyWebViewInsets();
         String theme = readStoredTheme(this);
         applyThemeSystemBars(theme);
         if (savedInstanceState == null) showSplashOverlay(theme);
@@ -69,6 +73,51 @@ public class MainActivity extends BridgeActivity {
             ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         getWindow().setAttributes(params);
+    }
+
+    /**
+     * WebView 的 CSS env(safe-area-inset-top) 在 Android 上不包含状态栏高度，
+     * 窗口铺满后顶栏会直接钻到状态栏下面。这里只给 WebView 补上下系统栏内边距，
+     * 左右仍交给页面按 cutout 局部避让，避免横屏重新出现整条空白带。
+     * 内边距随旋转和系统栏显隐实时刷新。
+     */
+    private void applyWebViewInsets() {
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView == null) {
+            View root = findViewById(android.R.id.content);
+            if (root != null) root.post(this::applyWebViewInsets);
+            return;
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(webView, (view, insets) -> {
+            applySystemBarPadding(view);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(webView);
+        webView.post(() -> applySystemBarPadding(webView));
+    }
+
+    private void applySystemBarPadding(View view) {
+        WindowInsets insets = view.getRootWindowInsets();
+        if (insets == null) return;
+        int top;
+        int bottom;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars());
+            top = bars.top;
+            bottom = bars.bottom;
+        } else {
+            top = insets.getSystemWindowInsetTop();
+            bottom = insets.getSystemWindowInsetBottom();
+        }
+        if (view.getPaddingTop() != top || view.getPaddingBottom() != bottom) {
+            view.setPadding(view.getPaddingLeft(), top, view.getPaddingRight(), bottom);
+        }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        applyWebViewInsets();
     }
 
     public static String readStoredTheme(Context context) {

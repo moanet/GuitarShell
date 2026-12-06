@@ -55,5 +55,13 @@ test('DecorView 不自动内缩，否则 WebView 仍被挖孔挤出整条', () =
   assert.match(mainActivity, /WindowCompat\.setDecorFitsSystemWindows\(getWindow\(\), false\)/);
 });
 
+test('WebView 只补上下系统栏内边距，顶栏不再钻到状态栏下', () => {
+  assert.match(mainActivity, /applyWebViewInsets\(\);/);
+  assert.match(mainActivity, /WindowInsets\.Type\.systemBars\(\)/);
+  assert.match(mainActivity, /view\.setPadding\(view\.getPaddingLeft\(\), top, view\.getPaddingRight\(\), bottom\)/);
+  assert.match(mainActivity, /onConfigurationChanged\(Configuration newConfig\)/);
+  assert.doesNotMatch(mainActivity, /setPadding\(bars\.left/);
+});
+
 console.log(`\nS5: ${pass} 通过，${fail.length} 失败`);
 if (fail.length) process.exitCode = 1;
