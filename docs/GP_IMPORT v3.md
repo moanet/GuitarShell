@@ -96,7 +96,7 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 
 * 360 宽预览 `dist/m16-grace-360x1700.png` 与放大图 `dist/m16-grace-zoom.png`：第 3 小节显示 `3`、`5` 两个装饰音；`白色公路.gp` 原 18 处装饰音仍正常。
 
-* 真机验证：按用户本轮明确要求跳过；未构建 dev APK。
+* 真机验证：已构建并安装 dev `0.2.4-dev.20261206-1508`，M16 真机复看仍待用户本人确认。
 
 ### 边界
 
@@ -186,7 +186,7 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 * `tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 均显式接收 `trackIndex`；播放页用当前轨视图渲染，任一时刻只有一套六线谱。
 * 播放页顶部 `track-select` 显示 `A · 轨名` / `B · 轨名`；单轨谱隐藏。切轨停止播放并保留 tick，选择写回 `gpMeta.selectedTrackId`，重新打开恢复上次选择。
 * 新增 `gpif-multitrack.test.mjs` 9 条；GP 引擎全量 129/129、`npm run check` 通过；Edge 360×900 探针覆盖合成与真实双轨导入、A/B 切换、播放中切轨、deep 主题、单轨隐藏与恢复选择。
-* 真实双轨样本 `I:\吉他\经典弹唱歌曲学习\难忘的一天 尾奏solo 新修指法 练习.gp` 解析为 A「音轨 1」/ B「Steel Guitar」；B 轨 33 小节、261 个音符全部带 `LetRing`、`capo 1`。B 轨 360 宽与 deep 预览正常；真机反馈的“一小节两行”已修，`segCount()` 只拆真正含 `strum` 的小节，B 轨恢复 33 个 system、一小节一行。`Capo 1 品` 胶囊已提前到首屏首位，切轨状态文案也带 `Capo 1 品`。
+* 真实双轨样本 `I:\吉他\经典弹唱歌曲学习\难忘的一天 尾奏solo 新修指法 练习.gp` 解析为 A「音轨 1」/ B「Steel Guitar」；B 轨 33 小节、261 个音符全部带 `LetRing`、`capo 1`。B 轨 360 宽与 deep 预览正常；真机反馈的“一小节两行”已修，`segCount()` 只拆真正含 `strum` 的小节，B 轨恢复 33 个 system、一小节一行。`Capo 1 品` 胶囊已提前到首屏首位，切轨状态文案也带 `Capo 1 品`。dev `0.2.4-dev.20261206-1508` 已装到 `ca14b16`，真机抽查 B 轨首屏可见 `Capo 1 品`、一小节一行。
 
 ### 分阶段
 

@@ -26,6 +26,8 @@
 
 - 2026-12-06 M18 真机反馈修正：`gpif-multitrack.test.mjs` 新增真实 B 轨 33 个 system、每小节一段断言；真实双轨 Edge 探针通过，B 轨 `capo` 值 `1`、首屏显示 `Capo 1 品`、状态文案含 `Capo 1 品`、无 `NaN`；预览 `dist/m18-real-b-360x900.png` / `dist/m18-real-b-360x900-deep.png` 已检查，B 轨已恢复一小节一行。
 
+- 2026-12-06 dev 复验包：构建 `0.2.4-dev.20261206-1508`（versionCode 145，`0b9bb85`），安装到 `ca14b16` 并启动；真机抽查 B 轨 `Capo 1 品` 首屏可见、一小节一行。M16 样本 `一了白了.gp` 已推到 `/sdcard/Download/`，M16 真机复看仍待用户本人确认。
+
 - 2026-12-06 M17：`gpif-chord-diagram.test.mjs` 6/6 通过；GP 引擎全量 120/120 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。只补测试与快照，未改和弦图渲染行为。
 
 - 2026-12-06 M18：`gpif-multitrack.test.mjs` 9/9 通过；GP 引擎全量 129/129 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。Edge 360×900 探针覆盖合成与真实双轨导入、A/B 选择器、播放中切轨保留 tick、B 轨重排、单轨隐藏选择器、deep 主题与重新打开恢复 B；真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 的 B 轨 33 小节、261 个音符全部 `LetRing`。预览 `dist/m18-preview-a-360x900.png` / `dist/m18-preview-b-360x900.png` / `dist/m18-preview-b-360x900-deep.png` / `dist/m18-real-a-360x900.png` / `dist/m18-real-b-360x900.png` / `dist/m18-real-b-360x900-deep.png`。真机验收待做。
