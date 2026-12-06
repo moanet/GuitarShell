@@ -1506,7 +1506,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   };
 }
 
-export function parseGpif(xml, { trackIndex = null } = {}) {
+export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) {
   const root = parseXml(xml);
   if (!root) throw new GpImportError('score.gpif 为空或 XML 结构损坏', 'gpif_xml');
   const tracks = kids(kid(root, 'Tracks'), 'Track');
@@ -1525,44 +1525,144 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
   const issues = [];
   const noteEntries = [];
 
+  const summaries = tracks.map((track, index) => {
+    const props = trackProps(track);
+    const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
+    const name = textOf(track, 'Name', '未命名');
+    const instrumentType = textOf(kid(track, 'InstrumentSet'), 'Type', '').toLowerCase();
+    const percussion = ['drum', 'percussion'].some((word) => instrumentType.includes(word) || name.toLowerCase().includes(word));
+    const count = noteCountForTrack(masterBars, barById, voiceById, beatById, index);
+    let reason = '';
+    if (percussion) reason = '打击乐轨';
+    else if (!count) reason = '空轨';
+    else if (pitches.length !== 6) reason = `${pitches.length} 弦`;
+    return { index, track, props, pitches, name, percussion, count, reason };
+  });
+  const selectable = summaries.filter((item) => !item.reason);
+  const selectedIndexes = Array.isArray(trackIndexes)
+    ? trackIndexes.filter((index) => Number.isInteger(index)).slice(0, 2)
+    : null;
+
+  const parseTracks = (indexes) => {
+    const results = indexes.map((index) => parseGpif(xml, { trackIndex: index }));
+    const failed = results.find((result) => !result.score);
+    if (failed) return failed;
+    const first = results[0];
+    const usedTracks = results.map((result, i) => {
+      const source = result.score.tracks[0];
+      const summary = summaries.find((item) => item.index === result.trackIndex);
+      return {
+        ...source,
+        id: `guitar-${i + 1}`,
+        name: summary?.name || source.name || `轨 ${i + 1}`,
+        source_track_index: result.trackIndex,
+        capo: Number(result.report?.capo ?? result.score.metadata?.capo ?? 0)
+      };
+    });
+    const trackIds = usedTracks.map((track) => track.id);
+    const trackNames = usedTracks.map((track) => track.name);
+    const score = {
+      ...first.score,
+      metadata: {
+        ...first.score.metadata,
+        track_count: usedTracks.length,
+        track_ids: trackIds,
+        track_names: trackNames,
+        selected_track_id: trackIds[0]
+      },
+      tracks: usedTracks
+    };
+    const unusedTracks = summaries
+      .filter((item) => !indexes.includes(item.index))
+      .map((item) => ({ index: item.index, number: item.index + 1, name: item.name, reason: item.reason || '超出双轨上限' }));
+    const issues = results.flatMap((result) => (result.issues || []).filter((issue) => issue.code !== 'import_report'));
+    unusedTracks.forEach((item) => {
+      issues.push({
+        level: 'Info',
+        code: 'skip_track',
+        message: `未采用轨 ${item.number}「${item.name}」：${item.reason}`
+      });
+    });
+    const used = usedTracks.map((track, i) => ({
+      id: track.id,
+      index: track.source_track_index,
+      number: track.source_track_index + 1,
+      name: track.name
+    }));
+    const report = {
+      ...first.report,
+      track: { ...first.report.track, name: trackNames[0], id: trackIds[0] },
+      tracks: usedTracks.map((track, i) => ({
+        ...results[i].report.track,
+        id: track.id,
+        name: trackNames[i],
+        sourceIndex: track.source_track_index
+      })),
+      used_tracks: used,
+      unused_tracks: unusedTracks,
+      ignored: [
+        ...(first.report.ignored || []).filter((item) => item.key !== 'other_tracks'),
+        ...(unusedTracks.length ? [{ key: 'other_tracks', label: '未采用轨', count: unusedTracks.length }] : [])
+      ],
+      message: `导入报告：已采用 ${used.length} 条轨（${used.map((item) => `${item.id === 'guitar-1' ? 'A' : 'B'}「${item.name}」`).join('、')}）${unusedTracks.length ? `｜未采用 ${unusedTracks.map((item) => `轨 ${item.number}「${item.name}」${item.reason}`).join('、')}` : ''}｜${first.report.message.replace(/^导入报告：/, '')}`
+    };
+    issues.push({ level: 'Info', code: 'import_report', message: report.message });
+    return {
+      score,
+      issues,
+      trackIndex: results[0].trackIndex,
+      trackIndexes: indexes,
+      standardCapacity: first.standardCapacity,
+      repeatCount: first.repeatCount,
+      techStats: first.techStats,
+      report
+    };
+  };
+
+  if (selectedIndexes) {
+    if (!selectedIndexes.length) {
+      issues.push({ level: 'Error', code: 'track', message: '没有指定可导入的轨' });
+      return { score: null, issues, trackIndex: null };
+    }
+    const invalid = selectedIndexes.find((index) => index < 0 || index >= tracks.length || summaries[index]?.reason);
+    if (invalid !== undefined) {
+      const summary = summaries[invalid];
+      issues.push({
+        level: 'Error',
+        code: 'track',
+        message: summary
+          ? `指定轨 ${invalid + 1}「${summary.name}」不可导入：${summary.reason}`
+          : `轨索引 ${invalid} 越界`
+      });
+      return { score: null, issues, trackIndex: null };
+    }
+    return parseTracks(selectedIndexes);
+  }
+
   let chosen = null;
   if (trackIndex !== null && trackIndex !== undefined) {
     if (!Number.isInteger(trackIndex) || trackIndex < 0 || trackIndex >= tracks.length) {
       issues.push({ level: 'Error', code: 'track', message: `轨索引 ${trackIndex} 越界` });
       return { score: null, issues, trackIndex: null };
     }
-    const track = tracks[trackIndex];
-    const props = trackProps(track);
-    const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
-    if (pitches.length !== 6) {
-      issues.push({ level: 'Error', code: 'strings', message: `指定轨 ${textOf(track, 'Name', '未命名')} 为 ${pitches.length} 弦，拒绝导入` });
+    const summary = summaries[trackIndex];
+    if (summary.pitches.length !== 6) {
+      issues.push({ level: 'Error', code: 'strings', message: `指定轨 ${summary.name} 为 ${summary.pitches.length} 弦，拒绝导入` });
       return { score: null, issues, trackIndex: null };
     }
-    chosen = { index: trackIndex, track, props, pitches, name: textOf(track, 'Name', '未命名') };
+    chosen = summary;
   } else {
-    for (let index = 0; index < tracks.length; index += 1) {
-      const track = tracks[index];
-      const props = trackProps(track);
-      const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
-      const name = textOf(track, 'Name', '未命名');
-      const instrumentType = textOf(kid(track, 'InstrumentSet'), 'Type', '').toLowerCase();
-      const percussion = ['drum', 'percussion'].some((word) => instrumentType.includes(word) || name.toLowerCase().includes(word));
-      const count = noteCountForTrack(masterBars, barById, voiceById, beatById, index);
-      if (percussion) {
-        issues.push({ level: 'Info', code: 'skip_percussion', message: `跳过打击乐轨：${name}` });
-        continue;
-      }
-      if (!count) {
-        issues.push({ level: 'Info', code: 'skip_empty', message: `跳过空轨：${name}` });
-        continue;
-      }
-      if (pitches.length !== 6) {
-        issues.push({ level: 'Error', code: 'strings', message: `首轨 ${name} 为 ${pitches.length} 弦，拒绝导入` });
-        return { score: null, issues, trackIndex: null };
-      }
-      chosen = { index, track, props, pitches, name };
-      break;
-    }
+    if (selectable.length > 1) return parseTracks(selectable.slice(0, 2).map((item) => item.index));
+    summaries.forEach((item) => {
+      if (!item.reason || (selectable.length && item.index === selectable[0].index)) return;
+      const code = item.percussion ? 'skip_percussion' : (!item.count ? 'skip_empty' : 'skip_strings');
+      issues.push({
+        level: 'Info',
+        code,
+        message: `跳过${item.reason}：${item.name}`
+      });
+    });
+    chosen = selectable[0] || null;
   }
 
   if (!chosen) {
@@ -1871,6 +1971,13 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
       name: tuningName || ''
     }
   });
+  score.tracks[0].name = chosen.name;
+  score.tracks[0].source_track_index = chosenIndex;
+  score.tracks[0].capo = capo;
+  score.metadata.track_count = 1;
+  score.metadata.track_ids = [score.tracks[0].id];
+  score.metadata.track_names = [chosen.name];
+  score.metadata.selected_track_id = score.tracks[0].id;
   const report = buildImportReport({
     tracksCount: tracks.length,
     trackIndex: chosenIndex,
@@ -1889,8 +1996,20 @@ export function parseGpif(xml, { trackIndex = null } = {}) {
     directions,
     playOrder
   });
+  const unusedTracks = summaries
+    .filter((item) => item.index !== chosenIndex)
+    .map((item) => ({ index: item.index, number: item.index + 1, name: item.name, reason: item.reason || '未选择' }));
+  report.used_tracks = [{ id: score.tracks[0].id, index: chosenIndex, number: chosenIndex + 1, name: chosen.name }];
+  report.unused_tracks = unusedTracks;
+  report.ignored = [
+    ...(report.ignored || []).filter((item) => item.key !== 'other_tracks'),
+    ...(unusedTracks.length ? [{ key: 'other_tracks', label: '未采用轨', count: unusedTracks.length }] : [])
+  ];
+  if (unusedTracks.length) {
+    report.message += `｜已采用轨 A「${chosen.name}」｜未采用 ${unusedTracks.map((item) => `轨 ${item.number}「${item.name}」${item.reason}`).join('、')}`;
+  }
   issues.push({ level: 'Info', code: 'import_report', message: report.message });
-  return { score, issues, trackIndex: chosenIndex, standardCapacity, repeatCount, techStats, report };
+  return { score, issues, trackIndex: chosenIndex, trackIndexes: [chosenIndex], standardCapacity, repeatCount, techStats, report };
 }
 
 export async function importGpBytes(input, options = {}) {

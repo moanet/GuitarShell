@@ -19,11 +19,16 @@ export async function inspectGpFile(file) {
   const result = await importGpBytes(bytes);
   const measures = result.score?.tracks?.[0]?.measures || [];
   const metadata = result.score?.metadata || {};
+  const tracks = result.score?.tracks || [];
   return {
     score: result.score,
     issues: result.issues || [],
     format: result.format,
     trackIndex: result.trackIndex,
+    trackIds: tracks.map((track) => track.id),
+    trackNames: tracks.map((track) => track.name || ''),
+    trackCount: tracks.length,
+    selectedTrackId: metadata.selected_track_id || tracks[0]?.id || '',
     measures: measures.length,
     title: metadata.title || '',
     tuning: result.score?.tracks?.[0]?.tuning || null,

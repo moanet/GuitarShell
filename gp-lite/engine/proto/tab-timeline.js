@@ -3,8 +3,8 @@
 
 import { stepAtPlayTick, playTickToScoreTick } from './play-plan.js';
 
-export function scoreTotalTicks(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+export function scoreTotalTicks(score, trackIndex = 0) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   if (!measures.length) return 0;
   const last = measures[measures.length - 1];
   return (last.start_tick || 0) + (last.capacity || 0);
@@ -12,8 +12,8 @@ export function scoreTotalTicks(score) {
 
 // 弱起谱从弱起小节里第一个实际拍位起播；普通谱从 0 开始。
 // 弱起内容在数据里有完整小节宽度，因此起点是 capacity - pickup_ticks。
-export function playbackStartTick(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+export function playbackStartTick(score, trackIndex = 0) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const first = measures[0];
   if (!first?.is_pickup) return 0;
   const pickupTicks = Number(score.metadata?.pickup_ticks) || 0;
@@ -33,11 +33,11 @@ export function secondsToTick(seconds, tempoBpm) {
 
 // globalTick 左闭右开；最后一段的 tickEnd 作为闭区间兜底。
 export function locateTick(score, layout, globalTick) {
-  const measures = score?.tracks?.[0]?.measures || [];
+  const measures = score?.tracks?.[layout?.trackIndex ?? 0]?.measures || [];
   const systems = layout?.systems || [];
   if (!measures.length || !systems.length) return null;
 
-  const total = scoreTotalTicks(score);
+  const total = scoreTotalTicks(score, layout?.trackIndex ?? 0);
   const tick = Math.min(Math.max(Number(globalTick) || 0, 0), total);
   let measure = measures.find((m) => tick >= m.start_tick && tick < m.start_tick + m.capacity);
   if (!measure) measure = measures[measures.length - 1];

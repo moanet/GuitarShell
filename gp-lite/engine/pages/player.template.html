@@ -102,6 +102,20 @@
   }
   .meta::-webkit-scrollbar { display: none; }
   .meta-chips { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .track-select {
+    flex: none;
+    width: min(128px, 34vw);
+    min-height: 26px;
+    padding: 0 24px 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1;
+    text-overflow: ellipsis;
+  }
+  .track-select[hidden] { display: none; }
   .meta-chip {
     flex: none;
     display: inline-flex;
@@ -647,6 +661,7 @@
   </header>
 
   <div class="meta" id="meta">
+    <select class="track-select" id="track-select" aria-label="选择音轨" title="选择音轨" hidden></select>
     <div class="meta-chip meta-bpm" id="meta-bpm" role="group" aria-label="练习速度">
       <span id="meta-bpm-text">84 BPM</span>
       <button class="meta-bpm-btn" id="meta-bpm-down" type="button" aria-label="降低 BPM" title="降低 1 BPM">−</button>
@@ -798,6 +813,7 @@ const metaBpmTextEl = $('meta-bpm-text');
 const metaBpmDown = $('meta-bpm-down');
 const metaBpmUp = $('meta-bpm-up');
 const metaBpmReset = $('meta-bpm-reset');
+const trackSelect = $('track-select');
 const statusEl = $('status');
 const issuesEl = $('issues');
 const stage = $('stage');
@@ -931,6 +947,7 @@ transportEl.addEventListener('click', (event) => {
 let currentTab = null;
 let currentChordPro = null;
 let currentGpScore = null;
+let currentTrackIndex = 0;
 let playMode = 'tab';
 let currentSource = '';
 let currentName = 'first-study.gtm';
@@ -2829,21 +2846,39 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
-  const measures = score.tracks[0]?.measures || [];
+function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null } = {}) {
+  const fullScore = score;
+  const tracks = Array.isArray(fullScore?.tracks) ? fullScore.tracks : [];
+  const requested = Number(trackIndex);
+  const nextTrackIndex = Number.isInteger(requested)
+    ? Math.max(0, Math.min(tracks.length - 1, requested))
+    : Math.max(0, Math.min(tracks.length - 1, currentTrackIndex));
+  currentTrackIndex = nextTrackIndex;
+  const selectedTrack = tracks[nextTrackIndex];
+  const measures = selectedTrack?.measures || [];
   const width = currentWidth();
-  const layout = layoutTab(score, { width, showChordDiagrams: true });
-  const plan = buildPlayPlan(score);
+  const selectedScore = selectedTrack
+    ? {
+        ...fullScore,
+        metadata: {
+          ...fullScore.metadata,
+          capo: selectedTrack.capo ?? fullScore.metadata?.capo
+        },
+        tracks: [selectedTrack]
+      }
+    : fullScore;
+  const layout = layoutTab(selectedScore, { width, showChordDiagrams: true, trackIndex: 0 });
+  const plan = buildPlayPlan(selectedScore, { trackIndex: 0 });
   const issues = [
     ...baseIssues,
     ...(layout.issues || []),
     ...(plan.issues || [])
   ];
-  const capoIssue = useScoreCapo ? applyScoreCapo(score) : null;
+  const capoIssue = useScoreCapo ? applyScoreCapo(selectedScore) : null;
   if (capoIssue) issues.push(capoIssue);
-  const title = score.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
-  const tempo = Number(score.metadata?.tempo_bpm) || 90;
-  const time = score.metadata?.time_signature || { numerator: 4, denominator: 4 };
+  const title = selectedScore.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
+  const tempo = Number(selectedScore.metadata?.tempo_bpm) || 90;
+  const time = selectedScore.metadata?.time_signature || { numerator: 4, denominator: 4 };
 
   setPlayMode('tab');
   setTransportCollapsed(false);
@@ -2855,7 +2890,10 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     tempoFactor = 1;
   }
   currentTab = {
-    score,
+    score: selectedScore,
+    fullScore,
+    trackIndex: nextTrackIndex,
+    trackCount: tracks.length,
     layout,
     plan,
     width,
@@ -2877,6 +2915,7 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
 
   titleEl.textContent = title;
   updateMeta();
+  syncTrackSelect();
   document.title = `${title} · 播放`;
   showIssues(issues);
 
@@ -2886,8 +2925,99 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   playBtn.disabled = !measures.length;
   setStatus(measures.length ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
   if (measures.length && restore) restorePracticeSession();
-  return { score, issues };
+  return { score: selectedScore, issues };
 }
+
+function trackOptionLabel(track, index) {
+  return `${String.fromCharCode(65 + index)} · ${track?.name || `轨 ${index + 1}`}`;
+}
+
+function syncTrackSelect() {
+  if (!trackSelect) return;
+  const tracks = currentTab?.fullScore?.tracks || [];
+  trackSelect.innerHTML = '';
+  trackSelect.hidden = tracks.length < 2;
+  trackSelect.disabled = tracks.length < 2;
+  if (tracks.length < 2) return;
+  tracks.forEach((track, index) => {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = trackOptionLabel(track, index);
+    option.selected = index === currentTab.trackIndex;
+    trackSelect.appendChild(option);
+  });
+}
+
+async function persistTrackSelection(index) {
+  const scoreId = Number(currentScoreId);
+  const track = currentGpScore?.tracks?.[index];
+  if (!scoreId || !track) return;
+  try {
+    const record = await readScoreRecord(scoreId);
+    if (!record) return;
+    record.gpMeta = {
+      ...(record.gpMeta || {}),
+      trackIndex: track.source_track_index ?? index,
+      trackIds: currentGpScore.metadata?.track_ids || [],
+      selectedTrackId: track.id
+    };
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open('GuitarShellDB');
+      request.onerror = () => reject(request.error || new Error('打开本地乐谱库失败'));
+      request.onupgradeneeded = () => request.transaction.abort();
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('scores')) {
+          db.close();
+          reject(new Error('本地乐谱库还未建立'));
+          return;
+        }
+        const tx = db.transaction('scores', 'readwrite');
+        tx.objectStore('scores').put(record);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('保存音轨选择失败')); };
+      };
+    });
+  } catch (err) {
+    console.warn('保存音轨选择失败', err);
+  }
+}
+
+function switchTrack(index) {
+  if (!currentGpScore || !currentTab) return;
+  const tracks = currentGpScore.tracks || [];
+  if (!Number.isInteger(index) || index < 0 || index >= tracks.length) {
+    syncTrackSelect();
+    return;
+  }
+  if (index === currentTab.trackIndex) return;
+  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
+  const wasRunning = Boolean(playState);
+  if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
+    resetSpeed: false,
+    restore: false,
+    useScoreCapo: true,
+    trackIndex: index
+  });
+  const pos = tick > 0 ? updatePlayhead(tick) : null;
+  if (pos) updateFollow(pos);
+  if (tick > 0 && tick < currentTab.total) {
+    paused = true;
+    pausedTick = tick;
+    playBtn.textContent = '继续';
+  }
+  const measureNo = pos?.measure ? pos.measure.index + 1 : null;
+  const suffix = tick > 0 && tick < currentTab.total
+    ? ` · 保留${measureNo ? `第 ${measureNo} 小节` : '当前位置'}，点继续`
+    : ' · 从头播放';
+  setStatus(`已切到 ${trackOptionLabel(tracks[index], index)}${suffix}`);
+  persistTrackSelection(index);
+}
+
+trackSelect?.addEventListener('change', () => {
+  switchTrack(Number(trackSelect.value));
+});
 
 function buildTab(text, name = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
   const parsed = parse(text);
@@ -3077,9 +3207,21 @@ async function loadGpScore(scoreId) {
     const result = await importGpBytes(bytes);
     if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
     currentGpScore = result.score;
+    const tracks = result.score.tracks || [];
+    let chosenTrack = 0;
+    const savedId = record.gpMeta?.selectedTrackId;
+    if (savedId) {
+      const byId = tracks.findIndex((track) => track.id === savedId);
+      if (byId >= 0) chosenTrack = byId;
+    } else if (Number.isInteger(record.gpMeta?.trackIndex)) {
+      const bySource = tracks.findIndex((track) => track.source_track_index === record.gpMeta.trackIndex);
+      if (bySource >= 0) chosenTrack = bySource;
+    }
+    currentTrackIndex = chosenTrack;
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
-      restore: true
+      restore: true,
+      trackIndex: chosenTrack
     });
     setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
     return result;
@@ -3336,7 +3478,8 @@ fileInput.addEventListener('change', async () => {
       if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
       currentScoreId = '';
       currentGpScore = result.score;
-      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`);
+      currentTrackIndex = 0;
+      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, { trackIndex: 0 });
       setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
       return;
     }
@@ -3383,7 +3526,7 @@ window.addEventListener('resize', () => {
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
     if (currentGpScore) {
       applyTabScore(currentGpScore, currentName, currentTab?.baseIssues || [], `gp:${currentScoreId}`, {
-        resetSpeed: false, restore: false, useScoreCapo: false
+        resetSpeed: false, restore: false, useScoreCapo: false, trackIndex: currentTab?.trackIndex ?? 0
       });
     } else {
       buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
@@ -3414,6 +3557,12 @@ window.__m1 = {
     mode: playMode,
     theme: currentTabTheme(),
     measures: currentTab?.score?.tracks?.[0]?.measures?.length ?? 0,
+    trackIndex: currentTab?.trackIndex ?? 0,
+    trackId: currentTab?.score?.tracks?.[0]?.id ?? '',
+    trackName: currentTab?.score?.tracks?.[0]?.name ?? '',
+    trackCount: currentTab?.trackCount ?? 0,
+    trackIds: currentTab?.fullScore?.metadata?.track_ids || [],
+    trackNames: currentTab?.fullScore?.metadata?.track_names || [],
     systems: currentTab?.layout?.systems?.length ?? 0,
     width: currentTab?.layout?.width ?? 0,
     total: currentTotalTicks(),
@@ -3520,6 +3669,7 @@ window.__m1 = {
     return true;
   },
   pause: () => pausePlayback(),
+  selectTrack: (index) => { switchTrack(Number(index)); return window.__m1.state(); },
   loopInfo: () => selectedLoop(),
   pickLoop: (bar) => { applyLoopPick(bar); return selectedLoop(); },
   sessionInfo: () => getSession(window.localStorage, currentFingerprint, currentMeasureCount()),

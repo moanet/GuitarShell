@@ -11,8 +11,8 @@ const ARPEGGIO_STEP_SECONDS = 0.06; // 琶音逐音 60 ms，明显慢于扫弦�
 const STRUM_LEVEL_SWING = 0.1; // 起手弦略强、收尾弦略弱，强化方向感
 
 // 每拍一个 click；第一拍重音。拍长按所在小节的拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
-export function buildClickEvents(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+export function buildClickEvents(score, { trackIndex = 0 } = {}) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const fallback = score?.metadata?.time_signature || { numerator: 4, denominator: 4 };
   const events = [];
 
@@ -60,8 +60,8 @@ export function midiForNote(stringNo, fretValue, tuning = DEFAULT_TUNING) {
 // - tie 延长时值，不重新拨弦；
 // - 击弦 / 勾弦在目标 tick 改音高，不重新拨弦；
 // - 滑音从源音 tick 起连续滑到目标音高，目标音不重新拨弦。
-export function buildNoteEvents(score, { loopStartTick = null } = {}) {
-  const track = score?.tracks?.[0];
+export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } = {}) {
+  const track = score?.tracks?.[trackIndex];
   const measures = track?.measures || [];
   const tuning = Array.isArray(track?.tuning?.strings) ? track.tuning.strings : DEFAULT_TUNING;
   const tempo = Number(score?.metadata?.tempo_bpm) || 90;
@@ -500,19 +500,19 @@ function validFret(value) {
 // 没有实际发声弦的 strum 不生成事件。
 export function buildStrumEvents(score, options = {}) {
   const base = buildNoteEvents(score, options);
-  return collectStrumEvents(score, base).events;
+  return collectStrumEvents(score, base, options.trackIndex ?? 0).events;
 }
 
 // P3-c 的演奏事件：普通单音 + 扫弦展开后的单音；被 strum 覆盖的原始 note 不再重复发声。
 export function buildPerformanceEvents(score, options = {}) {
   const base = buildNoteEvents(score, options);
-  const { events: strums, covered } = collectStrumEvents(score, base);
+  const { events: strums, covered } = collectStrumEvents(score, base, options.trackIndex ?? 0);
   const notes = base.filter((event) => !covered.has(noteKey(event)));
   return [...notes, ...strums].sort(compareNoteEvent);
 }
 
-function collectStrumEvents(score, baseEvents) {
-  const measures = score?.tracks?.[0]?.measures || [];
+function collectStrumEvents(score, baseEvents, trackIndex = 0) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const byTick = new Map();
   for (const event of baseEvents) {
     if (!byTick.has(event.tick)) byTick.set(event.tick, []);

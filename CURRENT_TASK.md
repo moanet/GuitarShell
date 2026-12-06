@@ -1,9 +1,9 @@
 # CURRENT_TASK-0.2.4-dev-gp-v3
 
-> 状态：M16 已完成，M17 已完成，M18 待启动（2026-12-06）
+> 状态：M16 已完成，M17 已完成，M18 代码完成、待真机验收（2026-12-06）
 > 基线：`0.2.4` / `versionCode 145`（已发布）
 > 目标版本：未锁定
-> 当前批次：GP 导入 v3 第一批 `M16–M17` 已完成；下一步 `M18` 二选一播放
+> 当前批次：GP 导入 v3 第一批 `M16–M17` 已完成；`M18` 双轨二选一播放代码完成，待真机验收
 > 关联方案：[docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md)
 > 上一版：[docs/GP_IMPORT v2.md](docs/GP_IMPORT%20v2.md)，已冻结
 > 音频专项：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，独立版本，不进 v3
@@ -26,7 +26,7 @@ M8–M12 的音频听感 / 音高问题 A1–A6 不在本任务书内，统一�
 | --- | --- | --- | --- | --- |
 | M16 | 装饰音本音显示 | P1 | `drawGrace()` 消费 `grace.fret`，在斜线小音符旁显示本音品数；`BeforeBeat` / `OnBeat` 都成立，多个装饰音不互相覆盖；目标音前留出数字可读间距 | 已完成 |
 | M17 | 和弦图自动化 golden 补强 | P2 | 为 `DiagramCollection` 自定义 Voicing 补独立 SVG golden，覆盖 C / Cm / D / Dm、高把位 `baseFret=5`、横按、`data-source="gp"`、`5fr` | 已完成 |
-| M18 | 双轨导入与二选一播放 | P1 | 导入并保留两条 6 弦非打击乐轨；播放页只显示、只播放当前选中 A 或 B，切轨保留播放位置；不做上下同屏、七弦、GP3–GP5 与曲中变速 | 待启动 |
+| M18 | 双轨导入与二选一播放 | P1 | 导入并保留两条 6 弦非打击乐轨；播放页只显示、只播放当前选中 A 或 B，切轨保留播放位置；不做上下同屏、七弦、GP3–GP5 与曲中变速 | 已完成（待真机） |
 
 ## 验收标准
 
@@ -58,5 +58,7 @@ M8–M12 的音频听感 / 音高问题 A1–A6 不在本任务书内，统一�
 - 2026-12-06 M16 间距修正：用户指出第 1、3、5 小节装饰音品数仍与前音重叠。`tab-layout.js` 新增 `graceGapsOf()`，在装饰音目标 tick 前预留 14 dp；`tickToX()` 从行宽中扣除这段空隙，`xToTick()` 改为二分反查并补边界夹紧。`gpif-trill-grace.test.mjs` 扩到 8 条，新增真实样本中心距 ≥24 dp 与坐标往返断言。`node --test gp-lite/engine/tests/*.test.mjs` 119/119 通过；`npm run check` 通过；已重建 `player.html` / `editor.html`。360 宽预览第 1 小节 G 弦已呈 `0·2 2/4` 分离效果，第 3 / 5 小节同模式。
 
 - 2026-12-06 M17：`gpif-chord-diagram.test.mjs` 新增 golden 用例，使用 `fixtures/gp7-chord-diagrams.gpif` 在 1200 宽渲染，断言 8 张图、C / Cm / D / Dm、`baseFret=5` 的 D / Dm、`data-source="gp"`、`5fr` 与横按胶囊，再与 `proto/snapshots/tab-gp-chord-diagram.svg` 逐字对比。快照读取按 CRLF → LF 归一化，写入保持 LF。专项 6/6 通过；GP 引擎全量 120/120 通过；`npm run check` 通过。只补测试与快照，未改渲染行为。
+
+- 2026-12-06 M18：`parseGpif()` 支持 `trackIndexes`，自动采用前两条 6 弦非打击乐轨；`makeScore()` 接受多轨，轨 id 固定 `guitar-1` / `guitar-2`，写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦轨可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页新增 A/B 轨选择器，切轨只换当前轨谱表并保留 tick；播放中切轨停止并进入暂停，选择写回 `gpMeta.selectedTrackId`。新增 `gpif-multitrack.test.mjs` 8 条，GP 引擎全量 128/128 通过，`npm run check` 通过，`player.html` / `editor.html` 已重建。Edge 360×900 探针覆盖双轨导入、A/B 切换、播放中切轨、deep 主题、单轨隐藏选择器与重新打开恢复 B。真实双轨样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 当前项目内未找到，待用户提供后补 261 处 `LetRing` 与真机验收。
 
 每完成一项，回写本任务书、[docs/GP_IMPORT v3.md](docs/GP_IMPORT%20v3.md) 与 `CHANGELOG.md` 的 `[Unreleased]`；阶段结束立即归档本文件并新建下一份 `CURRENT_TASK.md`。

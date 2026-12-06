@@ -63,7 +63,7 @@ export function renderTabSVG(score, layout, options = {}) {
   // tie 目标目前不是独立 note 事件：由源音 + tie.tick 合成目标音，
   // 既补目标品数字，也让它参与节奏符干收集。已有目标 note 时不重复。
   const tieTargets = collectTieTargets(score, layout);
-  const stringLabels = stringLabelsForTuning(score?.tracks?.[0]?.tuning?.strings);
+  const stringLabels = stringLabelsForTuning(score?.tracks?.[layout.trackIndex ?? 0]?.tuning?.strings);
 
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">`);
   out.push(`<rect x="0" y="0" width="${round(width)}" height="${round(height)}" fill="${color.surface}"/>`);
@@ -844,7 +844,7 @@ function drawTieTargetNotes(out, system, layout, color, tieTargets) {
 
 function collectTieTargets(score, layout) {
   const targets = [];
-  const measures = score.tracks?.[0]?.measures || [];
+  const measures = score.tracks?.[layout.trackIndex ?? 0]?.measures || [];
 
   for (const measure of measures) {
     for (const item of measure.items) {
@@ -1038,7 +1038,7 @@ function drawLyrics(out, system, layout, color) {
 // tickToX 会把边界 tick clamp 到段内，画出来会偏；半弧必须贴着系统实际边缘收口。
 function drawTies(out, score, layout, color, { tieYOffset, systems }) {
   const metrics = layout.metrics;
-  const measures = score.tracks[0].measures;
+  const measures = score.tracks[layout.trackIndex ?? 0]?.measures || [];
   // B5-a/B5-c：窗口 / 分页只画当前范围内 system 的那半弧。
   // 不传 systems 时（全量导出）保持原行为，两半都画。
   const visible = Array.isArray(systems) ? new Set(systems) : null;

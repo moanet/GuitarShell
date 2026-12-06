@@ -46,7 +46,9 @@ export function metricsFor(width) {
 export function layoutRhythm(score, options = {}) {
   const width = Number(options.width) > 0 ? Number(options.width) : 720;
   const metrics = metricsFor(width);
-  const track = score.tracks[0];
+  const requestedTrack = Number(options.trackIndex);
+  const trackIndex = Number.isInteger(requestedTrack) ? requestedTrack : 0;
+  const track = score.tracks[trackIndex] || score.tracks[0];
   const measures = track.measures;
   const timeSignature = score.metadata.time_signature;
 

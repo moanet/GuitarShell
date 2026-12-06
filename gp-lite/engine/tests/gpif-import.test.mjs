@@ -256,7 +256,8 @@ test('GP 导入报告：四类统计与音符、技巧、发声对得上', {
   assert.equal(degraded.get('technique_target'), techStats.skipped);
 
   const ignored = new Map(report.ignored.map((item) => [item.key, item.count]));
-  assert.equal(ignored.get('other_tracks'), report.track.totalTracks - 1);
+  assert.equal(report.used_tracks.length, 2);
+  assert.equal(ignored.get('other_tracks'), report.track.totalTracks - report.used_tracks.length);
   assert.ok(!report.unsupported.some((item) => item.key === 'note'));
 
   const events = buildNoteEvents(score);

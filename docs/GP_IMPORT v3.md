@@ -49,7 +49,7 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 | --- | --- | ---------------- | --- | --- |
 | M16 | 第一批 | 装饰音本音显示          | P1  | 已完成 |
 | M17 | 第一批 | 和弦图自动化 golden 补强 | P2  | 已完成 |
-| M18 | 第二批 | 双轨导入与二选一播放      | P1  | 待启动 |
+| M18 | 第二批 | 双轨导入与二选一播放      | P1  | 代码完成，待真机 |
 | M19 | 后续  | 双轨同屏（上下两套谱表）    | P3  | 暂不排期 |
 
 执行顺序：`M16 → M17 → M18`。M16 / M17 是 v3 第一批的收口，只动谱面显示或测试；M18 是第二批双轨能力，范围固定为“两条轨二选一播放”，不做上下同屏。M19 双轨同屏只登记为后续候选，暂不排期。
@@ -168,12 +168,21 @@ v2 已冻结。v2 的可用性 / 解析 / 导入报告与 M13–M15 已收口；
 * 两轨各自保留调弦、capo、和弦图、歌词；切轨时按目标轨重新布局和发声。capo 控件显示当前轨的值。
 * 不做每轨独立音量、声像、伴奏轨、三轨以上；不做七弦 / 八弦；不做 GP3–GP5；不做曲中变速。
 
-### 现状
+### 原现状（M18 已完成）
 
 * `gpif.js` 的 `parseGpif()` 已经接受 `trackIndex`，但一次只构建一条轨；`makeScore()` 把 `tracks` 固定为 `guitar-1` 一条。
 * `player.html`、`tab-layout.js`、`tab-render-svg.js`、`tab-timeline.js` 和 `audio-scheduler.js` 多处直接取 `score.tracks[0]`，默认单轨。
 * 导入 UI 只调用 `inspectGpFile(file)`，没有轨列表；`gpMeta` 只存一个 `trackIndex`。
 * 真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 有两条 6 弦轨：A “音轨 1”、B “Steel Guitar”；B 轨有 261 处 `LetRing`，当前只读 A 轨，B 轨完全看不到。
+
+### 落地
+
+* `parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes` 指定顺序；`makeScore()` 接受 `tracks` 数组，轨 id 固定 `guitar-1` / `guitar-2`。
+* `score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`；导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因。
+* `tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 均显式接收 `trackIndex`；播放页用当前轨视图渲染，任一时刻只有一套六线谱。
+* 播放页顶部 `track-select` 显示 `A · 轨名` / `B · 轨名`；单轨谱隐藏。切轨停止播放并保留 tick，选择写回 `gpMeta.selectedTrackId`，重新打开恢复上次选择。
+* 新增 `gpif-multitrack.test.mjs` 8 条；GP 引擎全量 128/128、`npm run check` 通过；Edge 360×900 探针覆盖双轨导入、A/B 切换、播放中切轨、deep 主题、单轨隐藏与恢复选择。
+* 真实双轨样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 当前项目内未找到，261 处 `LetRing` 与真机验收待用户提供样本后补。
 
 ### 分阶段
 

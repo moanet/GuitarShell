@@ -93,7 +93,13 @@ export function tabMetricsFor(width, options = {}) {
 
 export function layoutTab(score, options = {}) {
   const width = Number(options.width) > 0 ? Number(options.width) : 720;
-  const measures = score.tracks[0].measures;
+  const tracks = Array.isArray(score?.tracks) ? score.tracks : [];
+  const requestedTrack = Number(options.trackIndex);
+  const trackIndex = Number.isInteger(requestedTrack)
+    ? Math.max(0, Math.min(tracks.length - 1, requestedTrack))
+    : 0;
+  const track = tracks[trackIndex] || {};
+  const measures = track.measures || [];
   const hasStrumInScore = measures.some((measure) => measure.items.some((item) => {
     const name = Object.keys(item.kind)[0];
     return name === 'strum';
@@ -102,7 +108,6 @@ export function layoutTab(score, options = {}) {
   const hasLyrics = measures.some((measure) => (measure.lyrics || []).length > 0);
   const hasNavigation = measures.some((measure) => Boolean(measure.navigation));
   const hasTuplet = measures.some((measure) => measure.items.some((item) => (item.modifiers || []).some((mod) => mod.tuplet)));
-  const track = score.tracks[0] || {};
   const tuningLabel = options.tuningLabel !== undefined
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
@@ -307,6 +312,7 @@ export function layoutTab(score, options = {}) {
     width,
     height,
     metrics,
+    trackIndex,
     timeSignature: score.metadata.time_signature,
     labelWidth: metrics.labelWidth,
     systems,

@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+**新增**
+
+- GP 双轨导入与二选一播放（M18）：`parseGpif()` 自动采用前两条 6 弦非打击乐轨，也接受 `trackIndexes`；`makeScore()` 接受 `tracks`，轨 id 固定 `guitar-1` / `guitar-2`，`score.metadata` 写入 `track_count` / `track_ids` / `track_names` / `selected_track_id`。导入报告新增 `used_tracks` / `unused_tracks` 与逐轨原因；7 弦可跳过，整份只有 7 弦才拒绝。`tab-layout` / `tab-render-svg` / `tab-timeline` / `play-plan` / `audio-scheduler` 显式接收 `trackIndex`。播放页顶部新增 A/B 轨选择器，只显示、只播放当前轨；切轨保留 tick，播放中切轨停止并进入暂停；选择写入 `gpMeta.selectedTrackId`，重新打开恢复上次选择。新增 `gpif-multitrack.test.mjs` 8 条。
+
 **修复**
 
 - GP 装饰音本音显示（M16）：`tab-render-svg.js` 的 `drawGrace()` 接收 `grace` 与 `metrics`，在斜线小音符旁绘制 `class="grace-fret"` 的本音品数，`grace-mark` 带 `data-grace-fret` / `data-grace-on-beat` / `data-grace-label-position`；`tab-layout.js` 新增 `graceGapsOf()`，在装饰音目标音前预留 14 dp 横向空隙，`tickToX()` 从行宽中扣除这段空隙，`xToTick()` 改用二分反查，避免第 1 / 3 / 5 小节数字与前音重叠；同一弦前一音与主音距离小于 22 dp 时仍保留品数上移兜底。`BeforeBeat` / `OnBeat` 都显示本音；只改谱面显示，不改提前量、发声、报告计数与音频调度。`gpif-trill-grace.test.mjs` 扩到 8 条；真实 `白色公路.gp` 首轨 18 处 `Grace` 输出 18 个本音品数，360 宽无 `NaN`。
@@ -20,6 +24,8 @@
 - 2026-12-06 M16：`gpif-trill-grace.test.mjs` 8/8 通过；GP 引擎全量 119/119 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。360 宽真实样本 `白色公路.gp` 18 个 `grace-mark` / 18 个 `grace-fret`，无 `NaN`，第 1 小节前音与装饰音中心距≥24 dp；预览 `dist/m16-preview-360x900.png` 已检查。按用户本轮要求跳过真机验证，未构建 dev APK。
 
 - 2026-12-06 M17：`gpif-chord-diagram.test.mjs` 6/6 通过；GP 引擎全量 120/120 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。只补测试与快照，未改和弦图渲染行为。
+
+- 2026-12-06 M18：`gpif-multitrack.test.mjs` 8/8 通过；GP 引擎全量 128/128 通过；`npm run check` 通过（`v0.2.4`，46 个 JS 文件，SW 缓存一致）。Edge 360×900 探针覆盖双轨导入、A/B 选择器、播放中切轨保留 tick、B 轨 Drop D 重排、单轨隐藏选择器、deep 主题与重新打开恢复 B；预览 `dist/m18-preview-a-360x900.png` / `dist/m18-preview-b-360x900.png` / `dist/m18-preview-b-360x900-deep.png`。真实样本 `难忘的一天 尾奏solo 新修指法 练习.gp` 未在项目内找到，真机验收待补。
 
 ## [0.2.4] — 2026-12-04
 

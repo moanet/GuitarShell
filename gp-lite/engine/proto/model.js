@@ -100,16 +100,17 @@ export function makeMetadata({ timeSignature = { numerator: 4, denominator: 4 },
   return metadata;
 }
 
-export function makeScore({ metadata, measures, tuning } = {}) {
+export function makeScore({ metadata, measures, tuning, tracks } = {}) {
+  const defaultTracks = tracks && tracks.length ? tracks : [{
+    id: 'guitar-1',
+    instrument: 'Guitar',
+    tuning: tuning || { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
+    measures
+  }];
   return {
     schema_version: SCHEMA_VERSION,
     metadata,
-    tracks: [{
-      id: 'guitar-1',
-      instrument: 'Guitar',
-      tuning: tuning || { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
-      measures
-    }]
+    tracks: defaultTracks
   };
 }
 

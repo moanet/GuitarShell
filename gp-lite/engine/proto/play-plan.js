@@ -3,8 +3,8 @@
 
 // 返回 { steps, totalTicks, issues }。
 // step: { measure, measureIndex, pass, fromTick, toTick, playStartTick, playEndTick }
-export function buildPlayPlan(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+export function buildPlayPlan(score, { trackIndex = 0 } = {}) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const issues = [];
   if (!measures.length) return { steps: [], totalTicks: 0, issues };
 

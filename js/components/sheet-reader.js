@@ -2939,7 +2939,11 @@ class SheetReader extends HTMLElement {
                   measures: inspected.measures,
                   tuning: inspected.tuning,
                   playOrder: inspected.playOrder,
-                  trackIndex: inspected.trackIndex
+                  trackIndex: inspected.trackIndex,
+                  trackIds: inspected.trackIds,
+                  trackNames: inspected.trackNames,
+                  trackCount: inspected.trackCount,
+                  selectedTrackId: inspected.selectedTrackId
                 };
               } catch (gpErr) {
                 console.error('GP 解析失败:', importName, gpErr);

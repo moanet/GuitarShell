@@ -102,6 +102,20 @@
   }
   .meta::-webkit-scrollbar { display: none; }
   .meta-chips { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  .track-select {
+    flex: none;
+    width: min(128px, 34vw);
+    min-height: 26px;
+    padding: 0 24px 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1;
+    text-overflow: ellipsis;
+  }
+  .track-select[hidden] { display: none; }
   .meta-chip {
     flex: none;
     display: inline-flex;
@@ -647,6 +661,7 @@
   </header>
 
   <div class="meta" id="meta">
+    <select class="track-select" id="track-select" aria-label="选择音轨" title="选择音轨" hidden></select>
     <div class="meta-chip meta-bpm" id="meta-bpm" role="group" aria-label="练习速度">
       <span id="meta-bpm-text">84 BPM</span>
       <button class="meta-bpm-btn" id="meta-bpm-down" type="button" aria-label="降低 BPM" title="降低 1 BPM">−</button>
@@ -892,16 +907,17 @@ function makeMetadata({ timeSignature = { numerator: 4, denominator: 4 }, ...res
   return metadata;
 }
 
-function makeScore({ metadata, measures, tuning } = {}) {
+function makeScore({ metadata, measures, tuning, tracks } = {}) {
+  const defaultTracks = tracks && tracks.length ? tracks : [{
+    id: 'guitar-1',
+    instrument: 'Guitar',
+    tuning: tuning || { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
+    measures
+  }];
   return {
     schema_version: SCHEMA_VERSION,
     metadata,
-    tracks: [{
-      id: 'guitar-1',
-      instrument: 'Guitar',
-      tuning: tuning || { strings: [64, 59, 55, 50, 45, 40], label: 'Standard EADGBE' },
-      measures
-    }]
+    tracks: defaultTracks
   };
 }
 
@@ -2400,8 +2416,8 @@ MODULES['play-plan.js'] = (function () {
 
 // 返回 { steps, totalTicks, issues }。
 // step: { measure, measureIndex, pass, fromTick, toTick, playStartTick, playEndTick }
-function buildPlayPlan(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+function buildPlayPlan(score, { trackIndex = 0 } = {}) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const issues = [];
   if (!measures.length) return { steps: [], totalTicks: 0, issues };
 
@@ -4110,7 +4126,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   };
 }
 
-function parseGpif(xml, { trackIndex = null } = {}) {
+function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) {
   const root = parseXml(xml);
   if (!root) throw new GpImportError('score.gpif 为空或 XML 结构损坏', 'gpif_xml');
   const tracks = kids(kid(root, 'Tracks'), 'Track');
@@ -4129,44 +4145,144 @@ function parseGpif(xml, { trackIndex = null } = {}) {
   const issues = [];
   const noteEntries = [];
 
+  const summaries = tracks.map((track, index) => {
+    const props = trackProps(track);
+    const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
+    const name = textOf(track, 'Name', '未命名');
+    const instrumentType = textOf(kid(track, 'InstrumentSet'), 'Type', '').toLowerCase();
+    const percussion = ['drum', 'percussion'].some((word) => instrumentType.includes(word) || name.toLowerCase().includes(word));
+    const count = noteCountForTrack(masterBars, barById, voiceById, beatById, index);
+    let reason = '';
+    if (percussion) reason = '打击乐轨';
+    else if (!count) reason = '空轨';
+    else if (pitches.length !== 6) reason = `${pitches.length} 弦`;
+    return { index, track, props, pitches, name, percussion, count, reason };
+  });
+  const selectable = summaries.filter((item) => !item.reason);
+  const selectedIndexes = Array.isArray(trackIndexes)
+    ? trackIndexes.filter((index) => Number.isInteger(index)).slice(0, 2)
+    : null;
+
+  const parseTracks = (indexes) => {
+    const results = indexes.map((index) => parseGpif(xml, { trackIndex: index }));
+    const failed = results.find((result) => !result.score);
+    if (failed) return failed;
+    const first = results[0];
+    const usedTracks = results.map((result, i) => {
+      const source = result.score.tracks[0];
+      const summary = summaries.find((item) => item.index === result.trackIndex);
+      return {
+        ...source,
+        id: `guitar-${i + 1}`,
+        name: summary?.name || source.name || `轨 ${i + 1}`,
+        source_track_index: result.trackIndex,
+        capo: Number(result.report?.capo ?? result.score.metadata?.capo ?? 0)
+      };
+    });
+    const trackIds = usedTracks.map((track) => track.id);
+    const trackNames = usedTracks.map((track) => track.name);
+    const score = {
+      ...first.score,
+      metadata: {
+        ...first.score.metadata,
+        track_count: usedTracks.length,
+        track_ids: trackIds,
+        track_names: trackNames,
+        selected_track_id: trackIds[0]
+      },
+      tracks: usedTracks
+    };
+    const unusedTracks = summaries
+      .filter((item) => !indexes.includes(item.index))
+      .map((item) => ({ index: item.index, number: item.index + 1, name: item.name, reason: item.reason || '超出双轨上限' }));
+    const issues = results.flatMap((result) => (result.issues || []).filter((issue) => issue.code !== 'import_report'));
+    unusedTracks.forEach((item) => {
+      issues.push({
+        level: 'Info',
+        code: 'skip_track',
+        message: `未采用轨 ${item.number}「${item.name}」：${item.reason}`
+      });
+    });
+    const used = usedTracks.map((track, i) => ({
+      id: track.id,
+      index: track.source_track_index,
+      number: track.source_track_index + 1,
+      name: track.name
+    }));
+    const report = {
+      ...first.report,
+      track: { ...first.report.track, name: trackNames[0], id: trackIds[0] },
+      tracks: usedTracks.map((track, i) => ({
+        ...results[i].report.track,
+        id: track.id,
+        name: trackNames[i],
+        sourceIndex: track.source_track_index
+      })),
+      used_tracks: used,
+      unused_tracks: unusedTracks,
+      ignored: [
+        ...(first.report.ignored || []).filter((item) => item.key !== 'other_tracks'),
+        ...(unusedTracks.length ? [{ key: 'other_tracks', label: '未采用轨', count: unusedTracks.length }] : [])
+      ],
+      message: `导入报告：已采用 ${used.length} 条轨（${used.map((item) => `${item.id === 'guitar-1' ? 'A' : 'B'}「${item.name}」`).join('、')}）${unusedTracks.length ? `｜未采用 ${unusedTracks.map((item) => `轨 ${item.number}「${item.name}」${item.reason}`).join('、')}` : ''}｜${first.report.message.replace(/^导入报告：/, '')}`
+    };
+    issues.push({ level: 'Info', code: 'import_report', message: report.message });
+    return {
+      score,
+      issues,
+      trackIndex: results[0].trackIndex,
+      trackIndexes: indexes,
+      standardCapacity: first.standardCapacity,
+      repeatCount: first.repeatCount,
+      techStats: first.techStats,
+      report
+    };
+  };
+
+  if (selectedIndexes) {
+    if (!selectedIndexes.length) {
+      issues.push({ level: 'Error', code: 'track', message: '没有指定可导入的轨' });
+      return { score: null, issues, trackIndex: null };
+    }
+    const invalid = selectedIndexes.find((index) => index < 0 || index >= tracks.length || summaries[index]?.reason);
+    if (invalid !== undefined) {
+      const summary = summaries[invalid];
+      issues.push({
+        level: 'Error',
+        code: 'track',
+        message: summary
+          ? `指定轨 ${invalid + 1}「${summary.name}」不可导入：${summary.reason}`
+          : `轨索引 ${invalid} 越界`
+      });
+      return { score: null, issues, trackIndex: null };
+    }
+    return parseTracks(selectedIndexes);
+  }
+
   let chosen = null;
   if (trackIndex !== null && trackIndex !== undefined) {
     if (!Number.isInteger(trackIndex) || trackIndex < 0 || trackIndex >= tracks.length) {
       issues.push({ level: 'Error', code: 'track', message: `轨索引 ${trackIndex} 越界` });
       return { score: null, issues, trackIndex: null };
     }
-    const track = tracks[trackIndex];
-    const props = trackProps(track);
-    const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
-    if (pitches.length !== 6) {
-      issues.push({ level: 'Error', code: 'strings', message: `指定轨 ${textOf(track, 'Name', '未命名')} 为 ${pitches.length} 弦，拒绝导入` });
+    const summary = summaries[trackIndex];
+    if (summary.pitches.length !== 6) {
+      issues.push({ level: 'Error', code: 'strings', message: `指定轨 ${summary.name} 为 ${summary.pitches.length} 弦，拒绝导入` });
       return { score: null, issues, trackIndex: null };
     }
-    chosen = { index: trackIndex, track, props, pitches, name: textOf(track, 'Name', '未命名') };
+    chosen = summary;
   } else {
-    for (let index = 0; index < tracks.length; index += 1) {
-      const track = tracks[index];
-      const props = trackProps(track);
-      const pitches = propText(props, 'Tuning', 'Pitches').split(/\s+/).filter(Boolean).map(Number);
-      const name = textOf(track, 'Name', '未命名');
-      const instrumentType = textOf(kid(track, 'InstrumentSet'), 'Type', '').toLowerCase();
-      const percussion = ['drum', 'percussion'].some((word) => instrumentType.includes(word) || name.toLowerCase().includes(word));
-      const count = noteCountForTrack(masterBars, barById, voiceById, beatById, index);
-      if (percussion) {
-        issues.push({ level: 'Info', code: 'skip_percussion', message: `跳过打击乐轨：${name}` });
-        continue;
-      }
-      if (!count) {
-        issues.push({ level: 'Info', code: 'skip_empty', message: `跳过空轨：${name}` });
-        continue;
-      }
-      if (pitches.length !== 6) {
-        issues.push({ level: 'Error', code: 'strings', message: `首轨 ${name} 为 ${pitches.length} 弦，拒绝导入` });
-        return { score: null, issues, trackIndex: null };
-      }
-      chosen = { index, track, props, pitches, name };
-      break;
-    }
+    if (selectable.length > 1) return parseTracks(selectable.slice(0, 2).map((item) => item.index));
+    summaries.forEach((item) => {
+      if (!item.reason || (selectable.length && item.index === selectable[0].index)) return;
+      const code = item.percussion ? 'skip_percussion' : (!item.count ? 'skip_empty' : 'skip_strings');
+      issues.push({
+        level: 'Info',
+        code,
+        message: `跳过${item.reason}：${item.name}`
+      });
+    });
+    chosen = selectable[0] || null;
   }
 
   if (!chosen) {
@@ -4475,6 +4591,13 @@ function parseGpif(xml, { trackIndex = null } = {}) {
       name: tuningName || ''
     }
   });
+  score.tracks[0].name = chosen.name;
+  score.tracks[0].source_track_index = chosenIndex;
+  score.tracks[0].capo = capo;
+  score.metadata.track_count = 1;
+  score.metadata.track_ids = [score.tracks[0].id];
+  score.metadata.track_names = [chosen.name];
+  score.metadata.selected_track_id = score.tracks[0].id;
   const report = buildImportReport({
     tracksCount: tracks.length,
     trackIndex: chosenIndex,
@@ -4493,8 +4616,20 @@ function parseGpif(xml, { trackIndex = null } = {}) {
     directions,
     playOrder
   });
+  const unusedTracks = summaries
+    .filter((item) => item.index !== chosenIndex)
+    .map((item) => ({ index: item.index, number: item.index + 1, name: item.name, reason: item.reason || '未选择' }));
+  report.used_tracks = [{ id: score.tracks[0].id, index: chosenIndex, number: chosenIndex + 1, name: chosen.name }];
+  report.unused_tracks = unusedTracks;
+  report.ignored = [
+    ...(report.ignored || []).filter((item) => item.key !== 'other_tracks'),
+    ...(unusedTracks.length ? [{ key: 'other_tracks', label: '未采用轨', count: unusedTracks.length }] : [])
+  ];
+  if (unusedTracks.length) {
+    report.message += `｜已采用轨 A「${chosen.name}」｜未采用 ${unusedTracks.map((item) => `轨 ${item.number}「${item.name}」${item.reason}`).join('、')}`;
+  }
   issues.push({ level: 'Info', code: 'import_report', message: report.message });
-  return { score, issues, trackIndex: chosenIndex, standardCapacity, repeatCount, techStats, report };
+  return { score, issues, trackIndex: chosenIndex, trackIndexes: [chosenIndex], standardCapacity, repeatCount, techStats, report };
 }
 
 async function importGpBytes(input, options = {}) {
@@ -4558,7 +4693,9 @@ function metricsFor(width) {
 function layoutRhythm(score, options = {}) {
   const width = Number(options.width) > 0 ? Number(options.width) : 720;
   const metrics = metricsFor(width);
-  const track = score.tracks[0];
+  const requestedTrack = Number(options.trackIndex);
+  const trackIndex = Number.isInteger(requestedTrack) ? requestedTrack : 0;
+  const track = score.tracks[trackIndex] || score.tracks[0];
   const measures = track.measures;
   const timeSignature = score.metadata.time_signature;
 
@@ -5945,7 +6082,13 @@ function tabMetricsFor(width, options = {}) {
 
 function layoutTab(score, options = {}) {
   const width = Number(options.width) > 0 ? Number(options.width) : 720;
-  const measures = score.tracks[0].measures;
+  const tracks = Array.isArray(score?.tracks) ? score.tracks : [];
+  const requestedTrack = Number(options.trackIndex);
+  const trackIndex = Number.isInteger(requestedTrack)
+    ? Math.max(0, Math.min(tracks.length - 1, requestedTrack))
+    : 0;
+  const track = tracks[trackIndex] || {};
+  const measures = track.measures || [];
   const hasStrumInScore = measures.some((measure) => measure.items.some((item) => {
     const name = Object.keys(item.kind)[0];
     return name === 'strum';
@@ -5954,7 +6097,6 @@ function layoutTab(score, options = {}) {
   const hasLyrics = measures.some((measure) => (measure.lyrics || []).length > 0);
   const hasNavigation = measures.some((measure) => Boolean(measure.navigation));
   const hasTuplet = measures.some((measure) => measure.items.some((item) => (item.modifiers || []).some((mod) => mod.tuplet)));
-  const track = score.tracks[0] || {};
   const tuningLabel = options.tuningLabel !== undefined
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
@@ -6159,6 +6301,7 @@ function layoutTab(score, options = {}) {
     width,
     height,
     metrics,
+    trackIndex,
     timeSignature: score.metadata.time_signature,
     labelWidth: metrics.labelWidth,
     systems,
@@ -6441,8 +6584,8 @@ MODULES['tab-timeline.js'] = (function () {
 
 
 const { stepAtPlayTick, playTickToScoreTick } = MODULES['play-plan.js'];
-function scoreTotalTicks(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+function scoreTotalTicks(score, trackIndex = 0) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   if (!measures.length) return 0;
   const last = measures[measures.length - 1];
   return (last.start_tick || 0) + (last.capacity || 0);
@@ -6450,8 +6593,8 @@ function scoreTotalTicks(score) {
 
 // 弱起谱从弱起小节里第一个实际拍位起播；普通谱从 0 开始。
 // 弱起内容在数据里有完整小节宽度，因此起点是 capacity - pickup_ticks。
-function playbackStartTick(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+function playbackStartTick(score, trackIndex = 0) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const first = measures[0];
   if (!first?.is_pickup) return 0;
   const pickupTicks = Number(score.metadata?.pickup_ticks) || 0;
@@ -6471,11 +6614,11 @@ function secondsToTick(seconds, tempoBpm) {
 
 // globalTick 左闭右开；最后一段的 tickEnd 作为闭区间兜底。
 function locateTick(score, layout, globalTick) {
-  const measures = score?.tracks?.[0]?.measures || [];
+  const measures = score?.tracks?.[layout?.trackIndex ?? 0]?.measures || [];
   const systems = layout?.systems || [];
   if (!measures.length || !systems.length) return null;
 
-  const total = scoreTotalTicks(score);
+  const total = scoreTotalTicks(score, layout?.trackIndex ?? 0);
   const tick = Math.min(Math.max(Number(globalTick) || 0, 0), total);
   let measure = measures.find((m) => tick >= m.start_tick && tick < m.start_tick + m.capacity);
   if (!measure) measure = measures[measures.length - 1];
@@ -6559,8 +6702,8 @@ const ARPEGGIO_STEP_SECONDS = 0.06; // 琶音逐音 60 ms，明显慢于扫弦�
 const STRUM_LEVEL_SWING = 0.1; // 起手弦略强、收尾弦略弱，强化方向感
 
 // 每拍一个 click；第一拍重音。拍长按所在小节的拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
-function buildClickEvents(score) {
-  const measures = score?.tracks?.[0]?.measures || [];
+function buildClickEvents(score, { trackIndex = 0 } = {}) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const fallback = score?.metadata?.time_signature || { numerator: 4, denominator: 4 };
   const events = [];
 
@@ -6608,8 +6751,8 @@ function midiForNote(stringNo, fretValue, tuning = DEFAULT_TUNING) {
 // - tie 延长时值，不重新拨弦；
 // - 击弦 / 勾弦在目标 tick 改音高，不重新拨弦；
 // - 滑音从源音 tick 起连续滑到目标音高，目标音不重新拨弦。
-function buildNoteEvents(score, { loopStartTick = null } = {}) {
-  const track = score?.tracks?.[0];
+function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } = {}) {
+  const track = score?.tracks?.[trackIndex];
   const measures = track?.measures || [];
   const tuning = Array.isArray(track?.tuning?.strings) ? track.tuning.strings : DEFAULT_TUNING;
   const tempo = Number(score?.metadata?.tempo_bpm) || 90;
@@ -7048,19 +7191,19 @@ function validFret(value) {
 // 没有实际发声弦的 strum 不生成事件。
 function buildStrumEvents(score, options = {}) {
   const base = buildNoteEvents(score, options);
-  return collectStrumEvents(score, base).events;
+  return collectStrumEvents(score, base, options.trackIndex ?? 0).events;
 }
 
 // P3-c 的演奏事件：普通单音 + 扫弦展开后的单音；被 strum 覆盖的原始 note 不再重复发声。
 function buildPerformanceEvents(score, options = {}) {
   const base = buildNoteEvents(score, options);
-  const { events: strums, covered } = collectStrumEvents(score, base);
+  const { events: strums, covered } = collectStrumEvents(score, base, options.trackIndex ?? 0);
   const notes = base.filter((event) => !covered.has(noteKey(event)));
   return [...notes, ...strums].sort(compareNoteEvent);
 }
 
-function collectStrumEvents(score, baseEvents) {
-  const measures = score?.tracks?.[0]?.measures || [];
+function collectStrumEvents(score, baseEvents, trackIndex = 0) {
+  const measures = score?.tracks?.[trackIndex]?.measures || [];
   const byTick = new Map();
   for (const event of baseEvents) {
     if (!byTick.has(event.tick)) byTick.set(event.tick, []);
@@ -8311,7 +8454,7 @@ function renderTabSVG(score, layout, options = {}) {
   // tie 目标目前不是独立 note 事件：由源音 + tie.tick 合成目标音，
   // 既补目标品数字，也让它参与节奏符干收集。已有目标 note 时不重复。
   const tieTargets = collectTieTargets(score, layout);
-  const stringLabels = stringLabelsForTuning(score?.tracks?.[0]?.tuning?.strings);
+  const stringLabels = stringLabelsForTuning(score?.tracks?.[layout.trackIndex ?? 0]?.tuning?.strings);
 
   out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${round(width)}" height="${round(height)}" viewBox="0 0 ${round(width)} ${round(height)}">`);
   out.push(`<rect x="0" y="0" width="${round(width)}" height="${round(height)}" fill="${color.surface}"/>`);
@@ -9092,7 +9235,7 @@ function drawTieTargetNotes(out, system, layout, color, tieTargets) {
 
 function collectTieTargets(score, layout) {
   const targets = [];
-  const measures = score.tracks?.[0]?.measures || [];
+  const measures = score.tracks?.[layout.trackIndex ?? 0]?.measures || [];
 
   for (const measure of measures) {
     for (const item of measure.items) {
@@ -9286,7 +9429,7 @@ function drawLyrics(out, system, layout, color) {
 // tickToX 会把边界 tick clamp 到段内，画出来会偏；半弧必须贴着系统实际边缘收口。
 function drawTies(out, score, layout, color, { tieYOffset, systems }) {
   const metrics = layout.metrics;
-  const measures = score.tracks[0].measures;
+  const measures = score.tracks[layout.trackIndex ?? 0]?.measures || [];
   // B5-a/B5-c：窗口 / 分页只画当前范围内 system 的那半弧。
   // 不传 systems 时（全量导出）保持原行为，两半都画。
   const visible = Array.isArray(systems) ? new Set(systems) : null;
@@ -9778,6 +9921,7 @@ const metaBpmTextEl = $('meta-bpm-text');
 const metaBpmDown = $('meta-bpm-down');
 const metaBpmUp = $('meta-bpm-up');
 const metaBpmReset = $('meta-bpm-reset');
+const trackSelect = $('track-select');
 const statusEl = $('status');
 const issuesEl = $('issues');
 const stage = $('stage');
@@ -9911,6 +10055,7 @@ transportEl.addEventListener('click', (event) => {
 let currentTab = null;
 let currentChordPro = null;
 let currentGpScore = null;
+let currentTrackIndex = 0;
 let playMode = 'tab';
 let currentSource = '';
 let currentName = 'first-study.gtm';
@@ -11809,21 +11954,39 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
-  const measures = score.tracks[0]?.measures || [];
+function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null } = {}) {
+  const fullScore = score;
+  const tracks = Array.isArray(fullScore?.tracks) ? fullScore.tracks : [];
+  const requested = Number(trackIndex);
+  const nextTrackIndex = Number.isInteger(requested)
+    ? Math.max(0, Math.min(tracks.length - 1, requested))
+    : Math.max(0, Math.min(tracks.length - 1, currentTrackIndex));
+  currentTrackIndex = nextTrackIndex;
+  const selectedTrack = tracks[nextTrackIndex];
+  const measures = selectedTrack?.measures || [];
   const width = currentWidth();
-  const layout = layoutTab(score, { width, showChordDiagrams: true });
-  const plan = buildPlayPlan(score);
+  const selectedScore = selectedTrack
+    ? {
+        ...fullScore,
+        metadata: {
+          ...fullScore.metadata,
+          capo: selectedTrack.capo ?? fullScore.metadata?.capo
+        },
+        tracks: [selectedTrack]
+      }
+    : fullScore;
+  const layout = layoutTab(selectedScore, { width, showChordDiagrams: true, trackIndex: 0 });
+  const plan = buildPlayPlan(selectedScore, { trackIndex: 0 });
   const issues = [
     ...baseIssues,
     ...(layout.issues || []),
     ...(plan.issues || [])
   ];
-  const capoIssue = useScoreCapo ? applyScoreCapo(score) : null;
+  const capoIssue = useScoreCapo ? applyScoreCapo(selectedScore) : null;
   if (capoIssue) issues.push(capoIssue);
-  const title = score.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
-  const tempo = Number(score.metadata?.tempo_bpm) || 90;
-  const time = score.metadata?.time_signature || { numerator: 4, denominator: 4 };
+  const title = selectedScore.metadata?.title || (name ? name.replace(/\.[^.]+$/, '') : '未命名');
+  const tempo = Number(selectedScore.metadata?.tempo_bpm) || 90;
+  const time = selectedScore.metadata?.time_signature || { numerator: 4, denominator: 4 };
 
   setPlayMode('tab');
   setTransportCollapsed(false);
@@ -11835,7 +11998,10 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     tempoFactor = 1;
   }
   currentTab = {
-    score,
+    score: selectedScore,
+    fullScore,
+    trackIndex: nextTrackIndex,
+    trackCount: tracks.length,
     layout,
     plan,
     width,
@@ -11857,6 +12023,7 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
 
   titleEl.textContent = title;
   updateMeta();
+  syncTrackSelect();
   document.title = `${title} · 播放`;
   showIssues(issues);
 
@@ -11866,8 +12033,99 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   playBtn.disabled = !measures.length;
   setStatus(measures.length ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
   if (measures.length && restore) restorePracticeSession();
-  return { score, issues };
+  return { score: selectedScore, issues };
 }
+
+function trackOptionLabel(track, index) {
+  return `${String.fromCharCode(65 + index)} · ${track?.name || `轨 ${index + 1}`}`;
+}
+
+function syncTrackSelect() {
+  if (!trackSelect) return;
+  const tracks = currentTab?.fullScore?.tracks || [];
+  trackSelect.innerHTML = '';
+  trackSelect.hidden = tracks.length < 2;
+  trackSelect.disabled = tracks.length < 2;
+  if (tracks.length < 2) return;
+  tracks.forEach((track, index) => {
+    const option = document.createElement('option');
+    option.value = String(index);
+    option.textContent = trackOptionLabel(track, index);
+    option.selected = index === currentTab.trackIndex;
+    trackSelect.appendChild(option);
+  });
+}
+
+async function persistTrackSelection(index) {
+  const scoreId = Number(currentScoreId);
+  const track = currentGpScore?.tracks?.[index];
+  if (!scoreId || !track) return;
+  try {
+    const record = await readScoreRecord(scoreId);
+    if (!record) return;
+    record.gpMeta = {
+      ...(record.gpMeta || {}),
+      trackIndex: track.source_track_index ?? index,
+      trackIds: currentGpScore.metadata?.track_ids || [],
+      selectedTrackId: track.id
+    };
+    await new Promise((resolve, reject) => {
+      const request = indexedDB.open('GuitarShellDB');
+      request.onerror = () => reject(request.error || new Error('打开本地乐谱库失败'));
+      request.onupgradeneeded = () => request.transaction.abort();
+      request.onsuccess = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains('scores')) {
+          db.close();
+          reject(new Error('本地乐谱库还未建立'));
+          return;
+        }
+        const tx = db.transaction('scores', 'readwrite');
+        tx.objectStore('scores').put(record);
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onerror = () => { db.close(); reject(tx.error || new Error('保存音轨选择失败')); };
+      };
+    });
+  } catch (err) {
+    console.warn('保存音轨选择失败', err);
+  }
+}
+
+function switchTrack(index) {
+  if (!currentGpScore || !currentTab) return;
+  const tracks = currentGpScore.tracks || [];
+  if (!Number.isInteger(index) || index < 0 || index >= tracks.length) {
+    syncTrackSelect();
+    return;
+  }
+  if (index === currentTab.trackIndex) return;
+  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
+  const wasRunning = Boolean(playState);
+  if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
+    resetSpeed: false,
+    restore: false,
+    useScoreCapo: true,
+    trackIndex: index
+  });
+  const pos = tick > 0 ? updatePlayhead(tick) : null;
+  if (pos) updateFollow(pos);
+  if (tick > 0 && tick < currentTab.total) {
+    paused = true;
+    pausedTick = tick;
+    playBtn.textContent = '继续';
+  }
+  const measureNo = pos?.measure ? pos.measure.index + 1 : null;
+  const suffix = tick > 0 && tick < currentTab.total
+    ? ` · 保留${measureNo ? `第 ${measureNo} 小节` : '当前位置'}，点继续`
+    : ' · 从头播放';
+  setStatus(`已切到 ${trackOptionLabel(tracks[index], index)}${suffix}`);
+  persistTrackSelection(index);
+}
+
+trackSelect?.addEventListener('change', () => {
+  switchTrack(Number(trackSelect.value));
+});
 
 function buildTab(text, name = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
   const parsed = parse(text);
@@ -12057,9 +12315,21 @@ async function loadGpScore(scoreId) {
     const result = await importGpBytes(bytes);
     if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
     currentGpScore = result.score;
+    const tracks = result.score.tracks || [];
+    let chosenTrack = 0;
+    const savedId = record.gpMeta?.selectedTrackId;
+    if (savedId) {
+      const byId = tracks.findIndex((track) => track.id === savedId);
+      if (byId >= 0) chosenTrack = byId;
+    } else if (Number.isInteger(record.gpMeta?.trackIndex)) {
+      const bySource = tracks.findIndex((track) => track.source_track_index === record.gpMeta.trackIndex);
+      if (bySource >= 0) chosenTrack = bySource;
+    }
+    currentTrackIndex = chosenTrack;
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
-      restore: true
+      restore: true,
+      trackIndex: chosenTrack
     });
     setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
     return result;
@@ -12316,7 +12586,8 @@ fileInput.addEventListener('change', async () => {
       if (!result?.score) throw new Error('GP 谱面解析失败，未生成可播放谱面');
       currentScoreId = '';
       currentGpScore = result.score;
-      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`);
+      currentTrackIndex = 0;
+      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, { trackIndex: 0 });
       setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
       return;
     }
@@ -12363,7 +12634,7 @@ window.addEventListener('resize', () => {
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
     if (currentGpScore) {
       applyTabScore(currentGpScore, currentName, currentTab?.baseIssues || [], `gp:${currentScoreId}`, {
-        resetSpeed: false, restore: false, useScoreCapo: false
+        resetSpeed: false, restore: false, useScoreCapo: false, trackIndex: currentTab?.trackIndex ?? 0
       });
     } else {
       buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
@@ -12394,6 +12665,12 @@ window.__m1 = {
     mode: playMode,
     theme: currentTabTheme(),
     measures: currentTab?.score?.tracks?.[0]?.measures?.length ?? 0,
+    trackIndex: currentTab?.trackIndex ?? 0,
+    trackId: currentTab?.score?.tracks?.[0]?.id ?? '',
+    trackName: currentTab?.score?.tracks?.[0]?.name ?? '',
+    trackCount: currentTab?.trackCount ?? 0,
+    trackIds: currentTab?.fullScore?.metadata?.track_ids || [],
+    trackNames: currentTab?.fullScore?.metadata?.track_names || [],
     systems: currentTab?.layout?.systems?.length ?? 0,
     width: currentTab?.layout?.width ?? 0,
     total: currentTotalTicks(),
@@ -12500,6 +12777,7 @@ window.__m1 = {
     return true;
   },
   pause: () => pausePlayback(),
+  selectTrack: (index) => { switchTrack(Number(index)); return window.__m1.state(); },
   loopInfo: () => selectedLoop(),
   pickLoop: (bar) => { applyLoopPick(bar); return selectedLoop(); },
   sessionInfo: () => getSession(window.localStorage, currentFingerprint, currentMeasureCount()),
