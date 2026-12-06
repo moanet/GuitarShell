@@ -40,6 +40,7 @@
 14. **发布只认本轮指令与本人验收**。用户当轮明确说“发布”且本人真机确认通过，才可改正式版本号、推 `main`、打 tag、建 Release；助手 ADB / 截图 / 自动化不算验收，历史偏好不算授权。
 15. **任务书不跨阶段滞留**。`CURRENT_TASK.md` 在当前批次发布后，或 dev 批次明确结束 / 转入下一版时，必须立即归档为 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md` 并重建新的 `CURRENT_TASK.md`；不得让已完成批次继续占用当前任务书。
 16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG 一律放 `%TEMP%\guitarshell\<任务名>\`，任务结束整目录删除，不丢回收站；测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
+17. **docs 素材只留引用图**。`docs/screenshots/` 只保留 README 直接引用的 6 张截图；`docs/icon/`、`docs/posters/`、`docs/qr_code/`、`docs/share-card-backgrounds/`、`docs/dev/` 等本地素材一律 `.gitignore`，不同步 `main` / `dev`。
 
 ### 工作区收尾四步
 
