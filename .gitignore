@@ -54,6 +54,10 @@ tests/sheet-m*.test.mjs
 gp-lite/bench/*.png
 gp-lite/bench/result/
 
+# GP 第三方 / 本地测试样本（仅本机验证，不随仓库分发）
+gp-lite/engine/tests/fixtures/gp/real/
+gp-lite/engine/tests/fixtures/gp/device-boundary/
+
 # 本地功能整理指南（仅本地，不入库）
 docs/功能完善指南.md
 docs/功能完善指南-完整版备份-2026-11-23.md

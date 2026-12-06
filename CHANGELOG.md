@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+- 工程维护：GP 测试夹具从 `dist/` 归位到 `gp-lite/engine/tests/fixtures/gp/`；5 份自建合成谱入库，第三方真实样本与 `device-boundary/` 仅本地保留并在 `.gitignore` 排除；测试中的 `dist/gp-import-samples/...` 路径改为新夹具路径。
+
 ## [0.2.5] — 2026-12-06
 
 > 版本号 `0.2.5` / `versionCode 146`。从 `0.2.4` 之后累积 GP 导入 v3 的 M16–M20；双轨控制面板经用户真机验收通过后随本版发布。以下按 `0.2.4 → 0.2.5` 的净变化归纳，M18–M20 的内部迭代过程见验证记录。

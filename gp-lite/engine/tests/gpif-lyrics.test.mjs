@@ -70,8 +70,8 @@ test('GPIF 歌词：360×900 画歌词行，无歌词谱不画空行', () => {
   assert.ok(!renderTabSVG(withoutLyrics, withoutLayout).includes('>春</text>'));
 });
 
-test('GPIF 歌词真实样本：A B C D 逐拍对齐', { skip: !existsSync('dist/gp-import-samples/guitarpro8__lyrics-placement-below-tab.gp') }, async () => {
-  const result = await importGpBytes(readFileSync('dist/gp-import-samples/guitarpro8__lyrics-placement-below-tab.gp'));
+test('GPIF 歌词真实样本：A B C D 逐拍对齐', { skip: !existsSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro8__lyrics-placement-below-tab.gp') }, async () => {
+  const result = await importGpBytes(readFileSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro8__lyrics-placement-below-tab.gp'));
   const lyrics = result.score.tracks[0].measures[0].lyrics;
   assert.deepEqual(lyrics.map((lyric) => [lyric.tick, lyric.text]), [[0, 'A'], [480, 'B'], [960, 'C'], [1440, 'D']]);
   assert.equal(result.techStats.lyrics, 4);

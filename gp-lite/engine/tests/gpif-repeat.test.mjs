@@ -125,9 +125,9 @@ test('GP 双声部：同弦冲突保留主声部，给出 Warning 并进入报�
 });
 
 test('GP 真实反复：1 3 / 2 与 count 4 的实际顺序', {
-  skip: !existsSync('dist/gp-import-samples/guitarpro7__repeat-close-alternate-endings.gp')
+  skip: !existsSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro7__repeat-close-alternate-endings.gp')
 }, async () => {
-  const result = await importGpBytes(readFileSync('dist/gp-import-samples/guitarpro7__repeat-close-alternate-endings.gp'));
+  const result = await importGpBytes(readFileSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro7__repeat-close-alternate-endings.gp'));
   assert.equal(result.report.structure.repeatCount, 4);
   assert.deepEqual(result.report.structure.endings, [
     { startMeasure: 2, endMeasure: 2, passes: [1, 3] },

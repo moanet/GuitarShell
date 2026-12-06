@@ -185,8 +185,8 @@ test('GPIF Grace：真实一了白了的 3-h-5-p-3 保留两个装饰音', {
   assert.match(svg, /data-grace-fret="5"[^>]*data-grace-label-position="left"/);
 });
 
-test('GPIF Grace：360 宽为装饰音本音数字留出横向间距', async () => {
-  const { score } = await importGpBytes(readFileSync('dist/m12-white-road-v4.gp'));
+test('GPIF Grace：360 宽为装饰音本音数字留出横向间距', { skip: !existsSync('I:/吉他/吉他谱/白色公路/白色公路.gp') }, async () => {
+  const { score } = await importGpBytes(readFileSync('I:/吉他/吉他谱/白色公路/白色公路.gp'));
   const layout = layoutTab(score, { width: 360 });
   const box = layout.systems[0].measures[0];
   const previousX = layout.tickToX(box, 840);

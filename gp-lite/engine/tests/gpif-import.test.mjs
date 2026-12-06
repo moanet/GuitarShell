@@ -179,8 +179,8 @@ test('GP3–GP5 真实样本拒绝路径', { skip: !existsSync('gp-lite/samples/
   );
 });
 
-test('.gpx BCFZ 样本可选回归', { skip: !existsSync('dist/gp-import-samples/guitarpro6__chords.gpx') }, async () => {
-  const result = await importGpBytes(readFileSync('dist/gp-import-samples/guitarpro6__chords.gpx'));
+test('.gpx BCFZ 样本可选回归', { skip: !existsSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro6__chords.gpx') }, async () => {
+  const result = await importGpBytes(readFileSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro6__chords.gpx'));
   assert.equal(result.format, 'gpx');
   assert.equal(result.score.tracks[0].measures.length, 5);
 });
@@ -229,9 +229,9 @@ test('GPIF 技巧：谱面能画出 tie 弧、h 和 s，不产生 NaN', () => {
 });
 
 test('GP 导入报告：四类统计与音符、技巧、发声对得上', {
-  skip: !existsSync('dist/gp-import-samples/guitarpro8__faulty.gp')
+  skip: !existsSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro8__faulty.gp')
 }, async () => {
-  const result = await importGpBytes(readFileSync('dist/gp-import-samples/guitarpro8__faulty.gp'));
+  const result = await importGpBytes(readFileSync('gp-lite/engine/tests/fixtures/gp/real/guitarpro8__faulty.gp'));
   const { score, report, techStats } = result;
 
   assert.equal(report.track.number, 1);
