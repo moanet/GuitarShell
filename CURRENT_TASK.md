@@ -1,6 +1,6 @@
 # CURRENT_TASK
 
-> 状态：空闲（2026-12-06，0.2.6 已发布）
+> 状态：空闲（2026-12-07，0.2.6 已发布）
 > 基线：`0.2.6` / `versionCode 147`（已发布）
 > 上一档：[docs/archive/0.2.X/CURRENT_TASK-0.2.5-dev-0.2.6-release.md](docs/archive/0.2.X/CURRENT_TASK-0.2.5-dev-0.2.6-release.md)
 
