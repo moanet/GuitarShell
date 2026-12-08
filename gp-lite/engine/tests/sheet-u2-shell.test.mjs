@@ -52,7 +52,7 @@ test('播放按钮与「从头」同尺寸：12px 字、8×11 内边距、圆角
   assert.match(ghost, /border-radius: 10px/);
   assert.match(ghost, /padding: 8px 11px/);
   assert.match(ghost, /font-size: 12px/);
-  assert.match(template, /\.play-btn::after \{[\s\S]*?inset: -5px 0/);
+  assert.match(template, /\.play-btn::after \{[\s\S]*?inset: -7px 0/);
   assert.equal(/box-shadow/.test(play), false, '播放按钮不应再带投影');
 });
 

@@ -77,7 +77,8 @@ test('信息行末位 chip 用尾部渐隐而不是硬切', () => {
   const meta = template.match(/\.meta \{[\s\S]*?\n  \}/);
   assert.ok(meta, '找不到 .meta 规则');
   assert.match(meta[0], /mask-image: linear-gradient\(90deg, black 0, black calc\(100% - 16px\), transparent 100%\)/);
-  assert.match(meta[0], /padding: 0 18px 6px 2px/);
+  // 右侧 18px 留白保住末位 chip；上下 10px 是 U3 给热区外扩留的余量，用负 margin 抵掉不占高度
+  assert.match(meta[0], /padding: 10px 18px 10px 2px/);
 });
 
 console.log(`\nU1: ${pass} 通过，${fail.length} 失败`);
