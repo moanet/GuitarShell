@@ -39,7 +39,7 @@ U5 原来写成“条件段、可顺延”，现在不能顺延：音色、变�
 | U3 | 触控与状态 | 全量热区补到 44 | P0 | 所有可点控件命中区 ≥44×44，视觉高度不变（伪元素外扩，不挤压谱面视口） | 已完成（两处例外见 §6） |
 | U4 | 触控与状态 | 图标与交互状态统一 | P1 | 文本字形图标全部换内联 SVG；补按下态、焦点环、`prefers-reduced-motion` | 已完成 |
 | U5 | 面板与原生控件 | 更多面板与双轨面板对齐弹层规范 | P1 | 面板成为规范意义上的上下文设置弹层：遮罩、标题 16、底部完成、关闭路径完整 | 已完成（下滑关闭按抓手 / 标题区 96px 判定） |
-| U6 | 面板与原生控件 | 系统原生界面清零 | P0 | 播放页不再出现系统自绘界面：`<select>` 全部换成自绘 listbox / 底部选择器；checkbox、range 自绘；数字输入去掉原生 spinner 与校验气泡 | 待开工 |
+| U6 | 面板与原生控件 | 系统原生界面清零 | P0 | 播放页不再出现系统自绘界面：`<select>` 全部换成自绘 listbox / 底部选择器；checkbox、range 自绘；数字输入去掉原生 spinner 与校验气泡 | 进行中（勾选框 / 滑杆 / 数字输入已完成并推 dev；7 个 `<select>` 待下一批） |
 
 ## 审计基线（2026-12-08）
 
@@ -252,6 +252,9 @@ U5 原来写成“条件段、可顺延”，现在不能顺延：音色、变�
 - 2026-12-08：补下滑关闭（任务书要求但原计划可缓）：只在抓手与标题区接管 `pointerdown/move/up`，下拉位移写入 `--sheet-dy`，遮罩同步降不透明度，松手超过 96px 关闭、否则回弹；内容区仍可正常滚动。
 - 2026-12-08：新增 `sheet-u5-sheet.test.mjs`（6 项）锁 U5 结构、外观、五条关闭路径、浮层栈、旧残留与信息行删除；`sheet-s3-back` 的返回键断言改为「先关浮层再回 App」，`sheet-u3-touch` 的面板关闭键断言改为「底部完成键本身 46 高」。GP 引擎全量测试 0 失败，`npm run check` 通过；浅色 / 深色 / 横屏与双轨面板四个状态截图核对，无系统选择器、无穿透。
 - 2026-12-08：中途失误记录——用 `Set-Content -NoNewline` 处理模板时把整份 HTML 压成单行（JS 里 `//` 注释会吞掉后文），已 `git checkout` 回到 HEAD 后逐条重做 U5 改动；后续批量文本操作一律用 Edit 或逐行 `WriteAllText` 保留换行。
+- 2026-12-08：U6 第一批（非 `<select>` 控件）落地。① 6 个 checkbox 改为「原生 input 透明覆盖 + 自绘 `.check-visual` 20×20 / 圆角 8 / `--surface-deep` 底 / 选中 `--accent` 底 + `--on-primary` 勾」，input 命中 26×44，`:has(input:focus-visible)` 给焦点环，原生语义与键盘不变；② 两处 range 统一 `appearance:none`，轨道 4 高（`--accent` 已选段 + `--line` 未选段，靠 `--range-fill` 百分比），拇指 18 圆走 `accent → primary` 渐变，Webkit / Firefox 双份伪元素；③ 4 个数字输入改 `type="text" inputmode="numeric" data-min/max`，`attachNumericField()` 在 `input` / `blur` 上做页内校验，越界只描 `--danger-text` 边 + 追加 `.field-hint` 行内提示，不触发系统气泡；`paintRange/paintAllRanges` 在启动与 `renderPairPanel` 后回填。
+- 2026-08-12：新增 `sheet-u6a-controls.test.mjs`（5 项）：checkbox 数量与自绘块、命中与焦点、range 双引擎伪元素与填充函数、`type=number` 清零、行内校验接入。跑门禁与全量引擎测试 0 失败后提交推 `dev`；3 倍缩放截图核对勾选标记、滑杆与 360 宽工具条。
+- 2026-12-08：U6 剩余的 7 个 `<select>`（音轨 A/B/同屏、预备拍 1/2、变调夹、音色、循环起止、双轨每轨音色）按任务书三档做——分段按钮（音轨 / 预备拍）、锚定 listbox（变调夹 / 双轨音色）、底部选择器（音色 / 循环起止），共用 U5 的浮层栈，留待下一批。
 
 ## 回归与发布口径
 
