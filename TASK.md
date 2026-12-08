@@ -20,7 +20,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | 0.2.6 已发布；GP-lite UI 规范统一（U0–U6）已真机验收完成、收口，见 [CURRENT_TASK.md](CURRENT_TASK.md)；GP 导入 v2 / v3 已冻结；下一项为节奏符杠修正，音频 A1–A6 独立版本待排期。 |
+| 当前阶段 | `0.2.7` 已发布（GP-lite 播放页 UI 规范统一 U0–U6 随版收口）；下一项为节奏符杠修正；GP 导入 v2 / v3 已冻结；音频 A1–A6 独立版本待排期。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -111,6 +111,7 @@
 | `0.2.4` | GP 导入 v2 M1–M15 收口：导航、和弦图保真、泛音、震音 / 装饰音、Let Ring / Ghost、揉弦 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 | `0.2.5` | GP 导入 v3 M16–M20：装饰音本音、双轨二选一 / 同屏 / 控制面板 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 | `0.2.6` | GP 谱面收口：小节号避让、拍格与符杠分组、文本六线谱时值、宽屏谱库、横屏系统栏 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
+| `0.2.7` | GP-lite 播放页 UI 规范统一（U0–U6）：token 对齐、热区与状态、面板弹层化、系统原生界面清零 | 已发布；见 [CHANGELOG.md](CHANGELOG.md) |
 
 ## 3. 能力地图与已知缺口
 
@@ -129,7 +130,7 @@
 
 ## 4. 活跃待办
 
-GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 已完成 GP 谱面收口（S1 小节号与反复 / 导航标记避让、S2 拍格与符杠分组、文本六线谱时值、S4 宽屏谱库、S5 横屏系统栏），并已发布。GP-lite UI 规范统一（U0–U6）已完成并真机验收通过，任务书与验收标准见 [CURRENT_TASK.md](CURRENT_TASK.md)。
+GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 已完成 GP 谱面收口（S1 小节号与反复 / 导航标记避让、S2 拍格与符杠分组、文本六线谱时值、S4 宽屏谱库、S5 横屏系统栏），并已发布。GP-lite UI 规范统一（U0–U6）随 `0.2.7` 发布，任务书已归档到 [docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md](docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md)；当前无进行中阶段，[CURRENT_TASK.md](CURRENT_TASK.md) 为空模板。
 
 下一轮：
 
