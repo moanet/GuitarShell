@@ -65,6 +65,17 @@ test('「更多」面板步进键同步外扩', () => {
 
 console.log('U4 · state');
 
+test('暂停态不撑高控制条：按钮不换行、状态行让位', () => {
+  const ghost = rule('.ghost-btn');
+  assert.match(ghost, /flex: none/);
+  assert.match(ghost, /white-space: nowrap/);
+  const compact = template.match(/@media \(max-width: 620px\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(compact, /body\.is-paused \.status \{ flex: 1 1 80px; \}/);
+  assert.match(template, /function setBackVisible\(visible\) \{/);
+  const raw = template.match(/backBtn\.hidden = (true|false)/g) || [];
+  assert.deepEqual(raw, [], '仍存在绕过 is-paused 的裸显隐');
+});
+
 test('文本字形图标清零：折叠键改内联 SVG', () => {
   assert.equal(template.includes('⌃'), false, '仍有 ⌃ 文本字形');
   assert.match(template, /id="transport-toggle"[^>]*><svg viewBox="0 0 24 24"/);

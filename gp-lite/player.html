@@ -685,6 +685,8 @@ html[data-theme="light"] {
   .restart-btn[hidden] { display: none; }
   .ghost-btn {
     position: relative;
+    flex: none;
+    white-space: nowrap;
     border: 1px solid var(--line);
     background: transparent;
     color: var(--ink);
@@ -1060,6 +1062,8 @@ html[data-theme="light"] {
     .select { padding: 4px 3px; font-size: 11px; }
     .ghost-btn { padding: 6px 8px; }
     .status { flex: 1 0 100%; margin-left: 0; width: auto; max-width: 100%; padding-top: 0; font-size: 11px; }
+    /* 暂停态多了「回到播放位置」，状态行让出整行改为可压缩，避免控制条多长出一行 */
+    body.is-paused .status { flex: 1 1 80px; }
     .more-panel { top: calc(env(safe-area-inset-top, 0px) + 46px); }
   }
   @media (orientation: landscape) and (max-height: 520px) {
@@ -11106,6 +11110,11 @@ const cpSheet = $('cp-sheet');
 const playBtn = $('play');
 const restartBtn = $('restart');
 const backBtn = $('back');
+/* 「回到播放位置」出现时状态行退回可压缩（窄屏单行让位），收起后恢复独占一行 */
+function setBackVisible(visible) {
+  backBtn.hidden = !visible;
+  document.body.classList.toggle('is-paused', visible);
+}
 const followBox = $('follow');
 const soundBox = $('sound');
 const metronomeBox = $('metronome');
@@ -13139,7 +13148,7 @@ function stopPlayback(message = '', { keepLine = false, suspend = true, saveSess
   paused = false;
   pausedTick = 0;
   followPaused = false;
-  backBtn.hidden = true;
+  setBackVisible(false);
   if (suspend) suspendAudio();
   if (!keepLine) {
     removePlayhead();
@@ -13328,7 +13337,7 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
     paused = false;
     pausedTick = 0;
     followPaused = false;
-    backBtn.hidden = true;
+    setBackVisible(false);
     setTransportCollapsed(true);
     if (countIn) scheduleCountIn(countIn);
     const pos = updatePlayhead(from);
@@ -14062,7 +14071,7 @@ restartBtn.addEventListener('click', () => {
 backBtn.addEventListener('click', () => {
   followBox.checked = true;
   followPaused = false;
-  backBtn.hidden = true;
+  setBackVisible(false);
   if (playMode === 'chordpro') {
     if (lastPos && currentChordPro) scrollChordProBar(lastPos.bar);
     if (playState) setStatus('已恢复跟随');
@@ -14082,11 +14091,11 @@ backBtn.addEventListener('click', () => {
 followBox.addEventListener('change', () => {
   if (followBox.checked) {
     followPaused = false;
-    backBtn.hidden = true;
+    setBackVisible(false);
     if (playState && lastPos) updateFollow(lastPos);
   } else {
     followPaused = true;
-    backBtn.hidden = true;
+    setBackVisible(false);
   }
 });
 
@@ -14220,7 +14229,7 @@ for (const el of [accelOn, accelTargetInput, accelEveryInput, accelStepInput]) {
 stage.addEventListener('scroll', () => {
   if (playState && performance.now() - lastAutoScrollAt > 150) {
     followPaused = true;
-    backBtn.hidden = false;
+    setBackVisible(true);
   }
   scheduleSessionSave();
   if (scrollRaf) return;
@@ -14234,7 +14243,7 @@ for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
   stage.addEventListener(type, () => {
     if (playState) {
       followPaused = true;
-      backBtn.hidden = false;
+      setBackVisible(true);
     }
   }, { passive: true });
 }
