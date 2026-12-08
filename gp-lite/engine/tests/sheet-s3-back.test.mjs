@@ -35,7 +35,11 @@ test('返回按钮常显，浏览器独立页也能看到', () => {
 
 test('按钮与 gs-back-request 走同一个返回函数', () => {
   assert.match(template, /appBackBtn\.addEventListener\('click', goBackToApp\)/);
-  assert.match(template, /addEventListener\('gs-back-request', goBackToApp\)/);
+  // U5：返回键优先关浮层，栈空后再回到 App
+  assert.match(
+    template,
+    /addEventListener\('gs-back-request', \(\) => \{[\s\S]*?if \(closeTopOverlay\(\)\) return;[\s\S]*?goBackToApp\(\);/
+  );
   const body = functionSource('goBackToApp');
   assert.match(body, /stopPlayback\(/);
   assert.match(body, /resetPracticeSessionPosition\(\)/);

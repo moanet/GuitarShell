@@ -38,9 +38,12 @@ test('播放按钮命中 44：视觉 30 高 + ::after 上下各 7', () => {
   assert.match(template, /\.play-btn::after \{[\s\S]*?inset: -7px 0/);
 });
 
-test('次级按钮与面板关闭键都有外扩命中区', () => {
+test('次级按钮有外扩命中区，面板完成键本身即 46 高', () => {
   assert.match(template, /\.ghost-btn::after \{[\s\S]*?inset: -7px 0/);
-  assert.match(template, /#more-close::after,\s*\n\s*#pair-panel-close::after \{[\s\S]*?inset: -13px -10px/);
+  // U5：面板关闭键改成底部整宽主按钮，不再靠 ::after 补命中区
+  assert.match(template, /\.sheet-done \{[\s\S]*?min-height: 46px/);
+  assert.match(template, /<button class="sheet-done" id="more-close"/);
+  assert.match(template, /<button class="sheet-done" id="pair-panel-close"/);
 });
 
 test('信息条 chip 与 BPM 步进键外扩，步进键视觉放大到 26', () => {

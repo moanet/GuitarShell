@@ -38,7 +38,7 @@ U5 原来写成“条件段、可顺延”，现在不能顺延：音色、变�
 | U2 | 外壳冻结 | 顶栏与信息条重排 | P1 | 返回 / 标题 / 更多与阅读器同一套语法；标题不再随窄屏 / 横屏变字号；信息条无半截文字 | 已完成 |
 | U3 | 触控与状态 | 全量热区补到 44 | P0 | 所有可点控件命中区 ≥44×44，视觉高度不变（伪元素外扩，不挤压谱面视口） | 已完成（两处例外见 §6） |
 | U4 | 触控与状态 | 图标与交互状态统一 | P1 | 文本字形图标全部换内联 SVG；补按下态、焦点环、`prefers-reduced-motion` | 已完成 |
-| U5 | 面板与原生控件 | 更多面板与双轨面板对齐弹层规范 | P1 | 面板成为规范意义上的上下文设置弹层：遮罩、标题 16、底部完成、关闭路径完整 | 待开工（与 U6 同批） |
+| U5 | 面板与原生控件 | 更多面板与双轨面板对齐弹层规范 | P1 | 面板成为规范意义上的上下文设置弹层：遮罩、标题 16、底部完成、关闭路径完整 | 已完成（下滑关闭按抓手 / 标题区 96px 判定） |
 | U6 | 面板与原生控件 | 系统原生界面清零 | P0 | 播放页不再出现系统自绘界面：`<select>` 全部换成自绘 listbox / 底部选择器；checkbox、range 自绘；数字输入去掉原生 spinner 与校验气泡 | 待开工 |
 
 ## 审计基线（2026-12-08）
@@ -247,6 +247,11 @@ U5 原来写成“条件段、可顺延”，现在不能顺延：音色、变�
 - 2026-12-08：U3 两处例外已写入 `docs/Standard/UI_DESIGN_SPEC.md` §6——① BPM 步进键横向命中 ≈26（与相邻键共享边缘）；② 原生 `<select>` 纵向命中只有 32（`::after` 在 select 上不渲染），U6 换自绘下拉后即刻关闭。另登记播放页砖红强调、11–12px 紧凑行、48×30 主按钮、chip 横向 ≈37 四条例外。
 - 2026-12-08：段二提交 `1170ad6` 推 `dev`，改动 `player.template.html`、`gp-lite/player.html`、三个测试文件与规范例外表，未上机。
 - 2026-12-08：用户反馈暂停 + 手动滚动后「回到播放位置」高度异常（被挤成竖排长条）。根因是 `.ghost-btn` 没有 `flex: none` 与 `white-space: nowrap`：按钮出现后控制条一行放不下，按钮被 flex 压缩到一两个字宽，文字逐字换行、高度撑到整条控制条。修法：`.ghost-btn` 加 `flex: none` + `white-space: nowrap`；并让暂停态状态行让位——新增 `setBackVisible()` 统一管理按钮显隐与 `body.is-paused`，620 断点下 `body.is-paused .status` 由 `flex: 1 0 100%` 退回 `1 1 80px`，避免控制条多长出一行。实测 360 宽 `back 90×30`、控制条 77（两行），446 宽同尺寸，横屏仍单行 42。补一条断言：`.ghost-btn` 不换行 + `is-paused` 让位规则 + 无裸 `backBtn.hidden` 赋值。提交 `f84f090` 推 `dev`。
+- 2026-12-08：U5 落地——两个面板统一改为底部 sheet：新增 `.app-mask`（`rgba(var(--shadow-rgb), .68)` + blur 2）、`.sheet-grabber / .sheet-head / .sheet-body / .sheet-foot / .sheet-done`，`.more-panel` 与 `.pair-panel` 合并为「居中、`min(400px, 92vw)`、顶部圆角 18、`--surface-raised` 面板色、纵向 flex」；头部 X 与「关闭」文字键移除，改底部 46 高整宽「完成」；「更多」面板底部信息说明行按用户要求删除（标记与样式一并清掉）。
+- 2026-12-08：面板开关改为浮层栈（`overlayStack` + `openOverlay / closeOverlay / closeTopOverlay`）：打开时 `body.overlay-open`、焦点进 `role="dialog" aria-modal="true"` 面板；关闭后焦点回触发按钮。旧的「文档级点击外部关闭」两处监听删除，改遮罩点击；`Escape` 与 Android 返回键统一「栈非空先关浮层、再退回首页」——`gs-back-request` 由直接 `goBackToApp` 改为先 `closeTopOverlay()`。
+- 2026-12-08：补下滑关闭（任务书要求但原计划可缓）：只在抓手与标题区接管 `pointerdown/move/up`，下拉位移写入 `--sheet-dy`，遮罩同步降不透明度，松手超过 96px 关闭、否则回弹；内容区仍可正常滚动。
+- 2026-12-08：新增 `sheet-u5-sheet.test.mjs`（6 项）锁 U5 结构、外观、五条关闭路径、浮层栈、旧残留与信息行删除；`sheet-s3-back` 的返回键断言改为「先关浮层再回 App」，`sheet-u3-touch` 的面板关闭键断言改为「底部完成键本身 46 高」。GP 引擎全量测试 0 失败，`npm run check` 通过；浅色 / 深色 / 横屏与双轨面板四个状态截图核对，无系统选择器、无穿透。
+- 2026-12-08：中途失误记录——用 `Set-Content -NoNewline` 处理模板时把整份 HTML 压成单行（JS 里 `//` 注释会吞掉后文），已 `git checkout` 回到 HEAD 后逐条重做 U5 改动；后续批量文本操作一律用 Edit 或逐行 `WriteAllText` 保留换行。
 
 ## 回归与发布口径
 
