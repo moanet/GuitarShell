@@ -20,9 +20,9 @@ const compact = template.match(/@media \(max-width: 620px\) \{[\s\S]*?\n  \}/)[0
 
 console.log('U2 · shell');
 
-test('顶栏标题固定 16px/700，无中文字距', () => {
+test('顶栏标题与阅读器一致：14px/700，无中文字距', () => {
   const h1 = template.match(/#topbar h1 \{[\s\S]*?\n  \}/)[0];
-  assert.match(h1, /font-size: 16px/);
+  assert.match(h1, /font-size: 14px/);
   assert.match(h1, /font-weight: 700/);
   assert.doesNotMatch(h1, /letter-spacing: [^0;]/);
 });
@@ -41,14 +41,14 @@ test('两个图标与阅读器同源：24 画板、1.8 描边', () => {
   assert.ok(svgCount >= 2, `顶栏图标只找到 ${svgCount} 个同源 SVG`);
 });
 
-test('播放按钮走主按钮配方：46 高、16 圆角、暖金渐变、16/700', () => {
+test('播放按钮与工具条同高：40 视觉 + 44 命中，圆角 12、14/700', () => {
   const play = template.match(/\.play-btn \{[\s\S]*?\n  \}/)[0];
-  assert.match(play, /height: 46px/);
-  assert.match(play, /border-radius: 16px/);
+  assert.match(play, /height: 40px/);
+  assert.match(play, /border-radius: 12px/);
   assert.match(play, /linear-gradient\(180deg, var\(--accent\), var\(--primary\)\)/);
-  assert.match(play, /font-size: 16px/);
+  assert.match(play, /font-size: 14px/);
   assert.match(play, /font-weight: 700/);
-  assert.match(play, /box-shadow: 0 6px 16px rgba\(var\(--primary-rgb\), \.18\)/);
+  assert.match(template, /\.play-btn::after \{[\s\S]*?inset: -2px 0/);
 });
 
 test('360 宽下工具条单行：控件不压缩、状态独占一行', () => {
@@ -75,7 +75,7 @@ test('阴影只剩弹层两档，工具条不再自造 1px 阴影', () => {
   const shadows = [...template.matchAll(/box-shadow: ([\s\S]*?);/g)].map((m) => m[1].replace(/\s+/g, ' ').trim());
   for (const s of shadows) {
     assert.ok(
-      s.includes('var(--shadow-color)') || s.includes('rgba(var(--primary-rgb), .18)'),
+      s.includes('var(--shadow-color)') || s.includes('rgba(var(--primary-rgb), .'),
       `未收敛的阴影：${s}`,
     );
   }

@@ -26,6 +26,14 @@
     --warn-line: var(--line-warm);
     --warn-ink: var(--accent-text);
   }
+  /* 浅色强调沿用砖红（2026-12-08 用户指定，见 UI_DESIGN_SPEC §6 例外）；
+     深色仍走全局暖金，砖红在深底上发闷。 */
+  html[data-theme="light"] {
+    --accent: #C8562A;
+    --accent-rgb: 200, 86, 42;
+    --accent-soft: rgba(200, 86, 42, .16);
+    --accent-text: #A8431B;
+  }
   * { box-sizing: border-box; }
   html, body { height: 100%; }
   body {
@@ -60,7 +68,7 @@
     min-width: 0;
     margin: 0;
     color: var(--txt);
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
@@ -454,18 +462,26 @@
     -webkit-tap-highlight-color: transparent;
   }
   .play-btn {
+    position: relative;
     flex: none;
-    min-width: 96px;
-    height: 46px;
+    min-width: 88px;
+    height: 40px;
     border: 0;
-    border-radius: 16px;
-    padding: 0 18px;
+    border-radius: 12px;
+    padding: 0 16px;
     background: linear-gradient(180deg, var(--accent), var(--primary));
     color: var(--on-primary);
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
-    box-shadow: 0 6px 16px rgba(var(--primary-rgb), .18);
+    box-shadow: 0 4px 12px rgba(var(--primary-rgb), .16);
     cursor: pointer;
+  }
+  /* 视觉 40，命中区补到 44×44 */
+  .play-btn::after {
+    content: '';
+    position: absolute;
+    inset: -2px 0;
+    border-radius: inherit;
   }
   .play-btn:disabled { opacity: .55; cursor: default; }
   .restart-btn { min-width: 48px; padding: 8px 10px; }
