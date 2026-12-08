@@ -246,6 +246,7 @@ U5 原来写成“条件段、可顺延”，现在不能顺延：音色、变�
 - 2026-12-08：新增 `sheet-u3-touch.test.mjs`（11 项，热区规则 + 状态 + 动效降级），`sheet-u2-shell.test.mjs` 的播放按钮 `::after` 断言同步改 -7，`sheet-u1-tokens.test.mjs` 的 `.meta` padding 断言同步新值；GP 引擎全量测试 0 失败，`npm run check` 通过（v0.2.6 / 46 JS / SW 一致）。
 - 2026-12-08：U3 两处例外已写入 `docs/Standard/UI_DESIGN_SPEC.md` §6——① BPM 步进键横向命中 ≈26（与相邻键共享边缘）；② 原生 `<select>` 纵向命中只有 32（`::after` 在 select 上不渲染），U6 换自绘下拉后即刻关闭。另登记播放页砖红强调、11–12px 紧凑行、48×30 主按钮、chip 横向 ≈37 四条例外。
 - 2026-12-08：段二提交 `1170ad6` 推 `dev`，改动 `player.template.html`、`gp-lite/player.html`、三个测试文件与规范例外表，未上机。
+- 2026-12-08：用户反馈暂停 + 手动滚动后「回到播放位置」高度异常（被挤成竖排长条）。根因是 `.ghost-btn` 没有 `flex: none` 与 `white-space: nowrap`：按钮出现后控制条一行放不下，按钮被 flex 压缩到一两个字宽，文字逐字换行、高度撑到整条控制条。修法：`.ghost-btn` 加 `flex: none` + `white-space: nowrap`；并让暂停态状态行让位——新增 `setBackVisible()` 统一管理按钮显隐与 `body.is-paused`，620 断点下 `body.is-paused .status` 由 `flex: 1 0 100%` 退回 `1 1 80px`，避免控制条多长出一行。实测 360 宽 `back 90×30`、控制条 77（两行），446 宽同尺寸，横屏仍单行 42。补一条断言：`.ghost-btn` 不换行 + `is-paused` 让位规则 + 无裸 `backBtn.hidden` 赋值。提交 `f84f090` 推 `dev`。
 
 ## 回归与发布口径
 
