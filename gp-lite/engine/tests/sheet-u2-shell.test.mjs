@@ -41,14 +41,19 @@ test('两个图标与阅读器同源：24 画板、1.8 描边', () => {
   assert.ok(svgCount >= 2, `顶栏图标只找到 ${svgCount} 个同源 SVG`);
 });
 
-test('播放按钮与工具条同高：40 视觉 + 44 命中，圆角 12、14/700', () => {
+test('播放按钮与「从头」同尺寸：12px 字、8×11 内边距、圆角 10、命中 44', () => {
   const play = template.match(/\.play-btn \{[\s\S]*?\n  \}/)[0];
-  assert.match(play, /height: 40px/);
-  assert.match(play, /border-radius: 12px/);
-  assert.match(play, /linear-gradient\(180deg, var\(--accent\), var\(--primary\)\)/);
-  assert.match(play, /font-size: 14px/);
+  const ghost = template.match(/\.ghost-btn \{[\s\S]*?\n  \}/)[0];
+  assert.match(play, /padding: 8px 11px/);
+  assert.match(play, /border-radius: 10px/);
+  assert.match(play, /font-size: 12px/);
   assert.match(play, /font-weight: 700/);
-  assert.match(template, /\.play-btn::after \{[\s\S]*?inset: -2px 0/);
+  assert.match(play, /linear-gradient\(180deg, var\(--accent\), var\(--primary\)\)/);
+  assert.match(ghost, /border-radius: 10px/);
+  assert.match(ghost, /padding: 8px 11px/);
+  assert.match(ghost, /font-size: 12px/);
+  assert.match(template, /\.play-btn::after \{[\s\S]*?inset: -5px 0/);
+  assert.equal(/box-shadow/.test(play), false, '播放按钮不应再带投影');
 });
 
 test('360 宽下工具条单行：控件不压缩、状态独占一行', () => {
@@ -57,7 +62,7 @@ test('360 宽下工具条单行：控件不压缩、状态独占一行', () => {
     assert.match(rule, /flex: none/, `${sel} 缺 flex: none`);
   }
   assert.match(compact, /\.status \{ flex: 1 0 100%/);
-  assert.match(compact, /\.play-btn \{ min-width: 88px/);
+  assert.match(compact, /\.play-btn \{ padding: 6px 8px; \}/);
 });
 
 test('字号收敛到既定六档，圆角收敛到既定七档', () => {
