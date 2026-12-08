@@ -11,7 +11,31 @@ const GP_LITE = path.resolve(HERE, '../..');
 const TEMPLATE = path.join(GP_LITE, 'engine', 'pages', 'player.template.html');
 const SAMPLE = path.join(GP_LITE, 'songs', 'first-study.gtm');
 const CHORDPRO = path.join(GP_LITE, 'chordpro-core.js');
+const LAYOUT_CSS = path.join(ROOT, 'css', 'layout.css');
 const OUTPUT = path.join(GP_LITE, 'player.html');
+
+// 色值只有 css/layout.css 一个来源：打包时把深浅两套 token 原样搬进页面，
+// 页面内自定义的名字一律 var() 指向这些语义角色，不再自持色板。
+function extractBlock(css, selector) {
+  const start = css.indexOf(`${selector} {`);
+  if (start < 0) throw new Error(`layout.css 里找不到 ${selector}`);
+  let i = start + selector.length + 2;
+  let depth = 1;
+  while (i < css.length && depth > 0) {
+    const ch = css[i];
+    if (ch === '{') depth += 1;
+    else if (ch === '}') depth -= 1;
+    i += 1;
+  }
+  if (depth !== 0) throw new Error(`${selector} 花括号不闭合`);
+  return css.slice(start, i);
+}
+
+const layoutCss = readFileSync(LAYOUT_CSS, 'utf8');
+const TOKENS = [
+  extractBlock(layoutCss, ':root, html[data-theme="deep"]'),
+  extractBlock(layoutCss, 'html[data-theme="light"]')
+].join('\n');
 
 const ORDER = [
   'normalize.js',
@@ -78,6 +102,7 @@ const sample = readFileSync(SAMPLE, 'utf8');
 const chordpro = readFileSync(CHORDPRO, 'utf8');
 const template = readFileSync(TEMPLATE, 'utf8');
 const html = template
+  .replace('/*__TOKENS__*/', TOKENS)
   .replace('/*__BUNDLE__*/', chunks.join('\n'))
   .replace('/*__CHORDPRO_CORE__*/', chordpro)
   .replace('/*__SAMPLE__*/', JSON.stringify(sample));
