@@ -691,6 +691,7 @@
   .pick { position: relative; display: inline-flex; flex: none; }
   .pick[hidden] { display: none; }
   .pick-btn {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 4px;
@@ -704,6 +705,7 @@
     font-size: 12px;
     white-space: nowrap;
   }
+  /* 触发键必须是定位元素：否则 ::after 热区会以祖先为基准，铺满整个面板吞掉点击 */
   .pick-btn::after { content: ''; position: absolute; inset: -6px 0; }
   .pick-btn .pick-chev { flex: none; width: 14px; height: 14px; opacity: .7; }
   .pick-btn:active:not(:disabled) { background: var(--surface-hover); }
@@ -4061,10 +4063,10 @@ function renderPairPanel() {
         <input type="range" min="0" max="100" step="1" value="${volume}" data-pair-mix="volume" data-pair-track="${index}" aria-label="${lane} 轨音量">
         <output data-pair-volume-value="${index}">${volume}%</output>
       </label>
-      <label class="pair-mix-row">
+      <div class="pair-mix-row">
         <span>音色</span>
         <div class="choice choice-pair" data-pair-choice="${index}" aria-label="${lane} 轨音色"></div>
-      </label>
+      </div>
     </div>`;
   }).join('');
   pairMixList.querySelectorAll('[data-pair-choice]').forEach((host) => {
