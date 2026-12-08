@@ -57,7 +57,7 @@ test('播放按钮与「从头」同尺寸：12px 字、8×11 内边距、圆角
 });
 
 test('360 宽下工具条单行：控件不压缩、状态独占一行', () => {
-  for (const sel of ['.check', '.control', '.select']) {
+  for (const sel of ['.check', '.control', '.pick']) {
     const rule = template.match(new RegExp(`\\${sel} \\{[\\s\\S]*?\\n  \\}`))[0];
     assert.match(rule, /flex: none/, `${sel} 缺 flex: none`);
   }

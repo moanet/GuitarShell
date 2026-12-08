@@ -93,10 +93,10 @@ test('每个可点控件都有按下态', () => {
 
 test('焦点环统一 2px accent，且只在键盘可见时出现', () => {
   assert.match(template, /button:focus-visible,[\s\S]*?outline: 2px solid var\(--accent\);/);
-  for (const sel of ['.select', '.bpm-input', '.mini-input']) {
+  for (const sel of ['.pick-btn', '.seg-btn', '.bpm-input', '.mini-input']) {
     assert.match(template, new RegExp(`${sel.replace('.', '\\.') }:focus-visible`), `${sel} 缺 :focus-visible`);
   }
-  assert.equal(/\.select:focus \{/.test(template), false, '仍有非 focus-visible 的 select 焦点样式');
+  assert.equal(/\.pick-btn:focus \{|\.seg-btn:focus \{/.test(template), false, '仍有非 focus-visible 的选择器焦点样式');
 });
 
 test('统一状态块只声明一处过渡，且动效可降级', () => {
