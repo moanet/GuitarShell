@@ -331,10 +331,10 @@ test('下扫箭头头在上、上扫头在下；竖线上下各多出半个线�
   const system = lay.systems[0];
   const gap = lay.metrics.stringGap;
   const apex = (line) => Number(line.match(/d="M [^ ]+ ([^ ]+)/)[1]);
-  assert.ok(Math.abs(apex(heads[0]) - (system.stringY[1] - 1.5 - 8)) < 0.2, '下扫头应在 1 弦上方 1.5dp 处朝上');
-  assert.ok(Math.abs(apex(heads[1]) - (system.stringY[6] + 1.5 + 8)) < 0.2, '上扫头应在 6 弦下方 1.5dp 处朝下（和弦式扫弦铺满谱表）');
+  assert.ok(Math.abs(apex(heads[0]) - (system.stringY[1] - gap / 2 - 8)) < 0.2, '下扫头应在 1 弦上方半线距处朝上');
+  assert.ok(Math.abs(apex(heads[1]) - (system.stringY[5] + gap / 2 + 8)) < 0.2, '上扫头应在 5 弦下方半线距处朝下');
   const firstLen = Math.abs(Number(arrows[0].match(/y2="([^"]+)"/)[1]) - Number(arrows[0].match(/y1="([^"]+)"/)[1]));
-  assert.ok(Math.abs(firstLen - (system.stringY[6] - system.stringY[1] + 3)) < 0.2, '竖线应从 6 弦下方 1.5dp 到 1 弦上方 1.5dp');
+  assert.ok(Math.abs(firstLen - (system.stringY[5] - system.stringY[1] + gap)) < 0.2, '竖线应从 5 弦下方半线距到 1 弦上方半线距');
   const firstX = Number(arrows[0].match(/x1="([^"]+)"/)[1]);
   const box = lay.systems[0].measures[0];
   assert.ok(firstX < lay.tickToX(box, 0), '箭头应在品数字左侧');

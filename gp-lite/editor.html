@@ -7944,7 +7944,6 @@ function renderTabSVG(score, layout, options = {}) {
         drawMeasureNumbers(out, system, color);
         drawTimeSignatureChanges(out, system, color);
         drawRests(out, system, laneLayout, color);
-        drawStrumArrows(out, system, laneLayout, color, laneTargets);
         drawRhythmStems(out, system, laneLayout, color, laneTargets);
         const anchors = drawChordDiagrams(out, system, laneLayout, color);
         drawChords(out, system, laneLayout, color, anchors, {
@@ -7952,6 +7951,7 @@ function renderTabSVG(score, layout, options = {}) {
           keySignature: score.metadata.key_signature
         });
         drawNotes(out, system, laneLayout, color, laneTargets);
+        drawStrumArrows(out, system, laneLayout, color, laneTargets);
         drawTuplets(out, system, laneLayout, color);
         drawPalmMutes(out, system, laneLayout, color);
         drawLyrics(out, system, laneLayout, color);
@@ -7972,7 +7972,6 @@ function renderTabSVG(score, layout, options = {}) {
       drawMeasureNumbers(out, system, color);
       drawTimeSignatureChanges(out, system, color);
       drawRests(out, system, layout, color);
-      drawStrumArrows(out, system, layout, color, tieTargets);
       drawRhythmStems(out, system, layout, color, tieTargets);
       const anchors = drawChordDiagrams(out, system, layout, color);
       drawChords(out, system, layout, color, anchors, {
@@ -7980,6 +7979,7 @@ function renderTabSVG(score, layout, options = {}) {
         keySignature: score.metadata.key_signature
       });
       drawNotes(out, system, layout, color, tieTargets);
+      drawStrumArrows(out, system, layout, color, tieTargets);
       drawTuplets(out, system, layout, color);
       drawPalmMutes(out, system, layout, color);
       drawLyrics(out, system, layout, color);
@@ -8397,19 +8397,13 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
     for (const item of strums) {
       const data = item.kind.strum;
       const { highString, lowString } = strumSpanStrings(box, item, tieTargets);
-      // 和弦式扫弦（≥4 根弦且贴到外沿）铺到谱表上下边：
-      // 只到第 4 弦收尾时，竖线会被这一列 4 个品数字的白底切成几段，看着像“没有线”。
-      const covered = lowString - highString + 1;
-      let spanTop = highString;
-      let spanBottom = lowString;
-      if (covered >= 4 && (highString <= 1 || lowString >= 6)) {
-        spanTop = 1;
-        spanBottom = 6;
-      }
+      // 起止严格由实际发声弦决定，绝不铺满六线
+      const spanTop = highString;
+      const spanBottom = lowString;
       const yTop = system.stringY[spanTop] ?? system.stringY[1];
       const yBottom = system.stringY[spanBottom] ?? system.stringY[6];
-      // 单弦兜底 1.5 弦距；多弦只出 1.5dp，别扎进下方符干区
-      const spanPad = spanTop === spanBottom ? gap * 0.75 : 1.5;
+      // 单弦上下各多出 3/4 弦距，多弦贴到弦线外半线距
+      const spanPad = spanTop === spanBottom ? gap * 0.75 : halfGap;
       const lineTop = yTop - spanPad;
       const lineBottom = yBottom + spanPad;
 
