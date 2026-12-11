@@ -19,6 +19,10 @@ import {
   renderVoiceLibrary
 } from '../proto/tone-lib.js';
 
+function mfMidiToFreq(midi) {
+  return 440 * Math.pow(2, (midi - 69) / 12);
+}
+
 function fakeContext(sampleRate = 48000) {
   return {
     sampleRate,
@@ -108,13 +112,19 @@ test('A0：渲染采样率取播放上下文，不写死 44100', () => {
 
 test('A0：三档力度各自归一到目标峰值，且没有 NaN', () => {
   clearVoiceLibraries();
+  // 钢琴泛音最密，同峰值下 RMS 比吉他还高 3.5 dB，会顶到总线限幅上听成「炸」，
+  // 所以渲染时按 0.68 压低一档（见 tone-lib 里 synthPiano 末尾）。
+  const levelTrim = (id) => (id === 'piano' ? 0.68 : 1);
   TONE_LIBRARY.forEach((voice) => {
     const lib = renderVoiceLibrary(fakeContext(48000), voice.id);
     VOICE_TIERS.forEach((tier) => {
       const midi = voice.anchors[0].midi;
       const stats = statsOf(lib.buffers.get(`${midi}:${tier}`).buffer);
       assert.equal(stats.nan, 0, `${voice.id} ${tier} 出现 NaN`);
-      assert.ok(Math.abs(stats.peak - TIER_PEAK[tier]) < 0.02, `${voice.id} ${tier} 峰值 ${stats.peak}`);
+      assert.ok(
+        Math.abs(stats.peak - TIER_PEAK[tier] * levelTrim(voice.id)) < 0.02,
+        `${voice.id} ${tier} 峰值 ${stats.peak}`
+      );
       assert.ok(stats.rms > 0.005, `${voice.id} ${tier} 几乎是静音`);
     });
   });
@@ -205,6 +215,15 @@ test('A0：延音循环段的接缝与电平（释放阶段的抖动回归）', 
     for (let i = a + 1; i < a + 400; i += 1) step += Math.abs(data[i] - data[i - 1]);
     step /= 399;
     assert.ok(jump <= step * 2, `${voice.id} 循环接缝跳变 ${jump.toFixed(5)} / 正常步长 ${step.toFixed(5)}`);
+
+    // ①.5 循环长度必须是基频整数个周期。差一点（哪怕 0.27 个周期）每绕一圈就丢一段相位，
+    // 高次泛音每圈跳一次，听感是「中后段基频突然落下又提上去」——这是钢琴/电钢抖动的主因。
+    const f0 = mfMidiToFreq(voice.anchors[0].midi);
+    const periods = (b - a) / (rate / f0);
+    assert.ok(
+      Math.abs(periods - Math.round(periods)) < 0.02,
+      `${voice.id} 循环长度 ${periods.toFixed(3)} 个周期，不是整数`
+    );
 
     // ② 循环段内电平要平（否则每圈掉几个 dB，听感是抽吸）。
     const win = Math.round(0.02 * rate);
