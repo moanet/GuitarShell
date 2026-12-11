@@ -527,7 +527,7 @@ function layoutTrack(score, options = {}) {
   const last = systems[systems.length - 1];
   const height = last ? last.y + last.height : metrics.systemHeight;
 
-  const tickToX = (box, tick) => {
+  const rawTickToX = (box, tick) => {
     const start = box.tickStart ?? 0;
     const end = box.tickEnd ?? box.capacity;
     const padLeft = box.padLeft ?? 6;
@@ -543,6 +543,38 @@ function layoutTrack(score, options = {}) {
     }
     return x;
   };
+
+  // 密排小节里相邻两列的间距可能小于品数字本身占的宽度（32 分音符紧贴下一拍正拍最典型），
+  // tick 均分会把两个数字叠在一起。这里给挤在一起的小节做一次局部松弛：只把这几列朝
+  // 小节内原有的空档推开，整行宽度和小节线位置都不动。
+  for (const system of systems) {
+    for (const box of system.measures) {
+      const anchors = buildColumnAnchors(box, metrics, rawTickToX);
+      if (anchors) box.anchors = anchors;
+    }
+  }
+
+  const tickToX = (box, tick) => {
+    const anchors = box.anchors;
+    if (anchors && anchors.length >= 2) {
+      const firstA = anchors[0];
+      const lastA = anchors[anchors.length - 1];
+      if (tick <= firstA.tick) return firstA.x;
+      if (tick >= lastA.tick) return lastA.x;
+      let lo = 0;
+      let hi = anchors.length - 1;
+      while (hi - lo > 1) {
+        const mid = (lo + hi) >> 1;
+        if (anchors[mid].tick <= tick) lo = mid;
+        else hi = mid;
+      }
+      const a = anchors[lo];
+      const b = anchors[hi];
+      const t = (tick - a.tick) / Math.max(1, b.tick - a.tick);
+      return a.x + t * (b.x - a.x);
+    }
+    return rawTickToX(box, tick);
+  };
   // 点击谱面反算：只把横坐标映射回该 box 的本地 tick，repeat / 播放序列由调用方处理。
   const xToTick = (box, x) => {
     const start = box.tickStart ?? 0;
@@ -555,7 +587,7 @@ function layoutTrack(score, options = {}) {
     if (x <= left) return start;
     if (x >= right) return end;
     const gaps = box.graceGaps || [];
-    if (!gaps.length) {
+    if (!gaps.length && !box.anchors) {
       const pos = (x - left) / inner;
       return start + pos * (end - start);
     }
@@ -726,4 +758,83 @@ function columnCount(measure) {
     if (name === 'note' || name === 'pluck' || name === 'strum') ticks.add(item.tick);
   }
   return ticks.size;
+}
+
+// 某一列品数字的半个宽度，公式与 tab-render-svg 的品数字底色一致
+function columnHalfWidth(measure, tick, metrics) {
+  let half = 0;
+  for (const item of measure.items || []) {
+    if (item.tick !== tick) continue;
+    const name = Object.keys(item.kind)[0];
+    if (name === 'strum') {
+      half = Math.max(half, 8);
+      continue;
+    }
+    if (name !== 'note' && name !== 'pluck') continue;
+    const body = item.kind[name];
+    const muted = Boolean(body.fret?.muted) || (name === 'pluck' && body.fret?.fret == null && body.fret?.harmonic == null);
+    const label = muted ? 'x' : String(body.fret?.fret ?? 0);
+    const size = label.length > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize;
+    half = Math.max(half, label.length * size * 0.34 + 1.5);
+  }
+  return half;
+}
+
+// 把挤在一起的列推开：只在这些列之间的空档里借空间，首尾不越出小节内边距。
+// 返回 null 表示这一小节不需要（或没条件）重排，调用方保持 tick 均分的原样。
+function buildColumnAnchors(box, metrics, rawTickToX) {
+  const measure = box.measure;
+  if (!measure) return null;
+  const start = box.tickStart ?? 0;
+  const end = box.tickEnd ?? measure.capacity;
+  if (end <= start) return null;
+  const set = new Set();
+  for (const item of measure.items || []) {
+    const name = Object.keys(item.kind)[0];
+    if (name !== 'note' && name !== 'pluck' && name !== 'strum') continue;
+    if (item.tick < start || item.tick >= end) continue;
+    set.add(item.tick);
+  }
+  const ticks = [...set].sort((a, b) => a - b);
+  if (ticks.length < 2) return null;
+
+  const left = box.x + (box.padLeft ?? 6);
+  const right = box.x + box.width - (box.padRight ?? 6);
+  const xs = ticks.map((tick) => rawTickToX(box, tick));
+  const halfs = ticks.map((tick) => columnHalfWidth(measure, tick, metrics));
+  // 品数字底色本身就比字形宽，两个底色贴住时弦线会从缝里漏出来成一个小点，
+  // 所以还得多留 3px 的呼吸缝。
+  const need = ticks.map((_, i) => (i === 0 ? 0 : halfs[i - 1] + halfs[i] + 3));
+  // 真的塞不下时的下限：宁可挤，也不能让列跑出小节或互相反超
+  const FLOOR = 3.5;
+
+  let crowded = false;
+  for (let i = 1; i < ticks.length; i += 1) {
+    if (xs[i] - xs[i - 1] < need[i] - 0.01) {
+      crowded = true;
+      break;
+    }
+  }
+  if (!crowded) return null;
+
+  const out = xs.slice();
+  for (let iter = 0; iter < 16; iter += 1) {
+    for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + need[i]);
+    if (out[out.length - 1] > right) out[out.length - 1] = right;
+    for (let i = out.length - 2; i >= 0; i -= 1) out[i] = Math.min(out[i], out[i + 1] - need[i + 1]);
+    if (out[0] < left) out[0] = left;
+  }
+  // 空档不够（极密的十六 / 三十二分群）时退到最小可视间距，仍保持单调且不越界
+  for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + FLOOR);
+  if (out[out.length - 1] > right) out[out.length - 1] = right;
+  for (let i = out.length - 2; i >= 0; i -= 1) out[i] = Math.min(out[i], out[i + 1] - FLOOR);
+  if (out[0] < left) out[0] = left;
+  for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + 0.5);
+  if (out[0] < left - 0.01 || out[out.length - 1] > right + 0.01) return null;
+
+  const anchors = [];
+  if (ticks[0] > start) anchors.push({ tick: start, x: left });
+  ticks.forEach((tick, i) => anchors.push({ tick, x: out[i] }));
+  if (ticks[ticks.length - 1] < end) anchors.push({ tick: end, x: right });
+  return anchors;
 }
