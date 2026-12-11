@@ -181,9 +181,21 @@ body {
 h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .2px; }
 .sub { color: var(--text-2, #9a9aa2); font-size: 12px; margin: 0 0 16px; }
 
+/* 吸顶区：音色栏 + 波形 / 频谱 + 电平表，滚动到下方时始终可用 */
+.dock {
+  position: sticky; top: 0; z-index: 6;
+  margin: -16px -16px 12px; padding: 16px 16px 10px;
+  background: var(--bg, #0e0f12);
+  border-bottom: 1px solid var(--line, #26282e);
+  transition: box-shadow .16s ease;
+}
+.dock.stuck {
+  box-shadow: 0 12px 18px -16px rgba(0, 0, 0, .95);
+}
+
 .bar {
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
-  padding: 12px; margin-bottom: 12px;
+  padding: 12px; margin-bottom: 8px;
   border: 1px solid var(--line, #26282e); border-radius: 12px;
   background: var(--card, #16181d);
 }
@@ -202,7 +214,7 @@ input[type=range] { width: 120px; accent-color: var(--accent, #5aa9e6); }
 
 .scope {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;
-  margin-bottom: 12px;
+  margin-bottom: 6px;
 }
 .scope > div { min-width: 0; }
 .scope canvas {
@@ -211,7 +223,7 @@ input[type=range] { width: 120px; accent-color: var(--accent, #5aa9e6); }
   background: var(--card, #16181d);
 }
 .scope .cap { font-size: 11px; color: var(--text-2, #9a9aa2); text-align: center; margin-top: 2px; }
-.meter { display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--text-2, #9a9aa2); margin-bottom: 16px; }
+.meter { display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--text-2, #9a9aa2); margin-bottom: 2px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3d45; display: inline-block; margin-right: 4px; }
 .dot.on { background: #e5544b; box-shadow: 0 0 8px #e5544b88; }
 
@@ -225,6 +237,7 @@ input[type=range] { width: 120px; accent-color: var(--accent, #5aa9e6); }
 .row .spacer { flex: 1; }
 .kbd { font-size: 11px; color: var(--text-2, #9a9aa2); }
 h3 { font-size: 12px; text-transform: none; letter-spacing: .4px; color: var(--text-2, #9a9aa2); margin: 20px 0 8px; font-weight: 600; }
+#scenes > h3.group:first-child { margin-top: 4px; }
 pre {
   margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; max-height: 128px; overflow: auto;
   background: var(--chip, #1e2026); border: 1px solid var(--line, #26282e);
@@ -232,8 +245,12 @@ pre {
   white-space: pre-wrap; word-break: break-all;
 }
 @media (max-width: 480px) {
-  .scope { grid-template-columns: 1fr; }
-  .scope canvas { height: 72px; }
+  /* 窄屏保持两列：吸顶区高度直接影响下方可用空间，宁可画布矮一点也不要竖着堆两块 */
+  .scope canvas { height: 64px; }
+  .bar { padding: 10px; gap: 6px; }
+  .bar .vol-label { display: none; }
+  .bar select { max-width: 36vw; }
+  input[type=range] { width: 84px; }
 }
 </style>
 </head>
@@ -242,32 +259,33 @@ pre {
   <h1>音频试听台</h1>
   <p class="sub">本机开发工具，不进 APK、不影响播放页。A = 普通音，B = 技巧音；同一音色、同一音量、同一音高基线，先盲听再点开参数看。</p>
 
-  <div class="bar">
-    <label for="voice">音色</label>
-    <select id="voice"></select>
-    <label for="vol">音量</label>
-    <input id="vol" type="range" min="0.1" max="1" step="0.05" value="0.8">
-    <span class="spacer"></span>
-    <button id="stop" class="ghost">停止</button>
+  <div class="dock" id="dock">
+    <div class="bar">
+      <label for="voice">音色</label>
+      <select id="voice"></select>
+      <label for="vol" class="vol-label">音量</label>
+      <input id="vol" type="range" min="0.1" max="1" step="0.05" value="0.8">
+      <span class="spacer"></span>
+      <button id="stop" class="ghost">停止</button>
+    </div>
+
+    <div class="scope">
+      <div>
+        <canvas id="wave" width="720" height="192"></canvas>
+        <div class="cap">波形 / 包络</div>
+      </div>
+      <div>
+        <canvas id="spec" width="720" height="192"></canvas>
+        <div class="cap">频谱（0–8 kHz）</div>
+      </div>
+    </div>
+    <div class="meter">
+      <span><span class="dot" id="clip"></span><span id="clipText">未削波</span></span>
+      <span>峰值 <span id="peak">-∞</span> dBFS</span>
+      <span id="status">就绪</span>
+    </div>
   </div>
 
-  <div class="scope">
-    <div>
-      <canvas id="wave" width="720" height="192"></canvas>
-      <div class="cap">波形 / 包络</div>
-    </div>
-    <div>
-      <canvas id="spec" width="720" height="192"></canvas>
-      <div class="cap">频谱（0–8 kHz）</div>
-    </div>
-  </div>
-  <div class="meter">
-    <span><span class="dot" id="clip"></span><span id="clipText">未削波</span></span>
-    <span>峰值 <span id="peak">-∞</span> dBFS</span>
-    <span id="status">就绪</span>
-  </div>
-
-  <h3>技巧 A/B</h3>
   <div id="scenes"></div>
 
   <h3>音色对照</h3>
@@ -672,9 +690,9 @@ return { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, cr
     if (master) master.gain.value = Number(volInput.value);
   });
 
-  function playSpec(spec, voiceId) {
+  function playSpec(spec, voiceId, atOverride) {
     ensureAudio();
-    const at = ctx.currentTime + 0.04;
+    const at = atOverride || (ctx.currentTime + 0.04);
     const note = createToneNote(ctx, voiceId || voiceSel.value, Object.assign({}, spec, {
       at,
       destination: master,
@@ -711,18 +729,108 @@ return { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, cr
     }
   });
 
+  // ---- 混响：现场生成 0.9s 小房间 IR；只用于 click 干湿场景，确认 L0 里 click 必须走干声 ----
+  let reverbIR = null;
+  function getReverbIR() {
+    if (reverbIR) return reverbIR;
+    const seconds = 0.9;
+    const length = Math.max(1, Math.round(seconds * ctx.sampleRate));
+    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
+    for (let channel = 0; channel < 2; channel += 1) {
+      const data = buffer.getChannelData(channel);
+      for (let i = 0; i < length; i += 1) {
+        const decay = Math.pow(1 - i / length, 3.2);
+        data[i] = (Math.random() * 2 - 1) * decay * (channel === 0 ? 1 : 0.92);
+      }
+    }
+    reverbIR = buffer;
+    return buffer;
+  }
+
+  function playClick(wet) {
+    ensureAudio();
+    const at = ctx.currentTime + 0.03;
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(1250, at);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.28, at + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.055);
+    osc.connect(gain);
+    if (wet) {
+      const convolver = ctx.createConvolver();
+      convolver.buffer = getReverbIR();
+      gain.connect(convolver);
+      convolver.connect(master);
+    } else {
+      gain.connect(master);
+    }
+    osc.start(at);
+    osc.stop(at + 0.06);
+    dump.textContent = JSON.stringify({ click: { wave: 'square', freq_hz: 1250, level: 0.28, wet } }, null, 2);
+  }
+
+  // side 可以是：单个 spec / spec 数组（按各自的 delay 串播）/ 直接一个播放函数
+  function playSide(side) {
+    if (typeof side === 'function') {
+      side();
+      return 1.2;
+    }
+    const list = Array.isArray(side) ? side : [side];
+    ensureAudio();
+    const base = ctx.currentTime + 0.04;
+    let end = 0;
+    for (const spec of list) {
+      const delay = spec.delay || 0;
+      playSpec(spec, undefined, base + delay);
+      end = Math.max(end, delay + (spec.seconds || 0.2));
+    }
+    return end;
+  }
+
   // ---- 场景表：A = 普通音，B = 技巧音，参数与 GP_AUDIO_ISSUES.md 逐条对应 ----
   const SCENES = [
+    // ---- 链路与音色 ----
     {
-      id: 'base', title: '基准单音', note: '校准用：A/B 完全同参数，确认音量与音色没有偏移。',
+      group: '链路与音色（L0 / A0）',
+      id: 'base', title: '基准单音', note: '校准用：A / B 完全同参数，确认音量与音色没有偏移。',
       a: { midi: 62, seconds: 1.2 }, b: { midi: 62, seconds: 1.2 }
     },
     {
+      group: '链路与音色（L0 / A0）',
+      id: 'click', title: 'click 干湿', note: 'A = click 干声直连主总线（正确做法）；B = 走 0.9s 小房间混响，听拖尾和糊。L0 加混响时 click 必须排除在外。',
+      a: () => playClick(false), b: () => playClick(true)
+    },
+    // ---- 音符时长：A7 的前置观察 ----
+    {
+      group: '音符时长（A7 前置）',
+      id: 'cut', title: '长音截断', note: 'A = 单音 0.5s（当前 makeNote 的全局上限）；B = 单音 1.8s。慢速曲子的二分 / 全音符现在都会被切在 0.5s。',
+      a: { midi: 62, seconds: 0.5 }, b: { midi: 62, seconds: 1.8 }
+    },
+    {
+      group: '音符时长（A7 前置）',
+      id: 'arp', title: '琶音延音', note: '3 个音按 60ms 逐个错开。A = 每音 0.5s（现状，被截成短点）；B = 每音 1.8s（目标，能连成和弦）。',
+      a: [
+        { midi: 62, seconds: 0.5, delay: 0 },
+        { midi: 64, seconds: 0.5, delay: 0.06 },
+        { midi: 67, seconds: 0.5, delay: 0.12 }
+      ],
+      b: [
+        { midi: 62, seconds: 1.8, delay: 0 },
+        { midi: 64, seconds: 1.8, delay: 0.06 },
+        { midi: 67, seconds: 1.8, delay: 0.12 }
+      ]
+    },
+    // ---- 技巧 ----
+    {
+      group: '技巧（A1–A6、A10）',
       id: 'a1', title: 'A1 推弦（半音推 + 保持）', note: '0.45s 起推，glide 0.28s 到 +2 半音，之后保持到结束。',
       a: { midi: 62, seconds: 1.5 },
       b: { midi: 62, seconds: 1.5, bends: [{ atSeconds: 0.45, midi: 64, glideSeconds: 0.28 }] }
     },
     {
+      group: '技巧（A1–A6、A10）',
       id: 'a1pre', title: 'A1 预推弦 + 释放', note: '起音即接近目标音高（0.06s），0.9s 释放回原位。',
       a: { midi: 62, seconds: 1.5 },
       b: { midi: 62, seconds: 1.5, bends: [
@@ -731,50 +839,99 @@ return { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, cr
       ] }
     },
     {
+      group: '技巧（A1–A6、A10）',
       id: 'a2s', title: 'A2 揉弦 Slight（32 音分）', note: '5.5 Hz LFO，深度 32 音分，叠在 detune 上。',
       a: { midi: 62, seconds: 1.6 },
       b: { midi: 62, seconds: 1.6, vibrato: { rate_hz: 5.5, depth_cents: 32 } }
     },
     {
-      id: 'a2w', title: 'A2 揉弦 Wide（60 音分）', note: '同一段长音，深度加到 60 音分，用来判断“多大才听得出来”。',
+      group: '技巧（A1–A6、A10）',
+      id: 'a2w', title: 'A2 揉弦 Wide（60 音分）', note: '同一段长音，深度加到 60 音分，用来判断「多大才听得出来」。',
       a: { midi: 62, seconds: 1.6 },
       b: { midi: 62, seconds: 1.6, vibrato: { rate_hz: 5.5, depth_cents: 60 } }
     },
     {
-      id: 'a3', title: 'A3 Let Ring', note: 'sustain 走平台包络（peak×0.45 直线），听是否“一条平线”。',
+      group: '技巧（A1–A6、A10）',
+      id: 'a10', title: 'A10 装饰音（倚音）', note: 'A = 主音 1.2s；B = 前置短音 0.12s（当前 cut 上限）+ 主音。听短音有没有音高、会不会被主音吞掉。',
+      a: { midi: 64, seconds: 1.2 },
+      b: [
+        { midi: 62, seconds: 0.12, delay: 0 },
+        { midi: 64, seconds: 1.2, delay: 0.12 }
+      ]
+    },
+    {
+      group: '技巧（A1–A6、A10）',
+      id: 'a3', title: 'A3 Let Ring', note: 'sustain 走平台包络（peak×0.45 直线），听是否「一条平线」。',
       a: { midi: 62, seconds: 1.8 },
       b: { midi: 62, seconds: 1.8, sustain: true }
     },
     {
+      group: '技巧（A1–A6、A10）',
       id: 'a4', title: 'A4 Ghost', note: '只降电平到 0.45，音色与包络不变，听是否够弱够闷。',
       a: { midi: 62, seconds: 1.2 },
       b: { midi: 62, seconds: 1.2, level: 0.45 }
     },
     {
+      group: '技巧（A1–A6、A10）',
       id: 'a5', title: 'A5 震音（主音 ↔ 辅助音）', note: '固定周期 0.125s 硬切频率，不重新拨弦。',
       a: { midi: 62, seconds: 1.6 },
       b: { midi: 62, seconds: 1.6, trill: { midi: 64, periodSeconds: 0.125, changes: 12 } }
     },
     {
-      id: 'a6', title: 'A6 泛音（12 品）', note: 'A = 3 弦 7 品普通音；B = 高八度音。当前实现里 B 只是普通音高，所以两段应该几乎只是“高低差”。',
+      group: '技巧（A1–A6、A10）',
+      id: 'a6', title: 'A6 泛音（12 品）', note: 'A = 3 弦 7 品普通音；B = 高八度音。当前实现里 B 只是普通音高，所以两段应该几乎只是「高低差」。',
       a: { midi: 62, seconds: 1.6 },
       b: { midi: 74, seconds: 1.6 }
+    },
+    // ---- 连音：A8 ----
+    {
+      group: '连音（A8）',
+      id: 'a8h', title: 'A8 击弦', note: 'A = 单独拨响；B = 持续中直接切到高 2 品并叠 10ms 带通噪声（hammer）。听是否像「两个音硬拼」。',
+      a: { midi: 62, seconds: 1.4 },
+      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 64, glideSeconds: 0, mode: 'step', touch: 'hammer' }] }
+    },
+    {
+      group: '连音（A8）',
+      id: 'a8p', title: 'A8 勾弦', note: 'A = 单独拨响；B = 持续中切到低 2 品并叠 7ms 高带通噪声（pull）。听有没有「勾走」的方向感。',
+      a: { midi: 62, seconds: 1.4 },
+      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 60, glideSeconds: 0, mode: 'step', touch: 'pull' }] }
+    },
+    {
+      group: '连音（A8）',
+      id: 'a8s', title: 'A8 滑弦（现状 50ms）', note: 'A = 拨响保持；B = 0.5s 处滑到 +5 品，glide 只有 0.05s。几乎等于瞬间跳音。',
+      a: { midi: 62, seconds: 1.4 },
+      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 67, glideSeconds: 0.05 }] }
+    },
+    {
+      group: '连音（A8）',
+      id: 'a8s2', title: 'A8 滑弦（目标 250ms）', note: '同一段，glide 拉到 0.25s。用来判断「多长才像滑动」以及会不会变薄。',
+      a: { midi: 62, seconds: 1.4 },
+      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 67, glideSeconds: 0.25 }] }
     }
   ];
 
   function playPair(scene) {
     clearTimeout(chainTimer);
-    playSpec(scene.a, undefined);
+    const lengthA = playSide(scene.a);
     statusText.textContent = 'A 普通音';
-    const wait = (scene.a.seconds + 0.25) * 1000;
     chainTimer = setTimeout(() => {
-      playSpec(scene.b, undefined);
+      playSide(scene.b);
       statusText.textContent = 'B 技巧音';
-    }, wait);
+    }, (lengthA + 0.25) * 1000);
   }
 
   const scenesHost = $('scenes');
+  let currentGroup = '';
   for (const scene of SCENES) {
+    const group = scene.group || '技巧 A/B';
+    if (group !== currentGroup) {
+      const heading = document.createElement('h3');
+      heading.className = 'group';
+      heading.textContent = group;
+      scenesHost.appendChild(heading);
+      currentGroup = group;
+    }
+
     const card = document.createElement('div');
     card.className = 'card';
     const h = document.createElement('h2');
@@ -789,7 +946,7 @@ return { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, cr
     btnA.textContent = 'A 普通';
     btnA.addEventListener('click', () => {
       clearTimeout(chainTimer);
-      playSpec(scene.a, undefined);
+      playSide(scene.a);
       statusText.textContent = scene.title + ' · A';
     });
 
@@ -797,7 +954,7 @@ return { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, cr
     btnB.textContent = 'B 技巧';
     btnB.addEventListener('click', () => {
       clearTimeout(chainTimer);
-      playSpec(scene.b, undefined);
+      playSide(scene.b);
       statusText.textContent = scene.title + ' · B';
     });
 
@@ -855,6 +1012,14 @@ return { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, cr
       statusText.textContent = '和弦 · 单音电平 ' + level;
     });
   });
+
+  // ---- 吸顶：滚起来后给 sticky 区补分隔线与阴影，避免和正文糊在一起 ----
+  const dock = $('dock');
+  function syncDock() {
+    dock.classList.toggle('stuck', window.scrollY > 4);
+  }
+  window.addEventListener('scroll', syncDock, { passive: true });
+  syncDock();
 
   // ---- 波形 / 频谱 ----
   function accentColor() {

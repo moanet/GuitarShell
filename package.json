@@ -7,7 +7,7 @@
     "check": "node scripts/check-workspace.mjs && node scripts/check.mjs",
     "check:workspace": "node scripts/check-workspace.mjs",
     "build:gp-lite": "node gp-lite/engine/proto/build-player.mjs && node gp-lite/engine/proto/build-editor.mjs",
-    "build:audio-lab": "node gp-lite/engine/proto/build-audio-lab.mjs",
+    "build:audio-lab": "node lab/build-audio-lab.mjs",
     "www": "node scripts/build-www.mjs",
     "cap:add": "npm run www && cap add android",
     "cap:sync": "npm run www && cap sync android",

@@ -1,16 +1,17 @@
 // 把 audio-lab.template.html 打成自包含的音频试听页（双击即开，file:// 可用）。
 // 只内联 tone-voices.js：试听台只验“单音怎么合成”，不碰调度 / 乐谱 / 渲染。
+// lab/ 是独立工具目录，不进 APK（scripts/build-www.mjs 走白名单，不收集 lab）。
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(HERE, '../../..');
-const GP_LITE = path.resolve(HERE, '../..');
-const TEMPLATE = path.join(GP_LITE, 'engine', 'pages', 'audio-lab.template.html');
+const ROOT = path.resolve(HERE, '..');
+const TEMPLATE = path.join(HERE, 'audio-lab.template.html');
 const LAYOUT_CSS = path.join(ROOT, 'css', 'layout.css');
-const OUTPUT = path.join(GP_LITE, 'audio-lab.html');
+const VOICES_DIR = path.join(ROOT, 'gp-lite', 'engine', 'proto');
+const OUTPUT = path.join(HERE, 'audio-lab.html');
 
 function extractBlock(css, selector) {
   const start = css.indexOf(`${selector} {`);
@@ -47,7 +48,7 @@ function exportedNames(code) {
 
 const chunks = ['const MODULES = {};'];
 for (const file of ORDER) {
-  const code = readFileSync(path.join(HERE, file), 'utf8');
+  const code = readFileSync(path.join(VOICES_DIR, file), 'utf8');
   const names = exportedNames(code);
   chunks.push(`MODULES['${file}'] = (function () {`);
   chunks.push(transform(code));

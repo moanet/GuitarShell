@@ -59,9 +59,9 @@ GP 谱的解析、谱面与报告已收口，但听感全部未通过：技巧�
 
 ## 技术落点
 
-- `gp-lite/engine/pages/audio-lab.template.html`：试听台模板。S0 只改这里——`.dock` 吸顶区（音色栏 + 波形 + 频谱 + 电平表）、场景表加 `group` 字段分组渲染、`playSide()` 支持数组串播与 `delay`、`playClick(wet)` 与生成式混响 IR。
-- `gp-lite/engine/proto/build-audio-lab.mjs`：构建脚本，抽双主题 token + 内联 `tone-voices.js`；S0 不改。
-- `gp-lite/audio-lab.html`：`npm run build:audio-lab` 生成物，不手改，不进 APK。
+- `lab/audio-lab.template.html`：试听台模板（源码）。S0 只改这里——`.dock` 吸顶区（音色栏 + 波形 + 频谱 + 电平表）、场景表加 `group` 字段分组渲染、`playSide()` 支持数组串播与 `delay`、`playClick(wet)` 与生成式混响 IR。
+- `lab/build-audio-lab.mjs`：构建脚本，抽主 App 双主题 token（`css/layout.css`）+ 内联 `gp-lite/engine/proto/tone-voices.js`。
+- `lab/audio-lab.html`：`npm run build:audio-lab` 生成物，不手改，不进 APK。`lab/` 是独立工具目录，`scripts/build-www.mjs` 走白名单，不会收录。
 - `gp-lite/engine/proto/tone-voices.js`：音色与包络（`createToneNote` 支持 `bends` / `trill` / `vibrato` / `sustain` / `slideIn` / `noise`）。S1 起在这里接预渲染音色。
 - `gp-lite/player.html`：`makeNote`（0.5s 上限，S5）、`getMasterLimiter` / `getNoteBus`（S1）、`makeClick`（S1）、`VOICE_PREF_KEY` 与音色面板（S1-A9）。
 - `gp-lite/engine/proto/audio-scheduler.js`：琶音 / 扫弦展开（S5-A7）、`collectLegatoLinks` 与 `scheduleTouch`（S4-A8）。
