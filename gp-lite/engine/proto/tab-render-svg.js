@@ -582,6 +582,9 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       const x = Math.max(box.x + numberInset, columnX - offset);
 
       const down = data.direction === 'Down';
+      // 记下这一列的箭头轴线，技术行据此避让，避免 sl. 蹭到箭头尖
+      if (!system.strumX) system.strumX = new Map();
+      system.strumX.set(item.tick, x);
       const baseY = down ? lineTop : lineBottom;
       const apexY = down ? lineTop - headH : lineBottom + headH;
 
@@ -1048,10 +1051,19 @@ function drawPalmMutes(out, system, layout, color) {
     for (const [tick, marks] of techMarksForMeasure(box.measure)) {
       if (!inSegment(box, tick)) continue;
       const x = attackX(box, tick, layout);
+      // 同一列有扫弦箭头时，标记让到箭头右侧：箭头尖会伸进技术行，
+      // 居中的 sl. 会被压在箭头上（m19/m21 首音最明显）。
+      const arrowX = system.strumX?.get(tick);
+      let markX = x;
+      if (arrowX !== undefined) {
+        const halfText = Math.max(...marks.map((m) => m.label.length)) * TECH_ROW.fontSize * 0.34 + 0.5;
+        const clearance = 3.5 + halfText + 2;
+        if (Math.abs(markX - arrowX) < clearance) markX = arrowX + clearance;
+      }
       const baseY = system.staffTop - TECH_ROW.gap - TECH_ROW.lineHeight / 2;
       marks.slice(0, TECH_ROW.maxRows).forEach((mark, index) => {
         const y = baseY - index * TECH_ROW.lineHeight;
-        out.push(`<text class="tech-mark" data-mark="${mark.label}" data-tick="${tick}" x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="${TECH_ROW.fontSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">${mark.label}</text>`);
+        out.push(`<text class="tech-mark" data-mark="${mark.label}" data-tick="${tick}" x="${round(markX)}" y="${round(y)}" font-family="${FONT}" font-size="${TECH_ROW.fontSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">${mark.label}</text>`);
       });
     }
   }
