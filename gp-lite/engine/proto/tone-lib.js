@@ -449,7 +449,8 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   // 基频稳定性由「干基频 + J0 补偿」保证，与指数高低无关，可以放心压低。
   const index0 = tier === 'ff' ? 2.6 : tier === 'mf' ? 1.8 : 1.0;
   const indexTau = 0.35 + (tier === 'ff' ? 0.25 : 0);
-  const bodyTau = tier === 'ff' ? 1.9 : tier === 'mf' ? 1.5 : 1.15;
+  // lead 取向（2026-12-12）：延音收短约 20%，旋律句尾不拖泥带水；同时给 2 kHz 补一格存在感。
+  const bodyTau = tier === 'ff' ? 1.5 : tier === 'mf' ? 1.2 : 0.92;
   const w = (2 * Math.PI * freq) / sampleRate;
   const wTine = (2 * Math.PI * freq * 4) / sampleRate;
   const wTine2 = (2 * Math.PI * freq * 8) / sampleRate;
@@ -474,7 +475,7 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
     // 两个音叉模式：4×f0 给「叮」（约 1 kHz 一带），8×f0 补 2 kHz 的存在感——
     // 没有这一层，400 Hz 以上几乎是空的，听感就是「闷」。都做得很短，不形成持续的颗粒。
     const tine = Math.sin(wTine * n) * Math.exp(-t / 0.045) * 0.3 * (tier === 'ff' ? 1.15 : 0.75)
-      + Math.sin(wTine2 * n) * Math.exp(-t / 0.03) * 0.12 * (tier === 'ff' ? 1.15 : 0.75);
+      + Math.sin(wTine2 * n) * Math.exp(-t / 0.03) * 0.10 * (tier === 'ff' ? 1.15 : 0.75);
     // 6 ms 淡入：去掉起音那一下「咔」，圆润的关键之一。
     const attack = Math.min(1, t / 0.006);
     out[n] = ((carrier + Math.sin(w * n + phase0) * dry) * comp * env + tine * env) * 0.6 * attack;
@@ -482,7 +483,7 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
 
   // 圆润但不闷：琴体 250 Hz 抬一点，中频 0.8–1.5 kHz 补「在」的感觉（CP73 的 EP 就靠这段），
   // 3.5 kHz 只轻压 1 dB 留一点尖头，低通放回 6 kHz。
-  [[250, 0.9, 1.8], [1100, 0.7, 2.6], [3500, 0.8, -1.0]].forEach(([f, q, gainDb]) => {
+  [[250, 0.9, 1.8], [1100, 0.7, 2.6], [2000, 1.0, 1.5], [3500, 0.8, -1.0]].forEach(([f, q, gainDb]) => {
     const filter = peaking(f, q, gainDb, sampleRate);
     for (let i = 0; i < total; i += 1) out[i] = filter(out[i]);
   });
