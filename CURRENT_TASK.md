@@ -173,6 +173,7 @@ P1 与 P2 互不依赖，先做哪个都可以；P3 放最后，因为它是唯�
 - 2026-12-11 P1 完成：8 处配方改 `border: 0`；`.play-btn` 用 `padding: 9px 12px`、`.btn-save` 用 `padding: 12px 11px` 补齐 1px，外框不变；`.btn-save` 选择器提到 `.editor-actions .btn-save`，否则会被 `.editor-actions button` 的 1px 压住。无头 Edge 4× 实测 8 处 `borderTop/Right/Bottom = 0px`，顶行与下一行像素差 ≤4（渐变本身的平滑过渡），`.play-btn` 与 `.ghost-btn` 同高、`.btn-save` 与 `.btn-reset` 同高（均 41px）。`check.mjs` 新增渐变主按钮守卫，反向注入 1px 边框能被拦下。提交 `0ec1f13`。
 - 2026-12-11 P2 完成：删除 `.issues` 样式与节点，`showIssues` 拆成 `setIssues`（写「更多」底部）+ `announceIssues`（按 sourceKey 去重的一次性 toast）。实测有 / 无告警时 `#viewer` 顶部都停在 139px；面板内容高 371 → 430（两条 16.5px 行）；toast z-index 80 高于面板 60 与遮罩 55，单条 Error 直显原文、多条合并计数。新增 `sheet-p2-issues.test.mjs` 9 项，引擎全量 170 项 0 失败。
 - 2026-12-11 P3 完成：分组条件从「同拍组且 `beams` 相等」改为「同拍组 + 组内连续 + 不跨休止」，`collectRestTicks` 把休止当硬边界；主梁第 0 层一组一根整段矩形，次级梁按「连续够层」合并成段、孤立层向组内画 45% 短梁（下限 5、上限 12）。探针实测：前八后十六 `beams=2/flags=0`、附点八分 + 十六分 `1 主梁 + 1 段 12px stub`、拍内夹休止 `beams=2/flags=2` 且无梁跨休止、四十六分 `2 根`（原来是 3 段拼接）、32 分 3 层、`6/8` 仍两组。360 宽浅色 2× 渲染七类用例截图逐条核对无糊、不压行。引擎全量 177 项 0 失败，`npm run check` 通过，`npm run build:gp-lite` 已重出 `player.html` / `editor.html`。
+- 2026-12-11 复核：用户看探针图指出「附点没画出来」「6/8 第三个、第六个被孤立画符尾」。逐条查证后确认两处都不是引擎缺陷——附点是探针手搓的 note 没带 `dotted` 修饰（真实路径里 `applyDot` 与 `gpif` 的 `AugmentationDot` 都会写 `modifier.dotted`，渲染 `dotted-mark` 正常）；那条用例本身是 4/4 八分（拍组 = 480），跨拍断开本就正确。已把 `sheet-s3-beams` 的附点用例补 `dotted` 修饰并加 `dots = 1` 断言，另渲染真正的 `6/8` 3+3 用例复核：两组各覆盖三根符干、`flags = 0`。
 
 ## 回归与发布口径
 
