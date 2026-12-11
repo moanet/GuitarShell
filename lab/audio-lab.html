@@ -1791,7 +1791,7 @@ const {
     },
     {
       group: '音色（A0：四件乐器）',
-      id: 'a0p', title: 'A0 木吉他与钢琴', note: '同一句。A = 木吉他；B = 钢琴（加法合成 + 双段衰减 + 三根弦 ±4.5 音分失谐）。钢琴锚点在 48–59，这里的 E4(64) 会被加快约 1.6 倍，听高音是否变薄。',
+      id: 'a0p', title: 'A0 木吉他与钢琴', note: '同一句。A = 木吉他；B = 钢琴（加法合成 + 双段衰减，泛音上限按 6500/f0 裁，整体电平压 0.68）。钢琴锚点在 48–59，这里的 E4(64) 会被加快约 1.6 倍，听高音是否变薄。',
       a: [
         { voice: 'acoustic', midi: 45, seconds: 1.6 },
         { voice: 'acoustic', midi: 52, seconds: 1.6, delay: 0.18 },
@@ -1892,7 +1892,7 @@ const {
     },
     {
       group: '技巧（A1–A6、A10）',
-      id: 'a3', title: 'A3 Let Ring', note: 'sustain 走平台包络（peak×0.45 直线），听是否「一条平线」。',
+      id: 'a3', title: 'A3 Let Ring', note: 'A = 普通音长；B = sustain 长音（走延音循环段，收尾前落到 62%）。重点听中后段有没有基频抖、尾音是不自然。',
       a: { midi: 62, seconds: 1.8 },
       b: { midi: 62, seconds: 1.8, sustain: true }
     },
