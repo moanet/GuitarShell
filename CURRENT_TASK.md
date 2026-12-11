@@ -1,4 +1,4 @@
-# CURRENT_TASK-0.3.0-dev-audio（S0 + S1）
+# CURRENT_TASK-0.2.9-dev-audio
 
 - **状态**：S0 已完成（`57872c8`），等听感确认；S1 未开工（`0.3.0`）
 - **基线**：`0.2.9` / `versionCode 150`（2026-12-11 已发布）
@@ -80,4 +80,4 @@
 - 音频听感最终以用户真机为准；单测与试听台 A/B 只作为开发期判断，不代替真机验收。
 - 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs` 必须通过。
 - 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- S1（`0.3.0`）发布后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.0-dev-audio.md`，再按 S2 新建只含 S2 任务的 `CURRENT_TASK.md`。
+- S1（`0.3.0`）发布后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.2.9-dev-audio.md`，再按 S2 新建只含 S2 任务的 `CURRENT_TASK.md`。
