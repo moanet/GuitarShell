@@ -112,13 +112,18 @@ test('A0：渲染采样率取播放上下文，不写死 44100', () => {
 
 test('A0：三档力度各自归一到目标峰值，且没有 NaN', () => {
   clearVoiceLibraries();
+  // 电钢泛音少、能量集中在基频，同峰值下 RMS 比吉他高约 4.8 dB，渲染时压 0.78（见 synthFm 末尾）。
+  const levelTrim = (id) => (id === 'epiano' ? 0.78 : 1);
   TONE_LIBRARY.forEach((voice) => {
     const lib = renderVoiceLibrary(fakeContext(48000), voice.id);
     VOICE_TIERS.forEach((tier) => {
       const midi = voice.anchors[0].midi;
       const stats = statsOf(lib.buffers.get(`${midi}:${tier}`).buffer);
       assert.equal(stats.nan, 0, `${voice.id} ${tier} 出现 NaN`);
-      assert.ok(Math.abs(stats.peak - TIER_PEAK[tier]) < 0.02, `${voice.id} ${tier} 峰值 ${stats.peak}`);
+      assert.ok(
+        Math.abs(stats.peak - TIER_PEAK[tier] * levelTrim(voice.id)) < 0.02,
+        `${voice.id} ${tier} 峰值 ${stats.peak}`
+      );
       assert.ok(stats.rms > 0.005, `${voice.id} ${tier} 几乎是静音`);
     });
   });

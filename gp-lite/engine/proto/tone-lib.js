@@ -445,8 +445,9 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   const total = Math.max(1, Math.ceil(sampleRate * seconds));
   const out = new Float32Array(total);
   const rnd = mulberry32(seed);
-  // 恢复到最初的亮度（3.5/2.3/1.2）；基频被 J0 过零抹掉的问题改用「干基频 + 逐样本补偿」解决，不靠压指数。
-  const index0 = tier === 'ff' ? 3.5 : tier === 'mf' ? 2.3 : 1.2;
+  // 取向是「圆润」（参考 CP73 那类电钢）：指数只到 0.8–2.0，侧带少而柔，不追金属亮。
+  // 基频稳定性由「干基频 + J0 补偿」保证，与指数高低无关，可以放心压低。
+  const index0 = tier === 'ff' ? 2.0 : tier === 'mf' ? 1.35 : 0.8;
   const indexTau = 0.35 + (tier === 'ff' ? 0.25 : 0);
   const bodyTau = tier === 'ff' ? 1.9 : tier === 'mf' ? 1.5 : 1.15;
   const w = (2 * Math.PI * freq) / sampleRate;
@@ -468,14 +469,24 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
     const carrier = Math.sin(w * n + phase0 + index * mod);
     const comp = (dry + besselJ0(index0)) / (dry + besselJ0(index));
     const env = t < freezeAt ? Math.exp(-t / bodyTau) : envAtFreeze;
-    const tine = Math.sin(wTine * n) * Math.exp(-t / 0.055) * 0.5 * (tier === 'ff' ? 1.15 : 0.75);
-    out[n] = ((carrier + Math.sin(w * n + phase0) * dry) * comp * env + tine * env) * 0.6;
+    // 音叉只留一点点「叮」，衰减更短、电平更低：原来 0.5/-55 ms 是「颗粒」的主要来源。
+    const tine = Math.sin(wTine * n) * Math.exp(-t / 0.035) * 0.22 * (tier === 'ff' ? 1.15 : 0.75);
+    // 6 ms 淡入：去掉起音那一下「咔」，圆润的关键之一。
+    const attack = Math.min(1, t / 0.006);
+    out[n] = ((carrier + Math.sin(w * n + phase0) * dry) * comp * env + tine * env) * 0.6 * attack;
   }
 
-  const tame = biquad('lowpass', 6400, 0.6, sampleRate);
+  // 暖色：中低频（琴体）抬一点，3.5 kHz 一带压一点，再收低通——合起来是「圆」而不是「亮」。
+  [[250, 0.9, 1.8], [3500, 0.8, -2.0]].forEach(([f, q, gainDb]) => {
+    const filter = peaking(f, q, gainDb, sampleRate);
+    for (let i = 0; i < total; i += 1) out[i] = filter(out[i]);
+  });
+  const tame = biquad('lowpass', 5600, 0.6, sampleRate);
   for (let i = 0; i < total; i += 1) out[i] = tame(out[i]);
 
   normalizeTo(out, TIER_PEAK[tier]);
+  // 圆润版的 RMS 比吉他高约 4.8 dB（泛音少、能量集中在基频，峰均比低），压 0.78 让四件乐器响度接近。
+  for (let i = 0; i < total; i += 1) out[i] *= 0.78;
   out.decayTau = bodyTau;
   return out;
 }
