@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.8-dev-score-layout
 
-- **状态**：W1–W7 全部完成并推送 dev（`3e1fc05`），等用户指示是否归档
+- **状态**：W1–W11 全部完成并推送 dev（`3e1fc05` → `06fc886` → `198ec4a`）；用户明确**不归档**，继续追加细节
 - **基线**：`0.2.8` / `versionCode 149`（2026-12-11 已发布）
 - **上一档**：[docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md](docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md)
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
@@ -20,6 +20,10 @@
 | W5 | 技术行（标记上行） | P1 | 按 `TAB_MARKING_SPEC.md` §2 建技术行：`PM`/`sl.`/`h`/`p`/`vib.`/`T`/`AH` 等一律上行，去掉徽章白底 | m20 的闷音不再压线；16 分小节标记不压数字；技术行高度计入系统高度 | **已完成**（新建 `tab-tech-row.js`：PM / sl. / h / p / vib. / AH-NH-PH / 推弦幅度全部上行，谱内只留形状；系统高度按 9dp×行数预留） |
 | W6 | 返回时 logo 闪 | P1 | 主界面品牌图标从 192 PNG 改为内联 SVG，深浅两版走 CSS 变量；设置页同名图标不动 | 大谱（`难忘的一天 尾奏solo 新修指法 练习.gp`）返回 3 次不闪，小谱对照不回归 | **已完成**（`index.html` 品牌图标换为内联 SVG，路径直接取自 `docs/icon/icon-gShell-flat-light.svg` 的矢量路径，深浅两套颜色走 `--brand-tile` / `--brand-mark` / `--brand-cream`，切主题只换变量、不换图不重绘；设置页同名图标仍用 PNG） |
 | W7 | 回归口径补充 | P2 | 深色主题下 6 个渐变按钮逐一复核；调音器之外 4 个组件真机各打开一次 | 两项写进回归清单并在本轮跑一遍 | **已完成**（`RELEASE_CHECKLIST.md` §4.7 / §5 两项已写；真机已核 3 个渐变按钮 + 节拍器设置面板 / 练习记录 2 个组件。分享卡按钮「无响应」经用户确认为「无今日记录不可分享」，属正常；裁剪确认（自定义分享卡背景）用户确认正常；PDF 拆分报 `pdf-lib.esm.min.js` 动态引入失败已修，用户真机复验通过） |
+| W8 | 连音弧被目标品数字压断 | P0 | 勾弦 / 滑音弧的右端要完整可见，不被目标音的数字白底盖住 | `世外桃源.gp` m66 / m68 的 16 分勾弦 2-0，弧尾完整顶到数字边缘 | **已完成**（`06fc886`。弧与滑音线改为 `deferred`、在品数字之后绘制；`x2` 由 `next.x-(halfNext+2.4)` 放宽到 `- (halfNext+0.6)`，`arch` 下限提到 3） |
+| W9 | 稀疏长音小节被压成窄条 | P0 | 列数 ≤2 且含长时值的小节独占一行；整小节全音符不画符干（不再看着像四分音符） | `世外桃源.gp` A 轨 m40、m49 各自独占一行、无符干；m39 / m41 仍 16 列一行 | **已完成**（`06fc886`。`tab-layout.js` 新增 `isSparseLongMeasure()`，命中时 `naturalWidthOf()` 直接返回整行宽；`tab-render-svg.js` 新增 `isWholeNoteAttack()`，单列且时值满小节时不画符干） |
+| W10 | 装饰音击弦弧挂到前一个音 | P0 | 装饰音 0→2 击弦的短弧只连「装饰音到主音」，`h` 落在两者之间，不得拉长到前一个 0 | `世外桃源.gp` m30 第 4 拍：不出现跨列长弧；`h` 落在装饰音与主音之间 | **已完成**（`06fc886`。`graceCarriesLegato` 命中时改画短弧 `drawGraceSlur(..., { minSpan: 2.5 })`；`tab-tech-row.js` 新增 `graceLeadTicks()` / `itemAt` / `legatoPlacement()`，`h` 实测落 tick 1050 / 1410） |
+| W11 | 扫弦箭头被推到左邻列 | P0 | 箭头贴本列数字（方案 1），不再按列中点算法飘到左侧第一个音符上 | 真机 393dp 下 16 列小节箭头均匀交替、逐列贴数字 | **已完成**（`198ec4a`。`drawStrumArrows` 的 `mid` 由列中点改为 `clearOwn + 2.4`；三份黄金快照按新几何重写） |
 
 ## 已定口径（用户 2026-12-11 拍板）
 
@@ -45,6 +49,7 @@
 - `index.html:40` 的 `.brand-icon`、`js/services/app/theme.js:70-76` 的 `syncThemeImages`、`js/main.js:123` 的 `pageshow(persisted)`。
 - 测试：`sheet-layout-spacing.test.mjs`（改断言不删）、`sheet-s2-beat-grid.test.mjs`、`sheet-s3-beams.test.mjs`；引擎全量用 `node --test gp-lite/engine/tests/*.test.mjs`。
 - **2026-12-11 补记（打包链路）**：`build-player.mjs` / `build-editor.mjs` 的 `ORDER` 必须包含每个被 `MODULES[...]` 引用的模块。W5 新增的 `tab-tech-row.js` 漏登记，生成出的单文件在顶层解构时拿到 `undefined`，整页脚本中断、谱面停在「正在载入…」（引擎单测发现不了）。已补 `bundle-selftest.test.mjs` 静态断言：引用的模块必须都有定义，且两份单文件都要含技术行模块。
+- **2026-12-11 补记（样张宽度）**：谱面样张一律按真机宽度 `393dp` 渲染，不要用 `340`。`340` 时 16 列可用宽不足，`buildColumnAnchors()` 会触发松弛、把首列压到只剩 10dp 间距，箭头看起来「全挤在第一个音上」——这是画布伪影，不是代码问题，曾据此误判一轮。
 - **2026-12-11 补记（跨音标记居中 + PDF 路径）**：`tab-tech-row.js` 的 `noteTicksByString()` / `spanPlacement()` 让 `h` / `p` / `sl.` 取「起音与同弦下一个音」的 tick 中点、`sl.in` 取「前一个音与当前音」的中点，同弦无邻音时退回起音 tick；`techMarksForMeasure` 改返回 `{ tick, marks }`。`drawPalmMutes` 的箭头避让从「查本 tick 的箭头」改为「遍历该行所有箭头值」。`js/services/score/pdf-split.js` 的动态 `import` 服务层拆分后少退一级（`js/services/lib/` 不存在），已改 `../../lib/pdf-lib.esm.min.js`。
 
 ## 边界
