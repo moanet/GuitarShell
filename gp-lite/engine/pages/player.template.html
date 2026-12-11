@@ -896,17 +896,43 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .issues {
-    margin: 8px 2px 0;
-    padding: 8px 10px;
-    border-left: 3px solid var(--warn-line);
-    background: var(--warn-bg);
-    color: var(--warn-ink);
-    font-size: 12px;
-    line-height: 1.5;
-    border-radius: 8px;
+  /* 谱面告警收进「更多」底部：没有条目时整块不占高度 */
+  .more-issues {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 10px 0 12px;
+    border-top: 1px solid var(--line);
   }
-  .issues .err { color: var(--err); }
+  .more-issues[hidden] { display: none; }
+  .more-issue {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+  .more-issue.err { color: var(--err); }
+  /* 载入错误的一次性提示：必须叠在面板与遮罩之上 */
+  .page-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    z-index: 80;
+    max-width: min(320px, calc(100vw - 32px));
+    padding: 10px 14px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface-raised);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.45;
+    box-shadow: 0 10px 30px var(--shadow-color);
+    opacity: 0;
+    transform: translate(-50%, 8px);
+    pointer-events: none;
+    transition: opacity .18s, transform .18s;
+  }
+  .page-toast.show { opacity: 1; transform: translate(-50%, 0); }
   .viewer {
     position: relative;
     flex: 1 1 auto;
@@ -1195,7 +1221,6 @@
     <button class="ghost-btn" id="transport-toggle" type="button" aria-label="展开控制条" title="展开控制条"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
 
-  <div class="issues" id="issues" hidden></div>
   <div class="viewer" id="viewer">
     <div id="stage">
       <div id="spacer"><div id="window"></div></div>
@@ -1259,12 +1284,14 @@
     <a class="open-btn" id="edit" href="editor.html">编辑</a>
     <button class="open-btn" id="open" type="button">打开 .gtm / .cho</button>
   </div>
+  <div class="more-issues" id="more-issues" hidden></div>
   </div>
   <div class="sheet-foot">
     <button class="sheet-done" id="more-close" type="button">完成</button>
   </div>
 </div>
 
+<div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 <div class="app-mask" id="pair-mask" hidden></div>
 <div class="pair-panel" id="pair-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title" tabindex="-1">
   <div class="sheet-grabber" aria-hidden="true"></div>
@@ -1546,7 +1573,8 @@ const metaBpmUp = $('meta-bpm-up');
 const metaBpmReset = $('meta-bpm-reset');
 const trackSelect = createChoice('track', { kind: 'seg', title: '音轨', short: (label) => label.split(' · ')[0] });
 const statusEl = $('status');
-const issuesEl = $('issues');
+const issuesEl = $('more-issues');
+const pageToastEl = $('page-toast');
 const stage = $('stage');
 const spacer = $('spacer');
 const windowEl = $('window');
@@ -1990,22 +2018,47 @@ const DEV_DIAGNOSTICS = (() => {
   return /-dev\./.test(params.get('v') || '');
 })();
 
-function showIssues(issues) {
-  const visibleIssues = DEV_DIAGNOSTICS
-    ? issues
-    : issues.filter((issue) => String(issue.level || 'Info').toLowerCase() !== 'info');
-  if (!visibleIssues.length) {
+let announcedIssuesKey = null;
+let pageToastTimer = 0;
+
+function showPageToast(text) {
+  if (!pageToastEl) return;
+  pageToastEl.textContent = text;
+  pageToastEl.classList.add('show');
+  clearTimeout(pageToastTimer);
+  pageToastTimer = setTimeout(() => pageToastEl.classList.remove('show'), 2600);
+}
+
+/* 告警只写进「更多」底部，不再占谱面高度；返回过滤后真正显示的条目 */
+function setIssues(issues) {
+  const visible = DEV_DIAGNOSTICS
+    ? (issues || [])
+    : (issues || []).filter((issue) => String(issue.level || 'Info').toLowerCase() !== 'info');
+  if (!visible.length) {
     issuesEl.hidden = true;
     issuesEl.innerHTML = '';
-    return;
+    return visible;
   }
   issuesEl.hidden = false;
-  issuesEl.innerHTML = visibleIssues
+  issuesEl.innerHTML = visible
     .map((i) => {
       const code = i.code ? ` · ${escapeHtml(i.code)}` : '';
-      return `<div class="${i.level === 'Error' ? 'err' : ''}">${escapeHtml(i.level)}${code} · ${escapeHtml(i.message)}</div>`;
+      const err = String(i.level || '').toLowerCase() === 'error';
+      return `<div class="more-issue${err ? ' err' : ''}">${escapeHtml(i.level)}${code} · ${escapeHtml(i.message)}</div>`;
     })
     .join('');
+  return visible;
+}
+
+/* Error 只在新谱载入时提示一次：切变调夹 / 音色 / 循环不重复弹 */
+function announceIssues(visible, key) {
+  if (!key || key === announcedIssuesKey) return;
+  announcedIssuesKey = key;
+  const errors = (visible || []).filter((i) => String(i.level || '').toLowerCase() === 'error');
+  if (!errors.length) return;
+  showPageToast(errors.length === 1
+    ? errors[0].message
+    : `载入有 ${errors.length} 处错误，详情见「更多」`);
 }
 
 function hasTabLines(text) {
@@ -3982,7 +4035,7 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   syncCapoSection();
   syncPairPanel();
   document.title = `${title} · 播放`;
-  showIssues(issues);
+  announceIssues(setIssues(issues), sourceKey || name || title);
 
   stage.scrollTop = 0;
   renderWindow(true);
@@ -4491,7 +4544,7 @@ function buildChordPro(text, name = '', { resetSpeed = true, restore = true } = 
   titleEl.textContent = title;
   updateMeta();
   document.title = `${title} · 弹唱谱播放`;
-  showIssues(parsed.issues || []);
+  announceIssues(setIssues(parsed.issues || []), 'cho:' + title);
   stage.scrollTop = 0;
   renderChordProSheet();
   playBtn.textContent = '播放';
@@ -4579,7 +4632,7 @@ async function loadGpScore(scoreId) {
     document.title = 'GP 谱载入失败 · 播放';
     windowEl.innerHTML = `<div style="padding:48px 24px;text-align:center;color:var(--err);font-size:14px;line-height:1.8">${escapeHtml(err.message || String(err))}</div>`;
     spacer.style.height = 'auto';
-    showIssues([{ level: 'Error', code: 'GP_IMPORT', message: err.message || String(err) }]);
+    announceIssues(setIssues([{ level: 'Error', code: 'GP_IMPORT', message: err.message || String(err) }]), 'gp-error:' + Date.now());
     setStatus(`载入失败：${err.message || err}`);
     return null;
   }

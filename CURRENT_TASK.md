@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.7-dev-ui-beams
 
-- **状态**：待开工（2026-12-10 起草，未改代码）
+- **状态**：进行中（2026-12-11 P1、P2 已推 dev，P3 待开工）
 - **基线**：`0.2.7` / `versionCode 148`（已发布）
 - **上一档**：[docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md](docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md)
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
@@ -29,8 +29,8 @@ P1 与 P2 互不依赖，先做哪个都可以；P3 放最后，因为它是唯�
 
 | ID | 任务 | 优先级 | 目标 | 状态 |
 | -- | --- | --- | -- | -- |
-| P1 | 渐变主按钮去 1px 边框 | P1 | 浅 / 深色下所有暖金渐变主按钮顶边不再出现深色细线，按钮尺寸不变 | 待开工 |
-| P2 | 谱面告警条移入「更多」底部 | P1 | 谱面区不再出现告警块、不挤占视口；`Warn` / `Error` 收进「更多」底部，`Error` 另给一次性 toast | 待开工 |
+| P1 | 渐变主按钮去 1px 边框 | P1 | 浅 / 深色下所有暖金渐变主按钮顶边不再出现深色细线，按钮尺寸不变 | 已完成，已推 dev（0ec1f13） |
+| P2 | 谱面告警条移入「更多」底部 | P1 | 谱面区不再出现告警块、不挤占视口；`Warn` / `Error` 收进「更多」底部，`Error` 另给一次性 toast | 已完成，已推 dev |
 | P3 | 节奏符杠分组修正 | P0 | 前八后十六、前十六后八、附点八分 + 十六分正确连梁；休止不再被跨过；组内主梁连续 | 待开工 |
 
 ## 审计基线（2026-12-10）
@@ -169,6 +169,9 @@ P1 与 P2 互不依赖，先做哪个都可以；P3 放最后，因为它是唯�
 - 2026-12-10：P1 成因已用最小页面 + 像素采样钉死为「1px 边框被填成渐变末端色」，并核对 8 处受影响配方、2 处必须做尺寸补偿；深色同样存在、对比减半。
 - 2026-12-10：P3 现状用 `layoutTab` + `renderTabSVG` 跑 4/4 探针取证（前八后十六 `beams=2/flags=1`、附点八分 + 十六分 `beams=0/flags=3`、拍内夹休止 `beams=4`），确认根因是「`beams` 不等即 flush」与「休止不入分组表」。
 - 2026-12-10：用户确认两项口径——P3 短梁 45%（下限 5、上限 12，糊则降 35%）；P2 toast 多条 `Error` 合并计数、单条直显原文。已写入「已确认口径」与 P2 / P3 正文，任务书至此无待确认项。
+
+- 2026-12-11 P1 完成：8 处配方改 `border: 0`；`.play-btn` 用 `padding: 9px 12px`、`.btn-save` 用 `padding: 12px 11px` 补齐 1px，外框不变；`.btn-save` 选择器提到 `.editor-actions .btn-save`，否则会被 `.editor-actions button` 的 1px 压住。无头 Edge 4× 实测 8 处 `borderTop/Right/Bottom = 0px`，顶行与下一行像素差 ≤4（渐变本身的平滑过渡），`.play-btn` 与 `.ghost-btn` 同高、`.btn-save` 与 `.btn-reset` 同高（均 41px）。`check.mjs` 新增渐变主按钮守卫，反向注入 1px 边框能被拦下。提交 `0ec1f13`。
+- 2026-12-11 P2 完成：删除 `.issues` 样式与节点，`showIssues` 拆成 `setIssues`（写「更多」底部）+ `announceIssues`（按 sourceKey 去重的一次性 toast）。实测有 / 无告警时 `#viewer` 顶部都停在 139px；面板内容高 371 → 430（两条 16.5px 行）；toast z-index 80 高于面板 60 与遮罩 55，单条 Error 直显原文、多条合并计数。新增 `sheet-p2-issues.test.mjs` 9 项，引擎全量 170 项 0 失败。
 
 ## 回归与发布口径
 
