@@ -138,7 +138,7 @@ test('GPIF 记号：休止、附点、三连音、泛音、手掌闷音、切音
   assert.ok(svg.includes('dotted-mark'));
   assert.ok(svg.includes('tuplet-mark'));
   assert.ok(svg.includes('harmonic-marker'));
-  assert.ok(svg.includes('palm-mute'));
+  assert.ok(svg.includes('data-mark="PM"'), '手掌闷音应以 PM 进技术行');
   assert.ok(svg.includes('staccato-mark'));
   assert.ok(!svg.includes('NaN'));
 });

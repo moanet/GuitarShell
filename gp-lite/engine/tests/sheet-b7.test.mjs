@@ -45,7 +45,7 @@ E|--------|`);
   assert.equal(layout.issues.length, 0);
 });
 
-test('同系统 tie 目标音补出品数字和时值线', () => {
+test('同系统 tie 目标音不打印数字，但保留列位与时值线', () => {
   const { layout, svg } = render(`${TAB_HEAD}e|3~3-----|
 B|--------|
 G|--------|
@@ -54,8 +54,15 @@ A|--------|
 E|--------|`);
   assert.equal(count(svg, 'class="tie-target-note"'), 1);
   assert.equal(count(svg, 'class="rhythm-stem"'), 2, '源音和目标音应各有一根时值线');
-  assert.equal(count(svg, '>3</text>'), 2, '目标音应显示与源音相同的品数字');
+  assert.equal(count(svg, '>3</text>'), 1, 'tie 右侧音符不打印品数字（GTP 口径）');
   assert.equal(layout.issues.length, 0);
+
+  // 目标音位置仍有占位：几何上该列的 x 不受抑制影响
+  const marker = svg.split('\n').find((line) => line.includes('class="tie-target-note"'));
+  const box = layout.systems[0].measures[0];
+  const targetTick = Number(marker.match(/data-tick="([^"]+)"/)[1]);
+  const dataX = Number(marker.match(/data-x="([^"]+)"/)[1]);
+  assert.ok(Math.abs(dataX - layout.tickToX(box, targetTick)) < 0.3, '目标音列位仍按 tick 占位');
 });
 
 test('十六分小节不拆行：整小节一个 system，tie 画成一条整弧', () => {
@@ -94,8 +101,8 @@ E|----------------|`);
   const targetSystem = layout.systems[0];
   const targetArrowY1 = Number(arrows[8].match(/y1="([^"]+)"/)[1]);
   const targetArrowY2 = Number(arrows[8].match(/y2="([^"]+)"/)[1]);
-  assert.ok(Math.abs(targetArrowY1 - (targetSystem.stringY[1] - gap / 2)) < 0.2, '目标音扫弦应按单音起于 1 弦上方半线距');
-  assert.ok(Math.abs(targetArrowY2 - (targetSystem.stringY[1] + gap / 2)) < 0.2, '目标音扫弦应按单音止于 1 弦下方半线距');
+  assert.ok(Math.abs(targetArrowY1 - (targetSystem.stringY[1] - gap * 0.75)) < 0.2, '目标音扫弦应按单音起于 1 弦上方');
+  assert.ok(Math.abs(targetArrowY2 - (targetSystem.stringY[1] + gap * 0.75)) < 0.2, '目标音扫弦应按单音止于 1 弦下方');
 });
 
 test('同一 from_tick 多根弦都有源音 → 跳过并报“tie 源音歧义”', () => {

@@ -224,8 +224,8 @@ test('GPIF 技巧：谱面能画出 tie 弧、h 和 s，不产生 NaN', () => {
   const svg = renderTabSVG(score, layout);
   assert.ok(!svg.includes('NaN'));
   assert.ok(svg.includes('class="tie-arc"'));
-  assert.ok(svg.includes('>h</text>'));
-  assert.ok(svg.includes('>s</text>'));
+  assert.ok(svg.includes('data-mark="h"'), 'h 应进技术行');
+  assert.ok(svg.includes('data-mark="sl."') || svg.includes('class="slide-out-mark"'), '滑音应留线段并上标 sl.');
 });
 
 test('GP 导入报告：四类统计与音符、技巧、发声对得上', {

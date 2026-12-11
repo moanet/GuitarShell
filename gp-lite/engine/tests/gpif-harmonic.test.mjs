@@ -103,6 +103,6 @@ test('M12 泛音谱面：菱形保留，人工 / pinch 加 AH，360 宽无 NaN',
   const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));
   assert.ok(!svg.includes('NaN'));
   assert.equal((svg.match(/harmonic-marker/g) || []).length, 3);
-  assert.equal((svg.match(/harmonic-artificial-mark/g) || []).length, 2);
-  assert.equal((svg.match(/>AH</g) || []).length, 2);
+  assert.equal((svg.match(/harmonic-artificial-mark/g) || []).length, 0, '谱内不再写 AH 文字');
+  assert.equal((svg.match(/data-mark="AH"|data-mark="PH"/g) || []).length, 2, 'AH / PH 应进技术行');
 });

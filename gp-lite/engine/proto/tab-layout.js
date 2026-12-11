@@ -6,6 +6,7 @@ import { measuresPerLine } from './layout.js';
 import { diagramMetrics, TAB_DIAGRAM_SCALE } from './chord-library.js';
 import { capacityOf } from './model.js';
 import { tuningDisplayName } from './tuning.js';
+import { techRowCount, techRowHeight } from './tab-tech-row.js';
 
 export const TAB_LAYER = {
   chordHeight: 24,
@@ -332,6 +333,12 @@ function layoutTrack(score, options = {}) {
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
   const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, hasEndings, tuningLabel });
+  // W5：整谱统一的系统高度预留技术行空间（无标记时为 0，不影响旧版面）
+  const techRows = techRowCount(measures);
+  const techExtra = techRowHeight(techRows);
+  metrics.techRows = techRows;
+  metrics.techExtra = techExtra;
+  metrics.systemHeight += techExtra;
   const standardCapacityForScore = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacityForScore / 480);
   const changedMeter = (measure) => {
@@ -483,7 +490,9 @@ function layoutTrack(score, options = {}) {
     system.diagramTop = system.chordTop + metrics.chordRowHeight;
     system.strumTop = system.diagramTop + metrics.diagramRowHeight + metrics.chordToStaffGap;
     system.strumBottom = system.strumTop;
-    system.staffTop = system.strumTop;
+    // W5：技术行占用的高度在第 1 弦线与和弦区之间预留
+    system.techTop = system.strumTop;
+    system.staffTop = system.strumTop + (metrics.techExtra || 0);
     system.stringY = {};
     for (const k of system.strings) {
       system.stringY[k] = system.staffTop + (k - 1) * metrics.stringGap;

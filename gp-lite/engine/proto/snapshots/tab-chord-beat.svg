@@ -15,14 +15,14 @@
 <line x1="36" y1="86" x2="36" y2="166" stroke="#2b3037" stroke-width="1.5"/>
 <line x1="708" y1="86" x2="708" y2="166" stroke="#2b3037" stroke-width="1.5"/>
 <text x="38" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">1</text>
-<line class="strum-arrow" x1="52.6" y1="94" x2="52.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
-<path class="strum-head" d="M 52.6 82 L 47.1 94 L 58.1 94 Z" fill="#2b3037"/>
-<line class="strum-arrow" x1="210.6" y1="94" x2="210.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
-<path class="strum-head" d="M 210.6 170 L 205.1 158 L 216.1 158 Z" fill="#2b3037"/>
-<line class="strum-arrow" x1="368.6" y1="94" x2="368.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
-<path class="strum-head" d="M 368.6 82 L 363.1 94 L 374.1 94 Z" fill="#2b3037"/>
-<line class="strum-arrow" x1="526.6" y1="94" x2="526.6" y2="158" stroke="#2b3037" stroke-width="2.6"/>
-<path class="strum-head" d="M 526.6 170 L 521.1 158 L 532.1 158 Z" fill="#2b3037"/>
+<line class="strum-arrow" x1="60.6" y1="94" x2="60.6" y2="158" stroke="#2b3037" stroke-width="1.2"/>
+<path class="strum-head" d="M 60.6 86 L 57.1 94 L 64.1 94 Z" fill="#2b3037"/>
+<line class="strum-arrow" x1="218.6" y1="94" x2="218.6" y2="158" stroke="#2b3037" stroke-width="1.2"/>
+<path class="strum-head" d="M 218.6 166 L 215.1 158 L 222.1 158 Z" fill="#2b3037"/>
+<line class="strum-arrow" x1="376.6" y1="94" x2="376.6" y2="158" stroke="#2b3037" stroke-width="1.2"/>
+<path class="strum-head" d="M 376.6 86 L 373.1 94 L 380.1 94 Z" fill="#2b3037"/>
+<line class="strum-arrow" x1="534.6" y1="94" x2="534.6" y2="158" stroke="#2b3037" stroke-width="1.2"/>
+<path class="strum-head" d="M 534.6 166 L 531.1 158 L 538.1 158 Z" fill="#2b3037"/>
 <line class="rhythm-stem" x1="70" y1="170" x2="70" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="228" y1="170" x2="228" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <line class="rhythm-stem" x1="386" y1="170" x2="386" y2="192" stroke="#2b3037" stroke-width="1.2"/>

@@ -138,9 +138,11 @@ A|--------|--------|
 E|--------|--------|`);
   const out = renderTabSVG(s2, layoutTab(s2, { width: 720 }), {});
   assert.ok(out.includes('<path'), '击弦弧线缺失');
-  assert.ok(out.includes('>h<'), 'h 标记缺失');
-  assert.ok(out.includes('>p<'), 'p 标记缺失');
-  assert.ok(out.includes('>s<'), '滑音标记缺失');
+  // W5：h / p / sl. 文字统一上移到技术行，谱内只留弧线与线段
+  assert.ok(out.includes('data-mark="h"'), '技术行缺 h');
+  assert.ok(out.includes('data-mark="p"'), '技术行缺 p');
+  assert.ok(out.includes('data-mark="sl."'), '技术行缺 sl.');
+  assert.ok(!out.includes('>s</text>'), '谱内不应再出现 s 文字');
 });
 
 console.log('M3 · 节奏符干');
@@ -329,8 +331,8 @@ test('下扫箭头头在上、上扫头在下；竖线上下各多出半个线�
   const system = lay.systems[0];
   const gap = lay.metrics.stringGap;
   const apex = (line) => Number(line.match(/d="M [^ ]+ ([^ ]+)/)[1]);
-  assert.ok(Math.abs(apex(heads[0]) - (system.stringY[1] - gap / 2 - 12)) < 0.2, '下扫头应在 1 弦上方半线距处朝上');
-  assert.ok(Math.abs(apex(heads[1]) - (system.stringY[5] + gap / 2 + 12)) < 0.2, '上扫头应在 5 弦下方半线距处朝下');
+  assert.ok(Math.abs(apex(heads[0]) - (system.stringY[1] - gap / 2 - 8)) < 0.2, '下扫头应在 1 弦上方半线距处朝上');
+  assert.ok(Math.abs(apex(heads[1]) - (system.stringY[5] + gap / 2 + 8)) < 0.2, '上扫头应在 5 弦下方半线距处朝下');
   const firstLen = Math.abs(Number(arrows[0].match(/y2="([^"]+)"/)[1]) - Number(arrows[0].match(/y1="([^"]+)"/)[1]));
   assert.ok(Math.abs(firstLen - (system.stringY[5] - system.stringY[1] + gap)) < 0.2, '竖线应从 5 弦下方半线距到 1 弦上方半线距');
   const firstX = Number(arrows[0].match(/x1="([^"]+)"/)[1]);
@@ -358,15 +360,16 @@ E|----|`;
   assert.equal(arrows.length, 2);
   const system = lay.systems[0];
   const gap = lay.metrics.stringGap;
+  // 单弦扫弦兜底 1.5 弦距（上下各 0.75），避免退化成小三角
   for (const line of arrows) {
     const y1 = Number(line.match(/y1="([^"]+)"/)[1]);
     const y2 = Number(line.match(/y2="([^"]+)"/)[1]);
-    assert.ok(Math.abs(y1 - (system.stringY[1] - gap / 2)) < 0.2);
-    assert.ok(Math.abs(y2 - (system.stringY[1] + gap / 2)) < 0.2);
+    assert.ok(Math.abs(y1 - (system.stringY[1] - gap * 0.75)) < 0.2);
+    assert.ok(Math.abs(y2 - (system.stringY[1] + gap * 0.75)) < 0.2);
   }
   const apex = (line) => Number(line.match(/d="M [^ ]+ ([^ ]+)/)[1]);
-  assert.ok(Math.abs(apex(heads[0]) - (system.stringY[1] - gap / 2 - 12)) < 0.2, '单音下扫头应在上端朝上');
-  assert.ok(Math.abs(apex(heads[1]) - (system.stringY[1] + gap / 2 + 12)) < 0.2, '单音上扫头应在下端朝下');
+  assert.ok(Math.abs(apex(heads[0]) - (system.stringY[1] - gap * 0.75 - 8)) < 0.2, '单音下扫头应在上端朝上');
+  assert.ok(Math.abs(apex(heads[1]) - (system.stringY[1] + gap * 0.75 + 8)) < 0.2, '单音上扫头应在下端朝下');
 });
 
 test('十六分扫弦不拆行：两种宽度都整小节一行，全部用大箭头', () => {
