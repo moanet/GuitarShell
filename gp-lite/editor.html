@@ -8397,10 +8397,19 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
     for (const item of strums) {
       const data = item.kind.strum;
       const { highString, lowString } = strumSpanStrings(box, item, tieTargets);
-      const yTop = system.stringY[highString] ?? system.stringY[1];
-      const yBottom = system.stringY[lowString] ?? system.stringY[6];
-      // 上下各留半弦距；单弦扫弦兜底 1.5 弦距，避免退化成小三角
-      const spanPad = highString === lowString ? gap * 0.75 : halfGap;
+      // 和弦式扫弦（≥4 根弦且贴到外沿）铺到谱表上下边：
+      // 只到第 4 弦收尾时，竖线会被这一列 4 个品数字的白底切成几段，看着像“没有线”。
+      const covered = lowString - highString + 1;
+      let spanTop = highString;
+      let spanBottom = lowString;
+      if (covered >= 4 && (highString <= 1 || lowString >= 6)) {
+        spanTop = 1;
+        spanBottom = 6;
+      }
+      const yTop = system.stringY[spanTop] ?? system.stringY[1];
+      const yBottom = system.stringY[spanBottom] ?? system.stringY[6];
+      // 单弦兜底 1.5 弦距；多弦只出 1.5dp，别扎进下方符干区
+      const spanPad = spanTop === spanBottom ? gap * 0.75 : 1.5;
       const lineTop = yTop - spanPad;
       const lineBottom = yBottom + spanPad;
 
@@ -8413,14 +8422,16 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       // 箭头落在「本列数字右边缘」与「下一列数字左边缘」之间的中点：
       // 列距不等（16 分与 8 分混排）时，按最近列距算一半会偏向左边那一列。
       const nextX = nextColumnX(box, item.tick, columnX, layout);
+      const prevX = prevColumnX(box, item.tick, columnX, layout);
       const halfNext = (metrics.fretFontSize || 12) * 0.34 + 1.5;
       const clearOwn = halfLabel + 1.5 + headW / 2;
-      const offset = nextX
-        ? Math.min(
-            Math.max(((nextX - columnX) - halfLabel - halfNext) / 2 + halfLabel, clearOwn),
-            nextX - columnX - halfNext - headW / 2 - 1
-          )
-        : clearOwn + 1.5;
+      // 上界要同时避开右侧一列和左侧一列的数字：落在左列数字底色上，
+      // 竖线会被那块白底吃掉，只剩箭头（四分音符那一列最容易中招）。
+      const upperRight = nextX ? nextX - columnX - halfNext - headW / 2 - 1 : Infinity;
+      const upperLeft = prevX ? columnX - prevX - halfNext - headW / 2 - 1 : Infinity;
+      const upper = Math.min(upperRight, upperLeft);
+      const mid = nextX ? ((nextX - columnX) - halfLabel - halfNext) / 2 + halfLabel : clearOwn + 1.5;
+      const offset = Math.max(clearOwn, Math.min(mid, Math.max(upper, clearOwn)));
       const numberInset = box.measureNumber
         ? String(box.measureNumber).length * (metrics.measureNumberFontSize || 10) * 0.6 + 8
         : 2;
@@ -8463,6 +8474,19 @@ function nextColumnX(box, tick, columnX, layout) {
     if (x > columnX + 0.5 && (next === null || x < next)) next = x;
   }
   return next;
+}
+
+// 左侧最近一列的 x（没有更左的列时返回 null）
+function prevColumnX(box, tick, columnX, layout) {
+  let prev = null;
+  for (const other of box.measure.items || []) {
+    const name = Object.keys(other.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck' && name !== 'strum') continue;
+    if (other.tick === tick) continue;
+    const x = layout.tickToX(box, other.tick);
+    if (x < columnX - 0.5 && (prev === null || x > prev)) prev = x;
+  }
+  return prev;
 }
 
 // 与左右相邻发音列的最近距离，用来判断这一列能给出多少横向空间
@@ -8784,7 +8808,10 @@ function inSegment(box, tick) {
 }
 
 function attackX(box, tick, layout) {
-  return layout.tickToX(box, tick);
+  const x = layout.tickToX(box, tick);
+  // 行末最后一列（16 分收尾）会贴到小节线，留 10dp 让两位数字也落在框内
+  const right = box.x + box.width - 10;
+  return Math.min(x, right);
 }
 
 // 休止：用矢量符号画在谱面中线上，不再留空白占位。
