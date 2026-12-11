@@ -1,30 +1,37 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.2.8-dev-score-layout
 
-> 状态：空闲（无进行中的阶段任务）
-> 基线：`0.2.8` / `versionCode 149`（已发布）
-> 上一档：[docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md](docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md)
-> 依据：[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[TASK.md](TASK.md)
+- **状态**：已立项，任务表定稿，未开工
+- **基线**：`0.2.8` / `versionCode 149`（2026-12-11 已发布）
+- **上一档**：[docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md](docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md)
+- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 
-## 当前阶段
+## 本档目标
 
-无。下一阶段任务在讨论定稿后再写入本文件的阶段任务表。
+两件用户真机报出的问题：扫弦谱一小节被拆成多行（`世外桃源.gp` A 轨 17–57）、从 GP 谱返回主界面时左上角 logo 闪一下（大谱更明显）。配套补一份 16 分样谱与回归口径。目标版本未定，不预占版本号。
 
 ## 阶段任务表
 
-| ID | 任务 | 优先级 | 目标 | 状态 |
-| -- | --- | --- | -- | -- |
+| ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| W1 | 扫弦谱行宽重构 | P0 | 废掉「52px/列 估预算 + `anySplit` 全局降级成一小节一行」这套机制，改为按内容算列宽 + 行级装箱 | 一小节不跨行；≤8 列小节每行 ≥2 个；16 列密集小节 1 个/行；列宽 ≥13px、呼吸缝 ≥1.5px；`世外桃源.gp` A 轨 17–57 逐行核对 | 待开始 |
+| W2 | 返回时 logo 闪 | P1 | 主界面品牌图标从 192 PNG 改为内联 SVG，深浅两版走 CSS 变量；设置页同名图标不动 | 大谱（`难忘的一天 尾奏solo 新修指法 练习.gp`）返回 3 次不闪，小谱对照不回归 | 待开始 |
+| W3 | 补 16 分样谱 | P2 | 新建 `test-beams-mixed.gtm`，覆盖 16 分连梁、混合密度密排、双附点 | 进引擎测试用例，作为符杠与列宽的共同回归样本 | 待开始 |
+| W4 | 回归口径补充 | P2 | 深色主题下 6 个渐变按钮逐一复核；调音器之外 4 个组件真机各打开一次 | 两项写进回归清单并在本轮跑一遍 | 待开始 |
 
-## 待排期（来自 TASK.md 第 4 节）
+## 已定口径（用户 2026-12-11 拍板）
 
-| ID | 项目 | 说明 |
-| -- | --- | -- |
-| A1 | 推弦音频专项 | 预制推弦、推弦、释放的实际听感 |
-| A2 | 揉弦音频专项 | 普通揉弦的深度与速率 |
-| A3 | Let Ring 自然衰减 | 延音与衰减包络 |
-| A4 | Ghost 弱化听感 | 闷音的力度与音色 |
-| A5 | 震音音频专项 | 震音 / 装饰音的实际发声 |
-| A6 | 泛音音色专项 | 人工泛音、自然泛音音色（建议 A6 → A5 → A2/A1 → A3/A4） |
-| C6 | AI 识谱 | 悬置，未排期 |
+1. 扫弦箭头先出一版：`stroke 1.4` / 长 `11` / 宽 `9`，上下一组共用同一 x；同时出 `1.2 / 1.4 / 1.6` 三档样张，看图再定档。
+2. 行尾剩余空白**平均摊到小节间隙**（行两端对齐），先按这个试，视觉上跳再改为按比例分配。
+3. 16 分密集小节**1 小节/行**，先按这个排，手机上看着太散再改成 1–2 小节/行。
+4. 布局断言**可以改，不能删**；`sheet-layout-spacing.test.mjs` 的 3px 呼吸缝判据必须保留等价断言。
+5. 列宽不要求跨小节一致：单元格按时间比例、字形宽固定、`13px` 最小宽兜底；同一小节内不同拍的间距本来就不同。
+
+## 技术落点
+
+- `gp-lite/engine/proto/tab-layout.js`：`segCount`（约 350–364 行）的 `maxCols = floor(tools / 52)`、`anySplit` 与 `maxPerLine`（约 365–370 行）、`hasStrumInScore` 铺满宽度（约 443–446 行）；新增 `measureNaturalWidth`、行级装箱、L0–L2 降级阶梯。
+- `gp-lite/engine/proto/tab-render-svg.js`：扫弦箭头绘制（粗细、长度、上下箭头共 x）。
+- `index.html:40` 的 `.brand-icon`、`js/services/app/theme.js:70-76` 的 `syncThemeImages`、`js/main.js:123` 的 `pageshow(persisted)`。
+- 测试：`sheet-layout-spacing.test.mjs`（改断言不删）、`sheet-s2-beat-grid.test.mjs`、`sheet-s3-beams.test.mjs`；引擎全量用 `node --test gp-lite/engine/tests/*.test.mjs`。
 
 ## 边界
 
@@ -36,3 +43,15 @@
   5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
 - 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
 - `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改。
+
+## 待排期（来自 TASK.md 第 4 节）
+
+| ID | 项目 | 说明 |
+| --- | --- | --- |
+| A1 | 推弦音频专项 | 预制推弦、推弦、释放的实际听感 |
+| A2 | 揉弦音频专项 | 普通揉弦的深度与速率 |
+| A3 | Let Ring 自然衰减 | 延音与衰减包络 |
+| A4 | Ghost 弱化听感 | 闷音的力度与音色 |
+| A5 | 震音音频专项 | 震音 / 装饰音的实际发声 |
+| A6 | 泛音音色专项 | 人工泛音、自然泛音音色（建议 A6 → A5 → A2/A1 → A3/A4） |
+| C6 | AI 识谱 | 悬置，未排期 |
