@@ -145,6 +145,19 @@ test('6/8 仍按 3+3 分组，跨组不连梁', () => {
   assert.ok(beams[1].x > beams[0].x + beams[0].w, '两组之间留出断口');
 });
 
+test('记谱时值优先：duration 缺失时也不把三连音画成四分', () => {
+  const items = [0, 160, 320].map((tick) => {
+    const item = tupletNote(tick, 0);
+    item.notated = 240;
+    return item;
+  });
+  const { flags, rows, stems, beams } = render(meter(4, 4), items);
+  assert.equal(stems.length, 3);
+  assert.equal(rows.length, 1, '八分三连音按记谱时值只画一道梁');
+  assert.equal(flags, 0);
+  assert.ok(near(beams[0].x, stems[0]) && near(beams[0].x + beams[0].w, stems[2]));
+});
+
 // 三连音：八分三连音总时长压满一拍，第三个音常正好落在拍组边界上（如 0/240/480 的 3:2），
 // 若只按拍组切梁就会把第三个音孤立成单符尾。同一个 tuplet 实例内必须连成一梁。
 function tupletNote(tick, duration, num = 3, den = 2) {

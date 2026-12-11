@@ -774,14 +774,15 @@ function collectAttacks(box, tieTargets = []) {
       .map((target) => target.tick)
   );
 
-  const addAttack = (tick, duration = 0, dots = 0, tuplet = null) => {
+  const addAttack = (tick, duration = 0, dots = 0, tuplet = null, notated = 0) => {
     const prev = byTick.get(tick);
     if (!prev) {
-      byTick.set(tick, { tick, duration: Number(duration) || 0, dots, tuplet: tuplet || null });
+      byTick.set(tick, { tick, duration: Number(duration) || 0, dots, tuplet: tuplet || null, notated: Number(notated) || 0 });
       return;
     }
     prev.duration = Math.max(prev.duration || 0, Number(duration) || 0);
     prev.dots = Math.max(prev.dots || 0, dots);
+    prev.notated = Math.max(prev.notated || 0, Number(notated) || 0);
     if (!prev.tuplet && tuplet) prev.tuplet = tuplet;
   };
 
@@ -802,7 +803,8 @@ function collectAttacks(box, tieTargets = []) {
       item.tick,
       item.duration,
       dottedOf ? Math.max(1, Number(dottedOf.dotted?.count) || 1) : 0,
-      tupletOf ? tupletOf.tuplet : null
+      tupletOf ? tupletOf.tuplet : null,
+      Number(item.notated) || 0
     );
   }
 
@@ -811,12 +813,13 @@ function collectAttacks(box, tieTargets = []) {
     const next = attacks[i + 1] ? attacks[i + 1].tick : segEnd(box);
     // 以音符自身时值判断符尾数量；只有导入层缺失时值时才退回“到下一根符干”的间距。
     const base = attack.duration > 0 ? attack.duration : next - attack.tick;
-    // 三连音的 ticks 已被压缩（八分三连音 240 → 160），判符尾要还原成记谱时值
+    // 符尾层数看记谱时值：导入层给了 notated 就直接用（三连音的 ticks 已被压缩，
+    // 且有的文件 duration 缺失 / 不可靠）；没有时再按 tuplet 比例还原
     const tuplet = attack.tuplet;
-    const notated = tuplet
+    const fallback = tuplet
       ? base * ((Number(tuplet.num) || 3) / (Number(tuplet.den) || 2))
       : base;
-    attack.beams = beamCount(notated);
+    attack.beams = beamCount(attack.notated > 0 ? attack.notated : fallback);
   });
   assignTupletRuns(attacks);
   return attacks;

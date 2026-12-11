@@ -731,10 +731,17 @@ function rhythmMarks(rhythm) {
   return { dots, tuplet: num > 0 && den > 0 ? { num, den } : null };
 }
 
-function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
+// 记谱时值（不含三连音压缩）：符尾层数、附点判断都以它为准
+function rhythmNotatedTicks(rhythm, marks = rhythmMarks(rhythm)) {
   if (!rhythm) return PPQ;
   let value = NOTE_VALUES[textOf(rhythm, 'NoteValue', 'Quarter')] || PPQ;
   if (marks.dots) value *= 2 - 0.5 ** marks.dots;
+  return Math.max(1, Math.round(value));
+}
+
+function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
+  if (!rhythm) return PPQ;
+  let value = rhythmNotatedTicks(rhythm, marks);
   if (marks.tuplet) value *= marks.tuplet.den / marks.tuplet.num;
   return Math.max(1, Math.round(value));
 }
@@ -1776,6 +1783,7 @@ export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) 
         const event = {
           tick,
           duration,
+          notated: rhythmNotatedTicks(rhythm, marks),
           dots: marks.dots,
           tuplet: marks.tuplet,
           beat,
@@ -1852,6 +1860,7 @@ export function parseGpif(xml, { trackIndex = null, trackIndexes = null } = {}) 
         const item = {
           tick,
           duration: entry.event.duration,
+          notated: entry.event.notated,
           voice: 0,
           kind: entry.kind,
           modifiers
