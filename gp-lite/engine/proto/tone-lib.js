@@ -28,7 +28,7 @@ export const TONE_LIBRARY = [
     id: 'acoustic',
     name: '木吉他',
     short: '木',
-    note: 'Karplus-Strong + 拨片噪声 + 琴体共振',
+    note: '加法弦模型 + 琴体 EQ + 6ms 拨片噪声',
     kind: 'pluck',
     anchors: GUITAR_ANCHORS
   },
@@ -36,7 +36,7 @@ export const TONE_LIBRARY = [
     id: 'electric',
     name: '电吉他',
     short: '电',
-    note: 'Karplus-Strong + 轻过载，尾音更长',
+    note: '加法弦模型 + 轻过载，尾音更长',
     kind: 'pluck',
     anchors: GUITAR_ANCHORS.map((anchor) => ({ ...anchor, seconds: Math.min(3, anchor.seconds * 1.15) }))
   },
@@ -175,6 +175,32 @@ function biquad(type, freq, q, sampleRate, gainDb = 0) {
   };
 }
 
+// RBJ peaking EQ：只抬/压一段，不像 bandpass 那样把整段频谱掐掉。
+function peaking(freq, q, gainDb, sampleRate) {
+  const A = Math.pow(10, gainDb / 40);
+  const w0 = (2 * Math.PI * Math.min(freq, sampleRate * 0.45)) / sampleRate;
+  const cos = Math.cos(w0);
+  const alpha = Math.sin(w0) / (2 * q);
+  const a0 = 1 + alpha / A;
+  const b0 = (1 + alpha * A) / a0;
+  const b1 = (-2 * cos) / a0;
+  const b2 = (1 - alpha * A) / a0;
+  const a1 = (-2 * cos) / a0;
+  const a2 = (1 - alpha / A) / a0;
+  let x1 = 0;
+  let x2 = 0;
+  let y1 = 0;
+  let y2 = 0;
+  return (x) => {
+    const y = b0 * x + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+    x2 = x1;
+    x1 = x;
+    y2 = y1;
+    y1 = y;
+    return y;
+  };
+}
+
 function peakOf(data) {
   let peak = 0;
   for (let i = 0; i < data.length; i += 1) {
@@ -191,77 +217,90 @@ function normalizeTo(data, target) {
   for (let i = 0; i < data.length; i += 1) data[i] *= gain;
 }
 
-// ---- 拨弦（木 / 电）：Karplus-Strong + 拨片噪声 + 琴体共振 ----
+// ---- 拨弦（木 / 电）：加法弦模型 + 琴体 peaking + 极短拨片噪声 ----
+// 旧版是 Karplus-Strong + 三级串联 bandpass 做琴体，实测谱心 229 Hz、800 Hz 以上能量 0%，
+// 听感是「竹筷子敲木头」。改成和钢琴同一套思路：泛音列完整、高次泛音衰减更快、
+// 琴体用 peaking（只抬几个峰，不掐掉整段），拨片噪声从 32 ms 缩到 6 ms。
 
-function synthPluck({ sampleRate, freq, seconds, tier, seed, electric = false }) {
+function synthString({ sampleRate, freq, seconds, tier, seed, electric = false }) {
   const total = Math.max(1, Math.ceil(sampleRate * seconds));
   const out = new Float32Array(total);
-  const period = Math.max(2, Math.round(sampleRate / freq));
   const rnd = mulberry32(seed);
-  const brightness = tier === 'ff' ? 0.62 : tier === 'mf' ? 0.46 : 0.34;
+  const bright = tier === 'ff' ? 1 : tier === 'mf' ? 0.72 : 0.45;
 
-  // 激励：一段低通噪声当「拨片扫过弦」的初始位移。
-  const line = new Float32Array(period);
-  let state = 0;
-  for (let i = 0; i < period; i += 1) {
-    const noise = rnd() * 2 - 1;
-    state = state * (1 - brightness) + noise * brightness;
-    line[i] = state;
+  // 拨弦点占弦长的比例：越靠桥，高次泛音越强、基频越薄；电吉他拨得更靠桥。
+  const pluckPos = electric ? 0.17 : 0.12;
+  // 基频 T60：低音弦长、高音弦短；电吉他整体更长（拾音器不需要靠箱体撑音量）。
+  const t60 = Math.min(6.5, Math.max(1.2, (electric ? 5.6 : 3.8) * Math.pow(196 / freq, 0.42)));
+  const tau1 = t60 / 6.9078;
+
+  // 泛音上限：木吉他 5 kHz、电吉他 6.5 kHz。再往上真实吉他里主要是拨片噪声，交给噪声段。
+  const limitFreq = Math.min(sampleRate * 0.42, electric ? 6500 : 5000);
+  const partials = Math.max(1, Math.min(28, Math.floor(limitFreq / freq)));
+
+  for (let k = 1; k <= partials; k += 1) {
+    // 拨弦点梳状缺失：位置 p 会把第 1/p、2/p… 次泛音掐掉，这是「弹在哪儿」的音色差别。
+    const comb = Math.abs(Math.sin(Math.PI * k * pluckPos));
+    if (k > 1 && comb < 0.1) continue;
+    const tilt = electric ? 0.8 : 0.88;
+    const amp = ((k === 1 ? 1 : Math.max(0.14, comb)) / Math.pow(k, tilt + 0.3 * (1 - bright))) * 0.55;
+    // 高次泛音先死：越高的泛音衰减越快，尾音才是「弦在响」而不是「全频一起淡出」。
+    const tauK = tau1 / (1 + (electric ? 0.4 : 0.52) * (k - 1));
+    const tauMul = Math.exp(-1 / Math.max(1, tauK * sampleRate));
+    const w = (2 * Math.PI * freq * k) / sampleRate;
+    const c = 2 * Math.cos(w);
+    // 相位随机（和钢琴同一套做法）。全对齐会让所有泛音在 t=0 叠成一个尖峰，
+    // 归一化被这个尖峰吃掉，稳态音就变薄，听感是「敲了一下木头」而不是「弦在响」。
+    const phase0 = rnd() * Math.PI * 2;
+    let y1 = Math.sin(phase0);
+    let y2 = Math.sin(phase0 - w);
+    let env = amp;
+    for (let n = 0; n < total; n += 1) {
+      const y = c * y1 - y2;
+      y2 = y1;
+      y1 = y;
+      out[n] += y * env;
+      env *= tauMul;
+    }
   }
-  // 拨弦位置：靠桥拾音会造成偶次谐波凹陷，电吉他更明显。
-  const pluckOffset = electric ? Math.max(1, Math.round(period * 0.18)) : Math.max(1, Math.round(period * 0.12));
 
-  // 结尾衰减到 ~5%：弦越短、需要保留的时间越长，循环增益越大。
-  const loopGain = Math.pow(0.05, 1 / Math.max(1, freq * seconds));
-  const dampA = tier === 'ff' ? 0.42 : tier === 'mf' ? 0.5 : 0.56;
-
-  let idx = 0;
-  for (let n = 0; n < total; n += 1) {
-    const cur = line[idx];
-    const next = line[(idx + 1) % period];
-    const comb = 0.72 * cur - 0.28 * line[(idx + period - pluckOffset) % period];
-    const fed = loopGain * ((1 - dampA) * cur + dampA * next);
-    line[idx] = fed;
-    out[n] = 0.6 * cur + 0.4 * comb;
-    idx = (idx + 1) % period;
-  }
-
-  // 琴体共振：木吉他三个峰，电吉他更薄一点。
-  const bodySpec = electric
-    ? [[120, 1.3, 3], [330, 1.8, 2]]
-    : [[100, 1.9, 5], [205, 2.4, 4], [400, 2.2, 2.5]];
-  const stage = out;
+  // 琴体：并联 peaking，只抬 90–500 Hz 的木箱峰，其余频段原样通过。
+  const bodySpec = electric ? [[95, 1.1, 2.0]] : [[98, 1.0, 3.4], [210, 1.3, 2.6], [430, 1.15, 2.0]];
   bodySpec.forEach(([f, q, gainDb]) => {
-    const filter = biquad('bandpass', Math.min(sampleRate * 0.45, f), q, sampleRate, gainDb);
-    for (let i = 0; i < total; i += 1) stage[i] = filter(stage[i]);
+    const filter = peaking(f, q, gainDb, sampleRate);
+    for (let i = 0; i < total; i += 1) out[i] = filter(out[i]);
   });
-  for (let i = 0; i < total; i += 1) out[i] = 0.62 * out[i] + 0.38 * stage[i];
 
-  // 拨片噪声：25–40 ms，决定「指尖/拨片触弦」能不能听出来。
-  const pickMs = electric ? 26 : tier === 'ff' ? 38 : 32;
-  const pickSamples = Math.round((pickMs / 1000) * sampleRate);
-  const pickLevel = (tier === 'ff' ? 0.1 : tier === 'mf' ? 0.062 : 0.034) * (electric ? 1.25 : 1);
-  const pickHigh = biquad('highpass', electric ? 2400 : 1900, 0.8, sampleRate);
-  const pickLow = biquad('lowpass', electric ? 9000 : 6800, 0.7, sampleRate);
-  for (let i = 0; i < pickSamples && i < total; i += 1) {
-    const decay = Math.pow(1 - i / pickSamples, 2.4);
+  // 拨片噪声：6 ms（电吉他 4 ms）。旧版 32 ms 把噪声铺成一段「敲击」，是筷子感的另一半。
+  const pickMs = electric ? 4 : 6;
+  const pickSamples = Math.min(total, Math.round((pickMs / 1000) * sampleRate));
+  const pickLevel = (tier === 'ff' ? 0.16 : tier === 'mf' ? 0.1 : 0.055) * (electric ? 0.85 : 1);
+  const pickHigh = biquad('highpass', 1100, 0.7, sampleRate);
+  const pickLow = biquad('lowpass', electric ? 8000 : 6000, 0.7, sampleRate);
+  for (let i = 0; i < pickSamples; i += 1) {
+    const decay = Math.pow(1 - i / pickSamples, 3);
     out[i] += pickLow(pickHigh(rnd() * 2 - 1)) * pickLevel * decay;
   }
 
   if (electric) {
-    // 轻过载：软饱和 + 6 kHz 以上削掉，避免「毛刺感」。
-    // tanh 用 Padé 近似（x(27+x²)/(27+9x²)），逐样本调 Math.tanh 在电吉他 18 个 buffer 上是明显开销。
-    const drive = 1.9;
-    const shape = 2.9;
-    const tame = biquad('lowpass', 6200, 0.7, sampleRate);
+    // 轻过载 + 中频稍微挖一点（clean 音色）。tanh 用 Padé 近似，逐样本 Math.tanh 太慢。
+    const drive = 1.1;
+    const tame = biquad('lowpass', 7200, 0.7, sampleRate);
+    const scoop = peaking(480, 1.0, -2.5, sampleRate);
     for (let i = 0; i < total; i += 1) {
-      const x = out[i] * drive;
+      const x = out[i] * drive * 1.9;
       const sat = (x * (27 + x * x)) / (27 + 9 * x * x);
-      out[i] = tame(sat / shape);
+      out[i] = tame(scoop(sat / 1.9));
     }
   } else {
-    const tame = biquad('lowpass', 7600, 0.7, sampleRate);
+    const tame = biquad('lowpass', 8200, 0.6, sampleRate);
     for (let i = 0; i < total; i += 1) out[i] = tame(out[i]);
+  }
+
+  // 极端高音可能一个泛音都放不下，兜底基频正弦，避免整条 buffer 静音。
+  if (peakOf(out) < 1e-6) {
+    const w = (2 * Math.PI * Math.min(freq, sampleRate * 0.4)) / sampleRate;
+    for (let n = 0; n < total; n += 1) out[n] = Math.sin(w * n) * Math.exp(-(n / sampleRate) / tau1);
   }
 
   normalizeTo(out, TIER_PEAK[tier]);
@@ -358,14 +397,14 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   return out;
 }
 
-const SYNTHS = { pluck: synthPluck, piano: synthPiano, fm: synthFm };
+const SYNTHS = { pluck: synthString, piano: synthPiano, fm: synthFm };
 
 // ---- 渲染 ----
 
 function renderOne({ sampleRate, voice, midi, tier, seconds }) {
   const freq = midiToFreq(midi);
   const seed = Math.round(midi * 97 + VOICE_TIERS.indexOf(tier) * 13 + voice.id.length * 31 + (voice.id === 'electric' ? 7 : 0));
-  const synth = SYNTHS[voice.kind] || synthPluck;
+  const synth = SYNTHS[voice.kind] || synthString;
   return synth({ sampleRate, freq, seconds, tier, seed, electric: voice.id === 'electric' });
 }
 
