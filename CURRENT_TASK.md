@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.9-dev-audio
 
-- **状态**：S0 已完成（`57872c8`）；S1 代码全部落地并推 dev（`e1fa0f2` / `84c9dbf`），A0 听感在试听台 9 次迭代后收口，lead 微调（`8ed1b05`）待复听；真机未验、未出包（`0.3.0`）
+- **状态**：S1 已完成并发布 `0.3.0`（tag `v0.3.0`，Release `478571469`，versionCode 151）。本档可归档，下一步按 §2 建 S2 档
 - **基线**：`0.2.9` / `versionCode 150`（2026-12-11 已发布）
 - **上一档**：[docs/archive/0.2.X/CURRENT_TASK-0.2.8-dev-score-layout.md](docs/archive/0.2.X/CURRENT_TASK-0.2.8-dev-score-layout.md)
 - **依据**：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)（§2 全阶段任务表、§3 逐项做法，唯一完整来源）、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
@@ -178,7 +178,11 @@
 
 - 反馈：「感觉好了很多，虽然音色不甚理想，但比之前要强不少，特别是木吉他分解和弦效果不错，算是验收通过了。」
 - 结论：**S1 真机验收通过**（用户本人，第 11 次试听，APK `GuitarShell-dev-20261212-0102-951b440.apk`）。音色仍是「可以在用」的水平，不作为阻塞项，后续可在 S2 的 A6 里顺带收。
-- 随后按用户指令出 `0.3.0` 正式包：CHANGELOG 切段（0.2.9 → 0.3.0）、bump 四处 + `package-lock` + README 徽标，提交 `1b29e6f`，从该提交构建 `dist/GuitarShell-0.3.0.apk`（4.96 MB，SHA-256 `75A4D744…403A`），已装真机（系统记录 `versionName 0.3.0` / `versionCode 151`），等用户复核。
+- 随后按用户指令出 `0.3.0` 正式包：CHANGELOG 切段（0.2.9 → 0.3.0）、bump 四处 + `package-lock` + README 徽标，提交 `1b29e6f`，从该提交构建 `dist/GuitarShell-0.3.0.apk`（4.96 MB，SHA-256 `75A4D744…403A`），已装真机（系统记录 `versionName 0.3.0` / `versionCode 151`）。
+- **发布完成（2026-12-12）**：用户复核通过并指令「发布」。
+  - `main` 由 `dev` fast-forward 到 `0253ccf`，APK 即从该提交构建（此后只有 CHANGELOG 回写提交，不影响包体）。
+  - tag `v0.3.0`，Release ID `478571469`（`https://github.com/moanet/GuitarShell/releases/tag/v0.3.0`），asset `GuitarShell-0.3.0.apk`（asset ID `866428026`，5,196,554 字节，digest 与本地 SHA-256 一致 `75a4d744…403a`）。
+  - CHANGELOG 已回写发布信息（`dbb9e4e`），`dev` 已追平 `main`，两条线一致。
 
 ### 尚未完成
 
