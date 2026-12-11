@@ -5,6 +5,8 @@ import { PPQ } from './model.js';
 import { tickToSeconds } from './tab-timeline.js';
 
 const EPSILON = 1e-6;
+// 起音聚合容差：同一时刻起音的音符串一起算一次起音（调度里会有几毫秒的取整误差）。
+const ATTACK_EPSILON = 0.002;
 const DEFAULT_TUNING = [64, 59, 55, 50, 45, 40]; // 1 弦到 6 弦，标准定弦
 const STRUM_STEP_SECONDS = 0.018; // 相邻弦 18 ms：手机上比 12 ms 更容易听出扫弦方向
 const ARPEGGIO_STEP_SECONDS = 0.06; // 琶音逐音 60 ms，明显慢于扫弦，仍落在同一拍内
@@ -204,6 +206,14 @@ export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } 
     }
 
     let letRingExtended = false;
+    // A7a：非延音音最多响到「同弦下一音起音」或本小节末，再与 8 s 绝对上限取小。
+    // tie / legato 走自己的合并逻辑，不能被这条截断。
+    if (!event.tieExtended && !event.legato) {
+      const sameString = Number.isFinite(note.nextOnsetTick) ? note.nextOnsetTick : null;
+      const measureEnd = Number.isFinite(note.measureEnd) ? note.measureEnd : null;
+      const limit = sameString == null ? measureEnd : (measureEnd == null ? sameString : Math.min(sameString, measureEnd));
+      if (limit != null && limit > note.tick) endTick = Math.min(endTick, limit);
+    }
     if (note.letRing) {
       const ringEnd = Math.min(note.measureEnd, note.nextOnsetTick ?? note.measureEnd);
       if (ringEnd > endTick) {
@@ -275,7 +285,8 @@ function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks =
 function eventSeconds(ticks, tempo, { palmMute = false, cut = false, sustain = false } = {}) {
   const seconds = Math.max(0.08, tickToSeconds(ticks, tempo));
   if (sustain) return seconds;
-  const cap = cut ? 0.12 : palmMute ? 0.18 : 0.5;
+  // A7a：非延音音不再有 0.5 s 全局上限，只保留 cut / palm_mute 的短促处理，另留 8 s 绝对上限。
+  const cap = cut ? 0.12 : palmMute ? 0.18 : 8;
   return Math.min(cap, seconds);
 }
 
@@ -751,6 +762,10 @@ export class AudioScheduler {
         const runtimeEvent = event.role === 'note'
           ? materializeEventForTempo(event, this.tempo, { loopEndTick: this.loop?.endTick })
           : event;
+        if (event.role === 'note') {
+          // L0：同一次起音的音数（两轨合计）。事件按 tick 升序，同一时刻的都在相邻位置。
+          runtimeEvent.attackCount = this.attackCountFrom(this.nextIndex, at, base);
+        }
         const create = event.role === 'note' ? this.createNote : this.createClick;
         const source = create ? create(when, runtimeEvent) : null;
         if (source) {
@@ -799,6 +814,20 @@ export class AudioScheduler {
       }
     });
     this.sources.clear();
+  }
+
+  // 从 index 起数「同一个起音时刻」还有几个音符（含当前这个），跨轨一起算。
+  // 只数开始时刻完全相同的音：扫弦 / 琶音的错开 18–60 ms 属于不同起音，不该被归一。
+  attackCountFrom(index, at, base) {
+    let count = 1;
+    for (let i = index; i < this.events.length; i += 1) {
+      const other = this.events[i];
+      const otherAt = this.startedAt + tickToSeconds(other.tick - base, this.tempo) +
+        (Number(other.offsetSeconds) || 0);
+      if (Math.abs(otherAt - at) > ATTACK_EPSILON) break;
+      if (other.role === 'note') count += 1;
+    }
+    return count;
   }
 }
 

@@ -172,16 +172,21 @@ export function createToneNote(context, voiceId, {
 
   const out = context.createGain();
   const peak = Math.max(0.0002, voice.level * Math.max(0.05, Number(level) || 1));
+  // L0：末段固定留一小段指数收尾（20–30 ms），长音不会在时值终点被"咔"一下截断。
+  const release = Math.min(0.03, Math.max(0.012, duration * 0.2));
+  const releaseStart = start + Math.max(0.02, duration - release);
   out.gain.setValueAtTime(0.0001, start);
   out.gain.exponentialRampToValueAtTime(peak, start + Math.min(voice.attack, duration * 0.4));
   if (sustain && duration >= 0.5) {
     // 延音线 / 连音不重新拨弦：起音后保留一个平台，结尾再快速收掉，避免长音在目标音前就衰减到听不见。
     const decayEnd = start + Math.min(0.24, Math.max(voice.attack + 0.02, duration * 0.3));
-    const holdUntil = start + Math.max(decayEnd - start + 0.02, duration - 0.06);
+    const holdUntil = Math.max(decayEnd, Math.min(releaseStart, start + duration - 0.02));
     out.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.45), decayEnd);
-    out.gain.setValueAtTime(Math.max(0.0002, peak * 0.45), Math.min(holdUntil, start + duration - 0.02));
+    out.gain.setValueAtTime(Math.max(0.0002, peak * 0.45), holdUntil);
     out.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   } else {
+    // 自然衰减到接近消失，再走 release 段收尾；短音上一取样几乎就是原来的形状。
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.12), releaseStart);
     out.gain.exponentialRampToValueAtTime(0.0001, start + duration);
   }
 
@@ -305,16 +310,18 @@ export function createToneNote(context, voiceId, {
         try { node.stop(when); } catch (_) { /* 已经停止 */ }
       });
     },
-    fadeOut: () => {
+    fadeOut: (releaseSeconds = 0.012) => {
+      // L0：复音超限时最早起音的先淡出，默认 40 ms（调用方传值），不影响正常收尾。
       const now = context.currentTime;
+      const span = Math.min(0.2, Math.max(0.008, Number(releaseSeconds) || 0.012));
       const current = Math.max(0.0001, Number(out.gain.value) || 0.0001);
       try {
         out.gain.cancelScheduledValues(now);
         out.gain.setValueAtTime(current, now);
-        out.gain.exponentialRampToValueAtTime(0.0001, now + 0.012);
+        out.gain.exponentialRampToValueAtTime(0.0001, now + span);
       } catch (_) { /* 参数已结束 */ }
       nodes.forEach((node) => {
-        try { node.stop(now + 0.016); } catch (_) { /* 已经停止 */ }
+        try { node.stop(now + span + 0.004); } catch (_) { /* 已经停止 */ }
       });
     }
   };

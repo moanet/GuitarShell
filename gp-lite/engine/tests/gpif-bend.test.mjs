@@ -86,8 +86,10 @@ test('GPIF 推弦：调度事件按推弦点改目标音高，起点不重复拨
   assert.equal(events.length, 1);
   assert.deepEqual(events[0].bends.map((item) => item.midi), [52, 54, 52]);
   assert.equal(events[0].bends[0].mode, 'step');
-  assert.ok(Math.abs(events[0].bends[1].atSeconds - 0.25) < 0.01);
-  assert.ok(Math.abs(events[0].bends[2].atSeconds - 0.4995) < 0.01);
+  // A7a 之后推弦点按音的实际时值等比展开（GP 里 BendOffset 是音符内的相对位置），不再被 0.5 s 压缩。
+  const span = events[0].durationSeconds;
+  assert.ok(Math.abs(events[0].bends[1].atSeconds - span * 0.5) < 0.01, `第二个推弦点应落在半程，实际 ${events[0].bends[1].atSeconds}`);
+  assert.ok(Math.abs(events[0].bends[2].atSeconds - span * 0.999) < 0.01);
 });
 
 test('GPIF 推弦：360 宽谱面画推弦标记且无 NaN', () => {

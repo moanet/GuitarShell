@@ -34,7 +34,7 @@ const TOKENS = [
   extractBlock(layoutCss, 'html[data-theme="light"]')
 ].join('\n');
 
-const ORDER = ['tone-voices.js'];
+const ORDER = ['audio-bus.js', 'tone-voices.js'];
 
 function transform(code) {
   const out = code.replace(/^export\s+/gm, '');

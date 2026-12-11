@@ -1348,6 +1348,7 @@ const {
 } = MODULES['practice-record.js'];
 const { PRACTICE_ORIENTATION, setPracticeOrientation } = MODULES['practice-orientation.js'];
 const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
+const { createAudioBus } = MODULES['audio-bus.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 const { tuningDisplayName } = MODULES['tuning.js'];
 
@@ -1946,9 +1947,14 @@ let playheadLine = null;
 let rafId = 0;
 let starting = false;
 let audioCtx = null;
+let audioBus = null;
 let masterLimiter = null;
 let noteBus = null;
 const trackBuses = [null, null];
+// L0：同时发声上限 12，超出时最早起音的先淡出 40 ms，保证峰值不叠穿。
+const MAX_ACTIVE_VOICES = 12;
+const VOICE_CAP_FADE_SECONDS = 0.04;
+let activeVoices = [];
 let scheduler = null;
 let schedulerTimer = 0;
 let lastEventStats = { total: 0, clicks: 0, notes: 0 };
@@ -2812,6 +2818,7 @@ function clearScheduler() {
     scheduler.stop();
     scheduler = null;
   }
+  clearActiveVoices();
 }
 
 function suspendAudio() {
@@ -2820,17 +2827,7 @@ function suspendAudio() {
 
 function getMasterLimiter() {
   if (!audioCtx) return null;
-  if (!masterLimiter) {
-    if (typeof audioCtx.createDynamicsCompressor !== 'function') return audioCtx.destination;
-    masterLimiter = audioCtx.createDynamicsCompressor();
-    masterLimiter.threshold.value = -6;
-    masterLimiter.knee.value = 0;
-    masterLimiter.ratio.value = 12;
-    masterLimiter.attack.value = 0.002;
-    masterLimiter.release.value = 0.1;
-    masterLimiter.connect(audioCtx.destination);
-  }
-  return masterLimiter;
+  return getAudioBus()?.input || audioCtx.destination;
 }
 
 // 50% 对齐旧版音符响度；0% 静音，100% 约 +12 dB。
@@ -2841,14 +2838,21 @@ function noteVolumeGain(percent) {
   return Math.pow(value / 50, 2);
 }
 
+// L0：总线在 audio-bus.js 里一次接好（干 85 / 湿 15 → 软膝压缩 → 软削波保护）。
+// click 接 bus.input（压缩器入口），不进 noteBus、不进混响、不参与归一。
+function getAudioBus() {
+  if (!audioCtx) return null;
+  if (!audioBus) {
+    audioBus = createAudioBus(audioCtx, { volume: noteVolumeGain(noteVolume) });
+    noteBus = audioBus.noteBus;
+    masterLimiter = audioBus.input;
+  }
+  return audioBus;
+}
+
 function getNoteBus() {
   if (!audioCtx) return null;
-  if (!noteBus) {
-    noteBus = audioCtx.createGain();
-    noteBus.gain.value = noteVolumeGain(noteVolume);
-    noteBus.connect(getMasterLimiter());
-  }
-  return noteBus;
+  return getAudioBus()?.noteBus || getMasterLimiter();
 }
 
 function applyNoteVolume(percent, immediate = false) {
@@ -2912,6 +2916,30 @@ function applyPairVolume(index, percent, immediate = false) {
   }
 }
 
+// L0 复音上限：活跃音超过 12 时，把最早起音的先淡出 40 ms。
+// 归一（1/√n）只让和弦不比单音吵太多，真正的峰值安全靠这条上限 + 软削波。
+function rememberVoice(note) {
+  if (!note) return;
+  activeVoices.push(note);
+  if (activeVoices.length > MAX_ACTIVE_VOICES) {
+    const doomed = activeVoices.splice(0, activeVoices.length - MAX_ACTIVE_VOICES);
+    doomed.forEach((voice) => {
+      try {
+        if (typeof voice.fadeOut === 'function') voice.fadeOut(VOICE_CAP_FADE_SECONDS);
+      } catch (_) { /* 已经停了 */ }
+    });
+  }
+}
+
+function releaseVoice(note) {
+  const index = activeVoices.indexOf(note);
+  if (index >= 0) activeVoices.splice(index, 1);
+}
+
+function clearActiveVoices() {
+  activeVoices = [];
+}
+
 function attachFadeOut(osc, gain) {
   osc.fadeOut = () => {
     const now = audioCtx.currentTime;
@@ -2951,7 +2979,8 @@ function makeNote(at, event) {
   if (midi == null) return null;
   if (firstNoteMidi == null) firstNoteMidi = midi;
   lastNoteMidi = midi;
-  const maxSeconds = event.sustain ? 8 : 0.5;
+  // A7a：不再有 0.5 s 全局截断，时值由调度器算好后原样发声，只保留 8 s 绝对上限。
+  const maxSeconds = 8;
   const seconds = Math.min(maxSeconds, Math.max(0.08, Number(event.durationSeconds) || 0.18));
   const bends = Array.isArray(event.bends)
     ? event.bends
@@ -2973,18 +3002,28 @@ function makeNote(at, event) {
     ? rawTrack
     : (currentTab?.primaryTrackIndex === 1 ? 1 : 0);
   const voice = pair ? (pairVoice[lane] || currentVoice) : currentVoice;
-  return createToneNote(audioCtx, voice, {
+  // L0 复音归一：同一次起音有 n 个音时，单音增益乘 1/√n（n 由调度器算定，起音即锁）。
+  const attackCount = Math.max(1, Number(event.attackCount) || 1);
+  const level = (Number(event.velocity) || 1) / Math.sqrt(attackCount);
+  const note = createToneNote(audioCtx, voice, {
     at,
     midi,
     seconds,
     destination: pair ? getTrackBus(lane) : getNoteBus(),
-    level: Number(event.velocity) || 1,
+    level,
     bends,
     trill,
     vibrato: event.vibrato || null,
     slideIn: event.slideIn || null,
     sustain: Boolean(event.sustain)
   });
+  if (note) {
+    rememberVoice(note);
+    if (typeof note.addEventListener === 'function') {
+      note.addEventListener('ended', () => releaseVoice(note), { once: true });
+    }
+  }
+  return note;
 }
 
 function voiceLabel(id = currentVoice) {

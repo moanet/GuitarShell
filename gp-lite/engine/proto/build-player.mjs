@@ -59,6 +59,7 @@ const ORDER = [
   'score-export.js',
   'tab-timeline.js',
   'audio-scheduler.js',
+  'audio-bus.js',
   'practice-session.js',
   'practice-loop.js',
   'practice-wakelock.js',

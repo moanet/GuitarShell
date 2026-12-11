@@ -154,6 +154,7 @@ pre {
 <script>
 (function () {
   const { TONE_VOICES, DEFAULT_TONE_VOICE, createToneNote } = MODULES['tone-voices.js'];
+const { createAudioBus, createReverbBuffer } = MODULES['audio-bus.js'];
 
   const $ = (id) => document.getElementById(id);
   const voiceSel = $('voice');
@@ -167,6 +168,7 @@ pre {
   const dump = $('dump');
 
   let ctx = null;
+  let bus = null;
   let master = null;
   let analyser = null;
   let live = [];
@@ -186,13 +188,14 @@ pre {
     if (!ctx) {
       const Ctor = window.AudioContext || window.webkitAudioContext;
       ctx = new Ctor();
-      master = ctx.createGain();
-      master.gain.value = Number(volInput.value);
       analyser = ctx.createAnalyser();
       analyser.fftSize = 2048;
       analyser.smoothingTimeConstant = 0.72;
-      master.connect(analyser);
       analyser.connect(ctx.destination);
+      // 和播放页同一条链：noteBus →（干 85 / 湿 15）→ 软膝压缩 → 软削波保护 → 分析器。
+      // 试听台挂同一份接线，六音同发会不会炸两边才是同一个结论。
+      bus = createAudioBus(ctx, { volume: Number(volInput.value), destination: analyser });
+      master = bus.noteBus;
       startDraw();
     }
     if (ctx.state === 'suspended') ctx.resume();
@@ -242,22 +245,12 @@ pre {
     }
   });
 
-  // ---- 混响：现场生成 0.9s 小房间 IR；只用于 click 干湿场景，确认 L0 里 click 必须走干声 ----
+  // ---- 混响：与播放页同一份 0.9s 小房间 IR；只用于 click 干湿场景，确认 L0 里 click 必须走干声 ----
   let reverbIR = null;
   function getReverbIR() {
     if (reverbIR) return reverbIR;
-    const seconds = 0.9;
-    const length = Math.max(1, Math.round(seconds * ctx.sampleRate));
-    const buffer = ctx.createBuffer(2, length, ctx.sampleRate);
-    for (let channel = 0; channel < 2; channel += 1) {
-      const data = buffer.getChannelData(channel);
-      for (let i = 0; i < length; i += 1) {
-        const decay = Math.pow(1 - i / length, 3.2);
-        data[i] = (Math.random() * 2 - 1) * decay * (channel === 0 ? 1 : 0.92);
-      }
-    }
-    reverbIR = buffer;
-    return buffer;
+    reverbIR = createReverbBuffer(ctx, 0.9);
+    return reverbIR;
   }
 
   function playClick(wet) {
@@ -275,9 +268,10 @@ pre {
       const convolver = ctx.createConvolver();
       convolver.buffer = getReverbIR();
       gain.connect(convolver);
-      convolver.connect(master);
+      convolver.connect(bus ? bus.input : master);
     } else {
-      gain.connect(master);
+      // 干声：直接进压缩器入口，绕开 noteBus 与混响——这就是播放页 click 的走法。
+      gain.connect(bus ? bus.input : master);
     }
     osc.start(at);
     osc.stop(at + 0.06);
@@ -314,6 +308,19 @@ pre {
       group: '链路与音色（L0 / A0）',
       id: 'click', title: 'click 干湿', note: 'A = click 干声直连主总线（正确做法）；B = 走 0.9s 小房间混响，听拖尾和糊。L0 加混响时 click 必须排除在外。',
       a: () => playClick(false), b: () => playClick(true)
+    },
+    {
+      group: '链路与音色（L0 / A0）',
+      id: 'poly', title: 'L0 六音同发（无归一 / 1√6 归一）', note: '六个音同一时刻起音。A = 每音 level 1（旧行为，6 份电平直加）；B = 每音 level 0.41（≈1/√6，L0 的归一口径）。两段都过同一条软膝压缩 + 软削波，听 A 是否发炸、B 是否还站得住。',
+      a: [
+        { midi: 40, seconds: 1.6 }, { midi: 47, seconds: 1.6 }, { midi: 52, seconds: 1.6 },
+        { midi: 56, seconds: 1.6 }, { midi: 59, seconds: 1.6 }, { midi: 64, seconds: 1.6 }
+      ],
+      b: [
+        { midi: 40, seconds: 1.6, level: 0.41 }, { midi: 47, seconds: 1.6, level: 0.41 },
+        { midi: 52, seconds: 1.6, level: 0.41 }, { midi: 56, seconds: 1.6, level: 0.41 },
+        { midi: 59, seconds: 1.6, level: 0.41 }, { midi: 64, seconds: 1.6, level: 0.41 }
+      ]
     },
     // ---- 音符时长：A7 的前置观察 ----
     {
