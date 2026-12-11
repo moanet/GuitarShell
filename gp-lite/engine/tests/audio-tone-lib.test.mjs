@@ -282,3 +282,13 @@ test('A0：createSampledNote 用 playbackRate 表达推弦与揉弦，不返回 
   assert.ok(connections.some(([, target]) => target === 'detune'), '揉弦应接到 detune 上（LFO → 深度 → detune）');
   clearVoiceLibraries();
 });
+test('A0：键盘音色带衰减时间常数，吉他不带（播放端据此补指数衰减）', () => {
+  clearVoiceLibraries();
+  const piano = renderVoiceLibrary(fakeContext(48000), 'piano');
+  const epiano = renderVoiceLibrary(fakeContext(48000), 'epiano');
+  const acoustic = renderVoiceLibrary(fakeContext(48000), 'acoustic');
+  assert.ok(piano.buffers.get('56:mf').decayTau > 0.5, '钢琴缺 decayTau');
+  assert.ok(epiano.buffers.get('56:mf').decayTau > 0.5, '电钢缺 decayTau');
+  assert.equal(acoustic.buffers.get('40:mf').decayTau, undefined, '吉他不需要 decayTau');
+  clearVoiceLibraries();
+});

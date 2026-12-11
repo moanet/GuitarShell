@@ -390,7 +390,7 @@ const {
     },
     {
       group: '音色（A0：四件乐器）',
-      id: 'a0p', title: 'A0 木吉他与钢琴', note: '同一句。A = 木吉他；B = 钢琴（初版参数：6/8/10 个泛音 + 双段衰减 + 5 ms 击弦噪声，只为循环去掉了非谐性与弦组失谐）。钢琴锚点在 48–59，这里的 E4(64) 会被加快约 1.6 倍，听高音是否变薄。',
+      id: 'a0p', title: 'A0 木吉他与钢琴', note: '同一句。A = 木吉他；B = 钢琴（6/8/10 个泛音 + 双段衰减，高次泛音衰得更快；延音段按同一时间常数在播放端继续衰减）。钢琴锚点在 48–59，这里的 E4(64) 会被加快约 1.6 倍，听高音是否变薄。',
       a: [
         { voice: 'acoustic', midi: 45, seconds: 1.6 },
         { voice: 'acoustic', midi: 52, seconds: 1.6, delay: 0.18 },
@@ -406,7 +406,7 @@ const {
     },
     {
       group: '音色（A0：四件乐器）',
-      id: 'a0e', title: 'A0 木吉他与电钢', note: '同一句。A = 木吉他；B = 电钢（FM 1:1，调制指数随力度 1.2–3.5，带音叉点击）。',
+      id: 'a0e', title: 'A0 木吉他与电钢', note: '同一句。A = 木吉他；B = 电钢（FM 1:1，调制指数 0.9–2.4 + 一条干基频锁住第一峰，带音叉点击）。',
       a: [
         { voice: 'acoustic', midi: 45, seconds: 1.6 },
         { voice: 'acoustic', midi: 52, seconds: 1.6, delay: 0.18 },
@@ -491,7 +491,7 @@ const {
     },
     {
       group: '技巧（A1–A6、A10）',
-      id: 'a3', title: 'A3 Let Ring', note: 'A = 普通音长；B = sustain 长音（走延音循环段，收尾前落到 62%）。重点听中后段有没有基频抖、尾音是不自然。',
+      id: 'a3', title: 'A3 Let Ring', note: 'A = 普通音长；B = sustain 长音（走延音循环段，按渲染时的衰减时间常数指数衰减）。重点听中后段有没有基频抖、尾音自然不自然。',
       a: { midi: 62, seconds: 1.8 },
       b: { midi: 62, seconds: 1.8, sustain: true }
     },
@@ -774,6 +774,28 @@ const {
         specCtx.fillRect(i * barW, specCv.height - h, Math.max(1, barW - 1), h);
       }
       specCtx.globalAlpha = 1;
+
+      // 横轴刻度（0–8 kHz，对数感不需要，按线性标注 1/2/4/6/8 kHz）：
+      // 只有柱子没有坐标时，没法判断「第一个峰」到底停在哪个频率。
+      specCtx.save();
+      specCtx.globalAlpha = 0.55;
+      specCtx.fillStyle = '#9a9aa2';
+      specCtx.strokeStyle = '#6b6b73';
+      specCtx.lineWidth = 1;
+      specCtx.font = '11px -apple-system, "Segoe UI", sans-serif';
+      specCtx.textAlign = 'center';
+      specCtx.textBaseline = 'top';
+      [0, 1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000].forEach((hz) => {
+        const x = (hz / 8000) * specCv.width;
+        specCtx.beginPath();
+        specCtx.moveTo(x, 0);
+        specCtx.lineTo(x, specCv.height);
+        specCtx.stroke();
+        if (hz % 1000 === 0 && hz > 0) {
+          specCtx.fillText(hz >= 1000 ? `${hz / 1000}k` : `${hz}`, Math.min(specCv.width - 8, Math.max(8, x)), 2);
+        }
+      });
+      specCtx.restore();
 
       // 静音时给一句提示，避免空白画布看起来像坏了
       if (peak < 0.002) {

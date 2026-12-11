@@ -370,9 +370,8 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
   // 那版的音色是用户第一次试听时评「比较接近真实」的。只做两处为循环服务的改动：
   // 非谐性归零、弦组失谐归零——两者都会让泛音不是 f0 的整数倍，延音循环就必然每圈跳相位。
   const inharmonicity = 0;
-  const slowTau = (tier === 'ff' ? 3.4 : tier === 'mf' ? 2.7 : 2.1) * Math.pow(2, -(Math.log2(freq / 130.81) * 0.22));
+  const slowTau = (tier === 'ff' ? 1.9 : tier === 'mf' ? 1.5 : tier === 'pp' ? 1.2 : 1.5) * Math.pow(2, -(Math.log2(freq / 130.81) * 0.22));
   const partials = tier === 'ff' ? 10 : tier === 'mf' ? 8 : 6;
-  const slowMul = Math.exp(-1 / (slowTau * sampleRate));
   const freezeN = Math.round(total * SUSPEND_AT);
 
   // 递归振荡器（y[n] = 2cos(w)·y[n-1] − y[n-2]）替代逐样本 Math.sin：
@@ -382,6 +381,8 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
     if (partialFreq > sampleRate * 0.42) break;
     const strings = [0];
     const amp = ((1 / Math.pow(k, 1.55 - 0.35 * bright)) * (k === 1 ? 0.85 : 1) * 0.5) / strings.length;
+    // 高次泛音衰得更快：所有泛音同速衰减的话，冻结点之后就是一条不变的谐波列，听感是管风琴。
+    const slowMulK = Math.exp(-1 / ((slowTau / (1 + 0.1 * (k - 1))) * sampleRate));
     const fastAmp = (0.5 * bright) / Math.pow(k, 1.1);
     const fastMul = Math.exp(-1 / ((0.1 + 0.02 * k) * sampleRate));
     const phase0 = rnd() * Math.PI * 2;
@@ -399,7 +400,7 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
         out[n] += y * (slow + fast) * amp;
         // 尾段冻结成稳态，延音循环才不会每圈把亮度「重启」一次。
         if (n < freezeN) {
-          slow *= slowMul;
+          slow *= slowMulK;
           fast *= fastMul;
         }
       }
@@ -423,6 +424,7 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
   }
 
   normalizeTo(out, TIER_PEAK[tier]);
+  out.decayTau = slowTau;
   return out;
 }
 
@@ -432,7 +434,8 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   const total = Math.max(1, Math.ceil(sampleRate * seconds));
   const out = new Float32Array(total);
   const rnd = mulberry32(seed);
-  const index0 = tier === 'ff' ? 3.5 : tier === 'mf' ? 2.3 : 1.2;
+  // 指数压到 2.4 以下：J0(2.4) 过零会把载波（基频）抹掉，基频随指数衰减先掉后涨，听感是第一个峰「落一下又弹起」。
+  const index0 = tier === 'ff' ? 2.4 : tier === 'mf' ? 1.5 : 0.9;
   const indexTau = 0.35 + (tier === 'ff' ? 0.25 : 0);
   const bodyTau = tier === 'ff' ? 1.9 : tier === 'mf' ? 1.5 : 1.15;
   const w = (2 * Math.PI * freq) / sampleRate;
@@ -450,13 +453,16 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
     const carrier = Math.sin(w * n + phase0 + index * mod);
     const env = t < freezeAt ? Math.exp(-t / bodyTau) : envAtFreeze;
     const tine = Math.sin(wTine * n) * Math.exp(-t / 0.055) * 0.5 * (tier === 'ff' ? 1.15 : 0.75);
-    out[n] = (carrier * env + tine * env) * 0.6;
+    // FM 1:1 在调制指数接近 2.4 时 zeroth 阶贝塞尔函数过零，载波（基频）会被抵到几乎为零，
+    // 随指数衰下去又涨回来——听感就是第一个峰「落一下又弹起」。补一条干基频锁住它。
+    out[n] = (carrier * env + Math.sin(w * n + phase0) * 1.0 * env + tine * env) * 0.6;
   }
 
   const tame = biquad('lowpass', 6400, 0.6, sampleRate);
   for (let i = 0; i < total; i += 1) out[i] = tame(out[i]);
 
   normalizeTo(out, TIER_PEAK[tier]);
+  out.decayTau = bodyTau;
   return out;
 }
 
@@ -486,7 +492,7 @@ export function renderVoiceLibrary(context, voiceId, { sampleRate } = {}) {
     const loop = makeSustainLoop(samples, rate, midiToFreq(midi));
     const buffer = context.createBuffer(1, samples.length, rate);
     buffer.getChannelData(0).set(samples);
-    buffers.set(`${midi}:${tier}`, { buffer, midi, tier, loopStart: loop?.loopStart, loopEnd: loop?.loopEnd });
+    buffers.set(`${midi}:${tier}`, { buffer, midi, tier, loopStart: loop?.loopStart, loopEnd: loop?.loopEnd, decayTau: samples.decayTau });
     bytes += samples.length * 4;
   });
   const elapsedMs = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - started;
@@ -556,7 +562,7 @@ export function pickSample(library, midi, tierOrVelocity) {
   const entry = library.buffers.get(`${best}:${pickedTier}`);
   if (!entry) return null;
   const semitones = Math.round(12 * Math.log2(rate) * 100) / 100;
-  return { buffer: entry.buffer, rate, sourceMidi: best, tier: pickedTier, semitones, loopStart: entry.loopStart, loopEnd: entry.loopEnd };
+  return { buffer: entry.buffer, rate, sourceMidi: best, tier: pickedTier, semitones, loopStart: entry.loopStart, loopEnd: entry.loopEnd, decayTau: entry.decayTau };
 }
 // ---- 播放：BufferSource + playbackRate / detune ----
 // 技巧全部沿用原来的语义，只是把「改振荡器频率」换成「改 playbackRate」：
@@ -660,11 +666,18 @@ export function createSampledNote(context, library, {
     source.loopStart = loopStart;
     source.loopEnd = loopEnd;
     out.gain.setValueAtTime(gainValue, start);
-    // 一条连续的衰减曲线，不要「先平台、再斜线」：平台结束处斜率突变，
-    // 听感像声音掉了一下又被托回来（电钢中前段的「落下又提上去」就是这一处）。
-    // 循环段本身是稳态，衰减只能靠播放端补，收尾前落到 62%。
-    const decayEnd = Math.max(start + 0.05, releaseStart);
-    out.gain.linearRampToValueAtTime(gainValue * 0.62, decayEnd);
+    // 循环段本身是稳态（渲染时把包络冻住了），所以「衰减」只能在播放端补回来。
+    // 钢琴 / 电钢带上渲染时的衰减时间常数 decayTau：从冻结点开始按同一时间常数做指数衰减，
+    // 听感才和「没冻住的那条尾巴」一致；否则整段是一条平台，就成了管风琴。
+    if (picked.decayTau > 0.05) {
+      const freezeOut = Math.min(releaseStart, (source.buffer.duration * SUSPEND_AT) / Math.max(0.5, picked.rate));
+      out.gain.setValueAtTime(gainValue, Math.max(start, start + freezeOut));
+      out.gain.setTargetAtTime(0.0001, Math.max(start + 0.01, start + freezeOut), picked.decayTau);
+    } else {
+      // 吉他保持原来的短促收尾：一条连续斜线落到 62%，不要「先平台再斜线」（斜率突变听着像掉一下）。
+      const decayEnd = Math.max(start + 0.05, releaseStart);
+      out.gain.linearRampToValueAtTime(gainValue * 0.62, decayEnd);
+    }
   } else if (sustain && duration >= 0.5) {
     out.gain.setValueAtTime(gainValue * 0.92, start);
     out.gain.setValueAtTime(gainValue * 0.72, releaseStart);
