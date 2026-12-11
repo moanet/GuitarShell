@@ -87,7 +87,7 @@ const metronomeCSS = `
   .knob-num { width:64px;border:none;outline:none;background:transparent; text-align:center; font-size:34px;font-weight:700;color: var(--heading); font-variant-numeric:tabular-nums;padding:0; caret-color:var(--primary); pointer-events:auto; touch-action: manipulation; }
   .knob-unit { font-size:10px;letter-spacing:2px;color:var(--muted); margin-top:2px; }
   
-  .play-in-knob { margin-top:10px; padding:0 28px; min-width:140px; height:46px; border-radius:16px; border:1px solid rgba(var(--secondary-rgb),.10); cursor:pointer; font-size:16px; font-weight:700; letter-spacing:5px; color:var(--on-primary); background:linear-gradient(180deg,var(--accent),var(--primary)); box-shadow:0 6px 16px rgba(var(--primary-rgb),.18); pointer-events:auto; }
+  .play-in-knob { margin-top:10px; padding:0 28px; min-width:140px; height:46px; border-radius:16px; border:0; cursor:pointer; font-size:16px; font-weight:700; letter-spacing:5px; color:var(--on-primary); background:linear-gradient(180deg,var(--accent),var(--primary)); box-shadow:0 6px 16px rgba(var(--primary-rgb),.18); pointer-events:auto; }
   .play-in-knob.running { color:var(--on-danger); background:var(--danger); box-shadow:0 6px 16px rgba(var(--danger-rgb),.18); }
 
   .bottom-area { flex:0 0 auto; display:flex; flex-direction:column; gap:0; padding-top:0; margin-top:12px; margin-bottom:28px; }

@@ -696,14 +696,14 @@ html[data-theme="light"] {
     font: inherit;
     -webkit-tap-highlight-color: transparent;
   }
-  /* 与「从头」等 ghost 按钮同尺寸：同字号、同内边距、同圆角，只靠填充色表示主次 */
+  /* 与「从头」等 ghost 按钮同外框尺寸：去边框后上下左右各补 1px 内边距，圆角与字号一致，只靠填充色表示主次 */
   .play-btn {
     position: relative;
     flex: none;
     min-width: 48px;
-    border: 1px solid transparent;
+    border: 0;
     border-radius: 10px;
-    padding: 8px 11px;
+    padding: 9px 12px;
     background: linear-gradient(180deg, var(--accent), var(--primary));
     color: var(--on-primary);
     font-size: 12px;

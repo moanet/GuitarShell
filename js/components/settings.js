@@ -122,7 +122,7 @@ const settingsCSS = `
     color: var(--txt); font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
   }
   .act::after { content: ''; position: absolute; inset: -2px 0; border-radius: inherit; }
-  .act.primary { background: linear-gradient(180deg, var(--accent), var(--primary)); border-color: rgba(var(--secondary-rgb), .1); color: var(--on-primary); box-shadow: 0 6px 16px rgba(var(--primary-rgb), .18); }
+  .act.primary { background: linear-gradient(180deg, var(--accent), var(--primary)); border: 0; color: var(--on-primary); box-shadow: 0 6px 16px rgba(var(--primary-rgb), .18); }
   .act:active { filter: brightness(.96); }
   .act:disabled { opacity: .5; cursor: default; }
   .danger {

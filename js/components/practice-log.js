@@ -31,7 +31,7 @@ const logCSS = `
   .input-row { display: flex; gap: 8px; }
   .inp { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt); font-size: 14px; outline: none; transition: 0.2s; }
   .inp:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(var(--primary-rgb),.12); }
-  .btn-submit { width: 100%; height: 46px; padding: 0 18px; background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); border: 1px solid rgba(var(--secondary-rgb),.10); border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 16px rgba(var(--primary-rgb),.18); display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .btn-submit { width: 100%; height: 46px; padding: 0 18px; background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); border: 0; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 16px rgba(var(--primary-rgb),.18); display: flex; align-items: center; justify-content: center; gap: 6px; }
   .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 12px; font-size: 14px; font-weight: 700; color: var(--heading); flex-shrink: 0; }
   .list-head-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
   .list-head-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }

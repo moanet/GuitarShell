@@ -76,6 +76,32 @@ for (const rel of jsFiles) {
   if (!sw.includes(swPath)) fail(`sw.js 缓存清单缺少 ${rel}`);
 }
 
+// 暖金渐变主按钮不允许画边框：1px 边框会被填成渐变末端色，顶边出现一条深色描边
+const gradientButtons = [
+  ['js/components/sheet-reader.js', '.import-btn'],
+  ['js/components/sheet-reader.js', '.empty-action.primary'],
+  ['js/components/sheet-reader.js', '.mm-btn'],
+  ['js/components/practice-log.js', '.btn-submit'],
+  ['js/components/metronome.js', '.play-in-knob'],
+  ['js/components/settings.js', '.act.primary'],
+  ['js/components/tuner.js', '.editor-actions .btn-save'],
+  ['gp-lite/engine/pages/player.template.html', '.play-btn'],
+];
+for (const [rel, selector] of gradientButtons) {
+  const src = read(rel);
+  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = src.match(new RegExp(esc + '\\s*\\{([^}]*)\\}'));
+  if (!m) {
+    fail(`${rel} 找不到渐变主按钮选择器 ${selector}`);
+    continue;
+  }
+  if (!/background(-image)?\s*:\s*[^;}]*linear-gradient\(180deg/.test(m[1])) {
+    fail(`${selector}（${rel}）不再是暖金渐变按钮，请同步维护本清单`);
+  }
+  if (!/(?:^|[;\s])border\s*:\s*0(?:px)?\s*(?:;|$)/.test(m[1])) {
+    fail(`${selector}（${rel}）仍画边框：渐变主按钮必须 border: 0，否则顶边出现深色描边`);
+  }
+}
 if (failures.length) {
   console.error('检查失败：');
   failures.forEach((msg) => console.error(`- ${msg}`));

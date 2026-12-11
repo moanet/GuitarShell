@@ -94,7 +94,7 @@ const readerCSS = `
   .search-row { display: flex; gap: 8px; align-items: center; }
   .import-btn {
     flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border-radius: 8px;
-    border: 1px solid rgba(var(--secondary-rgb),.10);
+    border: 0;
     background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary);
     font-family: inherit; cursor: pointer; display: grid; place-items: center;
     box-shadow: 0 3px 10px rgba(var(--primary-rgb),.16); position: relative;
@@ -268,7 +268,7 @@ const readerCSS = `
   }
   .empty-action.primary {
     min-height: 46px; border-radius: 16px; font-size: 16px;
-    color: var(--on-primary); border: 1px solid rgba(var(--secondary-rgb),.10);
+    color: var(--on-primary); border: 0;
     background: linear-gradient(180deg, var(--accent), var(--primary));
     box-shadow: 0 6px 16px rgba(var(--primary-rgb),.18);
   }
@@ -351,7 +351,7 @@ const readerCSS = `
   .mini-metronome { position: absolute; bottom: 30px; left: 20px; display: none; flex-direction: column; align-items: center; z-index: 20; }
   .mm-panel { background: rgba(var(--bg1-rgb), 0.95); backdrop-filter: blur(8px); border: 1px solid var(--line-warm); border-radius: 16px; padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all 0.3s ease; }
   .mm-main-row { display: flex; align-items: center; gap: 12px; }
-  .mm-btn { position: relative; background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); border: 1px solid rgba(var(--secondary-rgb),.12); width: 36px; height: 36px; border-radius: 50%; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(var(--primary-rgb),.22); }
+  .mm-btn { position: relative; background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); border: 0; width: 36px; height: 36px; border-radius: 50%; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(var(--primary-rgb),.22); }
   .mm-btn::after { content: ''; position: absolute; inset: -4px; border-radius: inherit; }
   .mm-btn.playing { background: var(--danger); color: var(--on-danger); box-shadow: 0 4px 12px rgba(var(--danger-rgb),.2); }
   .mm-bpm-display { font-size: 20px; font-weight: bold; color: var(--txt); cursor: pointer; min-width: 50px; text-align: center; }
