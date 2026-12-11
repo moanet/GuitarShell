@@ -195,7 +195,9 @@
 
 GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成 GP 谱面收口并发布；`0.2.7` 完成 GP-lite UI 规范统一（U0–U6）；`0.2.8` 完成主按钮去边框（P1）、谱面告警条移入「更多」底部（P2）、节奏符杠分组（P3）三项，2026-12-11 发布，任务书归档到 [docs/archive/0.2.X/CURRENT\_TASK-0.2.7-dev-ui-beams.md](docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md)。
 
-当前阶段已立项：[CURRENT\_TASK.md](CURRENT_TASK.md)，主题 `score-layout`，含 W1 扫弦谱行宽重构（小节不跨行、行级装箱）、W2 从 GP 谱返回时主界面 logo 闪、W3 补 16 分样谱、W4 回归口径补充。目标版本未定，不预占版本号。
+`0.2.9` 已完成六线谱排版专项 W1–W11（扫弦谱行宽重构、扫弦箭头贴列、技术行、连音弧与装饰音击弦、稀疏全音符、logo 闪烁、PDF 拆分加载），2026-12-11 发布并经用户真机确认，任务书归档到 [docs/archive/0.2.X/CURRENT\_TASK-0.2.8-dev-score-layout.md](docs/archive/0.2.X/CURRENT_TASK-0.2.8-dev-score-layout.md)；同期把绘制口径沉淀为 [docs/Standard/TAB\_RENDER\_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)（草稿，仅本机）。
+
+当前阶段：[CURRENT\_TASK.md](CURRENT_TASK.md) 为空模板，**待立项**。下一轮约定从 `dev` 开始，先写阶段任务表再动代码；未立项的候选见下方 backlog。
 
 下一轮：
 
@@ -435,6 +437,8 @@ npm run apk:release
 | [CHANGELOG.md](CHANGELOG.md)                                                              | 逐版本改动、测试、验收、APK / Release 证据                                                       | 每次版本收尾                  |
 | `CURRENT_TASK.md` / 单项任务书                                                                 | 阶段任务表、当前迭代目标、边界、代码落点、验收标准                                                          | 每轮开发开始与收尾               |
 | [docs/Standard/UI\_DESIGN\_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)                      | 全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件、页面外壳、已验收例外与迁移规则                            | UI token、组件默认值或页面视觉规则变化 |
+| [docs/Standard/TAB\_MARKING\_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)                  | 六线谱标记规范：技术行、扫弦箭头、连音线、谱内保留形状                                                       | 标记规则或位置口径变化             |
+| [docs/Standard/TAB\_RENDER\_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)                    | 六线谱绘制规范（草稿）：行宽与装箱、列位与锚点、品数字、符干符杠、连音弧、扫弦箭头、技术行、样张口径与自检清单                             | 排版参数或绘制算法变化             |
 | [docs/Standard/SHARE\_CARD\_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md)                    | 练习分享卡画布、版式、背景、预览与保存 / 分享契约                                                         | 分享卡视觉或交互变化              |
 | [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)                                | 版本号、dev / 稳定快照、tag 与 GitHub Release 的唯一流程规则                                        | 版本或发布流程变化               |
 | [docs/Standard/BRAND.md](docs/Standard/BRAND.md)                                          | 品牌定位、图标与名称使用、对外物料边界                                                                | 品牌资产或对外物料变化             |
