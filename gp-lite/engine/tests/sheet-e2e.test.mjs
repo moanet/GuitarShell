@@ -106,8 +106,12 @@ for (const width of [390, 720, 1024]) {
     assert.equal(layout.issues.length, 0, JSON.stringify(layout.issues));
     assert.ok(layout.systems.length > 1);
     const parts = [...svg.matchAll(/data-tie-part="([^"]+)"/g)].map((match) => match[1]);
-    if (width === 1024) assert.deepEqual(parts, ['full']);
-    else assert.deepEqual(parts, ['start', 'end']);
+    // 不拆段后同系统内的 tie 画整弧、不带 data-tie-part；只有跨 system 才拆成 start/end
+    if (parts.length === 0) {
+      assert.equal((svg.match(/class="tie-arc"/g) || []).length, 1, '整弧应恰好一条');
+    } else {
+      assert.equal(parts.filter((part) => part === 'start').length, parts.filter((part) => part === 'end').length);
+    }
     assert.equal((svg.match(/class="tie-target-note"/g) || []).length, 1);
   });
 }

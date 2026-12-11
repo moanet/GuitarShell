@@ -49,9 +49,19 @@ test('六条弦线等间距，1 弦在上', () => {
   assert.ok(system.stringY[1] < system.stringY[6]);
 });
 
-test('手机一小节一行，宽屏两小节', () => {
-  assert.equal(layoutTab(score, { width: 390 }).systems[0].measures.length, 1);
-  assert.equal(layoutTab(score, { width: 720 }).systems[0].measures.length, 2);
+test('手机与宽屏都按内容装箱，小节不跨行', () => {
+  const narrow = layoutTab(score, { width: 390 });
+  const wide = layoutTab(score, { width: 720 });
+  for (const layout of [narrow, wide]) {
+    for (const system of layout.systems) {
+      for (const box of system.measures) {
+        assert.equal(box.tickStart, 0, '小节不得被切成段');
+        assert.equal(box.tickEnd, box.capacity);
+      }
+    }
+  }
+  assert.ok(narrow.systems[0].measures.length >= 2, '390 宽 4 列小节至少两个一行');
+  assert.ok(wide.systems[0].measures.length >= narrow.systems[0].measures.length);
 });
 
 test('行高 = 和弦行 + 六弦 + 节奏符干层 + 留白', () => {
@@ -359,7 +369,7 @@ E|----|`;
   assert.ok(Math.abs(apex(heads[1]) - (system.stringY[1] + gap / 2 + 12)) < 0.2, '单音上扫头应在下端朝下');
 });
 
-test('十六分扫弦按整拍拆行：720 宽两段、390 宽四段，全部用大箭头', () => {
+test('十六分扫弦不拆行：两种宽度都整小节一行，全部用大箭头', () => {
   const dense = `# syntax=tab
 %${':'.repeat(16)}
 >|${Array.from({ length: 8 }, () => 'd,u').join(',')}|
@@ -371,14 +381,15 @@ A|${Array.from({ length: 16 }, () => 2).join(',')}
 E|${Array.from({ length: 16 }, () => 3).join(',')}`;
   const { score: s2 } = parse(dense);
   const wide = layoutTab(s2, { width: 720 });
-  assert.equal(wide.systems.length, 2);
+  assert.equal(wide.systems.length, 1);
   assert.equal(renderTabSVG(s2, wide, {}).split('\n').filter((l) => l.includes('class="strum-arrow"')).length, 16);
   const narrow = layoutTab(s2, { width: 390 });
-  assert.equal(narrow.systems.length, 4);
+  assert.equal(narrow.systems.length, 1);
   assert.equal(renderTabSVG(s2, narrow, {}).split('\n').filter((l) => l.includes('class="strum-arrow"')).length, 16);
-  assert.ok(narrow.systems[1].y > narrow.systems[0].y + narrow.metrics.systemHeight);
+  assert.equal(narrow.systems[0].measures[0].tickStart, 0);
+  assert.equal(narrow.systems[0].measures[0].tickEnd, narrow.systems[0].measures[0].capacity);
   const wideBox = wide.systems[0].measures[0];
-  assert.ok(wide.tickToX(wideBox, 120) - wide.tickToX(wideBox, 0) >= 52);
+  assert.ok(wide.tickToX(wideBox, 120) - wide.tickToX(wideBox, 0) >= 13);
 });
 
 console.log('M3 · 和弦指法图');

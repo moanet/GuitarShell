@@ -120,7 +120,7 @@ test('孤立八分音符用符尾表示，不被画成四分', () => {
   assert.equal((svg.match(/class="rhythm-beam"/g) || []).length, 0);
 });
 
-test('6/8 扫弦拆行只允许在 720 tick 的拍组边界拆开', () => {
+test('6/8 扫弦小节不拆行：整小节一行，拍组网格只影响符杠分组', () => {
   const score = scoreFor(meter(6, 8), [0, 240, 480, 720, 960, 1200].map((tick) => ({
     tick,
     duration: 240,
@@ -129,8 +129,10 @@ test('6/8 扫弦拆行只允许在 720 tick 的拍组边界拆开', () => {
     modifiers: []
   })));
   const layout = layoutTab(score, { width: 240 });
-  assert.equal(layout.systems.length, 2);
+  assert.equal(layout.systems.length, 1, '窄宽下也不按 720 tick 拍组切小节');
   assert.deepEqual(layout.systems.map((system) => [system.measures[0].tickStart, system.measures[0].tickEnd]), [
-    [0, 720], [720, 1440]
+    [0, 1440]
   ]);
+  const grid = layout.systems[0].beatGrid || [];
+  assert.ok(grid.length === 0 || grid.every((tick) => tick % 720 === 0 || tick % 240 === 0), '拍组网格不能越界');
 });

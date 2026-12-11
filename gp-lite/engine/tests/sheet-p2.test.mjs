@@ -69,18 +69,17 @@ E|${sixteen(3)}|`;
   const { score } = parse(src);
   const layout = layoutTab(score, { width: 390, showChordDiagrams: true, showStrumArrows: true });
   const boxes = layout.systems.flatMap((system) => system.measures);
-  assert.ok(boxes.length >= 2, `expected split, got ${boxes.length}`);
+  // W1 起小节不再按拍拆段：16 分小节整行显示，一段覆盖整个小节时长
+  assert.equal(boxes.length, 1, `16 分小节不应拆段，实际 ${boxes.length} 段`);
   assert.equal(boxes[0].tickStart, 0);
-  assert.equal(boxes[0].tickEnd, 480);
-  assert.equal(boxes[1].tickStart, 480);
-  assert.equal(boxes[1].tickEnd, 960);
+  assert.equal(boxes[0].tickEnd, 1920);
 
   const atStart = locateTick(score, layout, 0);
   const atBoundary = locateTick(score, layout, 480);
   const atEnd = locateTick(score, layout, 1920);
   assert.equal(atStart.box.tickStart, 0);
-  assert.equal(atBoundary.box.tickStart, 480, '480 应归入下一段');
-  assert.equal(atEnd.box.tickStart, 1440, '最后一段 tickEnd 应闭区间兜底');
+  assert.equal(atBoundary.box.tickStart, 0, '未拆段时任何拍点都落在同一段里');
+  assert.equal(atEnd.box.tickStart, 0, '末拍归入本段，不越界');
 });
 
 test('P2-a：播放线 y 覆盖符干层和歌词行，不进入和弦名区', () => {

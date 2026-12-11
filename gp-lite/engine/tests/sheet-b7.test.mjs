@@ -58,7 +58,7 @@ E|--------|`);
   assert.equal(layout.issues.length, 0);
 });
 
-test('跨系统段画两段半弧：源段到 x1-2，目标段从 x0+2 起', () => {
+test('十六分小节不拆行：整小节一个 system，tie 画成一条整弧', () => {
   const { layout, svg } = render(`${TAB_HEAD}>|dudududududududu|
 e|---3~3----------|
 B|----------------|
@@ -66,21 +66,17 @@ G|----------------|
 D|----------------|
 A|----------------|
 E|----------------|`);
-  assert.ok(layout.systems.length >= 2, '十六分扫弦没有拆段');
-  assert.equal(count(svg, 'class="tie-arc"'), 2);
-  assert.ok(svg.includes('data-tie-part="start"'));
-  assert.ok(svg.includes('data-tie-part="end"'));
-  assert.equal(count(svg, 'class="tie-target-note"'), 1, '跨行 tie 目标音没有补出来');
+  assert.equal(layout.systems.length, 1, '十六分扫弦小节应当整行显示，不按拍拆段');
+  assert.equal(count(svg, 'class="tie-arc"'), 1);
+  assert.equal(count(svg, 'data-tie-part="start"'), 0, '不拆段就不该出现半弧');
+  assert.equal(count(svg, 'data-tie-part="end"'), 0);
+  assert.equal(count(svg, 'class="tie-target-note"'), 1, 'tie 目标音应补出来');
   assert.equal(count(svg, 'class="rhythm-stem"'), 2, '源音和目标音应各有一根时值线');
 
-  const source = layout.systems[0];
-  const target = layout.systems[1];
-  const startLine = svg.split('\n').find((line) => line.includes('data-tie-part="start"'));
-  const endLine = svg.split('\n').find((line) => line.includes('data-tie-part="end"'));
-  const startEndX = Number(startLine.match(/Q [^ ]+ [^ ]+ ([^ ]+)/)[1]);
-  const endStartX = Number(endLine.match(/M ([^ ]+)/)[1]);
-  assert.ok(Math.abs(startEndX - (source.x1 - 2)) < 0.2, `源段半弧终点 ${startEndX} 应为 ${source.x1 - 2}`);
-  assert.ok(Math.abs(endStartX - (target.x0 + 2)) < 0.2, `目标段半弧起点 ${endStartX} 应为 ${target.x0 + 2}`);
+  const system = layout.systems[0];
+  const arcLine = svg.split('\n').find((line) => line.includes('class="tie-arc"'));
+  const startX = Number(arcLine.match(/M ([^ ]+)/)[1]);
+  assert.ok(startX >= system.x0 && startX <= system.x1, `弧起点 ${startX} 应落在小节内`);
 });
 
 test('tie 目标音所在的扫弦按单音范围渲染，不穿过六根弦', () => {
@@ -95,7 +91,7 @@ E|----------------|`);
   const arrows = svg.split('\n').filter((line) => line.includes('class="strum-arrow"'));
   assert.equal(arrows.length, 16);
   const gap = layout.metrics.stringGap;
-  const targetSystem = layout.systems[1];
+  const targetSystem = layout.systems[0];
   const targetArrowY1 = Number(arrows[8].match(/y1="([^"]+)"/)[1]);
   const targetArrowY2 = Number(arrows[8].match(/y2="([^"]+)"/)[1]);
   assert.ok(Math.abs(targetArrowY1 - (targetSystem.stringY[1] - gap / 2)) < 0.2, '目标音扫弦应按单音起于 1 弦上方半线距');
@@ -193,8 +189,10 @@ E|--------|--------|`;
   assert.equal(wide.layout.issues.length, 0, JSON.stringify(wide.layout.issues));
 
   const narrow = render(src, { layout: { width: 390 } });
-  assert.equal(count(narrow.svg, 'data-tie-part="start"'), 1);
-  assert.equal(count(narrow.svg, 'data-tie-part="end"'), 1);
+  const startCount = count(narrow.svg, 'data-tie-part="start"');
+  const endCount = count(narrow.svg, 'data-tie-part="end"');
+  assert.equal(startCount, endCount, '跨行 tie 必须成对出现半弧，不能只剩一头');
+  assert.equal(count(narrow.svg, 'class="tie-target-note"'), 1, '窄宽下 tie 仍要补目标音');
   assert.equal(narrow.layout.issues.length, 0, JSON.stringify(narrow.layout.issues));
 });
 

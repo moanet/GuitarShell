@@ -343,37 +343,46 @@ function layoutTrack(score, options = {}) {
   };
 
   const tools = width - metrics.edgeGap * 2 - metrics.labelWidth;
-  const baseMeasureWidth = beatsPerMeasure * 48;
-  const cap = measuresPerLine(width);
-  const densest = measures.reduce((max, measure) => Math.max(max, attackDensity(measure)), 1);
-  // 扫弦谱优先用大箭头；一整小节放不下时按 tick 均分拆成几段，每段单独一行
-  const segCount = (measure) => {
-    if (!hasStrumInScore) return 1;
-    // 只有真正带扫弦的小节才需要按列拆行；单轨里偶尔一个 strum 不应把整首谱都拆成两行。
-    if (!(measure.items || []).some((item) => item.kind?.strum)) return 1;
-    const cols = columnCount(measure);
-    const maxCols = Math.max(1, Math.floor(tools / 52));
-    const grid = beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity);
-    const beatGroups = Math.max(1, grid.groups.length);
-    const colsPerBeat = Math.ceil(cols / beatGroups);
-    // 只在完整拍组处拆，避免把一拍或 6/8 的 3+3 拦腰截断
-    for (let b = beatGroups; b >= 1; b -= 1) {
-      if (beatGroups % b === 0 && colsPerBeat * b <= maxCols) return beatGroups / b;
-    }
-    return beatGroups;
+  // W1：列宽与分行改为「按内容算自然宽 + 行级装箱」。
+  // 不再按 52px/列 估预算（那是给扫弦箭头预留 11.5px 的旧口径），也不再按拍把小节拆成几段。
+  // 箭头现在压在列内（见 TAB_MARKING_SPEC §3），列宽只由字形与呼吸缝决定。
+  const measurePadLeft = 34;
+  const measurePadRight = 6;
+  const measureGap = 10;
+  const columnPitch = Math.max(13, (metrics.twoDigitFontSize || metrics.fretFontSize) * 0.62 + 3.5);
+  const referenceColumns = (() => {
+    const full = measures.filter((measure) => !measure.is_pickup).map((measure) => columnCount(measure));
+    return full.length ? Math.max(...full) : 4;
+  })();
+  const naturalWidthOf = (measure) => {
+    // 弱起小节：内容只占末几拍，但版面宽度按整小节密度给，不能缩成一窄条
+    const cols = measure.is_pickup
+      ? Math.max(Math.max(1, columnCount(measure)), referenceColumns)
+      : Math.max(1, columnCount(measure));
+    return measurePadLeft + measurePadRight + cols * columnPitch;
   };
-  const anySplit = !columnWidths && hasStrumInScore && measures.some((measure) => segCount(measure) > 1);
-  const maxPerLine = Number(options.maxPerLine) > 0
-    ? Number(options.maxPerLine)
-    : (anySplit || densest >= 6)
-      ? 1
-      : Math.max(1, Math.min(cap, Math.floor(tools / baseMeasureWidth)));
-
-  const lineCount = Math.max(1, Math.ceil(measures.length / maxPerLine));
-  const perLine = normalizePerLine(options.perLine, lineCount, measures.length);
+  const perLineMax = Number(options.maxPerLine) > 0 ? Math.max(1, Math.floor(Number(options.maxPerLine))) : Infinity;
+  const packedLinePlans = () => {
+    const lines = [];
+    let line = [];
+    let used = 0;
+    for (const measure of measures) {
+      const natural = naturalWidthOf(measure);
+      const need = used + natural + (line.length ? measureGap : 0);
+      if (line.length && (need > tools || line.length >= perLineMax)) {
+        lines.push(line);
+        line = [];
+        used = 0;
+      }
+      used += natural + (line.length ? measureGap : 0);
+      line.push(measure);
+    }
+    if (line.length) lines.push(line);
+    return lines;
+  };
+  const linePlans = columnWidths ? null : packedLinePlans();
 
   const systems = [];
-  let cursor = 0;
   let systemIndex = 0;
   const makeSystem = () => ({
     index: systemIndex++,
@@ -389,13 +398,8 @@ function layoutTrack(score, options = {}) {
     measures: [],
     strings: [1, 2, 3, 4, 5, 6]
   });
-  perLine.forEach((count) => {
-    if (count === 0) return;
-    const lineMeasures = [];
-    for (let i = 0; i < count; i += 1) {
-      lineMeasures.push(measures[cursor]);
-      cursor += 1;
-    }
+  (linePlans || plansFromPerLine(options.perLine, measures)).forEach((lineMeasures) => {
+    if (!lineMeasures.length) return;
     const startX = metrics.edgeGap + metrics.labelWidth;
 
     if (columnWidths) {
@@ -433,57 +437,21 @@ function layoutTrack(score, options = {}) {
       return;
     }
 
-    const totalBeats = lineMeasures.reduce((sum, measure) => sum + measure.capacity / 480, 0);
-    const lineWidthBeats = Math.max(totalBeats, beatsPerMeasure);
-    // 扫弦谱铺满可用宽度，让每一列都拿到足够的横向间距
-    let maxDensity = 1;
-    for (const measure of lineMeasures) {
-      maxDensity = Math.max(maxDensity, attackDensity(measure));
-    }
-    const lineBeatWidth = hasStrumInScore
-      ? tools / lineWidthBeats
-      : Math.min(tools / lineWidthBeats, Math.max(48 * 1.35, maxDensity * 20));
-    const lineWidth = lineBeatWidth * totalBeats;
-
-    if (anySplit) {
-      for (const measure of lineMeasures) {
-        const k = segCount(measure);
-        for (let s = 0; s < k; s += 1) {
-          const system = makeSystem();
-          const width = measure.is_pickup ? tools * (measure.capacity / standardCapacityForScore) : tools;
-          system.x0 = startX;
-          system.x1 = startX + width;
-          const span = measure.capacity / k;
-          system.measures.push({
-            index: measure.index,
-            measure,
-            x: startX,
-            width,
-            tickStart: Math.round(s * span),
-            tickEnd: Math.round((s + 1) * span),
-            beats: measure.capacity / 480 / k,
-            capacity: measure.capacity,
-            graceGaps: graceGapsOf(measure, Math.round(s * span), Math.round((s + 1) * span)),
-            beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity),
-            measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
-            timeSignature: measure.time_signature || score.metadata.time_signature,
-            timeSignatureChanged: changedMeter(measure),
-            padLeft: 34,
-            padRight: 6
-          });
-          systems.push(system);
-        }
-      }
-      return;
-    }
+    // 自然宽 → 等比放大填满一行，行尾余量平均摊到小节间隙（两端对齐）
+    const lineNaturals = lineMeasures.map((measure) => naturalWidthOf(measure));
+    const naturalSum = lineNaturals.reduce((sum, value) => sum + value, 0);
+    const gapTotal = measureGap * Math.max(0, lineMeasures.length - 1);
+    const available = Math.max(1, tools - gapTotal);
+    const scale = naturalSum > 0 ? available / naturalSum : 1;
+    const lineWidth = naturalSum * scale + gapTotal;
 
     const system = makeSystem();
     system.x0 = startX;
     system.x1 = startX + lineWidth;
     let xCursor = startX;
-    lineMeasures.forEach((measure) => {
+    lineMeasures.forEach((measure, lineIndex) => {
       const measureBeats = measure.capacity / 480;
-      const measureWidth = lineBeatWidth * measureBeats;
+      const measureWidth = lineNaturals[lineIndex] * scale;
       system.measures.push({
         index: measure.index,
         measure,
@@ -498,10 +466,10 @@ function layoutTrack(score, options = {}) {
         measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
         timeSignature: measure.time_signature || score.metadata.time_signature,
         timeSignatureChanged: changedMeter(measure),
-        padLeft: 34,
-        padRight: 6
+        padLeft: measurePadLeft,
+        padRight: measurePadRight
       });
-      xCursor += measureWidth;
+      xCursor += measureWidth + (lineIndex < lineMeasures.length - 1 ? measureGap : 0);
     });
     systems.push(system);
   });
@@ -614,6 +582,20 @@ function layoutTrack(score, options = {}) {
     tickToX,
     xToTick
   };
+}
+
+function plansFromPerLine(value, allMeasures) {
+  const measureCount = Array.isArray(allMeasures) ? allMeasures.length : 0;
+  if (!measureCount) return [];
+  const counts = normalizePerLine(value, Math.max(1, measureCount), measureCount);
+  const plans = [];
+  let cursor = 0;
+  for (const count of counts) {
+    if (count <= 0) continue;
+    plans.push(allMeasures.slice(cursor, cursor + count));
+    cursor += count;
+  }
+  return plans;
 }
 
 function normalizePerLine(value, fallbackLineCount, measureCount) {

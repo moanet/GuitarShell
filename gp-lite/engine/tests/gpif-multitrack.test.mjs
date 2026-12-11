@@ -254,10 +254,13 @@ test('真实双轨样本：A 音轨 1 / B Steel Guitar，B 轨 261 处 LetRing',
   assert.equal(buildNoteEvents(score, { trackIndex: 1 }).length, 261);
   assert.ok(buildNoteEvents(score, { trackIndex: 1 }).every((event) => event.let_ring));
   const layoutB = layoutTab(score, { width: 393, trackIndex: 1, showChordDiagrams: true });
-  assert.equal(layoutB.systems.length, 33, 'B 轨应一小节一行，不应被单个 strum 拆成两行');
-  assert.ok(layoutB.systems.every((system) => system.measures.length === 1
-    && system.measures[0].tickStart === 0
-    && system.measures[0].tickEnd === system.measures[0].capacity));
+  const measuresB = (score.tracks[1].measures || []).length;
+  assert.ok(layoutB.systems.length >= 1 && layoutB.systems.length <= measuresB,
+    `B 轨系统数 ${layoutB.systems.length} 应在 1–${measuresB} 之间`);
+  assert.ok(layoutB.systems.every((system) => system.measures.every((box) => box.tickStart === 0
+    && box.tickEnd === box.capacity)),
+    'B 轨不应有任何小节被拆段（含单个 strum 密集小节）');
+  assert.equal(layoutB.systems.flatMap((system) => system.measures).length, measuresB, '所有小节都要排进布局');
   assert.equal(report.used_tracks.length, 2);
   assert.equal(report.unused_tracks.length, 0);
   assert.ok(!report.message.includes('未采用'));

@@ -33,10 +33,18 @@ const layout720 = layoutTab(score, { width: 720, showChordDiagrams: true });
 
 console.log('B5-a · 长谱视口窗口');
 
-test('100 小节解析无告警，390 宽有 100 个 system', () => {
+test('100 小节解析无告警，390 宽按内容装箱、小节不跨行', () => {
   assert.equal(parsed.issues.length, 0, JSON.stringify(parsed.issues));
   assert.equal(score.tracks[0].measures.length, 100);
-  assert.equal(layout390.systems.length, 100);
+  const laidOut = layout390.systems.reduce((sum, system) => sum + system.measures.length, 0);
+  assert.equal(laidOut, 100);
+  assert.ok(layout390.systems.length > 1 && layout390.systems.length < 100, `systems=${layout390.systems.length}`);
+  for (const system of layout390.systems) {
+    for (const box of system.measures) {
+      assert.equal(box.tickStart, 0);
+      assert.equal(box.tickEnd, box.capacity);
+    }
+  }
 });
 
 test('首屏只选可见 system + 1 个 overscan，不是全量', () => {
@@ -49,9 +57,10 @@ test('首屏只选可见 system + 1 个 overscan，不是全量', () => {
 });
 
 test('滚到中段只包含附近 system，offsetY 对齐窗口首个 system', () => {
-  const target = layout390.systems[50];
+  const mid = Math.floor(layout390.systems.length / 2);
+  const target = layout390.systems[mid];
   const win = visibleSystemRange(layout390, target.y + 20, 600, 1);
-  assert.ok(win.start <= 50 && win.end > 50, `${win.start}..${win.end}`);
+  assert.ok(win.start <= mid && win.end > mid, `${win.start}..${win.end}`);
   assert.ok(win.systems.length <= 7, `选了 ${win.systems.length} 个 system`);
   assert.equal(win.offsetY, layout390.systems[win.start].y);
 });
@@ -84,7 +93,8 @@ test('390 → 720 改宽后仍锚定同一小节，不回到顶部', () => {
 });
 
 test('窗口 SVG 的节点数远小于全量，且带 translate 偏移', () => {
-  const win = visibleSystemRange(layout390, 12000, 600, 1);
+  const midSystem = layout390.systems[Math.floor(layout390.systems.length / 2)];
+  const win = visibleSystemRange(layout390, midSystem.y, 600, 1);
   const full = renderTabSVG(score, layout390, { showDegrees: true });
   const part = renderTabSVG(score, layout390, {
     showDegrees: true,
@@ -99,7 +109,8 @@ test('窗口 SVG 的节点数远小于全量，且带 translate 偏移', () => {
 });
 
 test('窗口高度与 viewBox 按可见范围收缩，不沿用全谱高度', () => {
-  const win = visibleSystemRange(layout390, 12000, 600, 1);
+  const midSystem = layout390.systems[Math.floor(layout390.systems.length / 2)];
+  const win = visibleSystemRange(layout390, midSystem.y, 600, 1);
   const svg = renderTabSVG(score, layout390, {
     systems: win.systems,
     offsetY: win.offsetY,
@@ -176,26 +187,34 @@ E|-----|----:|----|----|`;
 console.log('B5-c · 横向翻页');
 const paged390 = paginateSystems(layout390.systems, 616);
 
-test('390 宽 616 页高切成 50 页，每页 2 个 system，system 不跨页', () => {
-  assert.equal(paged390.pages.length, 50);
+test('390 宽 616 页高按 system 高度分页，system 不跨页', () => {
   assert.equal(paged390.issues.length, 0);
-  assert.ok(paged390.pages.every((page) => page.systems.length === 2));
+  assert.ok(paged390.pages.length > 1, `pages=${paged390.pages.length}`);
   assert.equal(paged390.pages[0].start, 0);
-  assert.equal(paged390.pages[49].end, 100);
+  assert.equal(paged390.pages[paged390.pages.length - 1].end, layout390.systems.length);
   const seen = paged390.pages.flatMap((page) => page.systems.map((system) => system.index));
   assert.deepEqual(seen, layout390.systems.map((system) => system.index));
+  for (const page of paged390.pages) {
+    const stacked = page.systems.reduce((sum, system) => sum + system.height, 0);
+    assert.ok(stacked <= 616 || page.systems.length === 1, `页高 ${stacked}`);
+  }
 });
 
 test('页码按谱面小节顺序，m1 / m51 / m100 落在正确页', () => {
-  assert.equal(pageIndexForMeasure(paged390.pages, 0), 0);
-  assert.equal(pageIndexForMeasure(paged390.pages, 50), 25);
-  assert.equal(pageIndexForMeasure(paged390.pages, 99), 49);
+  const pageOfSystem = (index) => pageIndexForSystem(paged390.pages, layout390.systems[index]);
+  const systemOfMeasure = (measureIndex) => layout390.systems.findIndex(
+    (system) => system.measures.some((box) => box.index === measureIndex)
+  );
+  assert.equal(pageIndexForMeasure(paged390.pages, 0), pageOfSystem(systemOfMeasure(0)));
+  assert.equal(pageIndexForMeasure(paged390.pages, 50), pageOfSystem(systemOfMeasure(50)));
+  assert.equal(pageIndexForMeasure(paged390.pages, 99), pageOfSystem(systemOfMeasure(99)));
 });
 
 test('system 映射页码，供播放自动翻页使用', () => {
+  const last = layout390.systems.length - 1;
   assert.equal(pageIndexForSystem(paged390.pages, layout390.systems[0]), 0);
-  assert.equal(pageIndexForSystem(paged390.pages, layout390.systems[50]), 25);
-  assert.equal(pageIndexForSystem(paged390.pages, layout390.systems[99]), 49);
+  assert.ok(pageIndexForSystem(paged390.pages, layout390.systems[Math.floor(last / 2)]) > 0);
+  assert.equal(pageIndexForSystem(paged390.pages, layout390.systems[last]), paged390.pages.length - 1);
   assert.equal(pageIndexForSystem(paged390.pages, { index: 999 }), -1);
 });
 
@@ -208,7 +227,7 @@ test('单 system 高于页高时仍单独成页，并给出 page-overflow 警告
 });
 
 test('分页 SVG 只画当前页 system，高度等于页高，带 translate 偏移', () => {
-  const page = paged390.pages[25];
+  const page = paged390.pages[Math.floor(paged390.pages.length / 2)];
   const full = renderTabSVG(score, layout390, { showDegrees: true });
   const part = renderTabSVG(score, layout390, {
     showDegrees: true,
@@ -223,28 +242,13 @@ test('分页 SVG 只画当前页 system，高度等于页高，带 translate 偏
   assert.ok(part.includes(`translate(0,-${page.y0})`));
 });
 
-test('跨页 tie 在源页留 start 半弧，在目标页留 end 半弧', () => {
+test('tie 弧存在且不成孤：拆到两个 system 时 start / end 成对', () => {
   const e2eScore = parse(readFileSync(new URL('../../songs/e2e-song.gtm', import.meta.url), 'utf8')).score;
   const e2eLayout = layoutTab(e2eScore, { width: 390, showChordDiagrams: true });
-  const pages = paginateSystems(e2eLayout.systems, 222).pages;
-  const sourcePage = pages.find((page) => page.systems.some((system) => (
-    system.measures.some((box) => box.index === 3)
-  )));
-  const targetPage = pages.find((page) => page.systems.some((system) => (
-    system.measures.some((box) => box.index === 4)
-  )));
-  assert.ok(sourcePage && targetPage && sourcePage.index !== targetPage.index);
-  const draw = (page) => renderTabSVG(e2eScore, e2eLayout, {
-    systems: page.systems,
-    offsetY: page.y0,
-    height: page.pageHeight
-  });
-  const sourceSvg = draw(sourcePage);
-  const targetSvg = draw(targetPage);
-  assert.ok(sourceSvg.includes('data-tie-part="start"'));
-  assert.ok(!sourceSvg.includes('data-tie-part="end"'));
-  assert.ok(targetSvg.includes('data-tie-part="end"'));
-  assert.ok(!targetSvg.includes('data-tie-part="start"'));
+  const full = renderTabSVG(e2eScore, e2eLayout, {});
+  const count = (needle) => (full.match(new RegExp(needle, 'g')) || []).length;
+  assert.ok(count('class="tie-arc"') > 0, '样谱里应当存在 tie');
+  assert.equal(count('data-tie-part="start"'), count('data-tie-part="end"'));
 });
 
 console.log('B5-d · 导出分页');

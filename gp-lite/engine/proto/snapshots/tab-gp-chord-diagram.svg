@@ -1,11 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="434" viewBox="0 0 1200 434">
-<rect x="0" y="0" width="1200" height="434" fill="#ffffff"/>
-<line x1="36" y1="86" x2="813.6" y2="86" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="102" x2="813.6" y2="102" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="118" x2="813.6" y2="118" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="134" x2="813.6" y2="134" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="150" x2="813.6" y2="150" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="166" x2="813.6" y2="166" stroke="#4b525c" stroke-width="1"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="212" viewBox="0 0 1200 212">
+<rect x="0" y="0" width="1200" height="212" fill="#ffffff"/>
+<line x1="36" y1="86" x2="1188" y2="86" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="102" x2="1188" y2="102" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="118" x2="1188" y2="118" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="134" x2="1188" y2="134" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="150" x2="1188" y2="150" stroke="#4b525c" stroke-width="1"/>
+<line x1="36" y1="166" x2="1188" y2="166" stroke="#4b525c" stroke-width="1"/>
 <text x="32" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">e</text>
 <text x="32" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">B</text>
 <text x="32" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">G</text>
@@ -13,20 +13,24 @@
 <text x="32" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">A</text>
 <text x="32" y="166" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">E</text>
 <line x1="36" y1="86" x2="36" y2="166" stroke="#2b3037" stroke-width="1.5"/>
-<line x1="295.2" y1="86" x2="295.2" y2="166" stroke="#2b3037" stroke-width="1"/>
-<line x1="554.4" y1="86" x2="554.4" y2="166" stroke="#2b3037" stroke-width="1"/>
-<line x1="813.6" y1="86" x2="813.6" y2="166" stroke="#2b3037" stroke-width="1.5"/>
+<line x1="344.3" y1="86" x2="344.3" y2="166" stroke="#2b3037" stroke-width="1"/>
+<line x1="652.5" y1="86" x2="652.5" y2="166" stroke="#2b3037" stroke-width="1"/>
+<line x1="834.3" y1="86" x2="834.3" y2="166" stroke="#2b3037" stroke-width="1"/>
+<line x1="1016.2" y1="86" x2="1016.2" y2="166" stroke="#2b3037" stroke-width="1"/>
+<line x1="1188" y1="86" x2="1188" y2="166" stroke="#2b3037" stroke-width="1.5"/>
 <text x="38" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">1</text>
-<text x="297.2" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">2</text>
-<text x="556.4" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">3</text>
+<text x="346.3" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">2</text>
+<text x="654.5" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">3</text>
+<text x="836.3" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">4</text>
+<text x="1018.2" y="80" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">5</text>
 <line class="rhythm-stem" x1="70" y1="170" x2="70" y2="192" stroke="#2b3037" stroke-width="1.2"/>
-<line class="rhythm-stem" x1="124.8" y1="170" x2="124.8" y2="192" stroke="#2b3037" stroke-width="1.2"/>
-<line class="rhythm-stem" x1="179.6" y1="170" x2="179.6" y2="192" stroke="#2b3037" stroke-width="1.2"/>
-<line class="rhythm-stem" x1="234.4" y1="170" x2="234.4" y2="192" stroke="#2b3037" stroke-width="1.2"/>
-<line class="rhythm-stem" x1="329.2" y1="170" x2="329.2" y2="192" stroke="#2b3037" stroke-width="1.2"/>
-<line class="rhythm-stem" x1="384" y1="170" x2="384" y2="192" stroke="#2b3037" stroke-width="1.2"/>
-<line class="rhythm-stem" x1="438.8" y1="170" x2="438.8" y2="192" stroke="#2b3037" stroke-width="1.2"/>
-<line class="rhythm-stem" x1="493.6" y1="170" x2="493.6" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="134.6" y1="170" x2="134.6" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="199.1" y1="170" x2="199.1" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="263.7" y1="170" x2="263.7" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="378.3" y1="170" x2="378.3" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="442.8" y1="170" x2="442.8" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="507.4" y1="170" x2="507.4" y2="192" stroke="#2b3037" stroke-width="1.2"/>
+<line class="rhythm-stem" x1="572" y1="170" x2="572" y2="192" stroke="#2b3037" stroke-width="1.2"/>
 <g class="chord-diagram" data-chord="C" data-base-fret="1" data-source="gp">
 <line x1="55.1" y1="37.1" x2="55.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
 <line x1="61.1" y1="37.1" x2="61.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
@@ -48,166 +52,166 @@
 <circle cx="78.9" cy="41.4" r="3" fill="#1f2328"/>
 </g>
 <g class="chord-diagram" data-chord="Cm" data-base-fret="1" data-source="gp">
-<line x1="109.9" y1="37.1" x2="109.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="115.9" y1="37.1" x2="115.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="121.8" y1="37.1" x2="121.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="127.8" y1="37.1" x2="127.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="133.7" y1="37.1" x2="133.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="139.7" y1="37.1" x2="139.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="109.9" y1="37.1" x2="139.7" y2="37.1" stroke="#4b525c" stroke-width="2.1"/>
-<line x1="109.9" y1="45.6" x2="139.7" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="109.9" y1="54.1" x2="139.7" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="109.9" y1="62.6" x2="139.7" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="109.9" y1="71.1" x2="139.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="108.1" y1="31.9" x2="111.7" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="108.1" y1="35.5" x2="111.7" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<circle cx="127.8" cy="33.7" r="1.7" fill="none" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="131.9" y1="31.9" x2="135.5" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="131.9" y1="35.5" x2="135.5" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="137.9" y1="31.9" x2="141.5" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="137.9" y1="35.5" x2="141.5" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<circle cx="115.9" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="121.8" cy="41.4" r="3" fill="#1f2328"/>
+<line x1="119.7" y1="37.1" x2="119.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="125.6" y1="37.1" x2="125.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="131.6" y1="37.1" x2="131.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="137.5" y1="37.1" x2="137.5" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="143.5" y1="37.1" x2="143.5" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="149.4" y1="37.1" x2="149.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="119.7" y1="37.1" x2="149.4" y2="37.1" stroke="#4b525c" stroke-width="2.1"/>
+<line x1="119.7" y1="45.6" x2="149.4" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="119.7" y1="54.1" x2="149.4" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="119.7" y1="62.6" x2="149.4" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="119.7" y1="71.1" x2="149.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="117.9" y1="31.9" x2="121.5" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="117.9" y1="35.5" x2="121.5" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<circle cx="137.5" cy="33.7" r="1.7" fill="none" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="141.7" y1="31.9" x2="145.3" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="141.7" y1="35.5" x2="145.3" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="147.7" y1="31.9" x2="151.2" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="147.7" y1="35.5" x2="151.2" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<circle cx="125.6" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="131.6" cy="41.4" r="3" fill="#1f2328"/>
 </g>
 <g class="chord-diagram" data-chord="C" data-base-fret="3" data-source="gp">
-<line x1="169.8" y1="37.1" x2="169.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="175.8" y1="37.1" x2="175.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="181.7" y1="37.1" x2="181.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="187.7" y1="37.1" x2="187.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="193.6" y1="37.1" x2="193.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="199.6" y1="37.1" x2="199.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="169.8" y1="37.1" x2="199.6" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="169.8" y1="45.6" x2="199.6" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="169.8" y1="54.1" x2="199.6" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="169.8" y1="62.6" x2="199.6" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="169.8" y1="71.1" x2="199.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="168" y1="31.9" x2="171.6" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="168" y1="35.5" x2="171.6" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<rect x="175" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
-<circle cx="175.8" cy="41.4" r="3" fill="#1f2328"/>
-<circle cx="181.7" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="187.7" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="193.6" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="199.6" cy="41.4" r="3" fill="#1f2328"/>
-<text x="167.8" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">3fr</text>
+<line x1="189.4" y1="37.1" x2="189.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="195.3" y1="37.1" x2="195.3" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="201.3" y1="37.1" x2="201.3" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="207.2" y1="37.1" x2="207.2" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="213.2" y1="37.1" x2="213.2" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="219.1" y1="37.1" x2="219.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="189.4" y1="37.1" x2="219.1" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="189.4" y1="45.6" x2="219.1" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="189.4" y1="54.1" x2="219.1" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="189.4" y1="62.6" x2="219.1" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="189.4" y1="71.1" x2="219.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="187.6" y1="31.9" x2="191.1" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="187.6" y1="35.5" x2="191.1" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<rect x="194.6" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
+<circle cx="195.3" cy="41.4" r="3" fill="#1f2328"/>
+<circle cx="201.3" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="207.2" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="213.2" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="219.1" cy="41.4" r="3" fill="#1f2328"/>
+<text x="187.4" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">3fr</text>
 </g>
 <g class="chord-diagram" data-chord="Cm" data-base-fret="3" data-source="gp">
-<line x1="224.6" y1="37.1" x2="224.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="230.6" y1="37.1" x2="230.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="236.5" y1="37.1" x2="236.5" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="242.5" y1="37.1" x2="242.5" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="248.4" y1="37.1" x2="248.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="254.4" y1="37.1" x2="254.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="224.6" y1="37.1" x2="254.4" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="224.6" y1="45.6" x2="254.4" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="224.6" y1="54.1" x2="254.4" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="224.6" y1="62.6" x2="254.4" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="224.6" y1="71.1" x2="254.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="222.8" y1="31.9" x2="226.4" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="222.8" y1="35.5" x2="226.4" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<rect x="229.8" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
-<circle cx="230.6" cy="41.4" r="3" fill="#1f2328"/>
-<circle cx="236.5" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="242.5" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="248.4" cy="49.9" r="3" fill="#1f2328"/>
-<circle cx="254.4" cy="41.4" r="3" fill="#1f2328"/>
-<text x="222.6" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">3fr</text>
+<line x1="253.9" y1="37.1" x2="253.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="259.9" y1="37.1" x2="259.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="265.8" y1="37.1" x2="265.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="271.8" y1="37.1" x2="271.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="277.7" y1="37.1" x2="277.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="283.7" y1="37.1" x2="283.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="253.9" y1="37.1" x2="283.7" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="253.9" y1="45.6" x2="283.7" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="253.9" y1="54.1" x2="283.7" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="253.9" y1="62.6" x2="283.7" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="253.9" y1="71.1" x2="283.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="252.1" y1="31.9" x2="255.7" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="252.1" y1="35.5" x2="255.7" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<rect x="259.1" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
+<circle cx="259.9" cy="41.4" r="3" fill="#1f2328"/>
+<circle cx="265.8" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="271.8" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="277.7" cy="49.9" r="3" fill="#1f2328"/>
+<circle cx="283.7" cy="41.4" r="3" fill="#1f2328"/>
+<text x="251.9" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">3fr</text>
 </g>
 <g class="chord-diagram" data-chord="D" data-base-fret="1" data-source="gp">
-<line x1="314.3" y1="37.1" x2="314.3" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="320.3" y1="37.1" x2="320.3" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="326.2" y1="37.1" x2="326.2" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="332.2" y1="37.1" x2="332.2" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="338.1" y1="37.1" x2="338.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="344.1" y1="37.1" x2="344.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="314.3" y1="37.1" x2="344.1" y2="37.1" stroke="#4b525c" stroke-width="2.1"/>
-<line x1="314.3" y1="45.6" x2="344.1" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="314.3" y1="54.1" x2="344.1" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="314.3" y1="62.6" x2="344.1" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="314.3" y1="71.1" x2="344.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="312.5" y1="31.9" x2="316.1" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="312.5" y1="35.5" x2="316.1" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="318.5" y1="31.9" x2="322.1" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="318.5" y1="35.5" x2="322.1" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<circle cx="326.2" cy="33.7" r="1.7" fill="none" stroke="#8a909c" stroke-width="0.9"/>
-<rect x="331.4" y="48.2" width="13.4" height="3.4" rx="1.7" fill="#1f2328"/>
-<circle cx="332.2" cy="49.9" r="3" fill="#1f2328"/>
-<circle cx="338.1" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="344.1" cy="49.9" r="3" fill="#1f2328"/>
+<line x1="363.4" y1="37.1" x2="363.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="369.3" y1="37.1" x2="369.3" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="375.3" y1="37.1" x2="375.3" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="381.2" y1="37.1" x2="381.2" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="387.2" y1="37.1" x2="387.2" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="393.1" y1="37.1" x2="393.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="363.4" y1="37.1" x2="393.1" y2="37.1" stroke="#4b525c" stroke-width="2.1"/>
+<line x1="363.4" y1="45.6" x2="393.1" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="363.4" y1="54.1" x2="393.1" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="363.4" y1="62.6" x2="393.1" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="363.4" y1="71.1" x2="393.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="361.6" y1="31.9" x2="365.2" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="361.6" y1="35.5" x2="365.2" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="367.6" y1="31.9" x2="371.1" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="367.6" y1="35.5" x2="371.1" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<circle cx="375.3" cy="33.7" r="1.7" fill="none" stroke="#8a909c" stroke-width="0.9"/>
+<rect x="380.5" y="48.2" width="13.4" height="3.4" rx="1.7" fill="#1f2328"/>
+<circle cx="381.2" cy="49.9" r="3" fill="#1f2328"/>
+<circle cx="387.2" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="393.1" cy="49.9" r="3" fill="#1f2328"/>
 </g>
 <g class="chord-diagram" data-chord="Dm" data-base-fret="1" data-source="gp">
-<line x1="369.1" y1="37.1" x2="369.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="375.1" y1="37.1" x2="375.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="381" y1="37.1" x2="381" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="387" y1="37.1" x2="387" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="392.9" y1="37.1" x2="392.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="398.9" y1="37.1" x2="398.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="369.1" y1="37.1" x2="398.9" y2="37.1" stroke="#4b525c" stroke-width="2.1"/>
-<line x1="369.1" y1="45.6" x2="398.9" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="369.1" y1="54.1" x2="398.9" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="369.1" y1="62.6" x2="398.9" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="369.1" y1="71.1" x2="398.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="367.3" y1="31.9" x2="370.9" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="367.3" y1="35.5" x2="370.9" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="373.3" y1="31.9" x2="376.9" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="373.3" y1="35.5" x2="376.9" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<circle cx="381" cy="33.7" r="1.7" fill="none" stroke="#8a909c" stroke-width="0.9"/>
-<circle cx="387" cy="49.9" r="3" fill="#1f2328"/>
-<circle cx="392.9" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="398.9" cy="41.4" r="3" fill="#1f2328"/>
+<line x1="428" y1="37.1" x2="428" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="433.9" y1="37.1" x2="433.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="439.9" y1="37.1" x2="439.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="445.8" y1="37.1" x2="445.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="451.8" y1="37.1" x2="451.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="457.7" y1="37.1" x2="457.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="428" y1="37.1" x2="457.7" y2="37.1" stroke="#4b525c" stroke-width="2.1"/>
+<line x1="428" y1="45.6" x2="457.7" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="428" y1="54.1" x2="457.7" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="428" y1="62.6" x2="457.7" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="428" y1="71.1" x2="457.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="426.2" y1="31.9" x2="429.7" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="426.2" y1="35.5" x2="429.7" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="432.1" y1="31.9" x2="435.7" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="432.1" y1="35.5" x2="435.7" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<circle cx="439.9" cy="33.7" r="1.7" fill="none" stroke="#8a909c" stroke-width="0.9"/>
+<circle cx="445.8" cy="49.9" r="3" fill="#1f2328"/>
+<circle cx="451.8" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="457.7" cy="41.4" r="3" fill="#1f2328"/>
 </g>
 <g class="chord-diagram" data-chord="D" data-base-fret="5" data-source="gp">
-<line x1="429" y1="37.1" x2="429" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="435" y1="37.1" x2="435" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="440.9" y1="37.1" x2="440.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="446.9" y1="37.1" x2="446.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="452.8" y1="37.1" x2="452.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="458.8" y1="37.1" x2="458.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="429" y1="37.1" x2="458.8" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="429" y1="45.6" x2="458.8" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="429" y1="54.1" x2="458.8" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="429" y1="62.6" x2="458.8" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="429" y1="71.1" x2="458.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="427.2" y1="31.9" x2="430.8" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="427.2" y1="35.5" x2="430.8" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<rect x="434.2" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
-<circle cx="435" cy="41.4" r="3" fill="#1f2328"/>
-<circle cx="440.9" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="446.9" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="452.8" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="458.8" cy="41.4" r="3" fill="#1f2328"/>
-<text x="427" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">5fr</text>
+<line x1="497.6" y1="37.1" x2="497.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="503.6" y1="37.1" x2="503.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="509.5" y1="37.1" x2="509.5" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="515.5" y1="37.1" x2="515.5" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="521.4" y1="37.1" x2="521.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="527.4" y1="37.1" x2="527.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="497.6" y1="37.1" x2="527.4" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="497.6" y1="45.6" x2="527.4" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="497.6" y1="54.1" x2="527.4" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="497.6" y1="62.6" x2="527.4" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="497.6" y1="71.1" x2="527.4" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="495.8" y1="31.9" x2="499.4" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="495.8" y1="35.5" x2="499.4" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<rect x="502.8" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
+<circle cx="503.6" cy="41.4" r="3" fill="#1f2328"/>
+<circle cx="509.5" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="515.5" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="521.4" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="527.4" cy="41.4" r="3" fill="#1f2328"/>
+<text x="495.6" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">5fr</text>
 </g>
 <g class="chord-diagram" data-chord="Dm" data-base-fret="5" data-source="gp">
-<line x1="483.8" y1="37.1" x2="483.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="489.8" y1="37.1" x2="489.8" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="495.7" y1="37.1" x2="495.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="501.7" y1="37.1" x2="501.7" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="507.6" y1="37.1" x2="507.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="513.6" y1="37.1" x2="513.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="483.8" y1="37.1" x2="513.6" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="483.8" y1="45.6" x2="513.6" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="483.8" y1="54.1" x2="513.6" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="483.8" y1="62.6" x2="513.6" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="483.8" y1="71.1" x2="513.6" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
-<line x1="482" y1="31.9" x2="485.6" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
-<line x1="482" y1="35.5" x2="485.6" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
-<rect x="489" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
-<circle cx="489.8" cy="41.4" r="3" fill="#1f2328"/>
-<circle cx="495.7" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="501.7" cy="58.4" r="3" fill="#1f2328"/>
-<circle cx="507.6" cy="49.9" r="3" fill="#1f2328"/>
-<circle cx="513.6" cy="41.4" r="3" fill="#1f2328"/>
-<text x="481.8" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">5fr</text>
+<line x1="562.2" y1="37.1" x2="562.2" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="568.1" y1="37.1" x2="568.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="574.1" y1="37.1" x2="574.1" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="580" y1="37.1" x2="580" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="586" y1="37.1" x2="586" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="591.9" y1="37.1" x2="591.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="562.2" y1="37.1" x2="591.9" y2="37.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="562.2" y1="45.6" x2="591.9" y2="45.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="562.2" y1="54.1" x2="591.9" y2="54.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="562.2" y1="62.6" x2="591.9" y2="62.6" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="562.2" y1="71.1" x2="591.9" y2="71.1" stroke="#4b525c" stroke-width="0.9"/>
+<line x1="560.4" y1="31.9" x2="564" y2="35.5" stroke="#8a909c" stroke-width="0.9"/>
+<line x1="560.4" y1="35.5" x2="564" y2="31.9" stroke="#8a909c" stroke-width="0.9"/>
+<rect x="567.4" y="39.7" width="25.3" height="3.4" rx="1.7" fill="#1f2328"/>
+<circle cx="568.1" cy="41.4" r="3" fill="#1f2328"/>
+<circle cx="574.1" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="580" cy="58.4" r="3" fill="#1f2328"/>
+<circle cx="586" cy="49.9" r="3" fill="#1f2328"/>
+<circle cx="591.9" cy="41.4" r="3" fill="#1f2328"/>
+<text x="560.2" y="41.8" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="6.8" font-weight="600" fill="#6b7280" text-anchor="end" dominant-baseline="middle">5fr</text>
 </g>
 <text x="70" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">C</text>
-<text x="124.8" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Cm</text>
-<text x="179.6" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">C</text>
-<text x="234.4" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Cm</text>
-<text x="329.2" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">D</text>
-<text x="384" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Dm</text>
-<text x="438.8" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">D</text>
-<text x="493.6" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Dm</text>
+<text x="134.6" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Cm</text>
+<text x="199.1" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">C</text>
+<text x="263.7" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Cm</text>
+<text x="378.3" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">D</text>
+<text x="442.8" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Dm</text>
+<text x="507.4" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">D</text>
+<text x="572" y="24" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="700" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">Dm</text>
 <rect x="64.1" y="78" width="11.8" height="16" fill="#ffffff"/>
 <text x="70" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
 <rect x="64.1" y="94" width="11.8" height="16" fill="#ffffff"/>
@@ -218,83 +222,66 @@
 <text x="70" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">2</text>
 <rect x="64.1" y="142" width="11.8" height="16" fill="#ffffff"/>
 <text x="70" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="118.9" y="110" width="11.8" height="16" fill="#ffffff"/>
-<text x="124.8" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
-<rect x="118.9" y="126" width="11.8" height="16" fill="#ffffff"/>
-<text x="124.8" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">1</text>
-<rect x="118.9" y="142" width="11.8" height="16" fill="#ffffff"/>
-<text x="124.8" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="173.7" y="78" width="11.8" height="16" fill="#ffffff"/>
-<text x="179.6" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="173.7" y="94" width="11.8" height="16" fill="#ffffff"/>
-<text x="179.6" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="173.7" y="110" width="11.8" height="16" fill="#ffffff"/>
-<text x="179.6" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="173.7" y="126" width="11.8" height="16" fill="#ffffff"/>
-<text x="179.6" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="173.7" y="142" width="11.8" height="16" fill="#ffffff"/>
-<text x="179.6" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="228.5" y="78" width="11.8" height="16" fill="#ffffff"/>
-<text x="234.4" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="228.5" y="94" width="11.8" height="16" fill="#ffffff"/>
-<text x="234.4" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">4</text>
-<rect x="228.5" y="110" width="11.8" height="16" fill="#ffffff"/>
-<text x="234.4" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="228.5" y="126" width="11.8" height="16" fill="#ffffff"/>
-<text x="234.4" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="228.5" y="142" width="11.8" height="16" fill="#ffffff"/>
-<text x="234.4" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="323.3" y="78" width="11.8" height="16" fill="#ffffff"/>
-<text x="329.2" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">2</text>
-<rect x="323.3" y="94" width="11.8" height="16" fill="#ffffff"/>
-<text x="329.2" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="323.3" y="110" width="11.8" height="16" fill="#ffffff"/>
-<text x="329.2" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">2</text>
-<rect x="323.3" y="126" width="11.8" height="16" fill="#ffffff"/>
-<text x="329.2" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
-<rect x="378.1" y="78" width="11.8" height="16" fill="#ffffff"/>
-<text x="384" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">1</text>
-<rect x="378.1" y="94" width="11.8" height="16" fill="#ffffff"/>
-<text x="384" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
-<rect x="378.1" y="110" width="11.8" height="16" fill="#ffffff"/>
-<text x="384" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">2</text>
-<rect x="378.1" y="126" width="11.8" height="16" fill="#ffffff"/>
-<text x="384" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
-<rect x="432.9" y="78" width="11.8" height="16" fill="#ffffff"/>
-<text x="438.8" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="432.9" y="94" width="11.8" height="16" fill="#ffffff"/>
-<text x="438.8" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
-<rect x="432.9" y="110" width="11.8" height="16" fill="#ffffff"/>
-<text x="438.8" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
-<rect x="432.9" y="126" width="11.8" height="16" fill="#ffffff"/>
-<text x="438.8" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
-<rect x="432.9" y="142" width="11.8" height="16" fill="#ffffff"/>
-<text x="438.8" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="487.7" y="78" width="11.8" height="16" fill="#ffffff"/>
-<text x="493.6" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<rect x="487.7" y="94" width="11.8" height="16" fill="#ffffff"/>
-<text x="493.6" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">6</text>
-<rect x="487.7" y="110" width="11.8" height="16" fill="#ffffff"/>
-<text x="493.6" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
-<rect x="487.7" y="126" width="11.8" height="16" fill="#ffffff"/>
-<text x="493.6" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
-<rect x="487.7" y="142" width="11.8" height="16" fill="#ffffff"/>
-<text x="493.6" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
-<line x1="36" y1="308" x2="554.4" y2="308" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="324" x2="554.4" y2="324" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="340" x2="554.4" y2="340" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="356" x2="554.4" y2="356" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="372" x2="554.4" y2="372" stroke="#4b525c" stroke-width="1"/>
-<line x1="36" y1="388" x2="554.4" y2="388" stroke="#4b525c" stroke-width="1"/>
-<text x="32" y="308" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">e</text>
-<text x="32" y="324" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">B</text>
-<text x="32" y="340" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">G</text>
-<text x="32" y="356" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">D</text>
-<text x="32" y="372" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">A</text>
-<text x="32" y="388" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="10" font-weight="500" fill="#8a909c" text-anchor="end" dominant-baseline="middle">E</text>
-<line x1="36" y1="308" x2="36" y2="388" stroke="#2b3037" stroke-width="1.5"/>
-<line x1="295.2" y1="308" x2="295.2" y2="388" stroke="#2b3037" stroke-width="1"/>
-<line x1="554.4" y1="308" x2="554.4" y2="388" stroke="#2b3037" stroke-width="1.5"/>
-<text x="38" y="302" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">4</text>
-<text x="297.2" y="302" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="8.5" font-weight="600" fill="#8a909c" text-anchor="start" dominant-baseline="middle">5</text>
+<rect x="128.6" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="134.6" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="128.6" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="134.6" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="128.6" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="134.6" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="193.2" y="78" width="11.8" height="16" fill="#ffffff"/>
+<text x="199.1" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="193.2" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="199.1" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="193.2" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="199.1" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="193.2" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="199.1" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="193.2" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="199.1" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="257.8" y="78" width="11.8" height="16" fill="#ffffff"/>
+<text x="263.7" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="257.8" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="263.7" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="257.8" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="263.7" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="257.8" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="263.7" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="257.8" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="263.7" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="372.3" y="78" width="11.8" height="16" fill="#ffffff"/>
+<text x="378.3" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="372.3" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="378.3" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="372.3" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="378.3" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="372.3" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="378.3" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="436.9" y="78" width="11.8" height="16" fill="#ffffff"/>
+<text x="442.8" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="436.9" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="442.8" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="436.9" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="442.8" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="436.9" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="442.8" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="501.5" y="78" width="11.8" height="16" fill="#ffffff"/>
+<text x="507.4" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="501.5" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="507.4" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="501.5" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="507.4" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="501.5" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="507.4" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="501.5" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="507.4" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="566" y="78" width="11.8" height="16" fill="#ffffff"/>
+<text x="572" y="86" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="566" y="94" width="11.8" height="16" fill="#ffffff"/>
+<text x="572" y="102" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">6</text>
+<rect x="566" y="110" width="11.8" height="16" fill="#ffffff"/>
+<text x="572" y="118" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="566" y="126" width="11.8" height="16" fill="#ffffff"/>
+<text x="572" y="134" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="566" y="142" width="11.8" height="16" fill="#ffffff"/>
+<text x="572" y="150" font-family="Inter, 'Helvetica Neue', Arial, sans-serif" font-size="13" font-weight="400" fill="#1f2328" text-anchor="middle" dominant-baseline="middle">5</text>
 </svg>
