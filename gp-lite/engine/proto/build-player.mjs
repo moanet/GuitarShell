@@ -52,6 +52,7 @@ const ORDER = [
   'chord-resolve.js',
   'chord-diagram.js',
   'chord-degree.js',
+  'tab-tech-row.js',
   'tab-layout.js',
   'score-viewport.js',
   'score-paginate.js',
