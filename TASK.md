@@ -130,7 +130,9 @@
 
 ## 4. 活跃待办
 
-GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 已完成 GP 谱面收口（S1 小节号与反复 / 导航标记避让、S2 拍格与符杠分组、文本六线谱时值、S4 宽屏谱库、S5 横屏系统栏），并已发布。GP-lite UI 规范统一（U0–U6）随 `0.2.7` 发布，任务书已归档到 [docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md](docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md)；当前无进行中阶段，[CURRENT_TASK.md](CURRENT_TASK.md) 为空模板。
+GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成 GP 谱面收口并发布；GP-lite UI 规范统一（U0–U6）随 `0.2.7` 发布，任务书归档到 [docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md](docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md)。
+
+当前阶段已立项、待开工：[CURRENT_TASK-0.2.7-dev-ui-beams](CURRENT_TASK.md)，含 P1 渐变主按钮去边框、P2 谱面告警条移入「更多」底部（Error 另配一次性 toast）、P3 节奏符杠分组修正。三段按 P1 → P2 → P3 顺序推进，每段单独推 `dev`。
 
 下一轮：
 
@@ -140,9 +142,10 @@ GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 已完
 
 未立项 / backlog：
 
-- GP-lite 节奏符杠：前八后十六、前十六后八等组合经常漏连或连错；GP-lite UI 统一已完成，此项为下一项待做。
 - 独立音频版本 A1–A6：推弦 / 预推弦 / 释放、普通揉弦、Let Ring、Ghost、震音、人工泛音的听感问题，待排期；见 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)。
 - C6 AI 识谱仍悬置，不进主线。
+
+已立项进当前阶段（不再留在 backlog）：主按钮上边缘深色细线（去边框）、GP-lite 谱面告警条（收进「更多」底部 + Error 一次性 toast）、节奏符杠分组，详见 [CURRENT_TASK.md](CURRENT_TASK.md) 的 P1–P3。
 
 ### GP 导入 v2 任务表（已冻结）
 
