@@ -11,7 +11,7 @@
 let pdfLibPromise = null;
 
 function loadPdfLib() {
-  if (!pdfLibPromise) pdfLibPromise = import('../lib/pdf-lib.esm.min.js');
+  if (!pdfLibPromise) pdfLibPromise = import('../../lib/pdf-lib.esm.min.js');
   return pdfLibPromise;
 }
 

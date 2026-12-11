@@ -22,7 +22,33 @@ function harmonicLabel(info) {
   return 'NH';
 }
 
-// 单个小节里每个 tick 上的标记（按 tick 升序返回数组）
+// 同弦上所有发声 tick（升序、去重），用来给「跨音」标记找落点。
+function noteTicksByString(measure) {
+  const map = new Map();
+  const items = [...(measure.items || [])].sort((a, b) => a.tick - b.tick);
+  for (const item of items) {
+    const name = Object.keys(item.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck') continue;
+    const stringNo = item.kind[name]?.string;
+    if (!stringNo) continue;
+    if (!map.has(stringNo)) map.set(stringNo, []);
+    const list = map.get(stringNo);
+    if (list[list.length - 1] !== item.tick) list.push(item.tick);
+  }
+  return map;
+}
+
+// 跨音标记（h / p / sl. / sl.in）落在前后两个音中间，而不是挂在起音右侧：
+// 起点与终点各取一半 tick，渲染时按 tick→x 插值就是视觉中点。
+function spanPlacement(ticks, tick, direction) {
+  const index = ticks.indexOf(tick);
+  if (index < 0) return tick;
+  const neighbour = direction === 'next' ? ticks[index + 1] : ticks[index - 1];
+  if (neighbour === undefined) return tick;
+  return (tick + neighbour) / 2;
+}
+
+// 单个小节里每个落点上的标记（按落点 tick 升序返回数组）
 export function techMarksForMeasure(measure) {
   const byTick = new Map();
   const push = (tick, mark) => {
@@ -31,6 +57,7 @@ export function techMarksForMeasure(measure) {
     if (!list.some((entry) => entry.label === mark.label)) list.push(mark);
   };
 
+  const ticksByString = noteTicksByString(measure);
   let lastPmTick = null;
   const items = [...(measure.items || [])].sort((a, b) => a.tick - b.tick);
   for (const item of items) {
@@ -38,6 +65,8 @@ export function techMarksForMeasure(measure) {
     if (name !== 'note' && name !== 'pluck') continue;
     const body = item.kind[name];
     const fret = body?.fret;
+    const stringNo = body?.string;
+    const stringTicks = ticksByString.get(stringNo) || [];
 
     if (fret?.palm_muted && lastPmTick === null) {
       push(item.tick, markOf('PM', 'palm'));
@@ -48,10 +77,10 @@ export function techMarksForMeasure(measure) {
 
     for (const modifier of item.modifiers || []) {
       if (modifier.vibrato) push(item.tick, markOf('vib.', 'vibrato'));
-      if (modifier.hammer) push(item.tick, markOf('h', 'legato'));
-      if (modifier.pull) push(item.tick, markOf('p', 'legato'));
-      if (modifier.slide) push(item.tick, markOf('sl.', 'slide'));
-      if (modifier.slide_in) push(item.tick, markOf('sl.in', 'slide'));
+      if (modifier.hammer) push(spanPlacement(stringTicks, item.tick, 'next'), markOf('h', 'legato'));
+      if (modifier.pull) push(spanPlacement(stringTicks, item.tick, 'next'), markOf('p', 'legato'));
+      if (modifier.slide) push(spanPlacement(stringTicks, item.tick, 'next'), markOf('sl.', 'slide'));
+      if (modifier.slide_in) push(spanPlacement(stringTicks, item.tick, 'prev'), markOf('sl.in', 'slide'));
       const bendText = modifier.bend?.text ?? modifier.bend?.amount
         ?? modifier.prebend?.text ?? modifier.release?.text;
       if ((modifier.bend || modifier.prebend || modifier.release) && bendText) {
@@ -61,16 +90,16 @@ export function techMarksForMeasure(measure) {
   }
 
   return [...byTick.entries()]
-    .map(([tick, marks]) => [tick, marks.sort((a, b) => a.order - b.order)])
-    .sort((a, b) => a[0] - b[0]);
+    .map(([tick, marks]) => ({ tick, marks: marks.sort((a, b) => a.order - b.order) }))
+    .sort((a, b) => a.tick - b.tick);
 }
 
 // 一个小节最多几行技术行（封顶 2 行）
 export function techRowCount(measures) {
   let rows = 0;
   for (const measure of measures || []) {
-    for (const [, marks] of techMarksForMeasure(measure)) {
-      rows = Math.max(rows, Math.min(TECH_ROW.maxRows, marks.length));
+    for (const entry of techMarksForMeasure(measure)) {
+      rows = Math.max(rows, Math.min(TECH_ROW.maxRows, entry.marks.length));
     }
   }
   return rows;

@@ -1069,22 +1069,24 @@ function drawPalmMutes(out, system, layout, color) {
   // W5：PM / sl. / h / p / vib. / AH 等技术标记统一走技术行（第 1 弦线上方），
   // 谱内不再出现文字徽章，顶线也不会被白底矩形切断。
   for (const box of system.measures) {
-    for (const [tick, marks] of techMarksForMeasure(box.measure)) {
+    for (const entry of techMarksForMeasure(box.measure)) {
+      const { tick, marks } = entry;
       if (!inSegment(box, tick)) continue;
       const x = attackX(box, tick, layout);
       // 同一列有扫弦箭头时，标记让到箭头右侧：箭头尖会伸进技术行，
       // 居中的 sl. 会被压在箭头上（m19/m21 首音最明显）。
-      const arrowX = system.strumX?.get(tick);
+      // 跨音标记（h/p/sl.）现在落在两音中间，用同一行里最近的箭头做净距判断。
       let markX = x;
-      if (arrowX !== undefined) {
-        const halfText = Math.max(...marks.map((m) => m.label.length)) * TECH_ROW.fontSize * 0.34 + 0.5;
-        const clearance = 3.5 + halfText + 2;
+      const halfText = Math.max(...marks.map((m) => m.label.length)) * TECH_ROW.fontSize * 0.34 + 0.5;
+      const clearance = 3.5 + halfText + 2;
+      for (const arrowX of system.strumX?.values() || []) {
         if (Math.abs(markX - arrowX) < clearance) markX = arrowX + clearance;
       }
       const baseY = system.staffTop - TECH_ROW.gap - TECH_ROW.lineHeight / 2;
+      const tickLabel = Number.isInteger(tick) ? String(tick) : String(Math.round(tick));
       marks.slice(0, TECH_ROW.maxRows).forEach((mark, index) => {
         const y = baseY - index * TECH_ROW.lineHeight;
-        out.push(`<text class="tech-mark" data-mark="${mark.label}" data-tick="${tick}" x="${round(markX)}" y="${round(y)}" font-family="${FONT}" font-size="${TECH_ROW.fontSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">${mark.label}</text>`);
+        out.push(`<text class="tech-mark" data-mark="${mark.label}" data-tick="${tickLabel}" x="${round(markX)}" y="${round(y)}" font-family="${FONT}" font-size="${TECH_ROW.fontSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">${mark.label}</text>`);
       });
     }
   }
