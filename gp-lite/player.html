@@ -6760,6 +6760,8 @@ const { diagramMetrics, TAB_DIAGRAM_SCALE } = MODULES['chord-library.js'];
 const { capacityOf } = MODULES['model.js'];
 
 const { tuningDisplayName } = MODULES['tuning.js'];
+
+const { techRowCount, techRowHeight } = MODULES['tab-tech-row.js'];
 const TAB_LAYER = {
   chordHeight: 24,
   chordToStaffGap: 14,
@@ -7085,6 +7087,12 @@ function layoutTrack(score, options = {}) {
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
   const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, hasEndings, tuningLabel });
+  // W5：整谱统一的系统高度预留技术行空间（无标记时为 0，不影响旧版面）
+  const techRows = techRowCount(measures);
+  const techExtra = techRowHeight(techRows);
+  metrics.techRows = techRows;
+  metrics.techExtra = techExtra;
+  metrics.systemHeight += techExtra;
   const standardCapacityForScore = capacityOf(score.metadata.time_signature);
   const beatsPerMeasure = Math.max(1, standardCapacityForScore / 480);
   const changedMeter = (measure) => {
@@ -7096,37 +7104,46 @@ function layoutTrack(score, options = {}) {
   };
 
   const tools = width - metrics.edgeGap * 2 - metrics.labelWidth;
-  const baseMeasureWidth = beatsPerMeasure * 48;
-  const cap = measuresPerLine(width);
-  const densest = measures.reduce((max, measure) => Math.max(max, attackDensity(measure)), 1);
-  // 扫弦谱优先用大箭头；一整小节放不下时按 tick 均分拆成几段，每段单独一行
-  const segCount = (measure) => {
-    if (!hasStrumInScore) return 1;
-    // 只有真正带扫弦的小节才需要按列拆行；单轨里偶尔一个 strum 不应把整首谱都拆成两行。
-    if (!(measure.items || []).some((item) => item.kind?.strum)) return 1;
-    const cols = columnCount(measure);
-    const maxCols = Math.max(1, Math.floor(tools / 52));
-    const grid = beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity);
-    const beatGroups = Math.max(1, grid.groups.length);
-    const colsPerBeat = Math.ceil(cols / beatGroups);
-    // 只在完整拍组处拆，避免把一拍或 6/8 的 3+3 拦腰截断
-    for (let b = beatGroups; b >= 1; b -= 1) {
-      if (beatGroups % b === 0 && colsPerBeat * b <= maxCols) return beatGroups / b;
-    }
-    return beatGroups;
+  // W1：列宽与分行改为「按内容算自然宽 + 行级装箱」。
+  // 不再按 52px/列 估预算（那是给扫弦箭头预留 11.5px 的旧口径），也不再按拍把小节拆成几段。
+  // 箭头现在压在列内（见 TAB_MARKING_SPEC §3），列宽只由字形与呼吸缝决定。
+  const measurePadLeft = 34;
+  const measurePadRight = 6;
+  const measureGap = 10;
+  const columnPitch = Math.max(13, (metrics.twoDigitFontSize || metrics.fretFontSize) * 0.62 + 3.5);
+  const referenceColumns = (() => {
+    const full = measures.filter((measure) => !measure.is_pickup).map((measure) => columnCount(measure));
+    return full.length ? Math.max(...full) : 4;
+  })();
+  const naturalWidthOf = (measure) => {
+    // 弱起小节：内容只占末几拍，但版面宽度按整小节密度给，不能缩成一窄条
+    const cols = measure.is_pickup
+      ? Math.max(Math.max(1, columnCount(measure)), referenceColumns)
+      : Math.max(1, columnCount(measure));
+    return measurePadLeft + measurePadRight + cols * columnPitch;
   };
-  const anySplit = !columnWidths && hasStrumInScore && measures.some((measure) => segCount(measure) > 1);
-  const maxPerLine = Number(options.maxPerLine) > 0
-    ? Number(options.maxPerLine)
-    : (anySplit || densest >= 6)
-      ? 1
-      : Math.max(1, Math.min(cap, Math.floor(tools / baseMeasureWidth)));
-
-  const lineCount = Math.max(1, Math.ceil(measures.length / maxPerLine));
-  const perLine = normalizePerLine(options.perLine, lineCount, measures.length);
+  const perLineMax = Number(options.maxPerLine) > 0 ? Math.max(1, Math.floor(Number(options.maxPerLine))) : Infinity;
+  const packedLinePlans = () => {
+    const lines = [];
+    let line = [];
+    let used = 0;
+    for (const measure of measures) {
+      const natural = naturalWidthOf(measure);
+      const need = used + natural + (line.length ? measureGap : 0);
+      if (line.length && (need > tools || line.length >= perLineMax)) {
+        lines.push(line);
+        line = [];
+        used = 0;
+      }
+      used += natural + (line.length ? measureGap : 0);
+      line.push(measure);
+    }
+    if (line.length) lines.push(line);
+    return lines;
+  };
+  const linePlans = columnWidths ? null : packedLinePlans();
 
   const systems = [];
-  let cursor = 0;
   let systemIndex = 0;
   const makeSystem = () => ({
     index: systemIndex++,
@@ -7142,13 +7159,8 @@ function layoutTrack(score, options = {}) {
     measures: [],
     strings: [1, 2, 3, 4, 5, 6]
   });
-  perLine.forEach((count) => {
-    if (count === 0) return;
-    const lineMeasures = [];
-    for (let i = 0; i < count; i += 1) {
-      lineMeasures.push(measures[cursor]);
-      cursor += 1;
-    }
+  (linePlans || plansFromPerLine(options.perLine, measures)).forEach((lineMeasures) => {
+    if (!lineMeasures.length) return;
     const startX = metrics.edgeGap + metrics.labelWidth;
 
     if (columnWidths) {
@@ -7186,57 +7198,21 @@ function layoutTrack(score, options = {}) {
       return;
     }
 
-    const totalBeats = lineMeasures.reduce((sum, measure) => sum + measure.capacity / 480, 0);
-    const lineWidthBeats = Math.max(totalBeats, beatsPerMeasure);
-    // 扫弦谱铺满可用宽度，让每一列都拿到足够的横向间距
-    let maxDensity = 1;
-    for (const measure of lineMeasures) {
-      maxDensity = Math.max(maxDensity, attackDensity(measure));
-    }
-    const lineBeatWidth = hasStrumInScore
-      ? tools / lineWidthBeats
-      : Math.min(tools / lineWidthBeats, Math.max(48 * 1.35, maxDensity * 20));
-    const lineWidth = lineBeatWidth * totalBeats;
-
-    if (anySplit) {
-      for (const measure of lineMeasures) {
-        const k = segCount(measure);
-        for (let s = 0; s < k; s += 1) {
-          const system = makeSystem();
-          const width = measure.is_pickup ? tools * (measure.capacity / standardCapacityForScore) : tools;
-          system.x0 = startX;
-          system.x1 = startX + width;
-          const span = measure.capacity / k;
-          system.measures.push({
-            index: measure.index,
-            measure,
-            x: startX,
-            width,
-            tickStart: Math.round(s * span),
-            tickEnd: Math.round((s + 1) * span),
-            beats: measure.capacity / 480 / k,
-            capacity: measure.capacity,
-            graceGaps: graceGapsOf(measure, Math.round(s * span), Math.round((s + 1) * span)),
-            beatGrid: beatGridFor(measure.time_signature || score.metadata.time_signature, measure.capacity),
-            measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
-            timeSignature: measure.time_signature || score.metadata.time_signature,
-            timeSignatureChanged: changedMeter(measure),
-            padLeft: 34,
-            padRight: 6
-          });
-          systems.push(system);
-        }
-      }
-      return;
-    }
+    // 自然宽 → 等比放大填满一行，行尾余量平均摊到小节间隙（两端对齐）
+    const lineNaturals = lineMeasures.map((measure) => naturalWidthOf(measure));
+    const naturalSum = lineNaturals.reduce((sum, value) => sum + value, 0);
+    const gapTotal = measureGap * Math.max(0, lineMeasures.length - 1);
+    const available = Math.max(1, tools - gapTotal);
+    const scale = naturalSum > 0 ? available / naturalSum : 1;
+    const lineWidth = naturalSum * scale + gapTotal;
 
     const system = makeSystem();
     system.x0 = startX;
     system.x1 = startX + lineWidth;
     let xCursor = startX;
-    lineMeasures.forEach((measure) => {
+    lineMeasures.forEach((measure, lineIndex) => {
       const measureBeats = measure.capacity / 480;
-      const measureWidth = lineBeatWidth * measureBeats;
+      const measureWidth = lineNaturals[lineIndex] * scale;
       system.measures.push({
         index: measure.index,
         measure,
@@ -7251,10 +7227,10 @@ function layoutTrack(score, options = {}) {
         measureNumber: measure.is_pickup ? null : measure.index + (measures[0]?.is_pickup ? 0 : 1),
         timeSignature: measure.time_signature || score.metadata.time_signature,
         timeSignatureChanged: changedMeter(measure),
-        padLeft: 34,
-        padRight: 6
+        padLeft: measurePadLeft,
+        padRight: measurePadRight
       });
-      xCursor += measureWidth;
+      xCursor += measureWidth + (lineIndex < lineMeasures.length - 1 ? measureGap : 0);
     });
     systems.push(system);
   });
@@ -7268,7 +7244,9 @@ function layoutTrack(score, options = {}) {
     system.diagramTop = system.chordTop + metrics.chordRowHeight;
     system.strumTop = system.diagramTop + metrics.diagramRowHeight + metrics.chordToStaffGap;
     system.strumBottom = system.strumTop;
-    system.staffTop = system.strumTop;
+    // W5：技术行占用的高度在第 1 弦线与和弦区之间预留
+    system.techTop = system.strumTop;
+    system.staffTop = system.strumTop + (metrics.techExtra || 0);
     system.stringY = {};
     for (const k of system.strings) {
       system.stringY[k] = system.staffTop + (k - 1) * metrics.stringGap;
@@ -7367,6 +7345,20 @@ function layoutTrack(score, options = {}) {
     tickToX,
     xToTick
   };
+}
+
+function plansFromPerLine(value, allMeasures) {
+  const measureCount = Array.isArray(allMeasures) ? allMeasures.length : 0;
+  if (!measureCount) return [];
+  const counts = normalizePerLine(value, Math.max(1, measureCount), measureCount);
+  const plans = [];
+  let cursor = 0;
+  for (const count of counts) {
+    if (count <= 0) continue;
+    plans.push(allMeasures.slice(cursor, cursor + count));
+    cursor += count;
+  }
+  return plans;
 }
 
 function normalizePerLine(value, fallbackLineCount, measureCount) {
@@ -9680,6 +9672,8 @@ const { locateTick } = MODULES['tab-timeline.js'];
 
 const { beatGroupIndexForTick } = MODULES['tab-layout.js'];
 
+const { TECH_ROW, techMarksForMeasure } = MODULES['tab-tech-row.js'];
+
 const { stringLabelsForTuning } = MODULES['tuning.js'];
 const FONT = "Inter, 'Helvetica Neue', Arial, sans-serif";
 
@@ -9777,7 +9771,7 @@ function renderTabSVG(score, layout, options = {}) {
           showDegrees: Boolean(options.showDegrees),
           keySignature: score.metadata.key_signature
         });
-        drawNotes(out, system, laneLayout, color);
+        drawNotes(out, system, laneLayout, color, laneTargets);
         drawTuplets(out, system, laneLayout, color);
         drawPalmMutes(out, system, laneLayout, color);
         drawLyrics(out, system, laneLayout, color);
@@ -9805,7 +9799,7 @@ function renderTabSVG(score, layout, options = {}) {
         showDegrees: Boolean(options.showDegrees),
         keySignature: score.metadata.key_signature
       });
-      drawNotes(out, system, layout, color);
+      drawNotes(out, system, layout, color, tieTargets);
       drawTuplets(out, system, layout, color);
       drawPalmMutes(out, system, layout, color);
       drawLyrics(out, system, layout, color);
@@ -10209,8 +10203,10 @@ function drawChords(out, system, layout, color, anchors = new Map(), options = {
 function drawStrumArrows(out, system, layout, color, tieTargets = []) {
   const metrics = layout.metrics;
   if (!metrics.hasStrum) return;
-  const headH = 12;
-  const headW = 11;
+  // W3：箭头规格全行统一，重音只影响语义不影响粗细
+  const headH = 8;
+  const headW = 7;
+  const stemW = 1.2;
   const gap = Number(metrics.stringGap) || Math.abs(system.stringY[2] - system.stringY[1]);
   const halfGap = gap / 2;
 
@@ -10220,31 +10216,31 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       .sort((a, b) => a.tick - b.tick);
     for (const item of strums) {
       const data = item.kind.strum;
-      const strings = strumStringsForRender(box, item, tieTargets);
-      const from = Number(strings.from ?? 6);
-      const to = Number(strings.to ?? 1);
-      const highString = Math.min(from, to);
-      const lowString = Math.max(from, to);
+      const { highString, lowString } = strumSpanStrings(box, item, tieTargets);
       const yTop = system.stringY[highString] ?? system.stringY[1];
       const yBottom = system.stringY[lowString] ?? system.stringY[6];
-      const lineTop = yTop - halfGap;
-      const lineBottom = yBottom + halfGap;
+      // 上下各留半弦距；单弦扫弦兜底 1.5 弦距，避免退化成小三角
+      const spanPad = highString === lowString ? gap * 0.75 : halfGap;
+      const lineTop = yTop - spanPad;
+      const lineBottom = yBottom + spanPad;
 
-      // 统一放在品数字左侧；页首留 20 dp 内缩，第一拍不会贴住起始小节线
+      // 轴线贴在「自己这一列」数字左侧 2dp：列中心 −（数字半宽 + 2 + 头半宽）
+      // 密集 16 分列距只有 13dp 时，退到相邻两列的中间，避免箭头贴到左边那一列
       const widest = widestLabelAtTick(box, item.tick, metrics);
-      const offset = widest > 1
-        ? metrics.twoDigitFontSize * 0.34 * 2 + 1.5 + 11.5
-        : metrics.fretFontSize * 0.34 + 1.5 + 11.5;
-      const rawX = attackX(box, item.tick, layout);
+      const fontSize = widest > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize;
+      const halfLabel = (fontSize || 12) * 0.34 + 1.5;
+      const columnX = attackX(box, item.tick, layout);
+      const pitch = columnPitchAt(box, item.tick, columnX, layout);
+      const preferred = halfLabel + 2 + headW / 2;
+      const offset = Math.min(preferred, pitch / 2);
       const numberInset = box.measureNumber
         ? String(box.measureNumber).length * (metrics.measureNumberFontSize || 10) * 0.6 + 8
         : 2;
-      const x = Math.max(box.x + numberInset, rawX - offset);
+      const x = Math.max(box.x + numberInset, columnX - offset);
 
       const down = data.direction === 'Down';
       const baseY = down ? lineTop : lineBottom;
       const apexY = down ? lineTop - headH : lineBottom + headH;
-      const headWidth = data.accent ? headW + 2 : headW;
 
       if (data.technique === 'arpeggio') {
         const amp = 2.2;
@@ -10255,14 +10251,52 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
           const xx = x + (i % 2 ? amp : -amp);
           d += ` L ${round(xx)} ${round(yy)}`;
         }
-        out.push(`<path class="arpeggio-arrow${data.accent ? ' strum-accent' : ''}" d="${d}" fill="none" stroke="${color.barline}" stroke-width="${data.accent ? 3.6 : 2.2}" stroke-linejoin="round"/>`);
-        out.push(`<path class="arpeggio-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+        out.push(`<path class="arpeggio-arrow${data.accent ? ' strum-accent' : ''}" d="${d}" fill="none" stroke="${color.barline}" stroke-width="${stemW}" stroke-linejoin="round"/>`);
+        out.push(`<path class="arpeggio-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headW / 2)} ${round(baseY)} L ${round(x + headW / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
       } else {
-        out.push(`<line class="strum-arrow${data.accent ? ' strum-accent' : ''}" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="${data.accent ? 4.2 : 2.6}"/>`);
-        out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headWidth / 2)} ${round(baseY)} L ${round(x + headWidth / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
+        out.push(`<line class="strum-arrow${data.accent ? ' strum-accent' : ''}" x1="${round(x)}" y1="${round(lineTop)}" x2="${round(x)}" y2="${round(lineBottom)}" stroke="${color.barline}" stroke-width="${stemW}"/>`);
+        out.push(`<path class="strum-head" d="M ${round(x)} ${round(apexY)} L ${round(x - headW / 2)} ${round(baseY)} L ${round(x + headW / 2)} ${round(baseY)} Z" fill="${color.barline}"/>`);
       }
     }
   }
+}
+
+// 与左右相邻发音列的最近距离，用来判断这一列能给出多少横向空间
+function columnPitchAt(box, tick, columnX, layout) {
+  let pitch = Infinity;
+  for (const other of box.measure.items || []) {
+    const name = Object.keys(other.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck' && name !== 'strum') continue;
+    if (other.tick === tick) continue;
+    const dx = Math.abs(layout.tickToX(box, other.tick) - columnX);
+    if (dx > 0.5 && dx < pitch) pitch = dx;
+  }
+  return Number.isFinite(pitch) ? pitch : 16;
+}
+
+// 箭头起止弦：以该拍实际发声音符为准，缺省才退回谱面记录的 strings
+function strumSpanStrings(box, item, tieTargets) {
+  const data = item.kind.strum;
+  const strings = new Set();
+  for (const other of box.measure.items) {
+    const name = Object.keys(other.kind)[0];
+    if (name !== 'note' && name !== 'pluck') continue;
+    if (other.tick !== item.tick) continue;
+    const stringNo = soundingString(other);
+    if (stringNo) strings.add(stringNo);
+  }
+  for (const target of tieTargets) {
+    if (target.measureIndex === box.index && target.tick === item.tick && target.string) {
+      strings.add(target.string);
+    }
+  }
+  if (strings.size) {
+    return { highString: Math.min(...strings), lowString: Math.max(...strings) };
+  }
+  const fallback = strumStringsForRender(box, item, tieTargets);
+  const from = Number(fallback.from ?? 6);
+  const to = Number(fallback.to ?? 1);
+  return { highString: Math.min(from, to), lowString: Math.max(from, to) };
 }
 
 function strumStringsForRender(box, item, tieTargets) {
@@ -10652,33 +10686,28 @@ function drawTuplets(out, system, layout, color) {
 
 // 手掌闷音：每个发声 tick 只标一次，放在谱表上方，和 x 死音区分。
 function drawPalmMutes(out, system, layout, color) {
+  // W5：PM / sl. / h / p / vib. / AH 等技术标记统一走技术行（第 1 弦线上方），
+  // 谱内不再出现文字徽章，顶线也不会被白底矩形切断。
   for (const box of system.measures) {
-    const ticks = new Set();
-    for (const item of box.measure.items || []) {
-      const name = Object.keys(item.kind || {})[0];
-      if (name !== 'note' && name !== 'pluck') continue;
-      if (!inSegment(box, item.tick)) continue;
-      if (!item.kind?.[name]?.fret?.palm_muted) continue;
-      ticks.add(item.tick);
-    }
-    for (const tick of ticks) {
+    for (const [tick, marks] of techMarksForMeasure(box.measure)) {
+      if (!inSegment(box, tick)) continue;
       const x = attackX(box, tick, layout);
-      const y = system.staffTop - 6;
-      out.push(`<g class="palm-mute" data-tick="${tick}">`);
-      out.push(`<rect x="${round(x - 8)}" y="${round(y - 5)}" width="16" height="10" rx="2" fill="${color.surface}"/>`);
-      out.push(text(x, y, 'PM', {
-        size: 7.5,
-        weight: 700,
-        fill: color.modifier,
-        anchor: 'middle'
-      }));
-      out.push('</g>');
+      const baseY = system.staffTop - TECH_ROW.gap - TECH_ROW.lineHeight / 2;
+      marks.slice(0, TECH_ROW.maxRows).forEach((mark, index) => {
+        const y = baseY - index * TECH_ROW.lineHeight;
+        out.push(`<text class="tech-mark" data-mark="${mark.label}" data-tick="${tick}" x="${round(x)}" y="${round(y)}" font-family="${FONT}" font-size="${TECH_ROW.fontSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">${mark.label}</text>`);
+      });
     }
   }
 }
 
-function drawNotes(out, system, layout, color) {  const metrics = layout.metrics;
+function drawNotes(out, system, layout, color, tieTargets = []) {
+  const metrics = layout.metrics;
   const previous = new Map();
+  // W4：tie 右侧被连到的音符不打印数字，弧照画，列位仍按 tick 占位
+  const suppressed = new Set(
+    tieTargets.map((target) => `${target.measureIndex}:${target.tick}:${target.string}`)
+  );
 
   for (const box of system.measures) {
     for (const item of box.measure.items) {
@@ -10723,6 +10752,12 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
 
       // 品数字底色（遮住弦线）
       const halfW = (twoDigit ? label.length * size * 0.34 : size * 0.34) + 1.5;
+      if (suppressed.has(`${box.measure.index}:${item.tick}:${stringNo}`)) {
+        // 被 tie 连到的音：保留位置与弧，不打印数字（GTP 口径）
+        out.push(`<g class="tie-suppressed" data-tick="${item.tick}" data-string="${stringNo}"/>`);
+        previous.set(stringNo, { x, label, size, tech: null });
+        continue;
+      }
       out.push(`<rect x="${round(x - halfW)}" y="${round(y - size / 2 - 1.5)}" width="${round(halfW * 2)}" height="${round(size + 3)}" fill="${color.surface}"/>`);
       out.push(text(x, y, label, {
         size,
@@ -10743,10 +10778,7 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       if (harmonic) {
         const r = Math.max(5.5, size * 0.62) + (twoDigit ? 2 : 0);
         out.push(`<path class="harmonic-marker" d="M ${round(x)} ${round(y - r)} L ${round(x + r)} ${round(y)} L ${round(x)} ${round(y + r)} L ${round(x - r)} ${round(y)} Z" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
-        if (harmonicType === 'artificial' || harmonicType === 'pinch') {
-          const ahSize = Math.max(7, metrics.modifierFontSize - 1);
-          out.push(`<text class="harmonic-artificial-mark" x="${round(x)}" y="${round(y - r - 5)}" font-family="${FONT}" font-size="${ahSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">AH</text>`);
-        }
+        // W5：AH / NH / PH 已归入技术行，谱内只留菱形
       }
 
       // 重音：品数字上方短横线
@@ -10761,6 +10793,8 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       const bend = (item.modifiers || []).find((m) => m.bend)?.bend;
       if (bend) drawBend(out, { x, y, size }, bend, metrics, color);
       const vibrato = (item.modifiers || []).find((m) => m.vibrato)?.vibrato;
+      // W5：vib. 已归入技术行，谱内不再画波浪线
+      void vibrato;
       // 推弦优先：同一音既有推弦又有揉弦时只画推弦，避免两个音高轨迹互相抢位置。
       if (vibrato && !bend) drawVibrato(out, { x, y, size }, color);
       const trill = (item.modifiers || []).find((m) => m.trill)?.trill;
@@ -10780,30 +10814,15 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
 }
 
 function drawTieTargetNotes(out, system, layout, color, tieTargets) {
-  const metrics = layout.metrics;
+  // W4：tie 右侧音符不再补品数字，只留一个定位标记供测试与交互查询
   for (const box of system.measures) {
     for (const target of tieTargets) {
       if (target.measureIndex !== box.index || !inSegment(box, target.tick)) continue;
       const stringNo = target.string;
       if (!stringNo || !system.stringY[stringNo]) continue;
-
       const x = attackX(box, target.tick, layout);
       const y = system.stringY[stringNo];
-      const label = String(target.fret?.fret ?? '');
-      if (!label) continue;
-      const twoDigit = label.length > 1;
-      const size = twoDigit ? metrics.twoDigitFontSize : metrics.fretFontSize;
-      const halfW = (twoDigit ? label.length * size * 0.34 : size * 0.34) + 1.5;
-
-      out.push('<g class="tie-target-note">');
-      out.push(`<rect x="${round(x - halfW)}" y="${round(y - size / 2 - 1.5)}" width="${round(halfW * 2)}" height="${round(size + 3)}" fill="${color.surface}"/>`);
-      out.push(text(x, y, label, {
-        size,
-        weight: 400,
-        fill: color.fret,
-        anchor: 'middle'
-      }));
-      out.push('</g>');
+      out.push(`<g class="tie-target-note" data-tick="${target.tick}" data-string="${stringNo}" data-x="${round(x)}" data-y="${round(y)}"/>`);
     }
   }
 }
@@ -10825,7 +10844,7 @@ function collectTieTargets(score, layout) {
       // tie 目标可能落在小节末尾：按绝对 tick 找到下一小节，局部 tick 从 0 起。
       const target = locateTieTarget(measures, measure, targetTick, layout);
       if (!target) continue;
-      if (findTieTarget(target.measure, target.tick, source.string)) continue;
+      // 目标音在谱面里已经是一条独立音符时也要收进来：W4 靠这份清单抑制它印数字
 
       const name = Object.keys(source.item.kind)[0];
       const body = source.item.kind[name];
@@ -10866,12 +10885,7 @@ function drawArcModifier(out, prev, next, y, tech, metrics, color) {
   const midX = (x1 + x2) / 2;
   const isPull = Boolean(tech.pull);
   out.push(`<path d="M ${round(x1)} ${round(baseY)} Q ${round(midX)} ${round(baseY - arch)} ${round(x2)} ${round(baseY)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
-  out.push(text(midX, baseY - arch - 3, isPull ? 'p' : 'h', {
-    size: metrics.modifierFontSize,
-    weight: 600,
-    fill: color.modifier,
-    anchor: 'middle'
-  }));
+  // W5：h / p 文字已上移到技术行，谱内只留连接弧
 }
 
 function drawSlide(out, prev, next, y, tech, metrics, color) {
@@ -10884,12 +10898,7 @@ function drawSlide(out, prev, next, y, tech, metrics, color) {
   const y1 = up ? y + 2 : y - 3;
   const y2 = up ? y - 3 : y + 2;
   out.push(`<line class="slide-out-mark" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
-  out.push(text((x1 + x2) / 2, Math.min(y1, y2) - 5, 's', {
-    size: metrics.modifierFontSize,
-    weight: 600,
-    fill: color.modifier,
-    anchor: 'middle'
-  }));
+  // W5：sl. 文字已上移到技术行，谱内只留滑音线段
 }
 
 // 推弦：从品数右侧起一条上扬弧线；预推弦额外画左侧起手箭头，释放再补回落箭头。
@@ -10909,12 +10918,6 @@ function drawBend(out, note, bend, metrics, color) {
     out.push(`<path d="M ${round(x + 10)} ${round(top)} Q ${round(x + 16)} ${round(y - note.size - 2)} ${round(x + 18)} ${round(y - 3)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
     out.push(`<path d="M ${round(x + 15)} ${round(y - 6)} L ${round(x + 18)} ${round(y - 3)} L ${round(x + 21)} ${round(y - 6)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
   }
-  out.push(text(x + 14, top + 1, bend?.text || '', {
-    size: Math.max(7, metrics.modifierFontSize - 1),
-    weight: 600,
-    fill: color.modifier,
-    anchor: 'start'
-  }));
   out.push('</g>');
 }
 

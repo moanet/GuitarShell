@@ -560,14 +560,26 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       const lineBottom = yBottom + spanPad;
 
       // 轴线贴在「自己这一列」数字左侧 2dp：列中心 −（数字半宽 + 2 + 头半宽）
+      // 密集 16 分列距只有 13dp 时，退到相邻两列的中间，避免箭头贴到左边那一列
       const widest = widestLabelAtTick(box, item.tick, metrics);
       const fontSize = widest > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize;
-      const halfLabel = (fontSize || 12) * 0.6 * widest / 2;
+      const halfLabel = (fontSize || 12) * 0.34 + 1.5;
       const columnX = attackX(box, item.tick, layout);
+      // 箭头落在「本列数字右边缘」与「下一列数字左边缘」之间的中点：
+      // 列距不等（16 分与 8 分混排）时，按最近列距算一半会偏向左边那一列。
+      const nextX = nextColumnX(box, item.tick, columnX, layout);
+      const halfNext = (metrics.fretFontSize || 12) * 0.34 + 1.5;
+      const clearOwn = halfLabel + 1.5 + headW / 2;
+      const offset = nextX
+        ? Math.min(
+            Math.max(((nextX - columnX) - halfLabel - halfNext) / 2 + halfLabel, clearOwn),
+            nextX - columnX - halfNext - headW / 2 - 1
+          )
+        : clearOwn + 1.5;
       const numberInset = box.measureNumber
         ? String(box.measureNumber).length * (metrics.measureNumberFontSize || 10) * 0.6 + 8
         : 2;
-      const x = Math.max(box.x + numberInset, columnX - (halfLabel + 2 + headW / 2));
+      const x = Math.max(box.x + numberInset, columnX - offset);
 
       const down = data.direction === 'Down';
       const baseY = down ? lineTop : lineBottom;
@@ -590,6 +602,32 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       }
     }
   }
+}
+
+// 右侧最近一列的 x（没有更右的列时返回 null），供箭头定位用
+function nextColumnX(box, tick, columnX, layout) {
+  let next = null;
+  for (const other of box.measure.items || []) {
+    const name = Object.keys(other.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck' && name !== 'strum') continue;
+    if (other.tick === tick) continue;
+    const x = layout.tickToX(box, other.tick);
+    if (x > columnX + 0.5 && (next === null || x < next)) next = x;
+  }
+  return next;
+}
+
+// 与左右相邻发音列的最近距离，用来判断这一列能给出多少横向空间
+function columnPitchAt(box, tick, columnX, layout) {
+  let pitch = Infinity;
+  for (const other of box.measure.items || []) {
+    const name = Object.keys(other.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck' && name !== 'strum') continue;
+    if (other.tick === tick) continue;
+    const dx = Math.abs(layout.tickToX(box, other.tick) - columnX);
+    if (dx > 0.5 && dx < pitch) pitch = dx;
+  }
+  return Number.isFinite(pitch) ? pitch : 16;
 }
 
 // 箭头起止弦：以该拍实际发声音符为准，缺省才退回谱面记录的 strings
@@ -1070,8 +1108,9 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
 
       // 品数字底色（遮住弦线）
       const halfW = (twoDigit ? label.length * size * 0.34 : size * 0.34) + 1.5;
-      if (suppressed.has(`${box.index}:${item.tick}:${stringNo}`)) {
+      if (suppressed.has(`${box.measure.index}:${item.tick}:${stringNo}`)) {
         // 被 tie 连到的音：保留位置与弧，不打印数字（GTP 口径）
+        out.push(`<g class="tie-suppressed" data-tick="${item.tick}" data-string="${stringNo}" data-x="${x}" data-y="${y}"/>`);
         previous.set(stringNo, { x, label, size, tech: null });
         continue;
       }
@@ -1161,7 +1200,7 @@ function collectTieTargets(score, layout) {
       // tie 目标可能落在小节末尾：按绝对 tick 找到下一小节，局部 tick 从 0 起。
       const target = locateTieTarget(measures, measure, targetTick, layout);
       if (!target) continue;
-      if (findTieTarget(target.measure, target.tick, source.string)) continue;
+      // 目标音在谱面里已经是一条独立音符时也要收进来：W4 靠这份清单抑制它印数字
 
       const name = Object.keys(source.item.kind)[0];
       const body = source.item.kind[name];
@@ -1426,10 +1465,11 @@ function drawTies(out, score, layout, color, { tieYOffset, systems }) {
 
       if (sourcePlace.system === targetPlace.system) {
         if (visible && !visible.has(sourcePlace.system)) continue;
-        const x1 = sourceX + sourceFret.halfW + 1.5;
-        const x2 = targetX - targetFret.halfW - 2;
+        // 目标音不印数字（W4），弧尾可以直接贴到列心，密集 16 分里才画得出来
+        const x1 = sourceX + sourceFret.halfW + 1.2;
+        const x2 = targetX - 1.5;
         const y = sourcePlace.system.stringY[source.string];
-        if (Number.isFinite(y) && x2 > x1 + 3) {
+        if (Number.isFinite(y) && x2 > x1 + 0.8) {
           drawTiePath(out, color, side, 'full', x1, tieY(y, side, yBase), x2, tieY(y, side, yBase));
         }
         continue;
