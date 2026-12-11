@@ -77,6 +77,7 @@
 ## 回归与发布口径
 
 - 试听台单文件 `file://` 可开、无 `import`；验证用 Edge 无头截图，窗口宽 ≥500（再窄会被裁）。
+- Edge 无头截图**必须隔离 profile**：`msedge.exe --headless=new --disable-gpu --window-size=900,700 --user-data-dir=<临时目录> --screenshot=<out.png> <url>`。不加 `--user-data-dir` 时命令会被已在运行的 Edge 实例接管，进程 exit 0 但不落图（2026-12-12 复测：隔离后 `about:blank` 与试听台均正常出图，49 KB）。
 - 小修回归固定先跑 360×900 /deep 一组（四抽一）；触及 320/360 断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
 - 音频听感最终以用户真机为准；单测与试听台 A/B 只作为开发期判断，不代替真机验收。
 - 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs` 必须通过。
