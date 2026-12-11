@@ -197,7 +197,7 @@ GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成
 
 `0.2.9` 已完成六线谱排版专项 W1–W11（扫弦谱行宽重构、扫弦箭头贴列、技术行、连音弧与装饰音击弦、稀疏全音符、logo 闪烁、PDF 拆分加载），2026-12-11 发布并经用户真机确认，任务书归档到 [docs/archive/0.2.X/CURRENT\_TASK-0.2.8-dev-score-layout.md](docs/archive/0.2.X/CURRENT_TASK-0.2.8-dev-score-layout.md)；同期把绘制口径沉淀为 [docs/Standard/TAB\_RENDER\_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)（草稿，仅本机）。
 
-当前阶段：[CURRENT\_TASK.md](CURRENT_TASK.md) 为空模板，**待立项**。下一轮约定从 `dev` 开始，先写阶段任务表再动代码；未立项的候选见下方 backlog。
+当前阶段：音频专项计划已定稿（[docs/GP\_AUDIO\_ISSUES.md](docs/GP_AUDIO_ISSUES.md)），**待发令开工**；`CURRENT_TASK.md` 仍为空模板，开工时才按计划书的任务表填写。已开 `0.3.x` 段，主修音频，`gp-lite` / 六线谱小修走同段补丁版。
 
 下一轮：
 
@@ -209,11 +209,11 @@ GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成
 
 * 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
 
-未立项 /backlog：
+已立项（计划定稿，待发令开工）：
 
+* 音频专项 `0.3.x`：S1 = L0 音频链路 + A0 音色库（`0.3.0`，四音色、默认木吉他、离线预渲染）；S2 = A6 泛音 + A5 震音；S3 = A1 推弦 + A2 揉弦；S4 = A3 Let Ring + A4 Ghost。每个阶段真机听感确认后单独发稳定版，版本号构建前锁定。详见 [docs/GP\_AUDIO\_ISSUES.md](docs/GP_AUDIO_ISSUES.md)。
 
-
-* 独立音频版本 A0 + A1–A6：**A0 音色库**（木吉他、电吉他、钢琴、电钢，重建默认音色，目标更接近真实乐器）优先于其他各项，作为听感验收的共同基线；其后推弦 / 预推弦 / 释放、普通揉弦、Let Ring、Ghost、震音、人工泛音。待排期；见 [docs/GP\_AUDIO\_ISSUES.md](docs/GP_AUDIO_ISSUES.md)。
+* 试听台吸顶（D0）：`gp-lite/audio-lab.html` 音色栏与波形 / 频谱固定，暂缓，不阻塞音频。
 
 * C6 AI 识谱仍悬置，不进主线。
 
@@ -448,7 +448,7 @@ npm run apk:release
 | [docs/archive/GP\_IMPORT v2.md](docs/archive/GP_IMPORT%20v2.md)                           | GP 导入专项方案 v2（已冻结并移入 archive；M16/M17 与音频 A1–A6 已转出）                                 | 不再维护                    |
 | [docs/archive/GP\_IMPORT v3.md](docs/archive/GP_IMPORT%20v3.md)                           | GP 导入专项方案 v3（M16 装饰音本音、M17 和弦图 golden、M18 双轨二选一、M19 双轨同屏、M20 双轨控制面板；已随 `0.2.5` 发布） | 已冻结，不再维护                |
 | [docs/GP\_REAL\_COVERAGE-0.2.3.md](docs/GP_REAL_COVERAGE-0.2.3.md)                        | GP 真实样本覆盖审计（M7 四类计数与逐项豁免）                                                          | 真实样本或覆盖口径变化             |
-| [docs/GP\_AUDIO\_ISSUES.md](docs/GP_AUDIO_ISSUES.md)                                      | GP 音频问题清单与独立音频版本（A1–A6，待排期；不进 v2/v3）                                               | 音频听感、音色或包络口径变化          |
+| [docs/GP\_AUDIO\_ISSUES.md](docs/GP_AUDIO_ISSUES.md)                                      | 音频专项计划（L0 链路 + A0–A6 + D0，`0.3.x`；已定稿待开工）                                                       | 音频听感、音色或包络口径变化          |
 | [docs/archive/0.2.X/GP\_IMPORT-2026-12-03.md](docs/archive/0.2.X/GP_IMPORT-2026-12-03.md) | 首版 GP 导入专项方案（`0.2.3` 已发布，已冻结）                                                      | 不再维护                    |
 | [docs/archive](docs/archive)                                                              | 已完成的 `CURRENT_TASK` 与一次性专项记录                                                       | 每次迭代归档                  |
 | [项目目录结构.txt](项目目录结构.txt)                                                                  | 目录树速览                                                                              | 目录结构变化                  |
