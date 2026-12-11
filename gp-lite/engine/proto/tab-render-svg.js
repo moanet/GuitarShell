@@ -579,8 +579,12 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       const upperRight = nextX ? nextX - columnX - halfNext - headW / 2 - 1 : Infinity;
       const upperLeft = prevX ? columnX - prevX - halfNext - headW / 2 - 1 : Infinity;
       const upper = Math.min(upperRight, upperLeft);
-      const mid = nextX ? ((nextX - columnX) - halfLabel - halfNext) / 2 + halfLabel : clearOwn + 1.5;
-      const offset = Math.max(clearOwn, Math.min(mid, Math.max(upper, clearOwn)));
+      const mid = nextX ? ((nextX - columnX) - halfLabel - halfNext) / 2 + halfLabel : halfLabel + 2.4;
+      // 落点：优先落在两列之间的中点，但绝不越过「本列数字左侧」太多，也绝不压到左邻列的数字。
+      // 列距只有 10dp 时中点会让位给左邻列（曾出现第二列箭头画到第一列音符上），
+      // 这时退到紧贴本列左侧 2.5dp。
+      const offsetCap = Math.min(upper, clearOwn + 1.5);
+      const offset = Math.max(2.5, Math.min(mid, offsetCap));
       const numberInset = box.measureNumber
         ? String(box.measureNumber).length * (metrics.measureNumberFontSize || 10) * 0.6 + 8
         : 2;
