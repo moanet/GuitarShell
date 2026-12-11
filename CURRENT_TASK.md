@@ -27,10 +27,10 @@
 | S0-2 | 补时长场景 | P0 | 试听台能直观看到「全局 0.5 s 截断」与琶音延音不足 | 长音截断场景 A=0.5s / B=1.8s 可辨；琶音场景 A = 每音 0.5s / B = 每音 1.8s，3 音按 60ms 错开 | **已完成**（`57872c8`。两场景已入表，`playSide()` 支持数组按 `delay` 串播；听感待你确认） |
 | S0-3 | 补连音场景 | P0 | 击弦 / 勾弦 / 滑弦各有 A/B，滑弦给「现状 50ms」与「目标 250ms」两档 | 五个场景可播；击 / 勾走 `touch: hammer / pull`，滑弦走 glide 0.05 与 0.25 | **已完成**（`57872c8`。击 / 勾 / 滑 ×2 共 4 个场景 + A10 装饰音串播场景；听感待你确认） |
 | S0-4 | 补 click 干湿场景 | P1 | 用耳朵确认 L0 里 click 必须保持干声 | A=click 干声；B=click 过 0.9s 生成式混响，能听出拖尾与糊 | **已完成**（`57872c8`。`playClick(wet)` + 现场生成 0.9s IR；听感待你确认） |
-| S1-L0 | 音频链路改造 | P0 | 现有 `noteBus → 硬限幅` 改为软膝压缩 + 小房间混响 + 复音归一（同一次起音的音数）+ 12 音复音上限 + 20–40ms release；click 保持干声；试听台接同一条链 | 全曲扫弦峰值 ≤ −1 dBFS；尾音无 click；click 不被混响拖尾；活跃音超 12 时最早起音先淡出；拨弦 25–40ms 瞬态不被混响盖住 | 未开始（`0.3.0`） |
-| S1-A7a | 去掉全局 0.5s 截断 | P0 | `makeNote` 非延音上限改为「按自身时值，到同弦下一音或小节末」，保留 8s 绝对上限 | 0.5–8s 任意时值都按自身时值发声；全音符每音 ≥1.2s；扫弦观感不变；峰值仍 ≤ −1 dBFS | 未开始（`0.3.0`） |
-| S1-A0 | 音色库（离线预渲染） | P0 | 四音色可用（木 / 电 / 钢琴 / 电钢），各 3 档力度、衰减随音高；buffer 用 `audioCtx.sampleRate`；选源按弦，`playbackRate` 限 ±2 半音 | 四音色可辨；默认木吉他；常驻内存 ≤ 12MB；首次预渲染 ≤ 500ms；切音色 300ms 内出声 | 未开始（`0.3.0`） |
-| S1-A9 | 音色 UI 与偏好迁移 | P0 | 「更多」面板换 4 音色；`gs-player-voice` 旧 id 自动映射；试听按钮保留 | 旧值 `sawTri/tri/tri2/saw2/pick` 均落到木吉他或电吉他；升级后能直接播放；**默认木吉他的听感由你本人在真机确认接受**（或确认旧音色不必保留） | 未开始（`0.3.0`） |
+| S1-L0 | 音频链路改造 | P0 | 现有 `noteBus → 硬限幅` 改为软膝压缩 + 小房间混响 + 复音归一（同一次起音的音数）+ 12 音复音上限 + 20–40ms release；click 保持干声；试听台接同一条链 | 全曲扫弦峰值 ≤ −1 dBFS；尾音无 click；click 不被混响拖尾；活跃音超 12 时最早起音先淡出；拨弦 25–40ms 瞬态不被混响盖住 | **已完成（代码）**（`e1fa0f2`。`audio-bus.js`：threshold −12 / knee 6 / ratio 4 / attack 3ms / release 120ms，干湿 85:15，0.9s 生成 IR，软削波 ceiling 0.891 = −1.00 dBFS；六音 ff 实测直加 +4.45 dBFS、1/√6 归一 −3.33 dBFS、钢琴归一后 −1.34 dBFS，靠软削波兜底；试听台已挂同一条链。**听感三项待真机**） |
+| S1-A7a | 去掉全局 0.5s 截断 | P0 | `makeNote` 非延音上限改为「按自身时值，到同弦下一音或小节末」，保留 8s 绝对上限 | 0.5–8s 任意时值都按自身时值发声；全音符每音 ≥1.2s；扫弦观感不变；峰值仍 ≤ −1 dBFS | **已完成（代码）**（`e1fa0f2`。`eventSeconds` cap 改为 `cut?0.12:palmMute?0.18:8`；`buildNoteEvents` 在 letRing 前按「同弦下一音 / 小节末」截断；`makeNote` 上限 8s。新增 `audio-l0` 4 项断言，`gpif-bend` 推弦点改为按实际时值比例断言） |
+| S1-A0 | 音色库（离线预渲染） | P0 | 四音色可用（木 / 电 / 钢琴 / 电钢），各 3 档力度、衰减随音高；buffer 用 `audioCtx.sampleRate`；选源按弦，`playbackRate` 限 ±2 半音 | 四音色可辨；默认木吉他；常驻内存 ≤ 12MB；首次预渲染 ≤ 500ms；切音色 300ms 内出声 | **已完成（代码）**（`84c9dbf`。新增 `tone-lib.js`；实测单音色 238–265 ms / 5.9–10.5 MB，48 kHz 取上下文采样率；力度 pp/mf/ff → 0.18/0.40/0.68。**渲染器改为纯 JS DSP**，理由与实测见计划书 §3 S1-A0；**±2 半音**实测无法覆盖高把位（E5 需 rate 2），记入 S2 待定） |
+| S1-A9 | 音色 UI 与偏好迁移 | P0 | 「更多」面板换 4 音色；`gs-player-voice` 旧 id 自动映射；试听按钮保留 | 旧值 `sawTri/tri/tri2/saw2/pick` 均落到木吉他或电吉他；升级后能直接播放；**默认木吉他的听感由你本人在真机确认接受**（或确认旧音色不必保留） | **已完成（代码）**（`84c9dbf`。Chrome 实测：4 音色列表、默认 `acoustic`、旧 `sawTri` 载入后 `state().voice=acoustic` 且 localStorage 写回、旧 `saw2` → `electric`；试听按钮与 C–G–Am–F 曲目保留。**感知验收待真机**） |
 
 > 规则：一行一个可独立验收的任务；验收列写成可观察的现象或可跑的断言；完成即在状态列写「已完成」并附提交 hash 与关键证据。S0 四项只改试听台，不占版本位、不出 APK、不推 `main`。
 
@@ -51,12 +51,13 @@
 
 ## 技术落点（本档涉及）
 
-- `lab/audio-lab.template.html`：试听台模板（源码）。S0 已改完 ——`.dock` 吸顶区（音色栏 + 波形 + 频谱 + 电平表）、场景表 `group` 分组、`playSide()` 数组串播、`playClick(wet)` 与生成式混响 IR。S1-L0 时这里要接同一条总线链。
-- `lab/build-audio-lab.mjs`：构建脚本，抽主 App 双主题 token（`css/layout.css`）+ 内联 `gp-lite/engine/proto/tone-voices.js`。
+- `lab/audio-lab.template.html`：试听台模板（源码）。S0 已改完 ——`.dock` 吸顶区（音色栏 + 波形 + 频谱 + 电平表）、场景表 `group` 分组、`playSide()` 数组串播、`playClick(wet)` 与生成式混响 IR；S1 已接同一条总线链，并加「音色（A0：四件乐器）」5 张卡（木/电、木/钢琴、木/电钢、力度三档、高把位拉伸）。
+- `lab/build-audio-lab.mjs`：构建脚本，抽主 App 双主题 token（`css/layout.css`）+ 内联 `audio-bus.js` / `tone-voices.js` / `tone-lib.js`。
 - `lab/audio-lab.html`：`npm run build:audio-lab` 生成物，不手改，不进 APK（`scripts/build-www.mjs` 白名单不含 `lab/`）。
-- `gp-lite/engine/proto/tone-voices.js`：音色与包络（`createToneNote` 支持 `bends` / `trill` / `vibrato` / `sustain` / `slideIn` / `noise`）。S1-A0 在这里接预渲染音色。
-- `gp-lite/player.html`：`makeNote`（0.5s 上限，S1-A7a 去掉，保留 8s 绝对上限）、`getMasterLimiter` / `getNoteBus` / `makeClick`（S1-L0）、`VOICE_PREF_KEY` 与音色面板（S1-A9）。
-- `gp-lite/engine/proto/audio-scheduler.js`：**本档不动**（琶音展开在 S5-A7b、`collectLegatoLinks` 在 S4-A8）。
+- `gp-lite/engine/proto/tone-lib.js`（S1-A0 新增）：四音色离线渲染 + 选源 + `createSampledNote`。渲染器是纯 JS DSP（Karplus-Strong / 加法 / FM），不跑 `OfflineAudioContext` 图。
+- `gp-lite/engine/proto/tone-voices.js`：旧占位音色与包络，A0 之后只在 lab 当基线对照；播放页仅作极端情况兜底。
+- `gp-lite/player.html`：`makeNote`（8s 绝对上限 + `1/√n` 归一 + 12 音上限）、`getAudioBus` / `getMasterLimiter` / `getNoteBus`（S1-L0）、`ensureVoiceLibraryFor`（S1-A0）、`VOICE_PREF_KEY` 与音色面板（S1-A9）。
+- `gp-lite/engine/proto/audio-scheduler.js`：**本档只动 A7a 两处**（`eventSeconds` 的 cap、`buildNoteEvents` 的截断点）；琶音展开仍留 S5-A7b、`collectLegatoLinks` 仍留 S4-A8。
 
 ## 边界
 
