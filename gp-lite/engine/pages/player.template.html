@@ -1347,7 +1347,24 @@ const {
   PRACTICE_MIN_SECONDS
 } = MODULES['practice-record.js'];
 const { PRACTICE_ORIENTATION, setPracticeOrientation } = MODULES['practice-orientation.js'];
-const { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote } = MODULES['tone-voices.js'];
+// A0：音色改成四个乐器采样（离线预渲染），旧占位音色只在 lab 里留档。
+const {
+  TONE_LIBRARY,
+  DEFAULT_VOICE_ID,
+  createSampledNote,
+  ensureVoiceLibrary,
+  getVoiceLibrary,
+  getLibraryVoice,
+  normalizeVoiceId,
+  libraryStats,
+  clearVoiceLibraries,
+  pickSample
+} = MODULES['tone-lib.js'];
+const TONE_VOICES = TONE_LIBRARY;
+const DEFAULT_TONE_VOICE = DEFAULT_VOICE_ID;
+const getToneVoice = getLibraryVoice;
+const normalizeToneVoiceId = normalizeVoiceId;
+const { createToneNote } = MODULES['tone-voices.js'];
 const { createAudioBus } = MODULES['audio-bus.js'];
 const { renderTabSVG } = MODULES['tab-render-svg.js'];
 const { tuningDisplayName } = MODULES['tuning.js'];
@@ -3005,18 +3022,59 @@ function makeNote(at, event) {
   // L0 复音归一：同一次起音有 n 个音时，单音增益乘 1/√n（n 由调度器算定，起音即锁）。
   const attackCount = Math.max(1, Number(event.attackCount) || 1);
   const level = (Number(event.velocity) || 1) / Math.sqrt(attackCount);
-  const note = createToneNote(audioCtx, voice, {
+  const library = ensureVoiceLibraryFor(voice);
+  const options = {
     at,
     midi,
     seconds,
     destination: pair ? getTrackBus(lane) : getNoteBus(),
     level,
+    velocity: Number(event.velocity) || 1,
     bends,
     trill,
     vibrato: event.vibrato || null,
     slideIn: event.slideIn || null,
     sustain: Boolean(event.sustain)
-  });
+  };
+  const note = library ? createSampledNote(audioCtx, library, options) : null;
+  if (!note) {
+    // 极端情况（音频上下文没起来 / 采样缺失）退回旧的振荡器音色，宁可音色不对也不能没声。
+    return makeFallbackNote(at, voice, options);
+  }
+  if (note) {
+    rememberVoice(note);
+    if (typeof note.addEventListener === 'function') {
+      note.addEventListener('ended', () => releaseVoice(note), { once: true });
+    }
+  }
+  return note;
+}
+
+// A0：第一次用到某个音色时才渲染整套 buffer（同步、桌面约 250 ms），
+// 渲染过的按音色 id 常驻缓存，切回不重算。
+let voicePrepareNotice = '';
+function ensureVoiceLibraryFor(voiceId) {
+  const id = normalizeToneVoiceId(voiceId);
+  const cached = getVoiceLibrary(id);
+  if (cached) return cached;
+  if (!audioCtx) return null;
+  const started = performance.now();
+  if (voicePrepareNotice !== id) {
+    voicePrepareNotice = id;
+    setStatus(`正在准备音色 · ${voiceLabel(id)}`);
+  }
+  const library = ensureVoiceLibrary(audioCtx, id);
+  const stats = libraryStats(id);
+  voicePrepareNotice = '';
+  if (stats) {
+    console.info(`[tone] ${id} 渲染 ${stats.count} 个 buffer · ${stats.megabytes} MB · ${stats.elapsedMs} ms（请求 ${Math.round(performance.now() - started)} ms）`);
+  }
+  return library;
+}
+
+function makeFallbackNote(at, voice, options) {
+  const fallbackVoice = voice === 'electric' ? 'saw2' : 'sawTri';
+  const note = createToneNote(audioCtx, fallbackVoice, options);
   if (note) {
     rememberVoice(note);
     if (typeof note.addEventListener === 'function') {
@@ -3032,7 +3090,6 @@ function voiceLabel(id = currentVoice) {
 
 function fillVoiceOptions() {
   voiceSelect.innerHTML = TONE_VOICES.map((voice) => {
-    if (voice.id === 'tri') return `<option value="${voice.id}" title="${voice.note}">原 · 旧三角波</option>`;
     const suffix = voice.id === DEFAULT_TONE_VOICE ? '（默认）' : '';
     return `<option value="${voice.id}" title="${voice.note}">${voice.short} · ${voice.name}${suffix}</option>`;
   }).join('');
@@ -3052,9 +3109,14 @@ function saveVoicePref() {
 function loadVoicePref() {
   try {
     const saved = localStorage.getItem(VOICE_PREF_KEY);
-    if (saved && TONE_VOICES.some((voice) => voice.id === saved)) currentVoice = saved;
+    if (saved != null) {
+      // A9：旧版占位音色（tri / saw2 / tri2 / sawTri / pick）静默映射到乐器音色并写回新 id。
+      const next = normalizeToneVoiceId(saved);
+      currentVoice = next;
+      if (next !== saved) localStorage.setItem(VOICE_PREF_KEY, next);
+    }
   } catch (_) {
-    // 读不到就用已冻结的默认音色（C · 锯齿+三角）。
+    // 读不到就用默认的木吉他。
   }
   voiceSelect.value = currentVoice;
 }
@@ -3184,8 +3246,16 @@ function selectVoice(id) {
   voiceSelect.value = next;
   saveVoicePref();
   renderPairPanel();
+  // A0：切音色时就把整套 buffer 渲好，别把 250 ms 的等待摊到「按播放后的第一个音」。
+  if (audioCtx) {
+    const library = ensureVoiceLibraryFor(next);
+    const stats = libraryStats(next);
+    if (stats && library) voiceStatsText = `${stats.count} buffer · ${stats.megabytes} MB · ${stats.elapsedMs} ms`;
+  }
   setStatus(`音色 ${voiceLabel(next)} · ${paused ? '点继续' : '就绪'}`);
 }
+
+let voiceStatsText = '';
 
 async function playVoiceDemo() {
   if (playState) pausePlayback('试听音色，已暂停');
@@ -3194,6 +3264,8 @@ async function playVoiceDemo() {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state !== 'running') await audioCtx.resume();
     const base = audioCtx.currentTime + 0.08;
+    const library = ensureVoiceLibraryFor(currentVoice);
+    if (!library) throw new Error('音色未就绪');
     const chords = [
       [48, 52, 55, 60, 64],
       [43, 47, 50, 55, 59],
@@ -3203,20 +3275,22 @@ async function playVoiceDemo() {
     chords.forEach((notes, chordIndex) => {
       const chordAt = base + chordIndex * 0.95;
       notes.forEach((midi, noteIndex) => {
-        const source = createToneNote(audioCtx, currentVoice, {
+        const source = createSampledNote(audioCtx, library, {
           at: chordAt + noteIndex * 0.012,
           midi,
           seconds: 0.72,
-          destination: getNoteBus()
+          destination: getNoteBus(),
+          velocity: 1
         });
         if (source) demoSources.push(source);
       });
     });
-    const tail = createToneNote(audioCtx, currentVoice, {
+    const tail = createSampledNote(audioCtx, library, {
       at: base + 3.85,
       midi: 64,
       seconds: 0.7,
-      destination: getNoteBus()
+      destination: getNoteBus(),
+      velocity: 1
     });
     if (tail) demoSources.push(tail);
     demoTimer = setTimeout(() => {
@@ -3230,17 +3304,14 @@ async function playVoiceDemo() {
 }
 
 async function renderVoicePeak(id, midi = 64) {
-  const sampleRate = 44100;
-  const duration = 0.65;
-  const ctx = new OfflineAudioContext(1, Math.ceil(sampleRate * duration), sampleRate);
-  createToneNote(ctx, id, {
-    at: 0.01,
-    midi,
-    seconds: 0.5,
-    destination: ctx.destination
-  });
-  const buffer = await ctx.startRendering();
-  const data = buffer.getChannelData(0);
+  // A0：不再用 OfflineAudioContext 跑图渲染测峰值——采样库本身就是 buffer，
+  // 直接按播放采样率渲染并取选中 buffer 的峰值 / RMS，量的是真正会响的那一段。
+  const sampleRate = audioCtx?.sampleRate || 44100;
+  const context = audioCtx || new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, sampleRate);
+  const library = getVoiceLibrary(normalizeToneVoiceId(id)) || ensureVoiceLibrary(context, normalizeToneVoiceId(id));
+  const picked = pickSample(library, midi, 'mf');
+  if (!picked) return { voice: normalizeToneVoiceId(id), peak: 0, rms: 0 };
+  const data = picked.buffer.getChannelData(0);
   let peak = 0;
   let sum = 0;
   for (let i = 0; i < data.length; i += 1) {
@@ -3251,7 +3322,11 @@ async function renderVoicePeak(id, midi = 64) {
   return {
     voice: normalizeToneVoiceId(id),
     peak,
-    rms: Math.sqrt(sum / data.length)
+    rms: Math.sqrt(sum / data.length),
+    sourceMidi: picked.sourceMidi,
+    rate: picked.rate,
+    tier: picked.tier,
+    sampleRate
   };
 }
 
@@ -3931,6 +4006,14 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   try {
     audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state !== 'running') await audioCtx.resume();
+    // A0：先把当前音色的采样库渲好，再排第一个音，避免起播就掉帧 / 丢音。
+    ensureVoiceLibraryFor(currentVoice);
+    if (currentTab?.viewMode === 'pair') {
+      [0, 1].forEach((lane) => {
+        const laneVoice = pairVoice[lane];
+        if (laneVoice) ensureVoiceLibraryFor(laneVoice);
+      });
+    }
     const tempo = currentTempo();
     const now = audioCtx.currentTime;
     const countInBars = currentCountInBars();
@@ -4109,7 +4192,6 @@ function pairLaneLabel(index) {
 }
 
 function toneVoiceOptionText(voice) {
-  if (voice.id === 'tri') return '原 · 旧三角波';
   return `${voice.short} · ${voice.name}${voice.id === DEFAULT_TONE_VOICE ? '（默认）' : ''}`;
 }
 

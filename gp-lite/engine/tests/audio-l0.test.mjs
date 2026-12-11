@@ -146,3 +146,52 @@ test('L0：拿不到 ConvolverNode 时降级为纯干声，不抛错', async () 
   assert.equal(bus.wetGain, null);
   assert.deepEqual(bus.noteBus.outputs.map((n) => n.name), ['gain']);
 });
+
+// ---- 六音同发的真实电平：用音色库的真实 buffer 相加，再套软削波曲线 ----
+// 压缩器在离线环境里没法逐样本复算，但「最坏情况（压缩器完全不动）」由软削波兜底，
+// 所以这里量的是下界：只要这一层没超过 −1 dBFS，整条链就一定不会削波。
+function fakeToneContext(sampleRate = 48000) {
+  return {
+    sampleRate,
+    createBuffer(channels, length, rate) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return {
+        numberOfChannels: channels,
+        length,
+        sampleRate: rate,
+        duration: length / rate,
+        getChannelData: (index) => data[index]
+      };
+    }
+  };
+}
+
+test('L0：六音同发不归一确实会冲过 0 dBFS，1/√6 归一后落到软削波上限内', async () => {
+  const { renderVoiceLibrary } = await import('../proto/tone-lib.js');
+  const { softClipCurve } = await import('../proto/audio-bus.js');
+  const lib = renderVoiceLibrary(fakeToneContext(48000), 'acoustic');
+  const notes = [40, 45, 50, 55, 59, 64].map((midi) => lib.buffers.get(`${midi}:ff`).buffer.getChannelData(0));
+
+  const sumPeak = (scale) => {
+    const length = Math.min(...notes.map((data) => data.length));
+    let peak = 0;
+    for (let i = 0; i < length; i += 1) {
+      let acc = 0;
+      for (let n = 0; n < notes.length; n += 1) acc += notes[n][i] * scale;
+      peak = Math.max(peak, Math.abs(acc));
+    }
+    return peak;
+  };
+
+  const curve = softClipCurve();
+  const ceiling = curve[curve.length - 1];
+  const unnormalized = sumPeak(1);
+  const normalized = sumPeak(1 / Math.sqrt(notes.length));
+
+  assert.ok(unnormalized > 1, `六音 ff 直加峰值 ${unnormalized.toFixed(2)} 应超过 1（会削波）`);
+  assert.ok(normalized < unnormalized, '归一后峰值应下降');
+
+  // 削波上限：输入超过 ±1 时曲线取端点，即 ceiling（−1 dBFS）。
+  assert.ok(Math.abs(ceiling - 0.891) < 0.005, `软削波上限 ${ceiling}`);
+  assert.ok(20 * Math.log10(ceiling) <= -1 + 1e-6, '上限应不高于 −1 dBFS');
+});

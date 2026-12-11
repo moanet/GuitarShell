@@ -155,6 +155,14 @@ pre {
 (function () {
   const { TONE_VOICES, DEFAULT_TONE_VOICE, createToneNote } = MODULES['tone-voices.js'];
 const { createAudioBus, createReverbBuffer } = MODULES['audio-bus.js'];
+const {
+  TONE_LIBRARY,
+  DEFAULT_VOICE_ID,
+  createSampledNote,
+  ensureVoiceLibrary,
+  libraryStats,
+  pickSample
+} = MODULES['tone-lib.js'];
 
   const $ = (id) => document.getElementById(id);
   const voiceSel = $('voice');
@@ -176,12 +184,37 @@ const { createAudioBus, createReverbBuffer } = MODULES['audio-bus.js'];
   let clipUntil = 0;
   let chainTimer = 0;
 
+  // A0 之后默认音色是乐器采样；旧占位音色留在列表底部当 S0 基线对照。
+  for (const voice of TONE_LIBRARY) {
+    const opt = document.createElement('option');
+    opt.value = voice.id;
+    opt.textContent = voice.name + '（' + voice.short + '）';
+    if (voice.id === DEFAULT_VOICE_ID) opt.selected = true;
+    voiceSel.appendChild(opt);
+  }
+  const legacyGroup = document.createElement('optgroup');
+  legacyGroup.label = '旧占位音色（基线）';
   for (const voice of TONE_VOICES) {
     const opt = document.createElement('option');
     opt.value = voice.id;
     opt.textContent = voice.name + '（' + voice.short + '）';
-    if (voice.id === DEFAULT_TONE_VOICE) opt.selected = true;
-    voiceSel.appendChild(opt);
+    legacyGroup.appendChild(opt);
+  }
+  voiceSel.appendChild(legacyGroup);
+
+  const isLibraryVoice = (id) => TONE_LIBRARY.some((voice) => voice.id === id);
+  function voiceSummary(id) {
+    if (!isLibraryVoice(id)) return { voice: id, kind: 'legacy-synth' };
+    const raw = voiceSel.querySelector(`option[value="${id}"]`);
+    const stats = libraryStats(id);
+    return {
+      voice: id,
+      kind: 'sampled',
+      label: raw ? raw.textContent : id,
+      buffers: stats ? stats.count : null,
+      megabytes: stats ? stats.megabytes : null,
+      renderMs: stats ? stats.elapsedMs : null
+    };
   }
 
   function ensureAudio() {
@@ -209,22 +242,38 @@ const { createAudioBus, createReverbBuffer } = MODULES['audio-bus.js'];
   function playSpec(spec, voiceId, atOverride) {
     ensureAudio();
     const at = atOverride || (ctx.currentTime + 0.04);
-    const note = createToneNote(ctx, voiceId || voiceSel.value, Object.assign({}, spec, {
-      at,
-      destination: master,
-      level: spec.level === undefined ? 1 : spec.level
-    }));
+    const voice = spec.voice || voiceId || voiceSel.value;
+    const level = spec.level === undefined ? 1 : spec.level;
+    let note = null;
+    if (isLibraryVoice(voice)) {
+      const library = ensureVoiceLibrary(ctx, voice);
+      note = createSampledNote(ctx, library, Object.assign({}, spec, {
+        at,
+        destination: master,
+        level,
+        velocity: spec.velocity === undefined ? level : spec.velocity
+      }));
+    } else {
+      note = createToneNote(ctx, voice, Object.assign({}, spec, {
+        at,
+        destination: master,
+        level
+      }));
+    }
     if (note) live.push({ note, at, seconds: spec.seconds || 0.2 });
-    dump.textContent = JSON.stringify({
-      voice: voiceId || voiceSel.value,
+    const picked = isLibraryVoice(voice)
+      ? pickSample(ensureVoiceLibrary(ctx, voice), spec.midi || 62, spec.velocity || level)
+      : null;
+    dump.textContent = JSON.stringify(Object.assign({
+      voice,
       midi: spec.midi,
       seconds: spec.seconds,
-      level: spec.level === undefined ? 1 : spec.level,
+      level,
       bends: spec.bends || [],
       vibrato: spec.vibrato || null,
       trill: spec.trill || null,
       sustain: !!spec.sustain
-    }, null, 2);
+    }, voiceSummary(voice), picked ? { sourceMidi: picked.sourceMidi, rate: Number(picked.rate.toFixed(3)), tier: picked.tier } : {}), null, 2);
     statusText.textContent = '播放中';
     return note;
   }
@@ -321,6 +370,67 @@ const { createAudioBus, createReverbBuffer } = MODULES['audio-bus.js'];
         { midi: 52, seconds: 1.6, level: 0.41 }, { midi: 56, seconds: 1.6, level: 0.41 },
         { midi: 59, seconds: 1.6, level: 0.41 }, { midi: 64, seconds: 1.6, level: 0.41 }
       ]
+    },
+    // ---- 音色：A0 四件乐器 ----
+    {
+      group: '音色（A0：四件乐器）',
+      id: 'a0g', title: 'A0 木吉他与电吉他', note: '同一句（E3→E4 的分解和弦，每音 1.6s）。A = 木吉他；B = 电吉他（KS 反馈更长 + 轻过载）。听两者是否真能分开，以及电吉他会不会「糊成一片」。',
+      a: [
+        { voice: 'acoustic', midi: 45, seconds: 1.6 },
+        { voice: 'acoustic', midi: 52, seconds: 1.6, delay: 0.18 },
+        { voice: 'acoustic', midi: 57, seconds: 1.6, delay: 0.36 },
+        { voice: 'acoustic', midi: 64, seconds: 1.6, delay: 0.54 }
+      ],
+      b: [
+        { voice: 'electric', midi: 45, seconds: 1.6 },
+        { voice: 'electric', midi: 52, seconds: 1.6, delay: 0.18 },
+        { voice: 'electric', midi: 57, seconds: 1.6, delay: 0.36 },
+        { voice: 'electric', midi: 64, seconds: 1.6, delay: 0.54 }
+      ]
+    },
+    {
+      group: '音色（A0：四件乐器）',
+      id: 'a0p', title: 'A0 木吉他与钢琴', note: '同一句。A = 木吉他；B = 钢琴（加法合成 + 双段衰减 + 三根弦 ±4.5 音分失谐）。钢琴锚点在 48–59，这里的 E4(64) 会被加快约 1.6 倍，听高音是否变薄。',
+      a: [
+        { voice: 'acoustic', midi: 45, seconds: 1.6 },
+        { voice: 'acoustic', midi: 52, seconds: 1.6, delay: 0.18 },
+        { voice: 'acoustic', midi: 57, seconds: 1.6, delay: 0.36 },
+        { voice: 'acoustic', midi: 64, seconds: 1.6, delay: 0.54 }
+      ],
+      b: [
+        { voice: 'piano', midi: 45, seconds: 1.6 },
+        { voice: 'piano', midi: 52, seconds: 1.6, delay: 0.18 },
+        { voice: 'piano', midi: 57, seconds: 1.6, delay: 0.36 },
+        { voice: 'piano', midi: 64, seconds: 1.6, delay: 0.54 }
+      ]
+    },
+    {
+      group: '音色（A0：四件乐器）',
+      id: 'a0e', title: 'A0 木吉他与电钢', note: '同一句。A = 木吉他；B = 电钢（FM 1:1，调制指数随力度 1.2–3.5，带音叉点击）。',
+      a: [
+        { voice: 'acoustic', midi: 45, seconds: 1.6 },
+        { voice: 'acoustic', midi: 52, seconds: 1.6, delay: 0.18 },
+        { voice: 'acoustic', midi: 57, seconds: 1.6, delay: 0.36 },
+        { voice: 'acoustic', midi: 64, seconds: 1.6, delay: 0.54 }
+      ],
+      b: [
+        { voice: 'epiano', midi: 45, seconds: 1.6 },
+        { voice: 'epiano', midi: 52, seconds: 1.6, delay: 0.18 },
+        { voice: 'epiano', midi: 57, seconds: 1.6, delay: 0.36 },
+        { voice: 'epiano', midi: 64, seconds: 1.6, delay: 0.54 }
+      ]
+    },
+    {
+      group: '音色（A0：四件乐器）',
+      id: 'a0dyn', title: 'A0 力度三档（pp / mf / ff）', note: '同一个 A2 空弦音，三档按 velocity 选 buffer。A = pp（0.45，ghost 口径）；B = ff（1.25，重音口径）。听力度差是不是「只有大小声」还是「亮度也变了」。',
+      a: { voice: 'acoustic', midi: 45, seconds: 1.8, velocity: 0.45 },
+      b: { voice: 'acoustic', midi: 45, seconds: 1.8, velocity: 1.25 }
+    },
+    {
+      group: '音色（A0：四件乐器）',
+      id: 'a0hi', title: 'A0 高把位拉伸（已知短板）', note: '吉他只有六个空弦锚点。A = E4(64) 空弦原样；B = E5(76)，只能把 E4 的 buffer 加快 2 倍，听会不会明显变薄、变「玩具琴」。这一项决定 S2 要不要补 +7 品锚点。',
+      a: { voice: 'acoustic', midi: 64, seconds: 1.6 },
+      b: { voice: 'acoustic', midi: 76, seconds: 1.6 }
     },
     // ---- 音符时长：A7 的前置观察 ----
     {
@@ -495,6 +605,26 @@ const { createAudioBus, createReverbBuffer } = MODULES['audio-bus.js'];
     { midi: 62, seconds: 1.2, delay: 0.64 }
   ];
   const voicesRow = $('voicesRow');
+  for (const voice of TONE_LIBRARY) {
+    const btn = document.createElement('button');
+    btn.textContent = voice.name + '（A0）';
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const library = ensureVoiceLibrary(ctx, voice.id);
+      const stats = libraryStats(voice.id);
+      const base = ctx.currentTime + 0.05;
+      for (const item of PHRASE) {
+        const at = base + item.delay;
+        const note = createSampledNote(ctx, library, {
+          at, midi: item.midi, seconds: item.seconds, destination: master, velocity: 1
+        });
+        if (note) live.push({ note, at, seconds: item.seconds });
+      }
+      dump.textContent = JSON.stringify({ voice: voice.id, kind: 'sampled', note: voice.note, buffers: stats && stats.count, megabytes: stats && stats.megabytes, renderMs: stats && stats.elapsedMs }, null, 2);
+      statusText.textContent = '音色 · ' + voice.name;
+    });
+    voicesRow.appendChild(btn);
+  }
   for (const voice of TONE_VOICES) {
     const btn = document.createElement('button');
     btn.textContent = voice.name;
@@ -523,10 +653,8 @@ const { createAudioBus, createReverbBuffer } = MODULES['audio-bus.js'];
       const base = ctx.currentTime + 0.05;
       CHORD.forEach((midi, index) => {
         const at = base + index * 0.022;
-        const note = createToneNote(ctx, voiceSel.value, {
-          at, midi, seconds: 1.4, level, destination: master
-        });
-        if (note) live.push({ note, at, seconds: 1.4 });
+        // 统一走 playSpec：选中的是乐器采样还是旧占位音色都能响。
+        playSpec({ voice: voiceSel.value, midi, seconds: 1.4, level }, undefined, at);
       });
       dump.textContent = JSON.stringify({ chord: CHORD, level, voice: voiceSel.value }, null, 2);
       statusText.textContent = '和弦 · 单音电平 ' + level;

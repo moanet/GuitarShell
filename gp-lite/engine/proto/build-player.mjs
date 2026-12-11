@@ -66,6 +66,7 @@ const ORDER = [
   'practice-record.js',
   'practice-orientation.js',
   'tone-voices.js',
+  'tone-lib.js',
   'tab-render-svg.js'
 ];
 
