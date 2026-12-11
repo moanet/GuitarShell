@@ -366,13 +366,12 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
   const out = new Float32Array(total);
   const rnd = mulberry32(seed);
   const bright = tier === 'ff' ? 1 : tier === 'mf' ? 0.72 : 0.5;
-  // 失谐必须为 0：钢琴真实弦有轻微非谐性（partial 不是 f0 的整数倍），但那样延音循环的整周期
-  // 对齐就只在基频成立，高次泛音每圈跳一次相位——听感正是「中后段基频突然落下又提上去」。
+  // 参数回到最初那版（6/8/10 个泛音、k^1.1 的短促攻击、5 ms 2.6 kHz 击弦噪声、7.2 kHz 低通），
+  // 那版的音色是用户第一次试听时评「比较接近真实」的。只做两处为循环服务的改动：
+  // 非谐性归零、弦组失谐归零——两者都会让泛音不是 f0 的整数倍，延音循环就必然每圈跳相位。
   const inharmonicity = 0;
   const slowTau = (tier === 'ff' ? 3.4 : tier === 'mf' ? 2.7 : 2.1) * Math.pow(2, -(Math.log2(freq / 130.81) * 0.22));
-  const wanted = tier === 'ff' ? 22 : tier === 'mf' ? 18 : 14;
-  // 音越高，可听的泛音越少：不按音高裁会让 A4 一带堆出 9 kHz 的碎亮，听感是「刺」而不是「亮」。
-  const partials = Math.min(wanted, Math.max(6, Math.round(6500 / freq)));
+  const partials = tier === 'ff' ? 10 : tier === 'mf' ? 8 : 6;
   const slowMul = Math.exp(-1 / (slowTau * sampleRate));
   const freezeN = Math.round(total * SUSPEND_AT);
 
@@ -382,10 +381,10 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
     const partialFreq = freq * k * Math.sqrt(1 + inharmonicity * k * k);
     if (partialFreq > sampleRate * 0.42) break;
     const strings = [0];
-    const amp = ((1 / Math.pow(k, 1.38 - 0.3 * bright)) * (k === 1 ? 0.85 : 1) * 0.5) / strings.length;
-    const fastAmp = (0.5 * bright) / Math.pow(k, 0.7);
-    const fastMul = Math.exp(-1 / ((0.06 + 0.012 * k) * sampleRate));
-    const phase0 = rnd() * Math.PI * 2; // 同一 partial 的弦组共用相位，起音是同相叠加而不是互相抵消
+    const amp = ((1 / Math.pow(k, 1.55 - 0.35 * bright)) * (k === 1 ? 0.85 : 1) * 0.5) / strings.length;
+    const fastAmp = (0.5 * bright) / Math.pow(k, 1.1);
+    const fastMul = Math.exp(-1 / ((0.1 + 0.02 * k) * sampleRate));
+    const phase0 = rnd() * Math.PI * 2;
     strings.forEach((cents) => {
       const w = (2 * Math.PI * partialFreq * Math.pow(2, cents / 1200)) / sampleRate;
       const c = 2 * Math.cos(w);
@@ -407,22 +406,14 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
     });
   }
 
-  // 击弦噪声：4 ms，走 600–3000 Hz 带通。原来用 2.6 kHz 高通，正好压在 3 kHz 附近，
-// 这是 A4 发刺的主要来源之一（金属味）。
-  const hammerSamples = Math.round(0.004 * sampleRate);
-  const hammerHigh = biquad('highpass', 600, 0.7, sampleRate);
-  const hammerLow = biquad('lowpass', 3000, 0.7, sampleRate);
+  // 击弦噪声：5 ms 的短瞬态。
+  const hammerSamples = Math.round(0.005 * sampleRate);
+  const hammerHigh = biquad('highpass', 2600, 0.7, sampleRate);
   for (let i = 0; i < hammerSamples && i < total; i += 1) {
-    out[i] += hammerLow(hammerHigh(rnd() * 2 - 1)) * 0.05 * bright * Math.pow(1 - i / hammerSamples, 2);
+    out[i] += hammerHigh(rnd() * 2 - 1) * 0.08 * bright * Math.pow(1 - i / hammerSamples, 2);
   }
 
-  // 音板共鸣：三个宽的峰，保留明亮但不刺耳。3 kHz 处压 2 dB 治 A4 附近的尖锐感。
-  [[220, 1.1, 2.5], [900, 1.0, 2.0], [3000, 0.9, -2.0]].forEach(([f, q, gainDb]) => {
-    const filter = peaking(f, q, gainDb, sampleRate);
-    for (let i = 0; i < total; i += 1) out[i] = filter(out[i]);
-  });
-
-  const tame = biquad('lowpass', 8000, 0.6, sampleRate);
+  const tame = biquad('lowpass', 7200, 0.6, sampleRate);
   for (let i = 0; i < total; i += 1) out[i] = tame(out[i]);
 
   // 极端高音可能一个 partial 都放不下，兜底一个基频正弦，避免整条 buffer 是静音。
@@ -432,9 +423,6 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
   }
 
   normalizeTo(out, TIER_PEAK[tier]);
-  // 钢琴泛音密，同峰值下 RMS 比吉他还高约 3.5 dB，进总线会被压得「炸」。
-  // 按峰值归一后再压 3.4 dB，让四个音色的响度接近。
-  for (let i = 0; i < total; i += 1) out[i] *= 0.68;
   return out;
 }
 
@@ -672,10 +660,11 @@ export function createSampledNote(context, library, {
     source.loopStart = loopStart;
     source.loopEnd = loopEnd;
     out.gain.setValueAtTime(gainValue, start);
-    out.gain.setValueAtTime(gainValue, start + Math.max(0, bufferTail * 0.55));
-    // 循环段本身是稳态（不衰减），所以「自然衰减」只能靠播放端补一点，
-    // 收尾前落到 62%：比原来的 45% 更接近乐器自己的衰减曲线，也不会显得被压下去。
-    out.gain.linearRampToValueAtTime(gainValue * 0.62, releaseStart);
+    // 一条连续的衰减曲线，不要「先平台、再斜线」：平台结束处斜率突变，
+    // 听感像声音掉了一下又被托回来（电钢中前段的「落下又提上去」就是这一处）。
+    // 循环段本身是稳态，衰减只能靠播放端补，收尾前落到 62%。
+    const decayEnd = Math.max(start + 0.05, releaseStart);
+    out.gain.linearRampToValueAtTime(gainValue * 0.62, decayEnd);
   } else if (sustain && duration >= 0.5) {
     out.gain.setValueAtTime(gainValue * 0.92, start);
     out.gain.setValueAtTime(gainValue * 0.72, releaseStart);
