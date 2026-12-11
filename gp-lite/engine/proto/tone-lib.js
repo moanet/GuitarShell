@@ -428,14 +428,25 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
   return out;
 }
 
+// 贝塞尔函数 J0 的幂级数（|x| ≤ ~4 收敛很好），用来算 FM 里基频的幅度。
+function besselJ0(x) {
+  let sum = 1;
+  let term = 1;
+  for (let k = 1; k <= 14; k += 1) {
+    term *= -(x * x) / (4 * k * k);
+    sum += term;
+  }
+  return sum;
+}
+
 // ---- 电钢：FM 1:1 + 音叉式衰减 ----
 
 function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   const total = Math.max(1, Math.ceil(sampleRate * seconds));
   const out = new Float32Array(total);
   const rnd = mulberry32(seed);
-  // 指数压到 2.4 以下：J0(2.4) 过零会把载波（基频）抹掉，基频随指数衰减先掉后涨，听感是第一个峰「落一下又弹起」。
-  const index0 = tier === 'ff' ? 2.4 : tier === 'mf' ? 1.5 : 0.9;
+  // 恢复到最初的亮度（3.5/2.3/1.2）；基频被 J0 过零抹掉的问题改用「干基频 + 逐样本补偿」解决，不靠压指数。
+  const index0 = tier === 'ff' ? 3.5 : tier === 'mf' ? 2.3 : 1.2;
   const indexTau = 0.35 + (tier === 'ff' ? 0.25 : 0);
   const bodyTau = tier === 'ff' ? 1.9 : tier === 'mf' ? 1.5 : 1.15;
   const w = (2 * Math.PI * freq) / sampleRate;
@@ -445,17 +456,20 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   // 调制指数与环境包络都在 freezeAt 处冻住，尾段才是稳态（否则延音循环每圈会变一次音色）。
   const envAtFreeze = Math.exp(-freezeAt / bodyTau);
   const indexAtFreeze = index0 * Math.exp(-freezeAt / indexTau);
+  // FM 频谱里基频的幅度是 J0(index)，index 衰减时它会先被抵到 0 再涨回来。
+  // 补一条固定权重的干基频，再把整体按 (dry + J0(index)) 归一，基频就全程平直，
+  // 同时保留高指数带来的金属亮度与指数衰减的音色变化。
+  const dry = 0.6;
 
   for (let n = 0; n < total; n += 1) {
     const t = n / sampleRate;
     const index = t < freezeAt ? index0 * Math.exp(-t / indexTau) : indexAtFreeze;
     const mod = Math.sin(w * n + phase0);
     const carrier = Math.sin(w * n + phase0 + index * mod);
+    const comp = (dry + besselJ0(index0)) / (dry + besselJ0(index));
     const env = t < freezeAt ? Math.exp(-t / bodyTau) : envAtFreeze;
     const tine = Math.sin(wTine * n) * Math.exp(-t / 0.055) * 0.5 * (tier === 'ff' ? 1.15 : 0.75);
-    // FM 1:1 在调制指数接近 2.4 时 zeroth 阶贝塞尔函数过零，载波（基频）会被抵到几乎为零，
-    // 随指数衰下去又涨回来——听感就是第一个峰「落一下又弹起」。补一条干基频锁住它。
-    out[n] = (carrier * env + Math.sin(w * n + phase0) * 1.0 * env + tine * env) * 0.6;
+    out[n] = ((carrier + Math.sin(w * n + phase0) * dry) * comp * env + tine * env) * 0.6;
   }
 
   const tame = biquad('lowpass', 6400, 0.6, sampleRate);
