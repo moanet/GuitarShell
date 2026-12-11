@@ -78,7 +78,15 @@ test('6/8 符杠按 3+3 分组，每三个八分音符连成一组', () => {
   const score = scoreFor(meter(6, 8), [0, 240, 480, 720, 960, 1200].map((tick) => note(tick, 240)));
   const layout = layoutTab(score, { width: 720 });
   const svg = renderTabSVG(score, layout);
-  assert.equal((svg.match(/class="rhythm-beam"/g) || []).length, 4);
+  const stems = [...svg.matchAll(/class="rhythm-stem" x1="([-\d.]+)"/g)].map((m) => Number(m[1]));
+  const beams = [...svg.matchAll(/class="rhythm-beam" x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)"/g)]
+    .map((m) => ({ x: Number(m[1]), w: Number(m[3]) }));
+  assert.equal(stems.length, 6);
+  assert.equal(beams.length, 2, '3+3 两组各一根主梁');
+  for (let group = 0; group < 2; group += 1) {
+    assert.ok(Math.abs(beams[group].x - stems[group * 3]) < 0.01, '主梁应从组首符干开始');
+    assert.ok(Math.abs(beams[group].x + beams[group].w - stems[group * 3 + 2]) < 0.01, '主梁应连到组尾符干');
+  }
 });
 
 test('八分滑音的目标音保留符干，按自身时值成对连梁', () => {

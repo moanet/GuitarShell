@@ -20,7 +20,7 @@
 | Android 包 | `com.guitarshell`，`minSdk 22` / `targetSdk 34` |
 | 签名证书 SHA-256 | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E` |
 | 验证基线 | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+） |
-| 当前阶段 | `0.2.7` 已发布（GP-lite 播放页 UI 规范统一 U0–U6 随版收口）；下一项为节奏符杠修正；GP 导入 v2 / v3 已冻结；音频 A1–A6 独立版本待排期。 |
+| 当前阶段 | `0.2.7` 已发布（GP-lite 播放页 UI 规范统一 U0–U6 随版收口）；节奏符杠修正已完成待验收；GP 导入 v2 / v3 已冻结；音频 A1–A6 独立版本待排期。 |
 | 历史入口 | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md) |
 | 并入关系 | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -132,7 +132,7 @@
 
 GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成 GP 谱面收口并发布；GP-lite UI 规范统一（U0–U6）随 `0.2.7` 发布，任务书归档到 [docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md](docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md)。
 
-当前阶段已立项、待开工：[CURRENT_TASK-0.2.7-dev-ui-beams](CURRENT_TASK.md)，含 P1 渐变主按钮去边框、P2 谱面告警条移入「更多」底部（Error 另配一次性 toast）、P3 节奏符杠分组修正。三段按 P1 → P2 → P3 顺序推进，每段单独推 `dev`。
+当前阶段已立项并完成：[CURRENT_TASK-0.2.7-dev-ui-beams](CURRENT_TASK.md)，含 P1 渐变主按钮去边框、P2 谱面告警条移入「更多」底部（Error 另配一次性 toast）、P3 节奏符杠分组修正。三段均已推 `dev`，等你集中真机验收后决定是否发正式版。
 
 下一轮：
 
@@ -145,7 +145,7 @@ GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成
 - 独立音频版本 A1–A6：推弦 / 预推弦 / 释放、普通揉弦、Let Ring、Ghost、震音、人工泛音的听感问题，待排期；见 [docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)。
 - C6 AI 识谱仍悬置，不进主线。
 
-已立项进当前阶段（不再留在 backlog）：主按钮上边缘深色细线（去边框）、GP-lite 谱面告警条（收进「更多」底部 + Error 一次性 toast）、节奏符杠分组，详见 [CURRENT_TASK.md](CURRENT_TASK.md) 的 P1–P3。
+已完成并推 `dev`（见 [CURRENT_TASK.md](CURRENT_TASK.md) 的 P1–P3）：主按钮上边缘深色细线（改 `border: 0`）、GP-lite 谱面告警条（收进「更多」底部 + Error 一次性 toast）、节奏符杠分组（拍组整段主梁 + 休止硬边界）。
 
 ### GP 导入 v2 任务表（已冻结）
 

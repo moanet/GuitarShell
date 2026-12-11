@@ -1,0 +1,131 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { layoutTab } from '../proto/tab-layout.js';
+import { renderTabSVG } from '../proto/tab-render-svg.js';
+
+// P3：节奏符杠按拍组整段连梁，次级梁按需连或短梁收口，休止与跨拍组一律断开
+
+const EPS = 0.01;
+
+function meter(numerator, denominator) {
+  return { numerator, denominator };
+}
+
+function scoreFor(timeSignature, items) {
+  const capacity = Math.round(480 * 4 * timeSignature.numerator / timeSignature.denominator);
+  return {
+    metadata: { time_signature: timeSignature },
+    tracks: [{
+      tuning: { name: 'Standard', strings: [40, 45, 50, 55, 59, 64] },
+      measures: [{ index: 0, capacity, time_signature: timeSignature, items, chords: [], lyrics: [] }]
+    }]
+  };
+}
+
+function note(tick, duration, string = 1) {
+  return {
+    tick,
+    duration,
+    voice: 0,
+    kind: { note: { string, fret: { fret: 3 } } },
+    modifiers: []
+  };
+}
+
+function rest(tick, duration) {
+  return { tick, duration, voice: 0, kind: { rest: {} }, modifiers: [] };
+}
+
+function render(timeSignature, items) {
+  const score = scoreFor(timeSignature, items);
+  const svg = renderTabSVG(score, layoutTab(score, { width: 720 }));
+  const stems = [...svg.matchAll(/class="rhythm-stem" x1="(-?[\d.]+)"/g)].map((m) => Number(m[1]));
+  const beams = [...svg.matchAll(/class="rhythm-beam" x="(-?[\d.]+)" y="(-?[\d.]+)" width="(-?[\d.]+)"/g)]
+    .map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]) }));
+  const flags = (svg.match(/class="rhythm-flag"/g) || []).length;
+  // 由下至上分层，第 1 层是主梁
+  const levels = [...new Set(beams.map((b) => b.y))].sort((a, b) => b - a);
+  const rows = levels.map((y) => beams.filter((b) => b.y === y).sort((a, b) => a.x - b.x));
+  return { stems, beams, flags, rows };
+}
+
+const near = (a, b) => Math.abs(a - b) < EPS;
+
+test('前八后十六：三个音连成一梁，次梁只覆盖两个十六分', () => {
+  const { stems, rows, flags } = render(meter(4, 4), [note(0, 240), note(240, 120), note(360, 120)]);
+  assert.equal(stems.length, 3);
+  assert.equal(flags, 0, '组内不应出现孤立符尾');
+  assert.equal(rows.length, 2, '八分 + 十六分应为两道梁');
+  assert.equal(rows[0].length, 1);
+  assert.ok(near(rows[0][0].x, stems[0]), '主梁从组首开始');
+  assert.ok(near(rows[0][0].x + rows[0][0].w, stems[2]), '主梁连到组尾');
+  assert.equal(rows[1].length, 1);
+  assert.ok(near(rows[1][0].x, stems[1]), '次梁从第一个十六分开始');
+  assert.ok(near(rows[1][0].x + rows[1][0].w, stems[2]), '次梁连到第二个十六分');
+});
+
+test('前十六后八：次梁覆盖前两个十六分，八分不再单独断梁', () => {
+  const { stems, rows, flags } = render(meter(4, 4), [note(0, 120), note(120, 120), note(240, 240)]);
+  assert.equal(stems.length, 3);
+  assert.equal(flags, 0);
+  assert.equal(rows.length, 2);
+  assert.ok(near(rows[0][0].x, stems[0]) && near(rows[0][0].x + rows[0][0].w, stems[2]), '主梁横跨三音');
+  assert.equal(rows[1].length, 1);
+  assert.ok(near(rows[1][0].x, stems[0]) && near(rows[1][0].x + rows[1][0].w, stems[1]), '次梁只连两个十六分');
+});
+
+test('附点八分 + 十六分：连成一梁，次梁用组内短梁收口', () => {
+  const { stems, rows } = render(meter(4, 4), [note(0, 360), note(360, 120)]);
+  assert.equal(stems.length, 2);
+  assert.equal(rows.length, 2, '附点八分与十六分应连梁');
+  const gap = stems[1] - stems[0];
+  assert.ok(near(rows[0][0].x, stems[0]) && near(rows[0][0].x + rows[0][0].w, stems[1]), '主梁连接两音');
+  const stub = rows[1][0];
+  assert.equal(rows[1].length, 1, '只画一截短梁');
+  assert.ok(near(stub.x + stub.w, stems[1]), '短梁从十六分向左伸出');
+  assert.ok(stub.w >= 5 - EPS && stub.w <= 12 + EPS, `短梁长度应在 5–12 之间，实际 ${stub.w}`);
+  assert.ok(stub.w < gap, '短梁不得连到邻音');
+});
+
+test('拍内夹休止：休止两侧不得连梁，孤立音改画符尾', () => {
+  const { stems, beams, flags } = render(meter(4, 4), [
+    note(0, 120), rest(120, 120), note(240, 120), note(360, 120)
+  ]);
+  assert.equal(stems.length, 3, '休止不占符干');
+  assert.equal(flags, 2, '休止前的孤立十六分画两道符尾');
+  assert.equal(beams.length, 2, '休止之后两个十六分照常连梁');
+  for (const beam of beams) {
+    assert.ok(beam.x > stems[0] + EPS, '任何梁都不得跨过休止');
+  }
+});
+
+test('三十二分连三道梁，主梁一整段', () => {
+  const { stems, rows, flags } = render(meter(4, 4), [
+    note(0, 60), note(60, 60), note(120, 60), note(180, 60), note(240, 240), note(480, 480)
+  ]);
+  assert.equal(stems.length, 6);
+  assert.equal(flags, 0);
+  assert.equal(rows.length, 3, '三十二分三道梁');
+  for (const row of rows) assert.equal(row.length, 1, '整段一根，不逐对拼接');
+  // 主梁连到同拍组内的八分（stems[4]），次级梁只覆盖四个三十二分
+  assert.ok(near(rows[0][0].x, stems[0]) && near(rows[0][0].x + rows[0][0].w, stems[4]), '主梁覆盖整组');
+  for (const row of rows.slice(1)) {
+    assert.ok(near(row[0].x, stems[0]) && near(row[0].x + row[0].w, stems[3]), '次级梁只覆盖三十二分');
+  }
+});
+
+test('跨拍组的八分不连梁，各自用符尾', () => {
+  const { stems, beams, flags } = render(meter(4, 4), [note(240, 240), note(480, 240)]);
+  assert.equal(stems.length, 2);
+  assert.equal(beams.length, 0, '第二拍起头的音不与前一拍连梁');
+  assert.equal(flags, 2);
+});
+
+test('6/8 仍按 3+3 分组，跨组不连梁', () => {
+  const { stems, beams } = render(meter(6, 8), [0, 240, 480, 720, 960, 1200].map((tick) => note(tick, 240)));
+  assert.equal(stems.length, 6);
+  assert.equal(beams.length, 2, '两组各一根主梁');
+  assert.ok(near(beams[0].x, stems[0]) && near(beams[0].x + beams[0].w, stems[2]));
+  assert.ok(near(beams[1].x, stems[3]) && near(beams[1].x + beams[1].w, stems[5]));
+  assert.ok(beams[1].x > beams[0].x + beams[0].w, '两组之间留出断口');
+});

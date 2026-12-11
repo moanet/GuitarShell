@@ -202,7 +202,23 @@ E|${'-'.repeat(16)}`);
   assert.ok(lay.systems[0].measures[0].width >= 300, '十六分小节没有加宽');
   const out = renderTabSVG(s2, lay, {});
   assert.equal((out.match(/class="rhythm-stem"/g) || []).length, 16);
-  assert.equal((out.match(/class="rhythm-beam"/g) || []).length, 24); // 每拍 4 音 → 3 对 × 4 拍 × 2 道梁
+  const stems = [...out.matchAll(/class="rhythm-stem" x1="([-\d.]+)"/g)].map((m) => Number(m[1]));
+  const beams = [...out.matchAll(/class="rhythm-beam" x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)"/g)]
+    .map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]) }));
+  assert.equal(stems.length, 16);
+  assert.equal(beams.length, 8, '4 拍 × (一根主梁 + 一道次梁)');
+  const levels = [...new Set(beams.map((b) => b.y))].sort((a, b) => b - a); // 由下至上，主梁在前
+  assert.equal(levels.length, 2, '十六分应为两道梁');
+  levels.forEach((y, level) => {
+    const row = beams.filter((b) => b.y === y).sort((a, b) => a.x - b.x);
+    assert.equal(row.length, 4, `第 ${level + 1} 道梁每拍一根`);
+    for (let beat = 0; beat < 4; beat += 1) {
+      const first = stems[beat * 4];
+      const last = stems[beat * 4 + 3];
+      assert.ok(Math.abs(row[beat].x - first) < 0.01, '梁应从拍首符干开始');
+      assert.ok(Math.abs(row[beat].x + row[beat].w - last) < 0.01, '梁应连到拍尾符干');
+    }
+  });
 });
 
 test('三十二分音符：60 栅格连三道梁', () => {
@@ -220,7 +236,21 @@ E|${'-'.repeat(32)}`);
   assert.equal(iss.filter((i) => i.level === 'Error').length, 0, JSON.stringify(iss));
   const out = renderTabSVG(s2, layoutTab(s2, { width: 720 }), {});
   assert.equal((out.match(/class="rhythm-stem"/g) || []).length, 32);
-  assert.equal((out.match(/class="rhythm-beam"/g) || []).length, 84); // 每拍 8 音 → 7 对 × 4 拍 × 3 道梁
+  const stems3 = [...out.matchAll(/class="rhythm-stem" x1="([-\d.]+)"/g)].map((m) => Number(m[1]));
+  const beams3 = [...out.matchAll(/class="rhythm-beam" x="([-\d.]+)" y="([-\d.]+)" width="([-\d.]+)"/g)]
+    .map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]) }));
+  assert.equal(stems3.length, 32);
+  assert.equal(beams3.length, 12, '4 拍 × 三道梁');
+  const levels3 = [...new Set(beams3.map((b) => b.y))].sort((a, b) => b - a);
+  assert.equal(levels3.length, 3, '三十二分应为三道梁');
+  levels3.forEach((y, level) => {
+    const row = beams3.filter((b) => b.y === y).sort((a, b) => a.x - b.x);
+    assert.equal(row.length, 4, `第 ${level + 1} 道梁每拍一根`);
+    for (let beat = 0; beat < 4; beat += 1) {
+      assert.ok(Math.abs(row[beat].x - stems3[beat * 8]) < 0.01, '梁应从拍首符干开始');
+      assert.ok(Math.abs(row[beat].x + row[beat].w - stems3[beat * 8 + 7]) < 0.01, '梁应连到拍尾符干');
+    }
+  });
 });
 
 test('h/p 的源音与目标音各有一根符干', () => {

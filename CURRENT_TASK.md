@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.2.7-dev-ui-beams
 
-- **状态**：进行中（2026-12-11 P1、P2 已推 dev，P3 待开工）
+- **状态**：已完成（P1、P2、P3 均已推 dev，待你集中真机验收）
 - **基线**：`0.2.7` / `versionCode 148`（已发布）
 - **上一档**：[docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md](docs/archive/0.2.X/CURRENT_TASK-0.2.6-dev-gp-lite-ui.md)
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
@@ -31,7 +31,7 @@ P1 与 P2 互不依赖，先做哪个都可以；P3 放最后，因为它是唯�
 | -- | --- | --- | -- | -- |
 | P1 | 渐变主按钮去 1px 边框 | P1 | 浅 / 深色下所有暖金渐变主按钮顶边不再出现深色细线，按钮尺寸不变 | 已完成，已推 dev（0ec1f13） |
 | P2 | 谱面告警条移入「更多」底部 | P1 | 谱面区不再出现告警块、不挤占视口；`Warn` / `Error` 收进「更多」底部，`Error` 另给一次性 toast | 已完成，已推 dev |
-| P3 | 节奏符杠分组修正 | P0 | 前八后十六、前十六后八、附点八分 + 十六分正确连梁；休止不再被跨过；组内主梁连续 | 待开工 |
+| P3 | 节奏符杠分组修正 | P0 | 前八后十六、前十六后八、附点八分 + 十六分正确连梁；休止不再被跨过；组内主梁连续 | 已完成，已推 dev |
 
 ## 审计基线（2026-12-10）
 
@@ -133,14 +133,14 @@ P1 与 P2 互不依赖，先做哪个都可以；P3 放最后，因为它是唯�
 
 - **P1**：8 处配方在 4× 截图下按钮顶边像素与主体一致（浅色 `#C6853E` 系、深色 `#D99E6A` 系），无色差描边；`.play-btn` 实测仍 `48×30`；`.btn-save` 与 `.btn-reset` 等高（差 ≤1px）；按钮外框尺寸与改动前一致，控制条 / 设置卡不换行；浅色与深色各验一次。
 - **P2**：打开 `0-noext.gtm` 与无告警谱（`test-8bars-arpeggio.gtm`）对比，`#viewer` 的 `getBoundingClientRect().top` 差值 ≤1px；「更多」底部有 issue 行且可滚动到底，「完成」仍可见可点；无告警谱打开「更多」时该行完全不出现；`Error` 谱首次打开弹一次 toast、2.6s 消失，切变调夹 / 音色 / 循环不再弹；从「更多」内打开文件时 toast 显示在面板之上；正式版无 `Info` 行。
-- **P3**：新增断言按位置锁五类：前八后十六与镜像 `flags = 0`、主梁 1 段覆盖三音、第二层只在两只十六分之间；附点八分 + 十六分 `flags = 0`、1 段主梁 + 1 段 stub；拍内夹休止跨休止零连梁；四个十六分主梁 1 段；32 分 3 层；`6/8` 三个八分仍 `3+3` 分组。既有 `sheet-s2` 的数量断言按新几何同步；GP 引擎全量 169 项 0 失败。
+- **P3**：新增断言按位置锁五类：前八后十六与镜像 `flags = 0`、主梁 1 段覆盖三音、第二层只在两只十六分之间；附点八分 + 十六分 `flags = 0`、1 段主梁 + 1 段 stub；拍内夹休止跨休止零连梁；四个十六分主梁 1 段；32 分 3 层；`6/8` 三个八分仍 `3+3` 分组。既有 `sheet-s2` 与 `sheet-m3` 的数量断言按新几何同步；GP 引擎全量 177 项 0 失败。
 - **通用**：`npm run check` 通过；`npm run build:gp-lite` 后 `player.html` 与模板一致；P3 另在 360×900 与横屏各截一张密集十六分样谱，确认梁不糊、不压行。
 
 ## 代码落点
 
 - **P1**：`js/components/sheet-reader.js:97 / 271 / 354`、`js/components/practice-log.js:34`、`js/components/metronome.js:90`、`js/components/settings.js:119-125`、`js/components/tuner.js:240-241`、`gp-lite/engine/pages/player.template.html:544-556`。新增静态守护：在 `scripts/check.mjs` 里按 8 个选择器逐个断言「含暖金渐变的规则块内不出现非零边框」。
 - **P2**：`gp-lite/engine/pages/player.template.html` 的 `.issues` 样式与 DOM、`showIssues()`、`#more-panel` 尾部、新增 `#page-toast` 与 `showPageToast()`；同步 `sheet-u5-sheet.test.mjs` 与新增 `sheet-p2-issues.test.mjs`（模板级断言：无 `.issues`、有 `.more-issues`、有 toast、z-index 高于 mask）。
-- **P3**：`gp-lite/engine/proto/tab-render-svg.js:630-740`（`drawRhythmStems` / `collectAttacks` / `beamCount`）；`tab-layout.js` 只在需要读取休止信息时加只读辅助，不改拍格计算。新增 `gp-lite/engine/tests/sheet-s3-beams.test.mjs`，样谱 `gp-lite/samples/test-beams-mixed.gtm`（列 = 八分，`(0 0)` 表两只十六分、`(0 0 0 0)` 表三十二分）并在 `samples/README.md` 补一行。
+- **P3**：`gp-lite/engine/proto/tab-render-svg.js` 的 `drawRhythmStems`、新增 `groupBeamAttacks` / `drawBeamGroup` / `drawBeamFlags` / `beamRect` / `beamStub` / `collectRestTicks`；`tab-layout.js` 未改（`beatGroupIndexForTick` 直接复用）。新增 `gp-lite/engine/tests/sheet-s3-beams.test.mjs` 7 项位置断言；既有 `sheet-s2-beat-grid.test.mjs` 的 `6/8` 分组、`sheet-m3.test.mjs` 的十六分 / 三十二分三处数量断言改为按符干 x 位置断言。**未新增样谱**：五类场景在引擎断言里已锁全，`test-4bars.gtm` 等既有样谱最小列宽就是八分，加一份 16 分样谱会让测试与样谱双份维护，真机验收改用既有样谱 + 探针图。
 - **无改动**：`gpif.js`、`audio-scheduler.js`、`tone-voices.js`、`practice-*.js`、Android 原生层、`editor.template.html`。
 
 ## 风险与取舍
@@ -172,6 +172,7 @@ P1 与 P2 互不依赖，先做哪个都可以；P3 放最后，因为它是唯�
 
 - 2026-12-11 P1 完成：8 处配方改 `border: 0`；`.play-btn` 用 `padding: 9px 12px`、`.btn-save` 用 `padding: 12px 11px` 补齐 1px，外框不变；`.btn-save` 选择器提到 `.editor-actions .btn-save`，否则会被 `.editor-actions button` 的 1px 压住。无头 Edge 4× 实测 8 处 `borderTop/Right/Bottom = 0px`，顶行与下一行像素差 ≤4（渐变本身的平滑过渡），`.play-btn` 与 `.ghost-btn` 同高、`.btn-save` 与 `.btn-reset` 同高（均 41px）。`check.mjs` 新增渐变主按钮守卫，反向注入 1px 边框能被拦下。提交 `0ec1f13`。
 - 2026-12-11 P2 完成：删除 `.issues` 样式与节点，`showIssues` 拆成 `setIssues`（写「更多」底部）+ `announceIssues`（按 sourceKey 去重的一次性 toast）。实测有 / 无告警时 `#viewer` 顶部都停在 139px；面板内容高 371 → 430（两条 16.5px 行）；toast z-index 80 高于面板 60 与遮罩 55，单条 Error 直显原文、多条合并计数。新增 `sheet-p2-issues.test.mjs` 9 项，引擎全量 170 项 0 失败。
+- 2026-12-11 P3 完成：分组条件从「同拍组且 `beams` 相等」改为「同拍组 + 组内连续 + 不跨休止」，`collectRestTicks` 把休止当硬边界；主梁第 0 层一组一根整段矩形，次级梁按「连续够层」合并成段、孤立层向组内画 45% 短梁（下限 5、上限 12）。探针实测：前八后十六 `beams=2/flags=0`、附点八分 + 十六分 `1 主梁 + 1 段 12px stub`、拍内夹休止 `beams=2/flags=2` 且无梁跨休止、四十六分 `2 根`（原来是 3 段拼接）、32 分 3 层、`6/8` 仍两组。360 宽浅色 2× 渲染七类用例截图逐条核对无糊、不压行。引擎全量 177 项 0 失败，`npm run check` 通过，`npm run build:gp-lite` 已重出 `player.html` / `editor.html`。
 
 ## 回归与发布口径
 

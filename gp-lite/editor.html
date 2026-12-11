@@ -8370,52 +8370,111 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
       const x = attackX(box, attack.tick, layout);
       out.push(`<line class="rhythm-stem" x1="${round(x)}" y1="${round(stemTop)}" x2="${round(x)}" y2="${round(stemBottom)}" stroke="${color.barline}" stroke-width="1.2"/>`);
     }
-    // 同拍内的八分/十六分连梁；四分及更长不连梁
-    let group = [];
-    const flush = () => {
-      // 单个八分/十六分没有相邻符梁时，用符尾（flag）表示时值，
-      // 不能因为“没有下一根梁”就画成四分音符。
+    const restTicks = collectRestTicks(box);
+    for (const group of groupBeamAttacks(box, attacks, restTicks)) {
+      const xs = group.map((attack) => attackX(box, attack.tick, layout));
       if (group.length === 1) {
-        const lone = group[0];
-        const x = attackX(box, lone.tick, layout);
-        const flagWidth = Math.max(5, metrics.rhythmBeamThickness * 2.4);
-        for (let level = 0; level < lone.beams; level += 1) {
-          const y = stemBottom - metrics.rhythmBeamThickness - level * (metrics.rhythmBeamThickness + metrics.rhythmBeamGap);
-          out.push(`<rect class="rhythm-flag" x="${round(x)}" y="${round(y)}" width="${round(flagWidth)}" height="${metrics.rhythmBeamThickness}" fill="${color.barline}"/>`);
-        }
-      }
-      for (let i = 0; i + 1 < group.length; i += 1) {
-        const a = group[i];
-        const b = group[i + 1];
-        const x1 = attackX(box, a.tick, layout);
-        const x2 = attackX(box, b.tick, layout);
-        const left = Math.min(x1, x2);
-        const w = Math.max(2, Math.abs(x2 - x1));
-        const levels = Math.min(a.beams, b.beams);
-        for (let level = 0; level < levels; level += 1) {
-          const y = stemBottom - metrics.rhythmBeamThickness - level * (metrics.rhythmBeamThickness + metrics.rhythmBeamGap);
-          out.push(`<rect class="rhythm-beam" x="${round(left)}" y="${round(y)}" width="${round(w)}" height="${metrics.rhythmBeamThickness}" fill="${color.barline}"/>`);
-        }
-      }
-      group = [];
-    };
-    for (const attack of attacks) {
-      if (attack.beams === 0) {
-        flush();
+        drawBeamFlags(out, group[0], xs[0], stemBottom, metrics, color);
         continue;
       }
-      if (group.length) {
-        const prev = group[group.length - 1];
-        const sameBeat = beatGroupIndexForTick(box, prev.tick) === beatGroupIndexForTick(box, attack.tick);
-        const sameBeams = prev.beams === attack.beams;
-        if (!sameBeat || !sameBeams) flush();
-      }
-      group.push(attack);
+      drawBeamGroup(out, group, xs, stemBottom, metrics, color);
     }
-    flush();
   }
 }
 
+// 一个拍组内的符杠：主梁整段一根（不再逐对拼接，消除接缝），
+// 次级梁只在相邻两音都够层时连过去，组首 / 组尾用短梁收口。
+function drawBeamGroup(out, group, xs, stemBottom, metrics, color) {
+  const thickness = metrics.rhythmBeamThickness;
+  const step = thickness + metrics.rhythmBeamGap;
+  const beamY = (level) => stemBottom - thickness - level * step;
+  const left = Math.min(...xs);
+  const right = Math.max(...xs);
+  out.push(beamRect(left, right - left, beamY(0), thickness, color));
+
+  const maxBeams = Math.max(...group.map((attack) => attack.beams));
+  for (let level = 1; level < maxBeams; level += 1) {
+    let i = 0;
+    while (i < group.length) {
+      if (group[i].beams <= level) {
+        i += 1;
+        continue;
+      }
+      // 连续够层的音连成一段，整段一根梁，避免逐对拼接的接缝
+      let j = i;
+      while (j + 1 < group.length && group[j + 1].beams > level) j += 1;
+      if (j > i) {
+        out.push(beamRect(xs[i], xs[j] - xs[i], beamY(level), thickness, color));
+      } else {
+        // 孤立的一层：向组内方向伸一截短梁
+        const stub = beamStub(xs[i], group[i + 1] ? xs[i + 1] : xs[i - 1]);
+        if (group[i + 1]) out.push(beamRect(xs[i], stub, beamY(level), thickness, color));
+        else out.push(beamRect(xs[i] - stub, stub, beamY(level), thickness, color));
+      }
+      i = j + 1;
+    }
+  }
+}
+
+function beamRect(x, width, y, height, color) {
+  return `<rect class="rhythm-beam" x="${round(x)}" y="${round(y)}" width="${round(Math.max(2, width))}" height="${height}" fill="${color.barline}"/>`;
+}
+
+// 短梁长度：间距的 45%，下限 5、上限 12，不越过邻音
+function beamStub(fromX, toX) {
+  const span = Math.abs((Number(toX) || fromX) - fromX);
+  const length = Math.min(12, Math.max(5, span * 0.45));
+  return Math.min(length, Math.max(3, span - 1));
+}
+
+function drawBeamFlags(out, attack, x, stemBottom, metrics, color) {
+  const step = metrics.rhythmBeamThickness + metrics.rhythmBeamGap;
+  const flagWidth = Math.max(5, metrics.rhythmBeamThickness * 2.4);
+  for (let level = 0; level < attack.beams; level += 1) {
+    const y = stemBottom - metrics.rhythmBeamThickness - level * step;
+    out.push(`<rect class="rhythm-flag" x="${round(x)}" y="${round(y)}" width="${round(flagWidth)}" height="${metrics.rhythmBeamThickness}" fill="${color.barline}"/>`);
+  }
+}
+
+// 以拍组为界：组内连续发声点并成一组；四分及更长、休止、跨拍组一律断开。
+function groupBeamAttacks(box, attacks, restTicks = []) {
+  const groups = [];
+  let current = [];
+  let prevTick = null;
+  let prevBeat = null;
+  const flush = () => {
+    if (current.length) groups.push(current);
+    current = [];
+  };
+  for (const attack of attacks) {
+    if (attack.beams === 0) {
+      flush();
+      prevTick = attack.tick;
+      prevBeat = null;
+      continue;
+    }
+    const beat = beatGroupIndexForTick(box, attack.tick);
+    const broken = !current.length
+      || beat !== prevBeat
+      || restTicks.some((tick) => tick > prevTick && tick < attack.tick);
+    if (broken) flush();
+    current.push(attack);
+    prevTick = attack.tick;
+    prevBeat = beat;
+  }
+  flush();
+  return groups;
+}
+
+function collectRestTicks(box) {
+  const ticks = [];
+  for (const item of box.measure.items) {
+    if (Object.keys(item.kind || {})[0] !== 'rest') continue;
+    if (!inSegment(box, item.tick)) continue;
+    ticks.push(item.tick);
+  }
+  return ticks.sort((a, b) => a - b);
+}
 // 发声点：同一 tick 的多弦（和弦堆叠）合并成一根符干。
 // 滑音 / 击弦 / 勾弦的目标音在音频上不重新拨弦，但在谱面上仍是一个有独立时值的音符，
 // 必须保留符干；否则源音会被下一根符干推成“四分”，目标音则看起来没有时值。
