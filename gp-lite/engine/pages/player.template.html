@@ -2972,6 +2972,8 @@ function attachFadeOut(osc, gain) {
   };
 }
 
+const CLICK_PEAK = { normal: 0.30, accent: 0.46 };
+
 function makeClick(at, event) {
   const accent = Boolean(event.accent);
   const osc = audioCtx.createOscillator();
@@ -2979,7 +2981,8 @@ function makeClick(at, event) {
   osc.type = 'square';
   osc.frequency.setValueAtTime(accent ? 1900 : 1250, at);
   gain.gain.setValueAtTime(0.0001, at);
-  gain.gain.exponentialRampToValueAtTime(accent ? 0.28 : 0.16, at + 0.002);
+  // 2026-12-12：click 原先 0.16 / 0.28，比 mf 单音（≈0.34）低约 6 dB，真机上要靠压四音色才配得上。
+  gain.gain.exponentialRampToValueAtTime(accent ? CLICK_PEAK.accent : CLICK_PEAK.normal, at + 0.002);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + (accent ? 0.055 : 0.035));
   osc.connect(gain);
   gain.connect(getMasterLimiter());

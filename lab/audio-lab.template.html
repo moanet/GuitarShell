@@ -310,7 +310,7 @@ const {
     osc.frequency.setValueAtTime(1250, at);
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.28, at + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.3, at + 0.002);
     gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.055);
     osc.connect(gain);
     if (wet) {
@@ -324,7 +324,7 @@ const {
     }
     osc.start(at);
     osc.stop(at + 0.06);
-    dump.textContent = JSON.stringify({ click: { wave: 'square', freq_hz: 1250, level: 0.28, wet } }, null, 2);
+    dump.textContent = JSON.stringify({ click: { wave: 'square', freq_hz: 1250, level: 0.3, wet } }, null, 2);
   }
 
   // side 可以是：单个 spec / spec 数组（按各自的 delay 串播）/ 直接一个播放函数
