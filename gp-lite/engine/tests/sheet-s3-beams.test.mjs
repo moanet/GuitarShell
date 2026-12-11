@@ -144,3 +144,52 @@ test('6/8 仍按 3+3 分组，跨组不连梁', () => {
   assert.ok(near(beams[1].x, stems[3]) && near(beams[1].x + beams[1].w, stems[5]));
   assert.ok(beams[1].x > beams[0].x + beams[0].w, '两组之间留出断口');
 });
+
+// 三连音：八分三连音总时长压满一拍，第三个音常正好落在拍组边界上（如 0/240/480 的 3:2），
+// 若只按拍组切梁就会把第三个音孤立成单符尾。同一个 tuplet 实例内必须连成一梁。
+function tupletNote(tick, duration, num = 3, den = 2) {
+  const item = note(tick, duration);
+  item.modifiers = [...item.modifiers, { tuplet: { num, den } }];
+  return item;
+}
+
+test('4/4 起拍三连音：三个音连成一梁，第三个音不孤立', () => {
+  const { stems, beams, flags, rows } = render(meter(4, 4), [tupletNote(0, 160), tupletNote(160, 160), tupletNote(320, 160)]);
+  assert.equal(stems.length, 3);
+  assert.equal(rows.length, 1, '八分三连音只画一道梁');
+  assert.equal(beams.length, 1, '一根主梁覆盖三个音');
+  assert.equal(flags, 0, '不应出现孤立符尾');
+  assert.ok(near(beams[0].x, stems[0]) && near(beams[0].x + beams[0].w, stems[2]));
+});
+
+test('三连音跨拍组边界：第三音在下一拍起头也照旧连梁', () => {
+  const { stems, beams, flags } = render(meter(4, 4), [tupletNote(240, 160), tupletNote(400, 160), tupletNote(560, 160)]);
+  assert.equal(stems.length, 3);
+  assert.equal(beams.length, 1, '同一三连音跨拍组仍连成一梁');
+  assert.equal(flags, 0);
+  assert.ok(near(beams[0].x, stems[0]) && near(beams[0].x + beams[0].w, stems[2]));
+});
+
+test('连续两组三连音各自成梁，不并成一整条', () => {
+  const items = [0, 160, 320, 480, 640, 800].map((tick) => tupletNote(tick, 160));
+  const { stems, beams, flags } = render(meter(4, 4), items);
+  assert.equal(stems.length, 6);
+  assert.equal(flags, 0);
+  assert.equal(beams.length, 2, '两组三连音各一根主梁');
+  assert.ok(near(beams[0].x, stems[0]) && near(beams[0].x + beams[0].w, stems[2]));
+  assert.ok(near(beams[1].x, stems[3]) && near(beams[1].x + beams[1].w, stems[5]));
+});
+
+test('12/8 按 3+3+3+3 分组，三连音压满一组时连成一梁', () => {
+  const eighth = [0, 240, 480, 720, 960, 1200, 1440, 1680, 1920, 2160, 2400, 2640].map((tick) => note(tick, 240));
+  const plain = render(meter(12, 8), eighth);
+  assert.equal(plain.stems.length, 12);
+  assert.equal(plain.beams.length, 4, '12/8 每三个八分一组，共四组');
+  assert.ok(near(plain.beams[0].x, plain.stems[0]) && near(plain.beams[0].x + plain.beams[0].w, plain.stems[2]));
+  assert.ok(near(plain.beams[3].x, plain.stems[9]) && near(plain.beams[3].x + plain.beams[3].w, plain.stems[11]));
+
+  const triplet = render(meter(12, 8), [tupletNote(0, 160), tupletNote(160, 160), tupletNote(320, 160), note(720, 240)]);
+  assert.equal(triplet.flags, 1, '只有跨组那一个八分改画符尾');
+  assert.ok(near(triplet.beams[0].x, triplet.stems[0]) && near(triplet.beams[0].x + triplet.beams[0].w, triplet.stems[2]),
+    '12/8 里的八分三连音不得被拍组边界切断');
+});

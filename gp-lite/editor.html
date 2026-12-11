@@ -5942,14 +5942,15 @@ function layoutTab(score, options = {}) {
 }
 
 // S2：小节内“逻辑拍格”。拍格只作为布局与符杠分组依据，不画成真实小节线。
-// 4/4、3/4、2/4 每拍一组；6/8 按 3 个八分音符一组（3+3），不是六个单拍。
-// 5/4、7/8、9/8、12/8 等本轮不做专门分组，按拍号分母单位逐拍排列。
+// 4/4、3/4、2/4 每拍一组；6/8、9/8、12/8 等复合拍按 3 个八分音符一组（3+3…），不是六个单拍。
+// 5/4、7/8 等不规则拍号本轮不做专门分组，按拍号分母单位逐拍排列。
 function beatGridFor(timeSignature, capacity) {
   const cap = Number(capacity) > 0 ? Number(capacity) : 1920;
   const numerator = Math.max(1, Math.floor(Number(timeSignature?.numerator) || 4));
   const denominator = Math.max(1, Math.floor(Number(timeSignature?.denominator) || 4));
   const unitTicks = cap / numerator;
-  const groupSize = numerator === 6 && denominator === 8 ? 3 : 1;
+  const compound = denominator === 8 && numerator % 3 === 0;
+  const groupSize = compound ? 3 : 1;
   const groupTicks = unitTicks * groupSize;
   const groups = [];
   for (let start = 0; start < cap - 1e-6; start += groupTicks) {
@@ -8561,14 +8562,17 @@ function drawBeamFlags(out, attack, x, stemBottom, metrics, color) {
 }
 
 // 以拍组为界：组内连续发声点并成一组；四分及更长、休止、跨拍组一律断开。
+// 例外：同一个三连音实例内的音即使跨拍组也连在一起。
 function groupBeamAttacks(box, attacks, restTicks = []) {
   const groups = [];
   let current = [];
   let prevTick = null;
   let prevBeat = null;
+  let prevTupletRun = null;
   const flush = () => {
     if (current.length) groups.push(current);
     current = [];
+    prevTupletRun = null;
   };
   for (const attack of attacks) {
     if (attack.beams === 0) {
@@ -8578,13 +8582,15 @@ function groupBeamAttacks(box, attacks, restTicks = []) {
       continue;
     }
     const beat = beatGroupIndexForTick(box, attack.tick);
+    const sameTuplet = attack.tupletRun != null && attack.tupletRun === prevTupletRun;
     const broken = !current.length
-      || beat !== prevBeat
+      || (!sameTuplet && beat !== prevBeat)
       || restTicks.some((tick) => tick > prevTick && tick < attack.tick);
     if (broken) flush();
     current.push(attack);
     prevTick = attack.tick;
     prevBeat = beat;
+    prevTupletRun = attack.tupletRun;
   }
   flush();
   return groups;
@@ -8611,14 +8617,15 @@ function collectAttacks(box, tieTargets = []) {
       .map((target) => target.tick)
   );
 
-  const addAttack = (tick, duration = 0, dots = 0) => {
+  const addAttack = (tick, duration = 0, dots = 0, tuplet = null) => {
     const prev = byTick.get(tick);
     if (!prev) {
-      byTick.set(tick, { tick, duration: Number(duration) || 0, dots });
+      byTick.set(tick, { tick, duration: Number(duration) || 0, dots, tuplet: tuplet || null });
       return;
     }
     prev.duration = Math.max(prev.duration || 0, Number(duration) || 0);
     prev.dots = Math.max(prev.dots || 0, dots);
+    if (!prev.tuplet && tuplet) prev.tuplet = tuplet;
   };
 
   for (const item of sorted) {
@@ -8633,16 +8640,55 @@ function collectAttacks(box, tieTargets = []) {
     const body = item.kind[name];
     if (!body.string) continue;
     const dottedOf = (item.modifiers || []).find((modifier) => modifier.dotted);
-    addAttack(item.tick, item.duration, dottedOf ? Math.max(1, Number(dottedOf.dotted?.count) || 1) : 0);
+    const tupletOf = (item.modifiers || []).find((modifier) => modifier.tuplet);
+    addAttack(
+      item.tick,
+      item.duration,
+      dottedOf ? Math.max(1, Number(dottedOf.dotted?.count) || 1) : 0,
+      tupletOf ? tupletOf.tuplet : null
+    );
   }
 
   const attacks = [...byTick.values()].sort((a, b) => a.tick - b.tick);
   attacks.forEach((attack, i) => {
     const next = attacks[i + 1] ? attacks[i + 1].tick : segEnd(box);
     // 以音符自身时值判断符尾数量；只有导入层缺失时值时才退回“到下一根符干”的间距。
-    attack.beams = beamCount(attack.duration > 0 ? attack.duration : next - attack.tick);
+    const base = attack.duration > 0 ? attack.duration : next - attack.tick;
+    // 三连音的 ticks 已被压缩（八分三连音 240 → 160），判符尾要还原成记谱时值
+    const tuplet = attack.tuplet;
+    const notated = tuplet
+      ? base * ((Number(tuplet.num) || 3) / (Number(tuplet.den) || 2))
+      : base;
+    attack.beams = beamCount(notated);
   });
+  assignTupletRuns(attacks);
   return attacks;
+}
+
+// 三连音常常正好压在拍组边界上（如 0 / 240 / 480），按拍组切梁会把第三个音孤立成单符尾。
+// 这里按「同一个 tuplet 实例内连续 num 个音」编号，供分梁时越过拍组边界。
+function assignTupletRuns(attacks) {
+  let runId = -1;
+  let runKey = null;
+  let runCount = 0;
+  for (const attack of attacks) {
+    const tuplet = attack.tuplet;
+    if (!tuplet || attack.beams === 0) {
+      attack.tupletRun = null;
+      runKey = null;
+      runCount = 0;
+      continue;
+    }
+    const key = `${Number(tuplet.num) || 0}:${Number(tuplet.den) || 0}`;
+    const need = Math.max(2, Number(tuplet.num) || 3);
+    if (key !== runKey || runCount >= need) {
+      runId += 1;
+      runKey = key;
+      runCount = 0;
+    }
+    attack.tupletRun = runId;
+    runCount += 1;
+  }
 }
 
 function beamCount(duration) {

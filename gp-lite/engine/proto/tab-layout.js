@@ -101,14 +101,15 @@ export function layoutTab(score, options = {}) {
 }
 
 // S2：小节内“逻辑拍格”。拍格只作为布局与符杠分组依据，不画成真实小节线。
-// 4/4、3/4、2/4 每拍一组；6/8 按 3 个八分音符一组（3+3），不是六个单拍。
-// 5/4、7/8、9/8、12/8 等本轮不做专门分组，按拍号分母单位逐拍排列。
+// 4/4、3/4、2/4 每拍一组；6/8、9/8、12/8 等复合拍按 3 个八分音符一组（3+3…），不是六个单拍。
+// 5/4、7/8 等不规则拍号本轮不做专门分组，按拍号分母单位逐拍排列。
 export function beatGridFor(timeSignature, capacity) {
   const cap = Number(capacity) > 0 ? Number(capacity) : 1920;
   const numerator = Math.max(1, Math.floor(Number(timeSignature?.numerator) || 4));
   const denominator = Math.max(1, Math.floor(Number(timeSignature?.denominator) || 4));
   const unitTicks = cap / numerator;
-  const groupSize = numerator === 6 && denominator === 8 ? 3 : 1;
+  const compound = denominator === 8 && numerator % 3 === 0;
+  const groupSize = compound ? 3 : 1;
   const groupTicks = unitTicks * groupSize;
   const groups = [];
   for (let start = 0; start < cap - 1e-6; start += groupTicks) {
