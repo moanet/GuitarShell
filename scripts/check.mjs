@@ -52,11 +52,11 @@ if (!readme.includes(`version-${displayVersion}-`)) fail(`README 版本徽标不
 const sw = read('sw.js');
 const jsFiles = walkJs('js');
 for (const rel of jsFiles) {
-  const abs = join(root, rel);
   const src = read(rel);
 
-  const syntax = spawnSync(process.execPath, ['--check', abs], { encoding: 'utf8' });
-  if (syntax.status !== 0) fail(`语法错误：${rel}\n${syntax.stderr.trim()}`);
+  // 必须按 ES module 解析：.js 走 `node --check` 会当 CommonJS，模板字符串被反引号截断这类错误会被漏掉
+  const syntax = spawnSync(process.execPath, ['--input-type=module', '--check'], { input: src, encoding: 'utf8' });
+  if (syntax.status !== 0) fail(`语法错误：${rel}\n${(syntax.stderr || '').trim()}`);
 
   const importRe = /(?:from|import)\s*['"](\.[^'"]+\.js)['"]/g;
   for (const m of src.matchAll(importRe)) {

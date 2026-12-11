@@ -33,6 +33,7 @@ THEME = os.environ.get("GS_THEME", "deep").lower()
 if THEME not in ("deep", "light"):
     THEME = "deep"
 COLOR_SCHEME = "light" if THEME == "light" else "dark"
+EXPECT_VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"].split("-")[0]
 
 BROWSERS = [
     os.environ.get("GS_BROWSER", ""),
@@ -452,7 +453,7 @@ def main():
 
         print(json.dumps(out, ensure_ascii=False, indent=2))
 
-        check("版本为 v0.2.0", out["version"] == "v0.2.0", out["version"])
+        check(f"版本为 v{EXPECT_VERSION}", out["version"] == f"v{EXPECT_VERSION}", out["version"])
         check("默认调弦名常驻", out["default"]["name"] == "标准调弦", out["default"]["name"])
         check("A4 440 默认不显示", out["default"]["a4Hidden"] and out["default"]["a4Text"] == "", out["default"])
         check("默认六弦音名", out["default"]["notes"] == ["E", "A", "D", "G", "B", "e"], str(out["default"]["notes"]))
