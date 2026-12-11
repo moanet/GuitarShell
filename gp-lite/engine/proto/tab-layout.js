@@ -366,6 +366,9 @@ function layoutTrack(score, options = {}) {
     const cols = measure.is_pickup
       ? Math.max(Math.max(1, columnCount(measure)), referenceColumns)
       : Math.max(1, columnCount(measure));
+    // 长音小节（全音符 / 二分音符为主，最多两列）：一个音符要占满整小节的时间，
+    // 宽度按整行给，独占一行；否则会被压成窄条，全音符看起来和四分音符没区别。
+    if (isSparseLongMeasure(measure, standardCapacity)) return tools;
     return measurePadLeft + measurePadRight + cols * columnPitch;
   };
   const perLineMax = Number(options.maxPerLine) > 0 ? Math.max(1, Math.floor(Number(options.maxPerLine))) : Infinity;
@@ -750,6 +753,18 @@ function columnCount(measure) {
     if (name === 'note' || name === 'pluck' || name === 'strum') ticks.add(item.tick);
   }
   return ticks.size;
+}
+
+// 长音小节：列很少（≤2）而单个音占掉半小节以上（二分 / 全音符）。
+// 这类小节要独占一行，否则会被挤成窄条，全音符看起来跟四分音符一样。
+function isSparseLongMeasure(measure, standardCapacity) {
+  const capacity = Number(measure.capacity) || Number(standardCapacity) || 1920;
+  if (columnCount(measure) > 2) return false;
+  let maxDuration = 0;
+  for (const item of measure.items || []) {
+    maxDuration = Math.max(maxDuration, Number(item.duration) || 0);
+  }
+  return maxDuration >= capacity * 0.5;
 }
 
 // 某一列品数字的半个宽度，公式与 tab-render-svg 的品数字底色一致

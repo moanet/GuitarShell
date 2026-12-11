@@ -160,7 +160,21 @@ D|--------|
 A|--------|
 E|--------|`);
   const out = renderTabSVG(s2, layoutTab(s2, { width: 720 }), {});
-  assert.equal((out.match(/class="rhythm-stem"/g) || []).length, 1);
+  // 整小节只有一个发声点、时值铺满小节 = 全音符，全音符不画符干（2026-12-11 用户拍板）
+  assert.equal((out.match(/class="rhythm-stem"/g) || []).length, 0);
+
+  // 同一 tick 上的和弦只出一根符干
+  const { score: s3 } = parse(`# syntax=tab
+# time=4/4
+
+e|0,0,------|
+B|0,0,------|
+G|0,0,------|
+D|---------|
+A|---------|
+E|---------|`);
+  const out3 = renderTabSVG(s3, layoutTab(s3, { width: 720 }), {});
+  assert.equal((out3.match(/class="rhythm-stem"/g) || []).length, 2, '两个和弦发声点各一根符干');
 });
 
 test('八分音符连梁，符干位于谱体下方', () => {

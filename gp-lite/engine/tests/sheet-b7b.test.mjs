@@ -151,8 +151,9 @@ E|--------|--------|`);
   const measures = parsed.score.tracks[0].measures;
   assert.equal(measures[0].capacity, 1920);
   assert.equal(measures[0].is_pickup, false);
-  assert.equal(layout.systems[0].measures[0].measureNumber, 1);
-  assert.equal(layout.systems[0].measures[1].measureNumber, 2);
+  // 全音符小节的自然宽就是整行（稀疏长音独占一行），所以编号要跨行连续，不能假设同一行有两个小节
+  const boxes = layout.systems.flatMap((system) => system.measures);
+  assert.deepEqual(boxes.map((box) => box.measureNumber), [1, 2]);
 });
 
 console.log(`\nB7-b: ${pass} 通过，${fail.length} 失败`);

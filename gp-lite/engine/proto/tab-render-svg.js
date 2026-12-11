@@ -720,7 +720,10 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
     const attacks = collectAttacks(box, tieTargets);
     for (const attack of attacks) {
       const x = attackX(box, attack.tick, layout);
-      out.push(`<line class="rhythm-stem" x1="${round(x)}" y1="${round(stemTop)}" x2="${round(x)}" y2="${round(stemBottom)}" stroke="${color.barline}" stroke-width="1.2"/>`);
+      // 全音符（4 拍及以上）不画符干，否则看着像四分音符
+      if (!isWholeNoteAttack(attack, box)) {
+        out.push(`<line class="rhythm-stem" x1="${round(x)}" y1="${round(stemTop)}" x2="${round(x)}" y2="${round(stemBottom)}" stroke="${color.barline}" stroke-width="1.2"/>`);
+      }
       if (attack.dots > 0) drawDottedMark(out, x, stemBottom, attack.dots, attack.beams, metrics, color);
     }
     const restTicks = collectRestTicks(box);
@@ -737,6 +740,15 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
 
 // 一个拍组内的符杠：主梁整段一根（不再逐对拼接，消除接缝），
 // 次级梁只在相邻两音都够层时连过去，组首 / 组尾用短梁收口。
+// 全音符：整小节只有这一个发声点、且时值铺满小节。符干要去掉，否则看着像四分音符。
+// 文本谱里 `-` 续音也会把 duration 拉到满小节，所以必须同时限定「本小节只有一个发声点」。
+function isWholeNoteAttack(attack, box) {
+  const ticks = Math.max(Number(attack?.duration) || 0, Number(attack?.notated) || 0);
+  const capacity = Number(box?.capacity) || 0;
+  if (!capacity || ticks < capacity) return false;
+  const columns = new Set((box?.measure?.items || []).map((item) => item.tick));
+  return columns.size <= 1;
+}
 function drawBeamGroup(out, group, xs, stemBottom, metrics, color) {
   const thickness = metrics.rhythmBeamThickness;
   const step = thickness + metrics.rhythmBeamGap;
@@ -1095,6 +1107,8 @@ function drawPalmMutes(out, system, layout, color) {
 function drawNotes(out, system, layout, color, tieTargets = []) {
   const metrics = layout.metrics;
   const previous = new Map();
+  // 连接弧统一延后到品数字之后绘制：先画弧会被目标音的白底压掉右半段（W8）。
+  const deferred = [];
   // W4：tie 右侧被连到的音符不打印数字，弧照画，列位仍按 tick 占位
   const suppressed = new Set(
     tieTargets.map((target) => `${target.measureIndex}:${target.tick}:${target.string}`)
@@ -1127,6 +1141,10 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
       // 同弦连续装饰音自带一整套 h/p 连音：主音前的普通连音弧要让位给装饰音组，
       // 否则会出现“0→3”的长弧，而原谱的弧只覆盖 3-h-5-p-3。
       const graceChain = graceCount > 1;
+      const graceNotes = Array.isArray(grace?.notes) && grace.notes.length ? grace.notes : (grace ? [grace] : []);
+      // 单个装饰音本身带击 / 勾（GP 把「0 击到 2」写成 2 前面的小 0），
+      // 这时连接弧只覆盖「装饰音 → 主音」，不能再从上一个音拉一条长弧过去。
+      const graceCarriesLegato = graceCount === 1 && Boolean(graceNotes[0]?.hopo_origin);
 
       // 技巧记号：前一音带 h/p/滑音修饰，且目标品数与本音一致才配对
       let legatoMatch = false;
@@ -1135,10 +1153,17 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
           ?? prev.tech.pull?.target_fret
           ?? prev.tech.slide?.to_fret;
         legatoMatch = Number(targetFret) === Number(fretObj?.fret) && !isMuted;
-        if (legatoMatch && !graceChain) {
-          if (prev.tech.slide) drawSlide(out, prev, { x, size }, y, prev.tech, metrics, color);
-          else drawArcModifier(out, prev, { x, size }, y, prev.tech, metrics, color);
+        if (legatoMatch && !graceChain && !graceCarriesLegato) {
+          if (prev.tech.slide) drawSlide(deferred, prev, { x, size }, y, prev.tech, metrics, color);
+          else drawArcModifier(deferred, prev, { x, size }, y, prev.tech, metrics, color);
         }
+      }
+      if (legatoMatch && graceCarriesLegato) {
+        // 短弧从装饰音拉到主音；h / p 字母由技术行给出，不在谱内重复
+        const graceX = x - size * 0.86;
+        const mark = Number(fretObj?.fret) >= Number(graceNotes[0]?.fret) ? 'h' : 'p';
+        // 装饰音与主音之间本来就窄，允许画比常规更短的弧
+        drawGraceSlur(deferred, graceX + 2.0, x - size * 0.44, y - 1, mark, metrics, color, { letter: false, minSpan: 2.5 });
       }
 
       // 品数字底色（遮住弦线）
@@ -1202,6 +1227,7 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
       previous.set(stringNo, { x, y, size, tech, fret: fretObj?.fret });
     }
   }
+  for (const chunk of deferred) out.push(chunk);
 }
 
 function drawTieTargetNotes(out, system, layout, color, tieTargets) {
@@ -1269,12 +1295,12 @@ function drawArcModifier(out, prev, next, y, tech, metrics, color) {
   const dx = next.x - prev.x;
   const halfPrev = prev.size * 0.34;
   const halfNext = next.size * 0.34;
-  const x1 = prev.x + halfPrev;
-  const x2 = Math.max(x1 + 4, next.x - halfNext);
+  const x1 = prev.x + halfPrev + 0.6;
+  // 弧在品数字之后绘制，可以直接顶到目标字的边缘；只留 0.6 的净距，不再让给白底
+  const x2 = Math.max(x1 + 5, next.x - (halfNext + 0.6));
   const baseY = y - 5;
-  const arch = dx < 14 ? 2 : Math.min(6, dx * 0.25);
+  const arch = dx < 14 ? 3 : Math.min(6, dx * 0.25);
   const midX = (x1 + x2) / 2;
-  const isPull = Boolean(tech.pull);
   out.push(`<path d="M ${round(x1)} ${round(baseY)} Q ${round(midX)} ${round(baseY - arch)} ${round(x2)} ${round(baseY)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
   // W5：h / p 文字已上移到技术行，谱内只留连接弧
 }
@@ -1283,8 +1309,8 @@ function drawSlide(out, prev, next, y, tech, metrics, color) {
   const slide = tech.slide;
   const halfPrev = prev.size * 0.34;
   const halfNext = next.size * 0.34;
-  const x1 = prev.x + halfPrev;
-  const x2 = Math.max(x1 + 4, next.x - halfNext);
+  const x1 = prev.x + halfPrev + 0.6;
+  const x2 = Math.max(x1 + 5, next.x - (halfNext + 0.6));
   const up = slide?.direction !== 'Down';
   const y1 = up ? y + 2 : y - 3;
   const y2 = up ? y - 3 : y + 2;
@@ -1400,14 +1426,15 @@ function drawGraces(out, note, grace, metrics, color, prevX = null, { mainLegato
 }
 
 // 装饰音组内部的 h/p 弧：短弧、字在上方，避免压住装饰音品数。
-function drawGraceSlur(out, x1, x2, y, mark, metrics, color) {
+function drawGraceSlur(out, x1, x2, y, mark, metrics, color, { letter = true, minSpan = 5 } = {}) {
   const left = Math.min(x1, x2);
   const right = Math.max(x1, x2);
-  if (right - left < 5) return;
+  if (right - left < minSpan) return;
   const baseY = y - 3.4;
-  const arch = Math.min(4.2, Math.max(2.6, (right - left) * 0.3));
+  const arch = Math.min(4.2, Math.max(2.2, (right - left) * 0.3));
   const midX = (left + right) / 2;
   out.push(`<path class="grace-slur" data-grace-legato="${mark}" d="M ${round(left)} ${round(baseY)} Q ${round(midX)} ${round(baseY - arch)} ${round(right)} ${round(baseY)}" fill="none" stroke="${color.modifier}" stroke-width="1"/>`);
+  if (!letter) return;
   // 字母再抬高一点：h/p 的底部（p 还有下伸部）不能碰到装饰音的斜线。
   out.push(text(midX, baseY - arch - 8.4, mark, {
     size: Math.max(6.5, Math.min(7.5, metrics.modifierFontSize - 1)),
@@ -1515,14 +1542,15 @@ function drawTies(out, score, layout, color, { tieYOffset, systems }) {
       const sourceVisible = !visible || visible.has(sourcePlace.system);
       const targetVisible = !visible || visible.has(targetPlace.system);
       if (sourceVisible && Number.isFinite(sourceY)) {
-        const x1 = sourceX + sourceFret.halfW + 1.5;
         const x2 = sourcePlace.system.x1 - 2;
-        if (x2 > x1 + 3) drawTiePath(out, color, side, 'start', x1, tieY(sourceY, side, yBase), x2, tieY(sourceY, side, yBase));
+        // 源音贴在行尾时（词曲末尾的长音），弧头收紧到还剩几像素，不能整段丢掉
+        const x1 = Math.min(sourceX + sourceFret.halfW + 1.5, x2 - 3);
+        if (x2 - x1 >= 2) drawTiePath(out, color, side, 'start', x1, tieY(sourceY, side, yBase), x2, tieY(sourceY, side, yBase));
       }
       if (targetVisible && Number.isFinite(targetY)) {
         const x1 = targetPlace.system.x0 + 2;
         const x2 = targetX - targetFret.halfW - 2;
-        if (x2 > x1 + 3) drawTiePath(out, color, side, 'end', x1, tieY(targetY, side, yBase), x2, tieY(targetY, side, yBase));
+        if (x2 - x1 >= 2) drawTiePath(out, color, side, 'end', x1, tieY(targetY, side, yBase), x2, tieY(targetY, side, yBase));
       }
     }
   }

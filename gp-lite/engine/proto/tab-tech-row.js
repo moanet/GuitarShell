@@ -48,6 +48,16 @@ function spanPlacement(ticks, tick, direction) {
   return (tick + neighbour) / 2;
 }
 
+// 单个装饰音本身带击 / 勾时（GP 把「0 击到 2」写成 2 前面的小 0），
+// 真正的连接是「装饰音 → 主音」，标记要跟着这条短弧走，不能落在上一个音到本音的中点。
+function graceLeadTicks(item) {
+  const grace = (item?.modifiers || []).find((m) => m.grace)?.grace;
+  if (!grace) return 0;
+  const notes = Array.isArray(grace?.notes) && grace.notes.length ? grace.notes : [grace];
+  if (notes.length !== 1 || !notes[0]?.hopo_origin) return 0;
+  return Number(notes[0].lead_ticks) || 60;
+}
+
 // 单个小节里每个落点上的标记（按落点 tick 升序返回数组）
 export function techMarksForMeasure(measure) {
   const byTick = new Map();
@@ -58,6 +68,25 @@ export function techMarksForMeasure(measure) {
   };
 
   const ticksByString = noteTicksByString(measure);
+  const itemAt = new Map();
+  for (const item of measure.items || []) {
+    const name = Object.keys(item.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck') continue;
+    const stringNo = item.kind[name]?.string;
+    if (!stringNo) continue;
+    itemAt.set(`${stringNo}:${item.tick}`, item);
+  }
+  // 击 / 勾弦落点：目标音若带单装饰音击勾，标记前移到「装饰音 → 主音」的弧心
+  const legatoPlacement = (item, stringNo) => {
+    const ticks = ticksByString.get(stringNo) || [];
+    const index = ticks.indexOf(item.tick);
+    if (index < 0) return item.tick;
+    const nextTick = ticks[index + 1];
+    const base = spanPlacement(ticks, item.tick, 'next');
+    if (nextTick === undefined) return base;
+    const lead = graceLeadTicks(itemAt.get(`${stringNo}:${nextTick}`));
+    return lead ? nextTick - lead / 2 : base;
+  };
   let lastPmTick = null;
   const items = [...(measure.items || [])].sort((a, b) => a.tick - b.tick);
   for (const item of items) {
@@ -66,7 +95,6 @@ export function techMarksForMeasure(measure) {
     const body = item.kind[name];
     const fret = body?.fret;
     const stringNo = body?.string;
-    const stringTicks = ticksByString.get(stringNo) || [];
 
     if (fret?.palm_muted && lastPmTick === null) {
       push(item.tick, markOf('PM', 'palm'));
@@ -77,10 +105,10 @@ export function techMarksForMeasure(measure) {
 
     for (const modifier of item.modifiers || []) {
       if (modifier.vibrato) push(item.tick, markOf('vib.', 'vibrato'));
-      if (modifier.hammer) push(spanPlacement(stringTicks, item.tick, 'next'), markOf('h', 'legato'));
-      if (modifier.pull) push(spanPlacement(stringTicks, item.tick, 'next'), markOf('p', 'legato'));
-      if (modifier.slide) push(spanPlacement(stringTicks, item.tick, 'next'), markOf('sl.', 'slide'));
-      if (modifier.slide_in) push(spanPlacement(stringTicks, item.tick, 'prev'), markOf('sl.in', 'slide'));
+      if (modifier.hammer) push(legatoPlacement(item, stringNo), markOf('h', 'legato'));
+      if (modifier.pull) push(legatoPlacement(item, stringNo), markOf('p', 'legato'));
+      if (modifier.slide) push(spanPlacement(ticksByString.get(stringNo) || [], item.tick, 'next'), markOf('sl.', 'slide'));
+      if (modifier.slide_in) push(spanPlacement(ticksByString.get(stringNo) || [], item.tick, 'prev'), markOf('sl.in', 'slide'));
       const bendText = modifier.bend?.text ?? modifier.bend?.amount
         ?? modifier.prebend?.text ?? modifier.release?.text;
       if ((modifier.bend || modifier.prebend || modifier.release) && bendText) {
