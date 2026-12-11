@@ -10023,6 +10023,9 @@ const VOICE_TIERS = ['pp', 'mf', 'ff'];
 // 三个力度档的目标峰值（单 buffer 归一到这里，混音前不再各自漂移）。
 const TIER_PEAK = { pp: 0.18, mf: 0.4, ff: 0.68 };
 
+// buffer 长度到这个比例之后各泛音停止衰减，尾巴成为稳态，供延音循环使用（0.68 = 前 68% 自然衰减，之后才进稳态）。
+const SUSPEND_AT = 0.68;
+
 // 吉他按六根空弦取锚点；钢琴 / 电钢按 12 半音取锚点。
 const GUITAR_ANCHORS = [
   { midi: 40, seconds: 2.4 },
@@ -10213,38 +10216,26 @@ function peaking(freq, q, gainDb, sampleRate) {
   };
 }
 
-// 把 buffer 末尾做成「电平平、相位接得上」的延音循环段。
-// 两条一起做，缺一条都会听见抖动：
-//   ① 相位：循环长度取基频的整数个周期，各次泛音（都是整数倍）在循环点自然重合；
-//   ② 电平：按区间内的实际衰减率把尾巴拉平，否则每循环一圈掉几个 dB，听感是持续的抽吸。
-function makeSustainLoop(data, sampleRate, freq, { loopMs = 500 } = {}) {
+// 延音循环段：从 SUSPEND_AT 之后开始。那一段各泛音已经停止衰减（稳态），
+// 所以循环的是真正不随时间变化的波形——既不跳相位，也不跳电平，更不会每圈把亮度重启。
+// 长度再对齐到基频的整数个周期，并在一个周期内挑跳变最小的起点（采样取整的残差）。
+function makeSustainLoop(data, sampleRate, freq) {
   const len = data.length;
   if (!(freq > 0)) return null;
-  const periods = Math.max(2, Math.round((freq * loopMs) / 1000));
-  const loopSamples = Math.min(Math.round((periods / freq) * sampleRate), Math.round(len * 0.55));
-  if (loopSamples < sampleRate * 0.06) return null;
-  const loopStart = len - loopSamples;
-  const probe = Math.round(0.02 * sampleRate);
-  const rmsOf = (from) => {
-    let sum = 0;
-    for (let i = from; i < Math.min(len, from + probe); i += 1) sum += data[i] * data[i];
-    return Math.sqrt(sum / probe);
-  };
-  const head = rmsOf(loopStart);
-  const tail = rmsOf(len - probe);
-  if (!(head > 1e-4) || !(tail > 1e-5)) return null;
+  const minSamples = Math.round(sampleRate * 0.2);
+  let loopStart = Math.round(len * SUSPEND_AT);
+  if (len - loopStart < minSamples) loopStart = Math.max(0, len - minSamples);
+  if (loopStart <= 0) return null;
 
-  const flat = Math.pow(head / tail, 1 / loopSamples);
-  let gain = 1;
-  for (let i = loopStart; i < len; i += 1) {
-    data[i] *= gain;
-    gain *= flat;
-  }
+  const periodSamples = sampleRate / freq;
+  // 对齐到整数周期：循环长度取最近的整周期数，起点按此反推。
+  const periodsInLoop = Math.max(1, Math.round((len - loopStart) / periodSamples));
+  const loopSamples = Math.round(periodsInLoop * periodSamples);
+  loopStart = len - loopSamples;
+  if (loopStart < 0) return null;
 
-  // 采样取整会让「整数个周期」差半个样本，循环点仍有相位跳变。
-  // 在一个基频周期内平移循环起点，挑跳变最小的那一处，把残差压到单个样本步长以内。
-  const periodSamples = Math.max(1, Math.round(sampleRate / freq));
-  const maxShift = Math.min(periodSamples, Math.round(len * 0.08));
+  // 采样取整会让「整周期」差半个样本，在一个周期内平移起点挑跳变最小的一处。
+  const maxShift = Math.min(Math.round(periodSamples), Math.round(len * 0.05));
   let bestStart = loopStart;
   let bestCost = Infinity;
   for (let shift = 0; shift <= maxShift; shift += 1) {
@@ -10283,6 +10274,8 @@ function synthString({ sampleRate, freq, seconds, tier, seed, electric = false }
   const out = new Float32Array(total);
   const rnd = mulberry32(seed);
   const bright = tier === 'ff' ? 1 : tier === 'mf' ? 0.72 : 0.45;
+  // 延音循环从这里开始，之后各泛音停止衰减（见 makeSustainLoop）。位置与 renderVoiceLibrary 的 T0 一致。
+  const freezeN = Math.round(total * SUSPEND_AT);
 
   // 拨弦点占弦长的比例：越靠桥，高次泛音越强、基频越薄；电吉他拨得更靠桥。
   const pluckPos = electric ? 0.17 : 0.12;
@@ -10316,16 +10309,18 @@ function synthString({ sampleRate, freq, seconds, tier, seed, electric = false }
       y2 = y1;
       y1 = y;
       out[n] += y * env;
-      env *= tauMul;
+      // 过了 freezeN 停止衰减：这一段要拿来当延音循环，必须是稳态，否则每圈音色都会「重新变亮」。
+      if (n < freezeN) env *= tauMul;
     }
   }
 
-  // 琴体：并联 peaking，只抬 90–500 Hz 的木箱峰，其余频段原样通过。
-  const bodySpec = electric ? [[95, 1.1, 2.0]] : [[98, 1.0, 3.4], [210, 1.3, 2.6], [430, 1.15, 2.0]];
-  bodySpec.forEach(([f, q, gainDb]) => {
-    const filter = peaking(f, q, gainDb, sampleRate);
-    for (let i = 0; i < total; i += 1) out[i] = filter(out[i]);
-  });
+  // 琴体：只有木吉他有木箱峰。电吉他靠的是拾音器，不是箱体，所以这里不加。
+  if (!electric) {
+    [[98, 1.0, 3.4], [210, 1.3, 2.6], [430, 1.15, 2.0]].forEach(([f, q, gainDb]) => {
+      const filter = peaking(f, q, gainDb, sampleRate);
+      for (let i = 0; i < total; i += 1) out[i] = filter(out[i]);
+    });
+  }
 
   // 拨片噪声：6 ms（电吉他 4 ms）。旧版 32 ms 把噪声铺成一段「敲击」，是筷子感的另一半。
   const pickMs = electric ? 4 : 6;
@@ -10339,14 +10334,17 @@ function synthString({ sampleRate, freq, seconds, tier, seed, electric = false }
   }
 
   if (electric) {
-    // 轻过载 + 中频稍微挖一点（clean 音色）。tanh 用 Padé 近似，逐样本 Math.tanh 太慢。
-    const drive = 1.1;
-    const tame = biquad('lowpass', 7200, 0.7, sampleRate);
-    const scoop = peaking(480, 1.0, -2.5, sampleRate);
+    // 磁拾音器的味道来自三件事：低频薄（没有木箱）、中高频有一块提升、线圈在 2.6 kHz 附近有谐振峰。
+    // 试过对波形做全微分（=弦速），实测泛音比基频还高 5 dB、峰均比 28，太尖太薄，退回「高通 + 两级峰 + 轻过载」。
+    const lowCut = biquad('highpass', 88, 0.7, sampleRate);
+    const pres = peaking(1500, 0.8, 4, sampleRate);
+    const resonance = peaking(2600, 1.3, 3, sampleRate);
+    const tame = biquad('lowpass', 6500, 0.7, sampleRate);
+    const drive = 1.3;
     for (let i = 0; i < total; i += 1) {
-      const x = out[i] * drive * 1.9;
+      const x = lowCut(out[i]) * drive;
       const sat = (x * (27 + x * x)) / (27 + 9 * x * x);
-      out[i] = tame(scoop(sat / 1.9));
+      out[i] = tame(resonance(pres(sat / drive)));
     }
   } else {
     const tame = biquad('lowpass', 8200, 0.6, sampleRate);
@@ -10374,13 +10372,14 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
   const slowTau = (tier === 'ff' ? 3.4 : tier === 'mf' ? 2.7 : 2.1) * Math.pow(2, -(Math.log2(freq / 130.81) * 0.22));
   const partials = tier === 'ff' ? 10 : tier === 'mf' ? 8 : 6;
   const slowMul = Math.exp(-1 / (slowTau * sampleRate));
+  const freezeN = Math.round(total * SUSPEND_AT);
 
   // 递归振荡器（y[n] = 2cos(w)·y[n-1] − y[n-2]）替代逐样本 Math.sin：
   // 36 个 buffer 的加法合成如果每样本算一次 sin，桌面也要 5 s，超出预算一个数量级。
   for (let k = 1; k <= partials; k += 1) {
     const partialFreq = freq * k * Math.sqrt(1 + inharmonicity * k * k);
     if (partialFreq > sampleRate * 0.42) break;
-    const strings = k <= 2 ? [-4.5, 0, 4.5] : [0];
+    const strings = [0];
     const amp = ((1 / Math.pow(k, 1.55 - 0.35 * bright)) * (k === 1 ? 0.85 : 1) * 0.5) / strings.length;
     const fastAmp = (0.5 * bright) / Math.pow(k, 1.1);
     const fastMul = Math.exp(-1 / ((0.1 + 0.02 * k) * sampleRate));
@@ -10397,8 +10396,11 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
         y2 = y1;
         y1 = y;
         out[n] += y * (slow + fast) * amp;
-        slow *= slowMul;
-        fast *= fastMul;
+        // 尾段冻结成稳态，延音循环才不会每圈把亮度「重启」一次。
+        if (n < freezeN) {
+          slow *= slowMul;
+          fast *= fastMul;
+        }
       }
     });
   }
@@ -10407,11 +10409,13 @@ function synthPiano({ sampleRate, freq, seconds, tier, seed }) {
   const hammerSamples = Math.round(0.005 * sampleRate);
   const hammerHigh = biquad('highpass', 2600, 0.7, sampleRate);
   for (let i = 0; i < hammerSamples && i < total; i += 1) {
-    out[i] += hammerHigh(rnd() * 2 - 1) * 0.08 * bright * Math.pow(1 - i / hammerSamples, 2);
+    out[i] += hammerHigh(rnd() * 2 - 1) * 0.06 * bright * Math.pow(1 - i / hammerSamples, 2);
   }
 
-  const tame = biquad('lowpass', 7200, 0.6, sampleRate);
-  for (let i = 0; i < total; i += 1) out[i] = tame(out[i]);
+  // A4 一带发刺：3.2 kHz 轻压 3 dB，比单纯砍低通保留更多琴弦质感。
+  const soften = peaking(3200, 1.0, -3, sampleRate);
+  const tame = biquad('lowpass', 6800, 0.6, sampleRate);
+  for (let i = 0; i < total; i += 1) out[i] = tame(soften(out[i]));
 
   // 极端高音可能一个 partial 都放不下，兜底一个基频正弦，避免整条 buffer 是静音。
   if (peakOf(out) < 1e-6) {
@@ -10435,13 +10439,17 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   const w = (2 * Math.PI * freq) / sampleRate;
   const wTine = (2 * Math.PI * freq * 4.02) / sampleRate;
   const phase0 = rnd() * Math.PI * 2;
+  const freezeAt = (total * SUSPEND_AT) / sampleRate;
+  // 调制指数与环境包络都在 freezeAt 处冻住，尾段才是稳态（否则延音循环每圈会变一次音色）。
+  const envAtFreeze = Math.exp(-freezeAt / bodyTau);
+  const indexAtFreeze = index0 * Math.exp(-freezeAt / indexTau);
 
   for (let n = 0; n < total; n += 1) {
     const t = n / sampleRate;
-    const index = index0 * Math.exp(-t / indexTau);
+    const index = t < freezeAt ? index0 * Math.exp(-t / indexTau) : indexAtFreeze;
     const mod = Math.sin(w * n + phase0);
     const carrier = Math.sin(w * n + phase0 + index * mod);
-    const env = Math.exp(-t / bodyTau);
+    const env = t < freezeAt ? Math.exp(-t / bodyTau) : envAtFreeze;
     const tine = Math.sin(wTine * n) * Math.exp(-t / 0.055) * 0.5 * (tier === 'ff' ? 1.15 : 0.75);
     out[n] = (carrier * env + tine * env) * 0.6;
   }
@@ -10640,7 +10648,9 @@ function createSampledNote(context, library, {
   source.playbackRate.setValueAtTime(picked.rate, start);
 
   const out = context.createGain();
-  const release = Math.min(0.03, Math.max(0.012, duration * 0.2));
+  // 收尾要软：原来只有 12–30 ms 的指数收尾，长音结束时像被「掐断」。
+  // 现在按时值给 60–250 ms，短音也不会拖到下一个音上。
+  const release = Math.min(0.25, Math.max(0.06, duration * 0.28));
   const releaseStart = Math.max(start + 0.02, end - release);
   const bufferTail = source.buffer.duration / Math.max(0.5, picked.rate);
   // 延音 / 长音：用渲染时做好的无缝循环段，不再现场拿末尾 120 ms 硬循环。
@@ -10763,7 +10773,7 @@ function createSampledNote(context, library, {
   };
 }
 
-return { DEFAULT_VOICE_ID, VOICE_TIERS, TIER_PEAK, TONE_LIBRARY, getLibraryVoice, normalizeVoiceId, isLegacyVoiceId, velocityTier, dynamicTier, planVoiceBuffers, renderVoiceLibrary, getVoiceLibrary, ensureVoiceLibrary, clearVoiceLibraries, libraryStats, pickSample, createSampledNote };
+return { DEFAULT_VOICE_ID, VOICE_TIERS, TIER_PEAK, SUSPEND_AT, TONE_LIBRARY, getLibraryVoice, normalizeVoiceId, isLegacyVoiceId, velocityTier, dynamicTier, planVoiceBuffers, renderVoiceLibrary, getVoiceLibrary, ensureVoiceLibrary, clearVoiceLibraries, libraryStats, pickSample, createSampledNote };
 })();
 MODULES['tab-render-svg.js'] = (function () {
 // 六线谱渲染（TabView v0.1）：弦线、品数字、技巧记号、和弦行、和弦指法图

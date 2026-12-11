@@ -216,6 +216,12 @@ test('A0：延音循环段的接缝与电平（释放阶段的抖动回归）', 
     }
     const rangeDb = 20 * Math.log10(Math.max(...levels) / Math.max(1e-9, Math.min(...levels)));
     assert.ok(rangeDb < 3.5, `${voice.id} 循环段电平起伏 ${rangeDb.toFixed(1)} dB`);
+
+    // ③ 循环段必须是稳态：起点与终点电平差不到 0.5 dB，否则每圈都会听到一次「回弹」。
+    const headRms = segmentRms(entry.buffer, entry.loopStart, entry.loopStart + 0.05);
+    const tailRms = segmentRms(entry.buffer, entry.loopEnd - 0.05, entry.loopEnd);
+    const driftDb = 20 * Math.log10(headRms / Math.max(1e-9, tailRms));
+    assert.ok(Math.abs(driftDb) < 0.5, `${voice.id} 循环段仍在衰减 ${driftDb.toFixed(1)} dB`);
   });
   clearVoiceLibraries();
 });
