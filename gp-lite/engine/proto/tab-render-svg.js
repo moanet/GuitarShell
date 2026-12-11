@@ -539,13 +539,18 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
   const metrics = layout.metrics;
   if (!metrics.hasStrum) return;
   // W3：箭头规格全行统一，重音只影响语义不影响粗细
-  const headH = 8;
-  const headW = 7;
-  const stemW = 1.2;
+  // 窄画布整小节缩比例时（box.fontScale），箭头跟着等比缩，保持与数字的相对关系
+  const BASE_HEAD_H = 8;
+  const BASE_HEAD_W = 7;
+  const BASE_STEM_W = 1.2;
   const gap = Number(metrics.stringGap) || Math.abs(system.stringY[2] - system.stringY[1]);
   const halfGap = gap / 2;
 
   for (const box of system.measures) {
+    const arrowScale = box.fontScale || 1;
+    const headH = BASE_HEAD_H * arrowScale;
+    const headW = BASE_HEAD_W * arrowScale;
+    const stemW = BASE_STEM_W * Math.max(0.85, arrowScale);
     const strums = box.measure.items
       .filter((item) => Object.keys(item.kind)[0] === 'strum' && inSegment(box, item.tick))
       .sort((a, b) => a.tick - b.tick);
@@ -565,14 +570,15 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       // 轴线贴在「自己这一列」数字左侧 2dp：列中心 −（数字半宽 + 2 + 头半宽）
       // 密集 16 分列距只有 13dp 时，退到相邻两列的中间，避免箭头贴到左边那一列
       const widest = widestLabelAtTick(box, item.tick, metrics);
-      const fontSize = widest > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize;
+      const arrowScale = box.fontScale || 1;
+      const fontSize = (widest > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize) * arrowScale;
       const halfLabel = (fontSize || 12) * 0.34 + 1.5;
       const columnX = attackX(box, item.tick, layout);
       // 箭头落在「本列数字右边缘」与「下一列数字左边缘」之间的中点：
       // 列距不等（16 分与 8 分混排）时，按最近列距算一半会偏向左边那一列。
       const nextX = nextColumnX(box, item.tick, columnX, layout);
       const prevX = prevColumnX(box, item.tick, columnX, layout);
-      const halfNext = (metrics.fretFontSize || 12) * 0.34 + 1.5;
+      const halfNext = (metrics.fretFontSize || 12) * arrowScale * 0.34 + 1.5;
       const clearOwn = halfLabel + 1.5 + headW / 2;
       // 上界要同时避开右侧一列和左侧一列的数字：落在左列数字底色上，
       // 竖线会被那块白底吃掉，只剩箭头（四分音符那一列最容易中招）。
@@ -1093,19 +1099,43 @@ function drawPalmMutes(out, system, layout, color) {
       // 居中的 sl. 会被压在箭头上（m19/m21 首音最明显）。
       // 跨音标记（h/p/sl.）现在落在两音中间，用同一行里最近的箭头做净距判断。
       let markX = x;
-      const halfText = Math.max(...marks.map((m) => m.label.length)) * TECH_ROW.fontSize * 0.34 + 0.5;
+      // 一列上的标记超过行数上限时（最多 3 行），先压字号与行距把标记留住，
+      // 压到最小字号仍放不下的才丢掉最低优先级的。
+      const total = marks.length;
+      const band = TECH_ROW.maxRows * TECH_ROW.lineHeight;
+      const dense = total > TECH_ROW.maxRows;
+      const step = dense
+        ? Math.max(TECH_ROW.minFont + 0.6, Math.min(TECH_ROW.lineHeight, band / Math.max(1, total - 1)))
+        : TECH_ROW.lineHeight;
+      const markFont = dense ? Math.min(TECH_ROW.fontSize, Math.max(TECH_ROW.minFont, step * 0.9)) : TECH_ROW.fontSize;
+      const shown = dense
+        ? marks.slice(0, Math.max(TECH_ROW.maxRows, Math.min(total, Math.floor(band / step) + 1)))
+        : marks.slice(0, TECH_ROW.maxRows);
+      const halfText = Math.max(...shown.map((m) => m.label.length)) * markFont * 0.34 + 0.5;
       const clearance = 3.5 + halfText + 2;
       for (const arrowX of system.strumX?.values() || []) {
         if (Math.abs(markX - arrowX) < clearance) markX = arrowX + clearance;
       }
       const baseY = system.staffTop - TECH_ROW.gap - TECH_ROW.lineHeight / 2;
       const tickLabel = Number.isInteger(tick) ? String(tick) : String(Math.round(tick));
-      marks.slice(0, TECH_ROW.maxRows).forEach((mark, index) => {
-        const y = baseY - index * TECH_ROW.lineHeight;
-        out.push(`<text class="tech-mark" data-mark="${mark.label}" data-tick="${tickLabel}" x="${round(markX)}" y="${round(y)}" font-family="${FONT}" font-size="${TECH_ROW.fontSize}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">${mark.label}</text>`);
+      shown.forEach((mark, index) => {
+        const y = baseY - index * step;
+        out.push(`<text class="tech-mark" data-mark="${mark.label}" data-tick="${tickLabel}" x="${round(markX)}" y="${round(y)}" font-family="${FONT}" font-size="${round(markFont * 10) / 10}" font-weight="600" fill="${color.modifier}" text-anchor="middle" dominant-baseline="middle">${mark.label}</text>`);
       });
     }
   }
+}
+
+// 窄画布下这一小节整体缩了字号（见 tab-layout 的 box.fontScale），
+// 与字形相关的度量跟着缩，列位与装箱宽度不变，只是字变小、缝均分。
+function scaledMetrics(metrics, scale) {
+  if (!scale || scale >= 0.999) return metrics;
+  return {
+    ...metrics,
+    fretFontSize: metrics.fretFontSize * scale,
+    twoDigitFontSize: (metrics.twoDigitFontSize || metrics.fretFontSize) * scale,
+    modifierFontSize: (metrics.modifierFontSize || 9) * scale
+  };
 }
 
 function drawNotes(out, system, layout, color, tieTargets = []) {
@@ -1119,6 +1149,8 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
   );
 
   for (const box of system.measures) {
+    // 窄画布：整小节等比缩字号后，数字 / 弧 / 箭头的字宽度量都跟着缩
+    const boxMetrics = box.fontScale && box.fontScale < 0.999 ? scaledMetrics(metrics, box.fontScale) : metrics;
     for (const item of box.measure.items) {
       const name = Object.keys(item.kind)[0];
       if (name !== 'note' && name !== 'pluck') continue;
@@ -1138,7 +1170,7 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
       const fretValue = fretObj?.fret ?? (typeof harmonicInfo === 'object' ? harmonicInfo.fret : harmonicInfo);
       const label = isMuted ? 'x' : (fretValue == null ? '' : String(fretValue));
       const twoDigit = label.length > 1;
-      const size = twoDigit ? metrics.twoDigitFontSize : metrics.fretFontSize;
+      const size = twoDigit ? boxMetrics.twoDigitFontSize : boxMetrics.fretFontSize;
       const prev = previous.get(stringNo);
       const grace = (item.modifiers || []).find((m) => m.grace)?.grace;
       const graceCount = grace?.notes?.length || (grace ? 1 : 0);
@@ -1158,8 +1190,8 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
           ?? prev.tech.slide?.to_fret;
         legatoMatch = Number(targetFret) === Number(fretObj?.fret) && !isMuted;
         if (legatoMatch && !graceChain && !graceCarriesLegato) {
-          if (prev.tech.slide) drawSlide(deferred, prev, { x, size }, y, prev.tech, metrics, color);
-          else drawArcModifier(deferred, prev, { x, size }, y, prev.tech, metrics, color);
+          if (prev.tech.slide) drawSlide(deferred, prev, { x, size }, y, prev.tech, boxMetrics, color);
+          else drawArcModifier(deferred, prev, { x, size }, y, prev.tech, boxMetrics, color);
         }
       }
       if (legatoMatch && graceCarriesLegato) {
@@ -1167,7 +1199,7 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
         const graceX = x - size * 0.86;
         const mark = Number(fretObj?.fret) >= Number(graceNotes[0]?.fret) ? 'h' : 'p';
         // 装饰音与主音之间本来就窄，允许画比常规更短的弧
-        drawGraceSlur(deferred, graceX + 2.0, x - size * 0.44, y - 1, mark, metrics, color, { letter: false, minSpan: 2.5 });
+        drawGraceSlur(deferred, graceX + 2.0, x - size * 0.44, y - 1, mark, boxMetrics, color, { letter: false, minSpan: 2.5 });
       }
 
       // 品数字底色（遮住弦线）
@@ -1211,22 +1243,22 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
         out.push(`<circle class="staccato-mark" cx="${round(x)}" cy="${round(y - size - 7)}" r="1.35" fill="${color.modifier}"/>`);
       }
       const bend = (item.modifiers || []).find((m) => m.bend)?.bend;
-      if (bend) drawBend(out, { x, y, size }, bend, metrics, color);
+      if (bend) drawBend(out, { x, y, size }, bend, boxMetrics, color);
       const vibrato = (item.modifiers || []).find((m) => m.vibrato)?.vibrato;
       // W5：vib. 已归入技术行，谱内不再画波浪线
       void vibrato;
       // 推弦优先：同一音既有推弦又有揉弦时只画推弦，避免两个音高轨迹互相抢位置。
       if (vibrato && !bend) drawVibrato(out, { x, y, size }, color);
       const trill = (item.modifiers || []).find((m) => m.trill)?.trill;
-      if (trill) drawTrill(out, { x, y, size }, metrics, color);
-      if (grace) drawGraces(out, { x, y, size }, grace, metrics, color, prev?.x, {
+      if (trill) drawTrill(out, { x, y, size }, boxMetrics, color);
+      if (grace) drawGraces(out, { x, y, size }, grace, boxMetrics, color, prev?.x, {
         mainLegato: graceChain && legatoMatch,
         mainFret: fretValue
       });
 
       // 滑入：滑音只写在当前音上，目标音不再由前一个音配对。
       const slideIn = (item.modifiers || []).find((m) => m.slideIn)?.slideIn;
-      if (slideIn) drawSlideIn(out, { x, size }, y, slideIn, metrics, color);
+      if (slideIn) drawSlideIn(out, { x, size }, y, slideIn, boxMetrics, color);
       const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
       previous.set(stringNo, { x, y, size, tech, fret: fretObj?.fret });
     }

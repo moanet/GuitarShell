@@ -755,11 +755,11 @@ function columnCount(measure) {
   return ticks.size;
 }
 
-// 长音小节：列很少（≤2）而单个音占掉半小节以上（二分 / 全音符）。
+// 长音小节：列很少（≤3）而单个音占掉半小节以上（二分 / 全音符）。
 // 这类小节要独占一行，否则会被挤成窄条，全音符看起来跟四分音符一样。
 function isSparseLongMeasure(measure, standardCapacity) {
   const capacity = Number(measure.capacity) || Number(standardCapacity) || 1920;
-  if (columnCount(measure) > 2) return false;
+  if (columnCount(measure) > 3) return false;
   let maxDuration = 0;
   for (const item of measure.items || []) {
     maxDuration = Math.max(maxDuration, Number(item.duration) || 0);
@@ -767,24 +767,42 @@ function isSparseLongMeasure(measure, standardCapacity) {
   return maxDuration >= capacity * 0.5;
 }
 
-// 某一列品数字的半个宽度，公式与 tab-render-svg 的品数字底色一致
-function columnHalfWidth(measure, tick, metrics) {
+// 某一列品数字的半个宽度，公式与 tab-render-svg 的品数字底色一致。
+// scale < 1 表示这一小节整体缩字号（窄画布下均分空间不够时用），半宽随字号一起缩。
+function columnHalfWidth(measure, tick, metrics, scale = 1) {
   let half = 0;
   for (const item of measure.items || []) {
     if (item.tick !== tick) continue;
     const name = Object.keys(item.kind)[0];
     if (name === 'strum') {
-      half = Math.max(half, 8);
+      half = Math.max(half, 8 * scale);
       continue;
     }
     if (name !== 'note' && name !== 'pluck') continue;
     const body = item.kind[name];
     const muted = Boolean(body.fret?.muted) || (name === 'pluck' && body.fret?.fret == null && body.fret?.harmonic == null);
     const label = muted ? 'x' : String(body.fret?.fret ?? 0);
-    const size = label.length > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize;
+    const size = (label.length > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize) * scale;
     half = Math.max(half, label.length * size * 0.34 + 1.5);
   }
   return half;
+}
+
+// 这一列字形的「字号 × 位数」，用来反算缩到多少字号才能塞下。
+function columnFontSpan(measure, tick, metrics) {
+  let span = 0;
+  for (const item of measure.items || []) {
+    if (item.tick !== tick) continue;
+    const name = Object.keys(item.kind)[0];
+    if (name === 'strum') continue;
+    if (name !== 'note' && name !== 'pluck') continue;
+    const body = item.kind[name];
+    const muted = Boolean(body.fret?.muted) || (name === 'pluck' && body.fret?.fret == null && body.fret?.harmonic == null);
+    const label = muted ? 'x' : String(body.fret?.fret ?? 0);
+    const size = label.length > 1 ? metrics.twoDigitFontSize : metrics.fretFontSize;
+    span = Math.max(span, size * label.length);
+  }
+  return span;
 }
 
 // 把挤在一起的列推开：只在这些列之间的空档里借空间，首尾不越出小节内边距。
@@ -823,6 +841,27 @@ function buildColumnAnchors(box, metrics, rawTickToX) {
     }
   }
   if (!crowded) return null;
+
+  // 塞不下时先做「整小节等比缩」：字号与箭头一起缩，按真实半宽逐档试算，
+  // 找到一个能塞下的最小比例就用它，列位保持均分（不再把首列压到左边）；
+  // 连最小比例也塞不下（极端密排）才退回局部松弛。
+  const fitsAt = (scale) => {
+    const scaledHalfs = ticks.map((tick) => columnHalfWidth(measure, tick, metrics, scale));
+    for (let i = 1; i < ticks.length; i += 1) {
+      if (xs[i] - xs[i - 1] < scaledHalfs[i - 1] + scaledHalfs[i] + 3 - 0.01) return false;
+    }
+    return true;
+  };
+  const MIN_SCALE = 0.68;
+  let fitScale = 1;
+  for (let s = 0.98; s >= MIN_SCALE - 0.001; s -= 0.02) {
+    if (fitsAt(s)) { fitScale = s; break; }
+    fitScale = MIN_SCALE;
+  }
+  if (fitScale < 0.999) {
+    box.fontScale = fitScale;
+    if (fitsAt(fitScale)) return null;
+  }
 
   const out = xs.slice();
   for (let iter = 0; iter < 16; iter += 1) {

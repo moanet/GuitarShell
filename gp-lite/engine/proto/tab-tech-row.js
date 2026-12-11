@@ -5,7 +5,7 @@ export const TECH_ROW = {
   gap: 6,        // 第 1 弦线到技术行底边的距离
   lineHeight: 9,
   fontSize: 8.5,
-  maxRows: 2,
+  maxRows: 3,
   minFont: 7.5
 };
 
