@@ -10459,11 +10459,12 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
   const rnd = mulberry32(seed);
   // 取向是「圆润」（参考 CP73 那类电钢）：指数只到 0.8–2.0，侧带少而柔，不追金属亮。
   // 基频稳定性由「干基频 + J0 补偿」保证，与指数高低无关，可以放心压低。
-  const index0 = tier === 'ff' ? 2.0 : tier === 'mf' ? 1.35 : 0.8;
+  const index0 = tier === 'ff' ? 2.6 : tier === 'mf' ? 1.8 : 1.0;
   const indexTau = 0.35 + (tier === 'ff' ? 0.25 : 0);
   const bodyTau = tier === 'ff' ? 1.9 : tier === 'mf' ? 1.5 : 1.15;
   const w = (2 * Math.PI * freq) / sampleRate;
   const wTine = (2 * Math.PI * freq * 4) / sampleRate;
+  const wTine2 = (2 * Math.PI * freq * 8) / sampleRate;
   const phase0 = rnd() * Math.PI * 2;
   const freezeAt = (total * SUSPEND_AT) / sampleRate;
   // 调制指数与环境包络都在 freezeAt 处冻住，尾段才是稳态（否则延音循环每圈会变一次音色）。
@@ -10482,18 +10483,22 @@ function synthFm({ sampleRate, freq, seconds, tier, seed }) {
     const comp = (dry + besselJ0(index0)) / (dry + besselJ0(index));
     const env = t < freezeAt ? Math.exp(-t / bodyTau) : envAtFreeze;
     // 音叉只留一点点「叮」，衰减更短、电平更低：原来 0.5/-55 ms 是「颗粒」的主要来源。
-    const tine = Math.sin(wTine * n) * Math.exp(-t / 0.035) * 0.22 * (tier === 'ff' ? 1.15 : 0.75);
+    // 两个音叉模式：4×f0 给「叮」（约 1 kHz 一带），8×f0 补 2 kHz 的存在感——
+    // 没有这一层，400 Hz 以上几乎是空的，听感就是「闷」。都做得很短，不形成持续的颗粒。
+    const tine = Math.sin(wTine * n) * Math.exp(-t / 0.045) * 0.3 * (tier === 'ff' ? 1.15 : 0.75)
+      + Math.sin(wTine2 * n) * Math.exp(-t / 0.03) * 0.12 * (tier === 'ff' ? 1.15 : 0.75);
     // 6 ms 淡入：去掉起音那一下「咔」，圆润的关键之一。
     const attack = Math.min(1, t / 0.006);
     out[n] = ((carrier + Math.sin(w * n + phase0) * dry) * comp * env + tine * env) * 0.6 * attack;
   }
 
-  // 暖色：中低频（琴体）抬一点，3.5 kHz 一带压一点，再收低通——合起来是「圆」而不是「亮」。
-  [[250, 0.9, 1.8], [3500, 0.8, -2.0]].forEach(([f, q, gainDb]) => {
+  // 圆润但不闷：琴体 250 Hz 抬一点，中频 0.8–1.5 kHz 补「在」的感觉（CP73 的 EP 就靠这段），
+  // 3.5 kHz 只轻压 1 dB 留一点尖头，低通放回 6 kHz。
+  [[250, 0.9, 1.8], [1100, 0.7, 2.6], [3500, 0.8, -1.0]].forEach(([f, q, gainDb]) => {
     const filter = peaking(f, q, gainDb, sampleRate);
     for (let i = 0; i < total; i += 1) out[i] = filter(out[i]);
   });
-  const tame = biquad('lowpass', 5600, 0.6, sampleRate);
+  const tame = biquad('lowpass', 6000, 0.6, sampleRate);
   for (let i = 0; i < total; i += 1) out[i] = tame(out[i]);
 
   normalizeTo(out, TIER_PEAK[tier]);
