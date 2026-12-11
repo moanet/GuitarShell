@@ -10213,6 +10213,50 @@ function peaking(freq, q, gainDb, sampleRate) {
   };
 }
 
+// 把 buffer 末尾做成「电平平、相位接得上」的延音循环段。
+// 两条一起做，缺一条都会听见抖动：
+//   ① 相位：循环长度取基频的整数个周期，各次泛音（都是整数倍）在循环点自然重合；
+//   ② 电平：按区间内的实际衰减率把尾巴拉平，否则每循环一圈掉几个 dB，听感是持续的抽吸。
+function makeSustainLoop(data, sampleRate, freq, { loopMs = 500 } = {}) {
+  const len = data.length;
+  if (!(freq > 0)) return null;
+  const periods = Math.max(2, Math.round((freq * loopMs) / 1000));
+  const loopSamples = Math.min(Math.round((periods / freq) * sampleRate), Math.round(len * 0.55));
+  if (loopSamples < sampleRate * 0.06) return null;
+  const loopStart = len - loopSamples;
+  const probe = Math.round(0.02 * sampleRate);
+  const rmsOf = (from) => {
+    let sum = 0;
+    for (let i = from; i < Math.min(len, from + probe); i += 1) sum += data[i] * data[i];
+    return Math.sqrt(sum / probe);
+  };
+  const head = rmsOf(loopStart);
+  const tail = rmsOf(len - probe);
+  if (!(head > 1e-4) || !(tail > 1e-5)) return null;
+
+  const flat = Math.pow(head / tail, 1 / loopSamples);
+  let gain = 1;
+  for (let i = loopStart; i < len; i += 1) {
+    data[i] *= gain;
+    gain *= flat;
+  }
+
+  // 采样取整会让「整数个周期」差半个样本，循环点仍有相位跳变。
+  // 在一个基频周期内平移循环起点，挑跳变最小的那一处，把残差压到单个样本步长以内。
+  const periodSamples = Math.max(1, Math.round(sampleRate / freq));
+  const maxShift = Math.min(periodSamples, Math.round(len * 0.08));
+  let bestStart = loopStart;
+  let bestCost = Infinity;
+  for (let shift = 0; shift <= maxShift; shift += 1) {
+    const cost = Math.abs(data[len - 1] - data[loopStart + shift]);
+    if (cost < bestCost) {
+      bestCost = cost;
+      bestStart = loopStart + shift;
+    }
+  }
+  return { loopStart: bestStart / sampleRate, loopEnd: len / sampleRate };
+}
+
 function peakOf(data) {
   let peak = 0;
   for (let i = 0; i < data.length; i += 1) {
@@ -10432,9 +10476,10 @@ function renderVoiceLibrary(context, voiceId, { sampleRate } = {}) {
   let bytes = 0;
   plan.forEach(({ midi, tier, seconds }) => {
     const samples = renderOne({ sampleRate: rate, voice, midi, tier, seconds });
+    const loop = makeSustainLoop(samples, rate, midiToFreq(midi));
     const buffer = context.createBuffer(1, samples.length, rate);
     buffer.getChannelData(0).set(samples);
-    buffers.set(`${midi}:${tier}`, { buffer, midi, tier });
+    buffers.set(`${midi}:${tier}`, { buffer, midi, tier, loopStart: loop?.loopStart, loopEnd: loop?.loopEnd });
     bytes += samples.length * 4;
   });
   const elapsedMs = (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) - started;
@@ -10504,14 +10549,14 @@ function pickSample(library, midi, tierOrVelocity) {
   const entry = library.buffers.get(`${best}:${pickedTier}`);
   if (!entry) return null;
   const semitones = Math.round(12 * Math.log2(rate) * 100) / 100;
-  return { buffer: entry.buffer, rate, sourceMidi: best, tier: pickedTier, semitones };
+  return { buffer: entry.buffer, rate, sourceMidi: best, tier: pickedTier, semitones, loopStart: entry.loopStart, loopEnd: entry.loopEnd };
 }
 // ---- 播放：BufferSource + playbackRate / detune ----
 // 技巧全部沿用原来的语义，只是把「改振荡器频率」换成「改 playbackRate」：
 //   · 推弦 / 震音：playbackRate 定点或斜坡（glide 用线性斜坡，击勾弦定点切换）；
 //   · 揉弦：LFO 进 detune（音分），深度与渐入跟原实现一致；
 //   · 滑弦：起音时从 ±2 半音的 rate 拉回目标；
-//   · 延音：buffer 不够长时把尾巴 120 ms 做循环，避免长音提前消失。
+//   · 延音：buffer 不够长时走渲染期做好的无缝延音循环段（见 makeSustainLoop）。
 
 function clampSeconds(value, fallback = 0.2) {
   const number = Number(value);
@@ -10598,10 +10643,10 @@ function createSampledNote(context, library, {
   const release = Math.min(0.03, Math.max(0.012, duration * 0.2));
   const releaseStart = Math.max(start + 0.02, end - release);
   const bufferTail = source.buffer.duration / Math.max(0.5, picked.rate);
-  // 延音 / 长音：buffer 自然长约等于时值时把尾巴做循环，保证长音不会「半路没了」。
+  // 延音 / 长音：用渲染时做好的无缝循环段，不再现场拿末尾 120 ms 硬循环。
   if (duration > bufferTail * 0.92 && source.buffer.duration > 0.2) {
-    const loopEnd = Math.max(0.05, source.buffer.duration - 0.004);
-    const loopStart = Math.max(0, loopEnd - 0.12);
+    const loopEnd = picked.loopEnd ?? Math.max(0.05, source.buffer.duration - 0.004);
+    const loopStart = picked.loopStart ?? Math.max(0, loopEnd - 0.12);
     source.loop = true;
     source.loopStart = loopStart;
     source.loopEnd = loopEnd;

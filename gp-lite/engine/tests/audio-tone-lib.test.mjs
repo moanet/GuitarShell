@@ -188,6 +188,38 @@ test('A0：ensureVoiceLibrary 命中缓存，stats 报告耗时与内存', () =>
   clearVoiceLibraries();
 });
 
+test('A0：延音循环段的接缝与电平（释放阶段的抖动回归）', () => {
+  clearVoiceLibraries();
+  TONE_LIBRARY.forEach((voice) => {
+    const lib = renderVoiceLibrary(fakeContext(48000), voice.id);
+    const entry = lib.buffers.get(`${voice.anchors[0].midi}:mf`);
+    assert.ok(entry.loopStart > 0 && entry.loopEnd > entry.loopStart, `${voice.id} 没有延音循环点`);
+    const data = entry.buffer.getChannelData(0);
+    const rate = entry.buffer.sampleRate;
+    const a = Math.round(entry.loopStart * rate);
+    const b = Math.round(entry.loopEnd * rate);
+
+    // ① 接缝跳变不得超过邻近样本的正常步长：超过就会听见周期性「咔」。
+    const jump = Math.abs(data[a] - data[b - 1]);
+    let step = 0;
+    for (let i = a + 1; i < a + 400; i += 1) step += Math.abs(data[i] - data[i - 1]);
+    step /= 399;
+    assert.ok(jump <= step * 2, `${voice.id} 循环接缝跳变 ${jump.toFixed(5)} / 正常步长 ${step.toFixed(5)}`);
+
+    // ② 循环段内电平要平（否则每圈掉几个 dB，听感是抽吸）。
+    const win = Math.round(0.02 * rate);
+    const levels = [];
+    for (let s = a; s + win < b; s += win) {
+      let sum = 0;
+      for (let i = s; i < s + win; i += 1) sum += data[i] * data[i];
+      levels.push(Math.sqrt(sum / win));
+    }
+    const rangeDb = 20 * Math.log10(Math.max(...levels) / Math.max(1e-9, Math.min(...levels)));
+    assert.ok(rangeDb < 3.5, `${voice.id} 循环段电平起伏 ${rangeDb.toFixed(1)} dB`);
+  });
+  clearVoiceLibraries();
+});
+
 test('A0：createSampledNote 用 playbackRate 表达推弦与揉弦，不返回 null', () => {
   clearVoiceLibraries();
   const calls = [];
