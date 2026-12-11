@@ -10222,8 +10222,8 @@ function drawStrumArrows(out, system, layout, color, tieTargets = []) {
       const spanBottom = lowString;
       const yTop = system.stringY[spanTop] ?? system.stringY[1];
       const yBottom = system.stringY[spanBottom] ?? system.stringY[6];
-      // 单弦上下各多出 3/4 弦距，多弦贴到弦线外半线距
-      const spanPad = spanTop === spanBottom ? gap * 0.75 : halfGap;
+      // 多弦时竖线就落在最外侧那根弦线上，不越出谱表；单弦才上下各多出 3/4 弦距
+      const spanPad = spanTop === spanBottom ? gap * 0.75 : 0;
       const lineTop = yTop - spanPad;
       const lineBottom = yBottom + spanPad;
 
@@ -10328,7 +10328,7 @@ function strumSpanStrings(box, item, tieTargets) {
     if (stringNo) strings.add(stringNo);
   }
   for (const target of tieTargets) {
-    if (target.measureIndex === box.index && target.tick === item.tick && target.string) {
+    if (target.measureIndex === (box.measure?.index ?? box.index) && target.tick === item.tick && target.string) {
       strings.add(target.string);
     }
   }
@@ -10343,7 +10343,7 @@ function strumSpanStrings(box, item, tieTargets) {
 
 function strumStringsForRender(box, item, tieTargets) {
   const data = item.kind.strum;
-  const targets = tieTargets.filter((target) => target.measureIndex === box.index && target.tick === item.tick);
+  const targets = tieTargets.filter((target) => target.measureIndex === (box.measure?.index ?? box.index) && target.tick === item.tick);
   if (!targets.length) return data.strings || { from: 6, to: 1 };
 
   const strings = new Set(targets.map((target) => target.string));
@@ -10518,7 +10518,7 @@ function collectAttacks(box, tieTargets = []) {
   const byTick = new Map();
   const tieTargetTicks = new Set(
     tieTargets
-      .filter((target) => target.measureIndex === box.index && inSegment(box, target.tick))
+      .filter((target) => target.measureIndex === (box.measure?.index ?? box.index) && inSegment(box, target.tick))
       .map((target) => target.tick)
   );
 
