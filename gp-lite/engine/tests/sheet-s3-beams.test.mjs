@@ -43,11 +43,18 @@ function render(timeSignature, items) {
   const beams = [...svg.matchAll(/class="rhythm-beam" x="(-?[\d.]+)" y="(-?[\d.]+)" width="(-?[\d.]+)"/g)]
     .map((m) => ({ x: Number(m[1]), y: Number(m[2]), w: Number(m[3]) }));
   const flags = (svg.match(/class="rhythm-flag"/g) || []).length;
-  const dots = (svg.match(/class="dotted-mark"/g) || []).length;
+  const dots = [...svg.matchAll(/class="dotted-mark" cx="(-?[\d.]+)" cy="(-?[\d.]+)"/g)]
+    .map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
+  const stemY = { top: 0, bottom: 0 };
+  const stemMatch = svg.match(/class="rhythm-stem" x1="-?[\d.]+" y1="(-?[\d.]+)" x2="-?[\d.]+" y2="(-?[\d.]+)"/);
+  if (stemMatch) {
+    stemY.top = Number(stemMatch[1]);
+    stemY.bottom = Number(stemMatch[2]);
+  }
   // 由下至上分层，第 1 层是主梁
   const levels = [...new Set(beams.map((b) => b.y))].sort((a, b) => b - a);
   const rows = levels.map((y) => beams.filter((b) => b.y === y).sort((a, b) => a.x - b.x));
-  return { stems, beams, flags, dots, rows };
+  return { stems, beams, flags, dots, stemY, rows };
 }
 
 const near = (a, b) => Math.abs(a - b) < EPS;
@@ -75,9 +82,15 @@ test('前十六后八：次梁覆盖前两个十六分，八分不再单独断�
   assert.ok(near(rows[1][0].x, stems[0]) && near(rows[1][0].x + rows[1][0].w, stems[1]), '次梁只连两个十六分');
 });
 
-test('附点八分 + 十六分：连成一梁，附点照常画出，次梁用组内短梁收口', () => {
-  const { stems, rows, dots } = render(meter(4, 4), [note(0, 360, 1, true), note(360, 120)]);
-  assert.equal(dots, 1, '附点八分应画出附点');
+test('附点八分 + 十六分：连成一梁，附点画在符干右侧梁上方，次梁用组内短梁收口', () => {
+  const { stems, rows, dots, stemY, beams } = render(meter(4, 4), [note(0, 360, 1, true), note(360, 120)]);
+  assert.equal(dots.length, 1, '附点八分应画出附点');
+  const dot = dots[0];
+  assert.ok(dot.x > stems[0] && dot.x < stems[1], '附点应在符干右侧、不得压到下一个音的符干');
+  assert.ok(dot.y < stemY.bottom - 1, '附点应在符干底端上方');
+  assert.ok(dot.y > stemY.bottom - 10, '附点应贴着梁，不要飘回谱体里');
+  const primaryTop = Math.max(...beams.map((b) => b.y)); // y 越大越靠下，主梁在最下面
+  assert.ok(dot.y < primaryTop, '附点应在主梁上方');
   assert.equal(stems.length, 2);
   assert.equal(rows.length, 2, '附点八分与十六分应连梁');
   const gap = stems[1] - stems[0];

@@ -10189,6 +10189,7 @@ function drawRhythmStems(out, system, layout, color, tieTargets = []) {
     for (const attack of attacks) {
       const x = attackX(box, attack.tick, layout);
       out.push(`<line class="rhythm-stem" x1="${round(x)}" y1="${round(stemTop)}" x2="${round(x)}" y2="${round(stemBottom)}" stroke="${color.barline}" stroke-width="1.2"/>`);
+      if (attack.dots > 0) drawDottedMark(out, x, stemBottom, attack.dots, attack.beams, metrics, color);
     }
     const restTicks = collectRestTicks(box);
     for (const group of groupBeamAttacks(box, attacks, restTicks)) {
@@ -10245,6 +10246,18 @@ function beamStub(fromX, toX) {
   const span = Math.abs((Number(toX) || fromX) - fromX);
   const length = Math.min(12, Math.max(5, span * 0.45));
   return Math.min(length, Math.max(3, span - 1));
+}
+
+// 附点：摆在符干右侧、自身梁 / 符尾的上方，和同组更高层的梁错开；双附点向右并排。
+function drawDottedMark(out, x, stemBottom, dots, beams, metrics, color) {
+  const thickness = metrics.rhythmBeamThickness;
+  const step = thickness + metrics.rhythmBeamGap;
+  const levels = Math.max(1, beams || 0);
+  const cy = stemBottom - thickness - (levels - 1) * step - step * 0.55;
+  const count = Math.max(1, Math.round(dots));
+  for (let i = 0; i < count; i += 1) {
+    out.push(`<circle class="dotted-mark" cx="${round(x + 4 + i * 3)}" cy="${round(cy)}" r="1.2" fill="${color.fret}"/>`);
+  }
 }
 
 function drawBeamFlags(out, attack, x, stemBottom, metrics, color) {
@@ -10307,13 +10320,14 @@ function collectAttacks(box, tieTargets = []) {
       .map((target) => target.tick)
   );
 
-  const addAttack = (tick, duration = 0) => {
+  const addAttack = (tick, duration = 0, dots = 0) => {
     const prev = byTick.get(tick);
     if (!prev) {
-      byTick.set(tick, { tick, duration: Number(duration) || 0 });
+      byTick.set(tick, { tick, duration: Number(duration) || 0, dots });
       return;
     }
     prev.duration = Math.max(prev.duration || 0, Number(duration) || 0);
+    prev.dots = Math.max(prev.dots || 0, dots);
   };
 
   for (const item of sorted) {
@@ -10327,7 +10341,8 @@ function collectAttacks(box, tieTargets = []) {
     if (!inSegment(box, item.tick)) continue;
     const body = item.kind[name];
     if (!body.string) continue;
-    addAttack(item.tick, item.duration);
+    const dottedOf = (item.modifiers || []).find((modifier) => modifier.dotted);
+    addAttack(item.tick, item.duration, dottedOf ? Math.max(1, Number(dottedOf.dotted?.count) || 1) : 0);
   }
 
   const attacks = [...byTick.values()].sort((a, b) => a.tick - b.tick);
@@ -10569,14 +10584,7 @@ function drawNotes(out, system, layout, color) {  const metrics = layout.metrics
       if ((item.modifiers || []).some((m) => m.accent)) {
         out.push(`<line x1="${round(x - 4)}" y1="${round(y - size - 3)}" x2="${round(x + 4)}" y2="${round(y - size - 3)}" stroke="${color.accent}" stroke-width="1.5"/>`);
       }
-      // 附点：右侧小圆点；双附点按 count 叠加
-      const dotted = (item.modifiers || []).find((m) => m.dotted);
-      if (dotted) {
-        const count = Math.max(1, Number(dotted.dotted?.count) || 1);
-        for (let i = 0; i < count; i += 1) {
-          out.push(`<circle class="dotted-mark" cx="${round(x + halfW + 2 + i * 3)}" cy="${round(y - 6)}" r="1" fill="${color.fret}"/>`);
-        }
-      }
+      // 附点改由符干层在梁 / 符尾上方绘制（见 drawDottedMark）
       // 切音：品数字上方的短促点
       if ((item.modifiers || []).some((m) => m.cut)) {
         out.push(`<circle class="staccato-mark" cx="${round(x)}" cy="${round(y - size - 7)}" r="1.35" fill="${color.modifier}"/>`);
