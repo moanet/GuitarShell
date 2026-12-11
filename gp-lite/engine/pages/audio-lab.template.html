@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="deep">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音频试听台 · GuitarShell</title>
+<style>
+/*__TOKENS__*/
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg, #0e0f12);
+  color: var(--text, #e8e8ea);
+  font: 14px/1.55 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 16px 16px 48px;
+}
+.page { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .2px; }
+.sub { color: var(--text-2, #9a9aa2); font-size: 12px; margin: 0 0 16px; }
+
+.bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 12px; margin-bottom: 12px;
+  border: 1px solid var(--line, #26282e); border-radius: 12px;
+  background: var(--card, #16181d);
+}
+.bar label { font-size: 12px; color: var(--text-2, #9a9aa2); }
+select, button {
+  font: inherit; font-size: 13px; color: inherit;
+  background: var(--chip, #1e2026); border: 1px solid var(--line, #26282e);
+  border-radius: 8px; padding: 6px 10px; cursor: pointer;
+}
+select { min-height: 32px; max-width: 46vw; }
+button:hover { border-color: var(--accent, #5aa9e6); }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--accent, #5aa9e6); color: #08121a; border-color: transparent; font-weight: 600; }
+button.ghost { background: transparent; }
+input[type=range] { width: 120px; accent-color: var(--accent, #5aa9e6); }
+
+.scope {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;
+  margin-bottom: 12px;
+}
+.scope > div { min-width: 0; }
+.scope canvas {
+  width: 100%; max-width: 100%; height: 96px; display: block;
+  border: 1px solid var(--line, #26282e); border-radius: 10px;
+  background: var(--card, #16181d);
+}
+.scope .cap { font-size: 11px; color: var(--text-2, #9a9aa2); text-align: center; margin-top: 2px; }
+.meter { display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--text-2, #9a9aa2); margin-bottom: 16px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3d45; display: inline-block; margin-right: 4px; }
+.dot.on { background: #e5544b; box-shadow: 0 0 8px #e5544b88; }
+
+.card {
+  border: 1px solid var(--line, #26282e); border-radius: 12px;
+  background: var(--card, #16181d); padding: 12px; margin-bottom: 8px;
+}
+.card h2 { font-size: 14px; margin: 0 0 2px; }
+.card .note { font-size: 11px; color: var(--text-2, #9a9aa2); margin: 0 0 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row .spacer { flex: 1; }
+.kbd { font-size: 11px; color: var(--text-2, #9a9aa2); }
+h3 { font-size: 12px; text-transform: none; letter-spacing: .4px; color: var(--text-2, #9a9aa2); margin: 20px 0 8px; font-weight: 600; }
+pre {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; max-height: 128px; overflow: auto;
+  background: var(--chip, #1e2026); border: 1px solid var(--line, #26282e);
+  font: 11px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--text-2, #9a9aa2);
+  white-space: pre-wrap; word-break: break-all;
+}
+@media (max-width: 480px) {
+  .scope { grid-template-columns: 1fr; }
+  .scope canvas { height: 72px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>音频试听台</h1>
+  <p class="sub">本机开发工具，不进 APK、不影响播放页。A = 普通音，B = 技巧音；同一音色、同一音量、同一音高基线，先盲听再点开参数看。</p>
+
+  <div class="bar">
+    <label for="voice">音色</label>
+    <select id="voice"></select>
+    <label for="vol">音量</label>
+    <input id="vol" type="range" min="0.1" max="1" step="0.05" value="0.8">
+    <span class="spacer"></span>
+    <button id="stop" class="ghost">停止</button>
+  </div>
+
+  <div class="scope">
+    <div>
+      <canvas id="wave" width="720" height="192"></canvas>
+      <div class="cap">波形 / 包络</div>
+    </div>
+    <div>
+      <canvas id="spec" width="720" height="192"></canvas>
+      <div class="cap">频谱（0–8 kHz）</div>
+    </div>
+  </div>
+  <div class="meter">
+    <span><span class="dot" id="clip"></span><span id="clipText">未削波</span></span>
+    <span>峰值 <span id="peak">-∞</span> dBFS</span>
+    <span id="status">就绪</span>
+  </div>
+
+  <h3>技巧 A/B</h3>
+  <div id="scenes"></div>
+
+  <h3>音色对照</h3>
+  <div class="card">
+    <h2>同一乐句换音色</h2>
+    <p class="note">3 个音（G4 / A4 / D4）依次拨弦，用来比较音色而不是技巧。</p>
+    <div class="row" id="voicesRow"></div>
+  </div>
+
+  <h3>和弦与扫弦</h3>
+  <div class="card">
+    <h2>六弦同时发声的削波观感</h2>
+    <p class="note">同一组 6 个音，只改单音电平：看总线再加压缩前后是否还能听清每个音。</p>
+    <div class="row">
+      <button data-chord="0.35">A 单音 0.35</button>
+      <button data-chord="0.55">B 单音 0.55</button>
+      <button data-chord="0.8">C 单音 0.8</button>
+    </div>
+  </div>
+
+  <h3>最近一次参数</h3>
+  <pre id="dump">（未播放）</pre>
+</div>
+
+<script>
+/*__BUNDLE__*/
+</script>
+<script>
+(function () {
+  const { TONE_VOICES, DEFAULT_TONE_VOICE, createToneNote } = MODULES['tone-voices.js'];
+
+  const $ = (id) => document.getElementById(id);
+  const voiceSel = $('voice');
+  const volInput = $('vol');
+  const waveCv = $('wave');
+  const specCv = $('spec');
+  const clipDot = $('clip');
+  const clipText = $('clipText');
+  const peakText = $('peak');
+  const statusText = $('status');
+  const dump = $('dump');
+
+  let ctx = null;
+  let master = null;
+  let analyser = null;
+  let live = [];
+  let rafId = 0;
+  let clipUntil = 0;
+  let chainTimer = 0;
+
+  for (const voice of TONE_VOICES) {
+    const opt = document.createElement('option');
+    opt.value = voice.id;
+    opt.textContent = voice.name + '（' + voice.short + '）';
+    if (voice.id === DEFAULT_TONE_VOICE) opt.selected = true;
+    voiceSel.appendChild(opt);
+  }
+
+  function ensureAudio() {
+    if (!ctx) {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      ctx = new Ctor();
+      master = ctx.createGain();
+      master.gain.value = Number(volInput.value);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.72;
+      master.connect(analyser);
+      analyser.connect(ctx.destination);
+      startDraw();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  volInput.addEventListener('input', () => {
+    if (master) master.gain.value = Number(volInput.value);
+  });
+
+  function playSpec(spec, voiceId) {
+    ensureAudio();
+    const at = ctx.currentTime + 0.04;
+    const note = createToneNote(ctx, voiceId || voiceSel.value, Object.assign({}, spec, {
+      at,
+      destination: master,
+      level: spec.level === undefined ? 1 : spec.level
+    }));
+    if (note) live.push({ note, at, seconds: spec.seconds || 0.2 });
+    dump.textContent = JSON.stringify({
+      voice: voiceId || voiceSel.value,
+      midi: spec.midi,
+      seconds: spec.seconds,
+      level: spec.level === undefined ? 1 : spec.level,
+      bends: spec.bends || [],
+      vibrato: spec.vibrato || null,
+      trill: spec.trill || null,
+      sustain: !!spec.sustain
+    }, null, 2);
+    statusText.textContent = '播放中';
+    return note;
+  }
+
+  function stopAll() {
+    clearTimeout(chainTimer);
+    for (const item of live) {
+      try { item.note.fadeOut(); } catch (_) { /* 已结束 */ }
+    }
+    live = [];
+    statusText.textContent = '已停止';
+  }
+  $('stop').addEventListener('click', stopAll);
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'Space' && event.target === document.body) {
+      event.preventDefault();
+      stopAll();
+    }
+  });
+
+  // ---- 场景表：A = 普通音，B = 技巧音，参数与 GP_AUDIO_ISSUES.md 逐条对应 ----
+  const SCENES = [
+    {
+      id: 'base', title: '基准单音', note: '校准用：A/B 完全同参数，确认音量与音色没有偏移。',
+      a: { midi: 62, seconds: 1.2 }, b: { midi: 62, seconds: 1.2 }
+    },
+    {
+      id: 'a1', title: 'A1 推弦（半音推 + 保持）', note: '0.45s 起推，glide 0.28s 到 +2 半音，之后保持到结束。',
+      a: { midi: 62, seconds: 1.5 },
+      b: { midi: 62, seconds: 1.5, bends: [{ atSeconds: 0.45, midi: 64, glideSeconds: 0.28 }] }
+    },
+    {
+      id: 'a1pre', title: 'A1 预推弦 + 释放', note: '起音即接近目标音高（0.06s），0.9s 释放回原位。',
+      a: { midi: 62, seconds: 1.5 },
+      b: { midi: 62, seconds: 1.5, bends: [
+        { atSeconds: 0.06, midi: 64, glideSeconds: 0.06 },
+        { atSeconds: 0.9, midi: 62, glideSeconds: 0.15 }
+      ] }
+    },
+    {
+      id: 'a2s', title: 'A2 揉弦 Slight（32 音分）', note: '5.5 Hz LFO，深度 32 音分，叠在 detune 上。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 62, seconds: 1.6, vibrato: { rate_hz: 5.5, depth_cents: 32 } }
+    },
+    {
+      id: 'a2w', title: 'A2 揉弦 Wide（60 音分）', note: '同一段长音，深度加到 60 音分，用来判断“多大才听得出来”。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 62, seconds: 1.6, vibrato: { rate_hz: 5.5, depth_cents: 60 } }
+    },
+    {
+      id: 'a3', title: 'A3 Let Ring', note: 'sustain 走平台包络（peak×0.45 直线），听是否“一条平线”。',
+      a: { midi: 62, seconds: 1.8 },
+      b: { midi: 62, seconds: 1.8, sustain: true }
+    },
+    {
+      id: 'a4', title: 'A4 Ghost', note: '只降电平到 0.45，音色与包络不变，听是否够弱够闷。',
+      a: { midi: 62, seconds: 1.2 },
+      b: { midi: 62, seconds: 1.2, level: 0.45 }
+    },
+    {
+      id: 'a5', title: 'A5 震音（主音 ↔ 辅助音）', note: '固定周期 0.125s 硬切频率，不重新拨弦。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 62, seconds: 1.6, trill: { midi: 64, periodSeconds: 0.125, changes: 12 } }
+    },
+    {
+      id: 'a6', title: 'A6 泛音（12 品）', note: 'A = 3 弦 7 品普通音；B = 高八度音。当前实现里 B 只是普通音高，所以两段应该几乎只是“高低差”。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 74, seconds: 1.6 }
+    }
+  ];
+
+  function playPair(scene) {
+    clearTimeout(chainTimer);
+    playSpec(scene.a, undefined);
+    statusText.textContent = 'A 普通音';
+    const wait = (scene.a.seconds + 0.25) * 1000;
+    chainTimer = setTimeout(() => {
+      playSpec(scene.b, undefined);
+      statusText.textContent = 'B 技巧音';
+    }, wait);
+  }
+
+  const scenesHost = $('scenes');
+  for (const scene of SCENES) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const h = document.createElement('h2');
+    h.textContent = scene.title;
+    const note = document.createElement('p');
+    note.className = 'note';
+    note.textContent = scene.note;
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const btnA = document.createElement('button');
+    btnA.textContent = 'A 普通';
+    btnA.addEventListener('click', () => {
+      clearTimeout(chainTimer);
+      playSpec(scene.a, undefined);
+      statusText.textContent = scene.title + ' · A';
+    });
+
+    const btnB = document.createElement('button');
+    btnB.textContent = 'B 技巧';
+    btnB.addEventListener('click', () => {
+      clearTimeout(chainTimer);
+      playSpec(scene.b, undefined);
+      statusText.textContent = scene.title + ' · B';
+    });
+
+    const btnPair = document.createElement('button');
+    btnPair.className = 'primary';
+    btnPair.textContent = 'A → B';
+    btnPair.addEventListener('click', () => playPair(scene));
+
+    row.append(btnA, btnB, btnPair);
+    card.append(h, note, row);
+    scenesHost.appendChild(card);
+  }
+
+  // ---- 音色对照：同一乐句换音色 ----
+  const PHRASE = [
+    { midi: 67, seconds: 0.9, delay: 0 },
+    { midi: 69, seconds: 0.9, delay: 0.32 },
+    { midi: 62, seconds: 1.2, delay: 0.64 }
+  ];
+  const voicesRow = $('voicesRow');
+  for (const voice of TONE_VOICES) {
+    const btn = document.createElement('button');
+    btn.textContent = voice.name;
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const base = ctx.currentTime + 0.05;
+      for (const item of PHRASE) {
+        const at = base + item.delay;
+        const note = createToneNote(ctx, voice.id, {
+          at, midi: item.midi, seconds: item.seconds, destination: master
+        });
+        if (note) live.push({ note, at, seconds: item.seconds });
+      }
+      dump.textContent = JSON.stringify({ voice: voice.id, level: voice.level, attack: voice.attack, filter: voice.filter, oscillators: voice.oscillators, noise: voice.noise || null }, null, 2);
+      statusText.textContent = '音色 · ' + voice.name;
+    });
+    voicesRow.appendChild(btn);
+  }
+
+  // ---- 和弦：看六音同时发声的电平 ----
+  const CHORD = [40, 47, 52, 56, 59, 64];
+  document.querySelectorAll('[data-chord]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const level = Number(btn.dataset.chord);
+      const base = ctx.currentTime + 0.05;
+      CHORD.forEach((midi, index) => {
+        const at = base + index * 0.022;
+        const note = createToneNote(ctx, voiceSel.value, {
+          at, midi, seconds: 1.4, level, destination: master
+        });
+        if (note) live.push({ note, at, seconds: 1.4 });
+      });
+      dump.textContent = JSON.stringify({ chord: CHORD, level, voice: voiceSel.value }, null, 2);
+      statusText.textContent = '和弦 · 单音电平 ' + level;
+    });
+  });
+
+  // ---- 波形 / 频谱 ----
+  function accentColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#5aa9e6';
+  }
+
+  // 画布按实际显示尺寸重设，否则 720 宽的后备缓冲会被压成 1/3，字也跟着糊
+  function fitCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    for (const canvas of [waveCv, specCv]) {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width * dpr));
+      const h = Math.max(1, Math.round((rect.height || 96) * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+  }
+  fitCanvases();
+  window.addEventListener('resize', () => {
+    fitCanvases();
+    if (!ctx) paintIdle();
+  });
+
+  // 音频还没启动时先画一帧静止画面，别让画布看起来像坏了
+  function paintIdle() {
+    for (const canvas of [waveCv, specCv]) {
+      const c = canvas.getContext('2d');
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      c.globalAlpha = 0.18;
+      c.strokeStyle = accentColor();
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(0, canvas.height / 2);
+      c.lineTo(canvas.width, canvas.height / 2);
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+    const c = waveCv.getContext('2d');
+    const scale = waveCv.width / Math.max(1, waveCv.clientWidth);
+    c.globalAlpha = 0.45;
+    c.fillStyle = '#9a9aa2';
+    c.font = Math.round(12 * scale) + 'px -apple-system, "Segoe UI", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('点任意 A / B 试听', waveCv.width / 2, waveCv.height / 2 - 8 * scale);
+    c.globalAlpha = 1;
+  }
+  paintIdle();
+
+  function startDraw() {
+    if (rafId) return;
+    const waveCtx = waveCv.getContext('2d');
+    const specCtx = specCv.getContext('2d');
+    const timeData = new Uint8Array(analyser.fftSize);
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#5aa9e6';
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      analyser.getByteTimeDomainData(timeData);
+      analyser.getByteFrequencyData(freqData);
+
+      let peak = 0;
+      for (let i = 0; i < timeData.length; i += 1) {
+        const v = Math.abs(timeData[i] - 128) / 128;
+        if (v > peak) peak = v;
+      }
+      if (peak > 0.985) clipUntil = performance.now() + 700;
+      clipDot.classList.toggle('on', performance.now() < clipUntil);
+      clipText.textContent = performance.now() < clipUntil ? '削波' : '未削波';
+      const db = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
+      peakText.textContent = Number.isFinite(db) ? db.toFixed(1) : '-∞';
+
+      waveCtx.clearRect(0, 0, waveCv.width, waveCv.height);
+      waveCtx.globalAlpha = 0.18;
+      waveCtx.strokeStyle = accent;
+      waveCtx.lineWidth = 1;
+      waveCtx.beginPath();
+      waveCtx.moveTo(0, waveCv.height / 2);
+      waveCtx.lineTo(waveCv.width, waveCv.height / 2);
+      waveCtx.stroke();
+      waveCtx.globalAlpha = 1;
+      waveCtx.strokeStyle = accent;
+      waveCtx.lineWidth = 2;
+      waveCtx.beginPath();
+      for (let i = 0; i < timeData.length; i += 1) {
+        const x = (i / (timeData.length - 1)) * waveCv.width;
+        const y = (timeData[i] / 255) * waveCv.height;
+        if (i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+      }
+      waveCtx.stroke();
+
+      specCtx.clearRect(0, 0, specCv.width, specCv.height);
+      const bins = freqData.length;
+      const nyquist = ctx.sampleRate / 2;
+      const limit = Math.min(bins, Math.round((8000 / nyquist) * bins));
+      const barW = specCv.width / limit;
+      for (let i = 0; i < limit; i += 1) {
+        const h = (freqData[i] / 255) * specCv.height;
+        specCtx.fillStyle = accent;
+        specCtx.globalAlpha = 0.25 + (freqData[i] / 255) * 0.75;
+        specCtx.fillRect(i * barW, specCv.height - h, Math.max(1, barW - 1), h);
+      }
+      specCtx.globalAlpha = 1;
+
+      // 静音时给一句提示，避免空白画布看起来像坏了
+      if (peak < 0.002) {
+        waveCtx.save();
+        waveCtx.globalAlpha = 0.45;
+        waveCtx.fillStyle = '#9a9aa2';
+        waveCtx.font = '13px -apple-system, "Segoe UI", sans-serif';
+        waveCtx.textAlign = 'center';
+        waveCtx.fillText('点任意 A / B 试听', waveCv.width / 2, waveCv.height / 2 - 8);
+        waveCtx.restore();
+      }
+
+      // 回收已经播完的音，避免数组无限增长
+      if (live.length && ctx.currentTime > live[0].at + live[0].seconds + 0.6) {
+        live.shift();
+      }
+    };
+    tick();
+  }
+})();
+</script>
+</body>
+</html>

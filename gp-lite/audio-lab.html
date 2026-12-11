@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="deep">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>音频试听台 · GuitarShell</title>
+<style>
+:root, html[data-theme="deep"] {
+  /* ===== 复古木质 / 深夜琴房（默认主题）===== */
+  color-scheme: dark;
+  --bg0: #121110;
+  --bg1: #1E1B18;
+  --bg2: #171411;
+  --surface-deep: #181512;
+  --surface-raised: #241F1B;
+  --surface-sunken: #211D19;
+  --surface-hover: #2F2822;
+  --surface-active: #33291F;
+  --viewer: #0F0D0B;
+  --grad-end: #14110F;
+  --drawer-a: #1E1B18;
+  --drawer-b: #151210;
+  --drawer-border: #342C25;
+
+  --heading: #F3E8D6;
+  --txt: #EAE3D9;
+  --txt-soft: #C9BFB1;
+  --muted: #91867B;
+  --muted-soft: #6A5B4D;
+
+  --line: #2C2622;
+  --line-soft: #241F1B;
+  --line-strong: #3A2F26;
+  --line-warm: #6A4B32;
+  --scroll: #4A3A2C;
+
+  --primary: #B87B4C;
+  --secondary: #F3E8D6;
+  --brand-tile: #131216;
+  --brand-mark: #B0763F;
+  --brand-cream: #FBEACE;
+  --accent: #D99E6A;
+  --accent-text: #D99E6A;
+  --success: #6B8E23;
+  --success-text: #9FB86A;
+  --danger: #B54A42;
+  --danger-text: #D98D86;
+
+  --on-primary: #1E1B18;
+  --on-accent: #1E1B18;
+  --on-success: #1E1B18;
+  --on-danger: #F3E8D6;
+
+  --dot-accent: #3A2A1C;
+  --dot-beat: #2A221C;
+  --dot-sub: #3A2F22;
+  --dot-sub-line: #8A6A2A;
+  --chart-current: #F3E8D6;
+  --chart-bar: #B87B4C;
+  --tap-a: #2A211A;
+  --tap-b: #1E1813;
+  --edge-warm: #8A6A2A;
+  --edge-handle: #8A6A4A;
+
+  --bg1-rgb: 30, 27, 24;
+  --bg2-rgb: 23, 20, 17;
+  --deep-rgb: 24, 21, 18;
+  --primary-rgb: 184, 123, 76;
+  --accent-rgb: 217, 158, 106;
+  --secondary-rgb: 243, 232, 214;
+  --heading-rgb: 243, 232, 214;
+  --txt-rgb: 234, 227, 217;
+  --muted-rgb: 145, 134, 123;
+  --danger-rgb: 181, 74, 66;
+  --success-rgb: 107, 142, 35;
+  --shadow-rgb: 0, 0, 0;
+  --tint-rgb: 255, 255, 255;
+
+  --card-bg: rgba(30, 27, 24, .72);
+  --mask: rgba(0, 0, 0, .56);
+  --shadow-color: rgba(0, 0, 0, .5);
+  --page-glow-primary: .10;
+  --page-glow-success: .05;
+
+  /* 旧变量名保留并映射到新色板，避免组件样式断裂 */
+  --bg-base: var(--bg0);
+  --bg-panel: var(--bg1);
+  --txt-main: var(--txt);
+  --cyan: var(--primary);
+  --amber: var(--accent);
+  --green: var(--success);
+  --red: var(--danger);
+}
+html[data-theme="light"] {
+  /* ===== 暖纸日光 / 日间模式 ===== */
+  color-scheme: light;
+  --bg0: #F3EDE3;
+  --bg1: #FCF8F1;
+  --bg2: #F7F0E4;
+  --surface-deep: #F8F2E8;
+  --surface-raised: #F5ECDD;
+  --surface-sunken: #EADFCE;
+  --surface-hover: #F2E7D6;
+  --surface-active: #EDDFC9;
+  --viewer: #DED2C0;
+  --grad-end: #F3EDE3;
+  --drawer-a: #FCF8F1;
+  --drawer-b: #F2E9DB;
+  --drawer-border: #D8C8B2;
+
+  --heading: #2A2520;
+  --txt: #2A2520;
+  --txt-soft: #5E5348;
+  --muted: #74695D;
+  --muted-soft: #968878;
+
+  --line: #E5DAC8;
+  --line-soft: #F0E7DA;
+  --line-strong: #D8C8B2;
+  --line-warm: #BFA07B;
+  --scroll: #C7A984;
+
+  --primary: #8F552C;
+  --secondary: #F3E8D6;
+  --brand-tile: #FFFFFF;
+  --brand-mark: #A46B40;
+  --brand-cream: #FBEACE;
+  --accent: #C7863F;
+  --accent-text: #8F552C;
+  --success: #506E1B;
+  --success-text: #506E1B;
+  --danger: #A63E36;
+  --danger-text: #8E332C;
+
+  --on-primary: #F3E8D6;
+  --on-accent: #2A2520;
+  --on-success: #F3E8D6;
+  --on-danger: #F3E8D6;
+
+  --dot-accent: #F0E3CE;
+  --dot-beat: #EEE1CC;
+  --dot-sub: #F1E2C8;
+  --dot-sub-line: #C7863F;
+  --chart-current: #8F552C;
+  --chart-bar: #C7863F;
+  --tap-a: #F6EBDD;
+  --tap-b: #EFE3D3;
+  --edge-warm: #C7863F;
+  --edge-handle: #B88A5D;
+
+  --bg1-rgb: 252, 248, 241;
+  --bg2-rgb: 247, 240, 228;
+  --deep-rgb: 248, 242, 232;
+  --primary-rgb: 143, 85, 44;
+  --accent-rgb: 199, 134, 63;
+  --secondary-rgb: 243, 232, 214;
+  --heading-rgb: 42, 37, 32;
+  --txt-rgb: 42, 37, 32;
+  --muted-rgb: 116, 105, 93;
+  --danger-rgb: 166, 62, 54;
+  --success-rgb: 80, 110, 27;
+  --shadow-rgb: 74, 49, 29;
+  --tint-rgb: 255, 255, 255;
+
+  --card-bg: rgba(252, 248, 241, .84);
+  --mask: rgba(42, 37, 32, .38);
+  --shadow-color: rgba(74, 49, 29, .16);
+  --page-glow-primary: .06;
+  --page-glow-success: .04;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--bg, #0e0f12);
+  color: var(--text, #e8e8ea);
+  font: 14px/1.55 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  padding: 16px 16px 48px;
+}
+.page { max-width: 760px; margin: 0 auto; }
+h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .2px; }
+.sub { color: var(--text-2, #9a9aa2); font-size: 12px; margin: 0 0 16px; }
+
+.bar {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  padding: 12px; margin-bottom: 12px;
+  border: 1px solid var(--line, #26282e); border-radius: 12px;
+  background: var(--card, #16181d);
+}
+.bar label { font-size: 12px; color: var(--text-2, #9a9aa2); }
+select, button {
+  font: inherit; font-size: 13px; color: inherit;
+  background: var(--chip, #1e2026); border: 1px solid var(--line, #26282e);
+  border-radius: 8px; padding: 6px 10px; cursor: pointer;
+}
+select { min-height: 32px; max-width: 46vw; }
+button:hover { border-color: var(--accent, #5aa9e6); }
+button:active { transform: translateY(1px); }
+button.primary { background: var(--accent, #5aa9e6); color: #08121a; border-color: transparent; font-weight: 600; }
+button.ghost { background: transparent; }
+input[type=range] { width: 120px; accent-color: var(--accent, #5aa9e6); }
+
+.scope {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;
+  margin-bottom: 12px;
+}
+.scope > div { min-width: 0; }
+.scope canvas {
+  width: 100%; max-width: 100%; height: 96px; display: block;
+  border: 1px solid var(--line, #26282e); border-radius: 10px;
+  background: var(--card, #16181d);
+}
+.scope .cap { font-size: 11px; color: var(--text-2, #9a9aa2); text-align: center; margin-top: 2px; }
+.meter { display: flex; gap: 10px; align-items: center; font-size: 11px; color: var(--text-2, #9a9aa2); margin-bottom: 16px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: #3a3d45; display: inline-block; margin-right: 4px; }
+.dot.on { background: #e5544b; box-shadow: 0 0 8px #e5544b88; }
+
+.card {
+  border: 1px solid var(--line, #26282e); border-radius: 12px;
+  background: var(--card, #16181d); padding: 12px; margin-bottom: 8px;
+}
+.card h2 { font-size: 14px; margin: 0 0 2px; }
+.card .note { font-size: 11px; color: var(--text-2, #9a9aa2); margin: 0 0 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.row .spacer { flex: 1; }
+.kbd { font-size: 11px; color: var(--text-2, #9a9aa2); }
+h3 { font-size: 12px; text-transform: none; letter-spacing: .4px; color: var(--text-2, #9a9aa2); margin: 20px 0 8px; font-weight: 600; }
+pre {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 8px; max-height: 128px; overflow: auto;
+  background: var(--chip, #1e2026); border: 1px solid var(--line, #26282e);
+  font: 11px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; color: var(--text-2, #9a9aa2);
+  white-space: pre-wrap; word-break: break-all;
+}
+@media (max-width: 480px) {
+  .scope { grid-template-columns: 1fr; }
+  .scope canvas { height: 72px; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>音频试听台</h1>
+  <p class="sub">本机开发工具，不进 APK、不影响播放页。A = 普通音，B = 技巧音；同一音色、同一音量、同一音高基线，先盲听再点开参数看。</p>
+
+  <div class="bar">
+    <label for="voice">音色</label>
+    <select id="voice"></select>
+    <label for="vol">音量</label>
+    <input id="vol" type="range" min="0.1" max="1" step="0.05" value="0.8">
+    <span class="spacer"></span>
+    <button id="stop" class="ghost">停止</button>
+  </div>
+
+  <div class="scope">
+    <div>
+      <canvas id="wave" width="720" height="192"></canvas>
+      <div class="cap">波形 / 包络</div>
+    </div>
+    <div>
+      <canvas id="spec" width="720" height="192"></canvas>
+      <div class="cap">频谱（0–8 kHz）</div>
+    </div>
+  </div>
+  <div class="meter">
+    <span><span class="dot" id="clip"></span><span id="clipText">未削波</span></span>
+    <span>峰值 <span id="peak">-∞</span> dBFS</span>
+    <span id="status">就绪</span>
+  </div>
+
+  <h3>技巧 A/B</h3>
+  <div id="scenes"></div>
+
+  <h3>音色对照</h3>
+  <div class="card">
+    <h2>同一乐句换音色</h2>
+    <p class="note">3 个音（G4 / A4 / D4）依次拨弦，用来比较音色而不是技巧。</p>
+    <div class="row" id="voicesRow"></div>
+  </div>
+
+  <h3>和弦与扫弦</h3>
+  <div class="card">
+    <h2>六弦同时发声的削波观感</h2>
+    <p class="note">同一组 6 个音，只改单音电平：看总线再加压缩前后是否还能听清每个音。</p>
+    <div class="row">
+      <button data-chord="0.35">A 单音 0.35</button>
+      <button data-chord="0.55">B 单音 0.55</button>
+      <button data-chord="0.8">C 单音 0.8</button>
+    </div>
+  </div>
+
+  <h3>最近一次参数</h3>
+  <pre id="dump">（未播放）</pre>
+</div>
+
+<script>
+const MODULES = {};
+MODULES['tone-voices.js'] = (function () {
+// P3-tone-min：5 个最小音色候选。只负责“单音怎么合成”，不碰调度 / 乐谱 / UI。
+// 目标是可 AB、可回退；不追求采样级音色。
+// 2026-11-29 听感选定 C（锯齿+三角），作为正式默认；其余候选保留在 lab 用于回退。
+
+const DEFAULT_TONE_VOICE = 'sawTri';
+
+const TONE_VOICES = [
+  {
+    id: 'tri',
+    name: '原三角波',
+    short: '原',
+    note: '当前占位音色',
+    level: 0.12,
+    attack: 0.008,
+    filter: { frequency: 4200, q: 0.6 },
+    oscillators: [{ type: 'triangle', detune: 0, gain: 1 }]
+  },
+  {
+    id: 'saw2',
+    name: '双锯齿',
+    short: 'A',
+    note: '两把锯齿轻微失谐，低通压掉毛刺',
+    level: 0.078,
+    attack: 0.0035,
+    filter: { frequency: 2300, q: 0.9 },
+    oscillators: [
+      { type: 'sawtooth', detune: -5, gain: 0.55 },
+      { type: 'sawtooth', detune: 5, gain: 0.55 }
+    ]
+  },
+  {
+    id: 'tri2',
+    name: '双三角',
+    short: 'B',
+    note: '两把三角轻微失谐，柔和但不单薄',
+    level: 0.105,
+    attack: 0.004,
+    filter: { frequency: 3000, q: 0.7 },
+    oscillators: [
+      { type: 'triangle', detune: -6, gain: 0.62 },
+      { type: 'triangle', detune: 6, gain: 0.62 }
+    ]
+  },
+  {
+    id: 'sawTri',
+    name: '锯齿+三角',
+    short: 'C',
+    note: '锯齿给边缘，三角给厚度',
+    level: 0.095,
+    attack: 0.0035,
+    filter: { frequency: 2600, q: 0.8 },
+    oscillators: [
+      { type: 'sawtooth', detune: -3, gain: 0.5 },
+      { type: 'triangle', detune: 4, gain: 0.72 }
+    ]
+  },
+  {
+    id: 'pick',
+    name: '双三角+拨片',
+    short: 'D',
+    note: '双三角加 28 ms 噪声瞬态，起音更像拨弦',
+    level: 0.1,
+    attack: 0.0025,
+    filter: { frequency: 3200, q: 0.7 },
+    oscillators: [
+      { type: 'triangle', detune: -5, gain: 0.58 },
+      { type: 'triangle', detune: 5, gain: 0.58 }
+    ],
+    noise: { level: 0.045, highpass: 1800, duration: 0.028 }
+  }
+];
+
+const BY_ID = new Map(TONE_VOICES.map((voice) => [voice.id, voice]));
+
+function getToneVoice(id) {
+  return BY_ID.get(String(id)) || BY_ID.get(DEFAULT_TONE_VOICE) || TONE_VOICES[0];
+}
+
+function normalizeToneVoiceId(id) {
+  return getToneVoice(id).id;
+}
+
+function normalizeBends(bends, duration) {
+  if (!Array.isArray(bends)) return [];
+  return bends
+    .map((bend) => {
+      const glideSeconds = Math.max(0, Number(bend?.glideSeconds) || 0);
+      return {
+        atSeconds: Math.max(0, Number(bend?.atSeconds) || 0),
+        mode: bend?.mode === 'step' || glideSeconds <= 0.001 ? 'step' : 'glide',
+        glideSeconds,
+        touch: bend?.touch === 'hammer' || bend?.touch === 'pull' ? bend.touch : '',
+        midi: Number(bend?.midi)
+      };
+    })
+    .filter((bend) => Number.isFinite(bend.midi) && bend.atSeconds < duration)
+    .sort((a, b) => a.atSeconds - b.atSeconds);
+}
+
+function normalizeVibrato(vibrato, duration) {
+  if (!vibrato || !(duration > 0.14)) return null;
+  const rate = Math.min(9, Math.max(3, Number(vibrato.rate_hz) || 5.5));
+  const depth = Math.min(120, Math.max(4, Number(vibrato.depth_cents) || 32));
+  return { rate, depth };
+}
+
+// 震音：主音与辅助音按固定周期硬切换，不重新拨弦；次数由事件持续时长决定。
+function normalizeTrill(trill, duration) {
+  if (!trill || !(duration > 0.08)) return null;
+  const midi = Number(trill.midi);
+  if (!Number.isFinite(midi)) return null;
+  const period = Math.max(0.04, Number(trill.periodSeconds) || 0.125);
+  const changes = Math.min(
+    Math.max(1, Number(trill.maxChanges) || 16),
+    Math.max(0, Number(trill.changes) || Math.floor(duration / period))
+  );
+  if (changes < 1) return null;
+  return { midi, period, changes };
+}
+
+// 击弦 / 勾弦的指尖瞬态：极短噪声 click，不改音高，也不是重新拨弦。
+function scheduleTouch(context, destination, atTime, touch) {
+  if (touch !== 'hammer' && touch !== 'pull') return null;
+  const hammer = touch === 'hammer';
+  const seconds = hammer ? 0.01 : 0.007;
+  const peak = hammer ? 0.22 : 0.15;
+  const samples = Math.max(1, Math.round(seconds * context.sampleRate));
+  const buffer = context.createBuffer(1, samples, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < samples; i += 1) {
+    const decay = Math.pow(1 - i / samples, hammer ? 2.2 : 3);
+    data[i] = (Math.random() * 2 - 1) * decay;
+  }
+
+  const noise = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  noise.buffer = buffer;
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(hammer ? 1100 : 2000, atTime);
+  filter.Q.setValueAtTime(hammer ? 0.9 : 1.1, atTime);
+  gain.gain.setValueAtTime(0.0001, atTime);
+  gain.gain.exponentialRampToValueAtTime(peak, atTime + 0.0008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, atTime + seconds);
+  noise.connect(filter);
+  filter.connect(gain);
+  gain.connect(destination);
+  noise.start(atTime);
+  noise.stop(atTime + seconds + 0.004);
+  return noise;
+}
+
+// 创建一个音；返回可 fadeOut / stop 的组，调度器可以把它当成单个 source。
+function createToneNote(context, voiceId, {
+  at = context.currentTime,
+  midi,
+  seconds = 0.2,
+  destination = context.destination,
+  level = 1,
+  bends = [],
+  trill = null,
+  vibrato = null,
+  slideIn = null,
+  sustain = false
+} = {}) {
+  const midiNumber = Number(midi);
+  if (!Number.isFinite(midiNumber)) return null;
+  const voice = getToneVoice(voiceId);
+  const start = Math.max(0, Number(at) || 0);
+  const duration = Math.min(8, Math.max(0.08, Number(seconds) || 0.2));
+  const frequency = 440 * Math.pow(2, (midiNumber - 69) / 12);
+
+  const out = context.createGain();
+  const peak = Math.max(0.0002, voice.level * Math.max(0.05, Number(level) || 1));
+  out.gain.setValueAtTime(0.0001, start);
+  out.gain.exponentialRampToValueAtTime(peak, start + Math.min(voice.attack, duration * 0.4));
+  if (sustain && duration >= 0.5) {
+    // 延音线 / 连音不重新拨弦：起音后保留一个平台，结尾再快速收掉，避免长音在目标音前就衰减到听不见。
+    const decayEnd = start + Math.min(0.24, Math.max(voice.attack + 0.02, duration * 0.3));
+    const holdUntil = start + Math.max(decayEnd - start + 0.02, duration - 0.06);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak * 0.45), decayEnd);
+    out.gain.setValueAtTime(Math.max(0.0002, peak * 0.45), Math.min(holdUntil, start + duration - 0.02));
+    out.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  } else {
+    out.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+  }
+
+  let input = out;
+  const filter = voice.filter ? context.createBiquadFilter() : null;
+  if (filter) {
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(voice.filter.frequency, start);
+    filter.Q.setValueAtTime(voice.filter.q, start);
+    filter.connect(out);
+    input = filter;
+  }
+
+  const bendPlan = normalizeBends(bends, duration);
+  const trillPlan = normalizeTrill(trill, duration);
+  if (trillPlan && !bendPlan.length) {
+    for (let index = 1; index <= trillPlan.changes; index += 1) {
+      const atSeconds = index * trillPlan.period;
+      if (!(atSeconds < duration)) break;
+      bendPlan.push({
+        atSeconds,
+        mode: 'step',
+        glideSeconds: 0,
+        touch: '',
+        midi: index % 2 === 1 ? trillPlan.midi : midiNumber
+      });
+    }
+  }
+  const nodes = [];
+  const oscillators = voice.oscillators.map((spec) => {
+    const osc = context.createOscillator();
+    const gain = context.createGain();
+    osc.type = spec.type;
+    osc.frequency.setValueAtTime(frequency, start);
+    if (slideIn) {
+      const semitones = slideIn.direction === 'above' ? 2 : -2;
+      const from = frequency * Math.pow(2, semitones / 12);
+      osc.frequency.setValueAtTime(from, start);
+      osc.frequency.exponentialRampToValueAtTime(
+        frequency,
+        start + Math.min(0.05, Math.max(0.012, duration * 0.25))
+      );
+    }
+    osc.detune.setValueAtTime(spec.detune || 0, start);
+    for (const bend of bendPlan) {
+      const atTime = start + bend.atSeconds;
+      const target = 440 * Math.pow(2, (bend.midi - 69) / 12);
+      if (bend.mode === 'glide') {
+        osc.frequency.exponentialRampToValueAtTime(target, Math.min(start + duration, atTime + bend.glideSeconds));
+      } else {
+        // 击弦 / 勾弦：目标音高直接切换，不产生中间频率。
+        osc.frequency.setValueAtTime(target, Math.min(start + duration, atTime));
+      }
+    }
+    gain.gain.setValueAtTime(spec.gain, start);
+    osc.connect(gain);
+    gain.connect(input);
+    osc.start(start);
+    osc.stop(start + duration + 0.03);
+    nodes.push(osc);
+    return osc;
+  });
+
+  const vibratoPlan = trillPlan ? null : normalizeVibrato(vibrato, duration);
+  if (vibratoPlan) {
+    const lfo = context.createOscillator();
+    const depth = context.createGain();
+    const rampIn = Math.min(0.09, Math.max(0.02, duration * 0.16));
+    lfo.type = 'sine';
+    lfo.frequency.setValueAtTime(vibratoPlan.rate, start);
+    depth.gain.setValueAtTime(0.0001, start);
+    depth.gain.exponentialRampToValueAtTime(vibratoPlan.depth, start + rampIn);
+    depth.gain.setValueAtTime(vibratoPlan.depth, start + Math.max(rampIn, duration - 0.06));
+    depth.gain.exponentialRampToValueAtTime(0.0001, start + duration);
+    lfo.connect(depth);
+    for (const osc of oscillators) depth.connect(osc.detune);
+    lfo.start(start);
+    lfo.stop(start + duration + 0.03);
+    nodes.push(lfo);
+  }
+
+  for (const bend of bendPlan) {
+    if (bend.touch) {
+      const touch = scheduleTouch(context, out, start + bend.atSeconds, bend.touch);
+      if (touch) nodes.push(touch);
+    }
+  }
+
+  if (voice.noise) {
+    const samples = Math.max(1, Math.round((voice.noise.duration || 0.028) * context.sampleRate));
+    const buffer = context.createBuffer(1, samples, context.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < samples; i += 1) {
+      // 越靠后越弱，避免噪声尾巴拖成“沙锤”。
+      data[i] = (Math.random() * 2 - 1) * (1 - i / samples);
+    }
+    const noise = context.createBufferSource();
+    const highpass = context.createBiquadFilter();
+    const noiseGain = context.createGain();
+    noise.buffer = buffer;
+    highpass.type = 'highpass';
+    highpass.frequency.setValueAtTime(voice.noise.highpass || 1600, start);
+    noiseGain.gain.setValueAtTime(voice.noise.level || 0.04, start);
+    noise.connect(highpass);
+    highpass.connect(noiseGain);
+    noiseGain.connect(out);
+    noise.start(start);
+    noise.stop(start + (voice.noise.duration || 0.028) + 0.01);
+    nodes.push(noise);
+  }
+
+  out.connect(destination);
+
+  const primary = oscillators[0] || nodes[0];
+  return {
+    nodes,
+    gain: out,
+    addEventListener: (...args) => primary?.addEventListener?.(...args),
+    stop: (when = context.currentTime + 0.02) => {
+      nodes.forEach((node) => {
+        try { node.stop(when); } catch (_) { /* 已经停止 */ }
+      });
+    },
+    fadeOut: () => {
+      const now = context.currentTime;
+      const current = Math.max(0.0001, Number(out.gain.value) || 0.0001);
+      try {
+        out.gain.cancelScheduledValues(now);
+        out.gain.setValueAtTime(current, now);
+        out.gain.exponentialRampToValueAtTime(0.0001, now + 0.012);
+      } catch (_) { /* 参数已结束 */ }
+      nodes.forEach((node) => {
+        try { node.stop(now + 0.016); } catch (_) { /* 已经停止 */ }
+      });
+    }
+  };
+}
+
+return { DEFAULT_TONE_VOICE, TONE_VOICES, getToneVoice, normalizeToneVoiceId, createToneNote };
+})();
+</script>
+<script>
+(function () {
+  const { TONE_VOICES, DEFAULT_TONE_VOICE, createToneNote } = MODULES['tone-voices.js'];
+
+  const $ = (id) => document.getElementById(id);
+  const voiceSel = $('voice');
+  const volInput = $('vol');
+  const waveCv = $('wave');
+  const specCv = $('spec');
+  const clipDot = $('clip');
+  const clipText = $('clipText');
+  const peakText = $('peak');
+  const statusText = $('status');
+  const dump = $('dump');
+
+  let ctx = null;
+  let master = null;
+  let analyser = null;
+  let live = [];
+  let rafId = 0;
+  let clipUntil = 0;
+  let chainTimer = 0;
+
+  for (const voice of TONE_VOICES) {
+    const opt = document.createElement('option');
+    opt.value = voice.id;
+    opt.textContent = voice.name + '（' + voice.short + '）';
+    if (voice.id === DEFAULT_TONE_VOICE) opt.selected = true;
+    voiceSel.appendChild(opt);
+  }
+
+  function ensureAudio() {
+    if (!ctx) {
+      const Ctor = window.AudioContext || window.webkitAudioContext;
+      ctx = new Ctor();
+      master = ctx.createGain();
+      master.gain.value = Number(volInput.value);
+      analyser = ctx.createAnalyser();
+      analyser.fftSize = 2048;
+      analyser.smoothingTimeConstant = 0.72;
+      master.connect(analyser);
+      analyser.connect(ctx.destination);
+      startDraw();
+    }
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  volInput.addEventListener('input', () => {
+    if (master) master.gain.value = Number(volInput.value);
+  });
+
+  function playSpec(spec, voiceId) {
+    ensureAudio();
+    const at = ctx.currentTime + 0.04;
+    const note = createToneNote(ctx, voiceId || voiceSel.value, Object.assign({}, spec, {
+      at,
+      destination: master,
+      level: spec.level === undefined ? 1 : spec.level
+    }));
+    if (note) live.push({ note, at, seconds: spec.seconds || 0.2 });
+    dump.textContent = JSON.stringify({
+      voice: voiceId || voiceSel.value,
+      midi: spec.midi,
+      seconds: spec.seconds,
+      level: spec.level === undefined ? 1 : spec.level,
+      bends: spec.bends || [],
+      vibrato: spec.vibrato || null,
+      trill: spec.trill || null,
+      sustain: !!spec.sustain
+    }, null, 2);
+    statusText.textContent = '播放中';
+    return note;
+  }
+
+  function stopAll() {
+    clearTimeout(chainTimer);
+    for (const item of live) {
+      try { item.note.fadeOut(); } catch (_) { /* 已结束 */ }
+    }
+    live = [];
+    statusText.textContent = '已停止';
+  }
+  $('stop').addEventListener('click', stopAll);
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'Space' && event.target === document.body) {
+      event.preventDefault();
+      stopAll();
+    }
+  });
+
+  // ---- 场景表：A = 普通音，B = 技巧音，参数与 GP_AUDIO_ISSUES.md 逐条对应 ----
+  const SCENES = [
+    {
+      id: 'base', title: '基准单音', note: '校准用：A/B 完全同参数，确认音量与音色没有偏移。',
+      a: { midi: 62, seconds: 1.2 }, b: { midi: 62, seconds: 1.2 }
+    },
+    {
+      id: 'a1', title: 'A1 推弦（半音推 + 保持）', note: '0.45s 起推，glide 0.28s 到 +2 半音，之后保持到结束。',
+      a: { midi: 62, seconds: 1.5 },
+      b: { midi: 62, seconds: 1.5, bends: [{ atSeconds: 0.45, midi: 64, glideSeconds: 0.28 }] }
+    },
+    {
+      id: 'a1pre', title: 'A1 预推弦 + 释放', note: '起音即接近目标音高（0.06s），0.9s 释放回原位。',
+      a: { midi: 62, seconds: 1.5 },
+      b: { midi: 62, seconds: 1.5, bends: [
+        { atSeconds: 0.06, midi: 64, glideSeconds: 0.06 },
+        { atSeconds: 0.9, midi: 62, glideSeconds: 0.15 }
+      ] }
+    },
+    {
+      id: 'a2s', title: 'A2 揉弦 Slight（32 音分）', note: '5.5 Hz LFO，深度 32 音分，叠在 detune 上。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 62, seconds: 1.6, vibrato: { rate_hz: 5.5, depth_cents: 32 } }
+    },
+    {
+      id: 'a2w', title: 'A2 揉弦 Wide（60 音分）', note: '同一段长音，深度加到 60 音分，用来判断“多大才听得出来”。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 62, seconds: 1.6, vibrato: { rate_hz: 5.5, depth_cents: 60 } }
+    },
+    {
+      id: 'a3', title: 'A3 Let Ring', note: 'sustain 走平台包络（peak×0.45 直线），听是否“一条平线”。',
+      a: { midi: 62, seconds: 1.8 },
+      b: { midi: 62, seconds: 1.8, sustain: true }
+    },
+    {
+      id: 'a4', title: 'A4 Ghost', note: '只降电平到 0.45，音色与包络不变，听是否够弱够闷。',
+      a: { midi: 62, seconds: 1.2 },
+      b: { midi: 62, seconds: 1.2, level: 0.45 }
+    },
+    {
+      id: 'a5', title: 'A5 震音（主音 ↔ 辅助音）', note: '固定周期 0.125s 硬切频率，不重新拨弦。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 62, seconds: 1.6, trill: { midi: 64, periodSeconds: 0.125, changes: 12 } }
+    },
+    {
+      id: 'a6', title: 'A6 泛音（12 品）', note: 'A = 3 弦 7 品普通音；B = 高八度音。当前实现里 B 只是普通音高，所以两段应该几乎只是“高低差”。',
+      a: { midi: 62, seconds: 1.6 },
+      b: { midi: 74, seconds: 1.6 }
+    }
+  ];
+
+  function playPair(scene) {
+    clearTimeout(chainTimer);
+    playSpec(scene.a, undefined);
+    statusText.textContent = 'A 普通音';
+    const wait = (scene.a.seconds + 0.25) * 1000;
+    chainTimer = setTimeout(() => {
+      playSpec(scene.b, undefined);
+      statusText.textContent = 'B 技巧音';
+    }, wait);
+  }
+
+  const scenesHost = $('scenes');
+  for (const scene of SCENES) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const h = document.createElement('h2');
+    h.textContent = scene.title;
+    const note = document.createElement('p');
+    note.className = 'note';
+    note.textContent = scene.note;
+    const row = document.createElement('div');
+    row.className = 'row';
+
+    const btnA = document.createElement('button');
+    btnA.textContent = 'A 普通';
+    btnA.addEventListener('click', () => {
+      clearTimeout(chainTimer);
+      playSpec(scene.a, undefined);
+      statusText.textContent = scene.title + ' · A';
+    });
+
+    const btnB = document.createElement('button');
+    btnB.textContent = 'B 技巧';
+    btnB.addEventListener('click', () => {
+      clearTimeout(chainTimer);
+      playSpec(scene.b, undefined);
+      statusText.textContent = scene.title + ' · B';
+    });
+
+    const btnPair = document.createElement('button');
+    btnPair.className = 'primary';
+    btnPair.textContent = 'A → B';
+    btnPair.addEventListener('click', () => playPair(scene));
+
+    row.append(btnA, btnB, btnPair);
+    card.append(h, note, row);
+    scenesHost.appendChild(card);
+  }
+
+  // ---- 音色对照：同一乐句换音色 ----
+  const PHRASE = [
+    { midi: 67, seconds: 0.9, delay: 0 },
+    { midi: 69, seconds: 0.9, delay: 0.32 },
+    { midi: 62, seconds: 1.2, delay: 0.64 }
+  ];
+  const voicesRow = $('voicesRow');
+  for (const voice of TONE_VOICES) {
+    const btn = document.createElement('button');
+    btn.textContent = voice.name;
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const base = ctx.currentTime + 0.05;
+      for (const item of PHRASE) {
+        const at = base + item.delay;
+        const note = createToneNote(ctx, voice.id, {
+          at, midi: item.midi, seconds: item.seconds, destination: master
+        });
+        if (note) live.push({ note, at, seconds: item.seconds });
+      }
+      dump.textContent = JSON.stringify({ voice: voice.id, level: voice.level, attack: voice.attack, filter: voice.filter, oscillators: voice.oscillators, noise: voice.noise || null }, null, 2);
+      statusText.textContent = '音色 · ' + voice.name;
+    });
+    voicesRow.appendChild(btn);
+  }
+
+  // ---- 和弦：看六音同时发声的电平 ----
+  const CHORD = [40, 47, 52, 56, 59, 64];
+  document.querySelectorAll('[data-chord]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      const level = Number(btn.dataset.chord);
+      const base = ctx.currentTime + 0.05;
+      CHORD.forEach((midi, index) => {
+        const at = base + index * 0.022;
+        const note = createToneNote(ctx, voiceSel.value, {
+          at, midi, seconds: 1.4, level, destination: master
+        });
+        if (note) live.push({ note, at, seconds: 1.4 });
+      });
+      dump.textContent = JSON.stringify({ chord: CHORD, level, voice: voiceSel.value }, null, 2);
+      statusText.textContent = '和弦 · 单音电平 ' + level;
+    });
+  });
+
+  // ---- 波形 / 频谱 ----
+  function accentColor() {
+    return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#5aa9e6';
+  }
+
+  // 画布按实际显示尺寸重设，否则 720 宽的后备缓冲会被压成 1/3，字也跟着糊
+  function fitCanvases() {
+    const dpr = window.devicePixelRatio || 1;
+    for (const canvas of [waveCv, specCv]) {
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(1, Math.round(rect.width * dpr));
+      const h = Math.max(1, Math.round((rect.height || 96) * dpr));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+    }
+  }
+  fitCanvases();
+  window.addEventListener('resize', () => {
+    fitCanvases();
+    if (!ctx) paintIdle();
+  });
+
+  // 音频还没启动时先画一帧静止画面，别让画布看起来像坏了
+  function paintIdle() {
+    for (const canvas of [waveCv, specCv]) {
+      const c = canvas.getContext('2d');
+      c.clearRect(0, 0, canvas.width, canvas.height);
+      c.globalAlpha = 0.18;
+      c.strokeStyle = accentColor();
+      c.lineWidth = 1;
+      c.beginPath();
+      c.moveTo(0, canvas.height / 2);
+      c.lineTo(canvas.width, canvas.height / 2);
+      c.stroke();
+      c.globalAlpha = 1;
+    }
+    const c = waveCv.getContext('2d');
+    const scale = waveCv.width / Math.max(1, waveCv.clientWidth);
+    c.globalAlpha = 0.45;
+    c.fillStyle = '#9a9aa2';
+    c.font = Math.round(12 * scale) + 'px -apple-system, "Segoe UI", sans-serif';
+    c.textAlign = 'center';
+    c.fillText('点任意 A / B 试听', waveCv.width / 2, waveCv.height / 2 - 8 * scale);
+    c.globalAlpha = 1;
+  }
+  paintIdle();
+
+  function startDraw() {
+    if (rafId) return;
+    const waveCtx = waveCv.getContext('2d');
+    const specCtx = specCv.getContext('2d');
+    const timeData = new Uint8Array(analyser.fftSize);
+    const freqData = new Uint8Array(analyser.frequencyBinCount);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#5aa9e6';
+
+    const tick = () => {
+      rafId = requestAnimationFrame(tick);
+      analyser.getByteTimeDomainData(timeData);
+      analyser.getByteFrequencyData(freqData);
+
+      let peak = 0;
+      for (let i = 0; i < timeData.length; i += 1) {
+        const v = Math.abs(timeData[i] - 128) / 128;
+        if (v > peak) peak = v;
+      }
+      if (peak > 0.985) clipUntil = performance.now() + 700;
+      clipDot.classList.toggle('on', performance.now() < clipUntil);
+      clipText.textContent = performance.now() < clipUntil ? '削波' : '未削波';
+      const db = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
+      peakText.textContent = Number.isFinite(db) ? db.toFixed(1) : '-∞';
+
+      waveCtx.clearRect(0, 0, waveCv.width, waveCv.height);
+      waveCtx.globalAlpha = 0.18;
+      waveCtx.strokeStyle = accent;
+      waveCtx.lineWidth = 1;
+      waveCtx.beginPath();
+      waveCtx.moveTo(0, waveCv.height / 2);
+      waveCtx.lineTo(waveCv.width, waveCv.height / 2);
+      waveCtx.stroke();
+      waveCtx.globalAlpha = 1;
+      waveCtx.strokeStyle = accent;
+      waveCtx.lineWidth = 2;
+      waveCtx.beginPath();
+      for (let i = 0; i < timeData.length; i += 1) {
+        const x = (i / (timeData.length - 1)) * waveCv.width;
+        const y = (timeData[i] / 255) * waveCv.height;
+        if (i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+      }
+      waveCtx.stroke();
+
+      specCtx.clearRect(0, 0, specCv.width, specCv.height);
+      const bins = freqData.length;
+      const nyquist = ctx.sampleRate / 2;
+      const limit = Math.min(bins, Math.round((8000 / nyquist) * bins));
+      const barW = specCv.width / limit;
+      for (let i = 0; i < limit; i += 1) {
+        const h = (freqData[i] / 255) * specCv.height;
+        specCtx.fillStyle = accent;
+        specCtx.globalAlpha = 0.25 + (freqData[i] / 255) * 0.75;
+        specCtx.fillRect(i * barW, specCv.height - h, Math.max(1, barW - 1), h);
+      }
+      specCtx.globalAlpha = 1;
+
+      // 静音时给一句提示，避免空白画布看起来像坏了
+      if (peak < 0.002) {
+        waveCtx.save();
+        waveCtx.globalAlpha = 0.45;
+        waveCtx.fillStyle = '#9a9aa2';
+        waveCtx.font = '13px -apple-system, "Segoe UI", sans-serif';
+        waveCtx.textAlign = 'center';
+        waveCtx.fillText('点任意 A / B 试听', waveCv.width / 2, waveCv.height / 2 - 8);
+        waveCtx.restore();
+      }
+
+      // 回收已经播完的音，避免数组无限增长
+      if (live.length && ctx.currentTime > live[0].at + live[0].seconds + 0.6) {
+        live.shift();
+      }
+    };
+    tick();
+  }
+})();
+</script>
+</body>
+</html>
