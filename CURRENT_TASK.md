@@ -1,9 +1,9 @@
 # CURRENT_TASK-0.2.8-dev-score-layout
 
-- **状态**：已立项，任务表定稿，未开工
+- **状态**：口径已定稿（含 W5–W7），未动生产代码
 - **基线**：`0.2.8` / `versionCode 149`（2026-12-11 已发布）
 - **上一档**：[docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md](docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md)
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 
 ## 本档目标
 
@@ -17,6 +17,9 @@
 | W2 | 返回时 logo 闪 | P1 | 主界面品牌图标从 192 PNG 改为内联 SVG，深浅两版走 CSS 变量；设置页同名图标不动 | 大谱（`难忘的一天 尾奏solo 新修指法 练习.gp`）返回 3 次不闪，小谱对照不回归 | 待开始 |
 | W3 | 补 16 分样谱 | P2 | 新建 `test-beams-mixed.gtm`，覆盖 16 分连梁、混合密度密排、双附点 | 进引擎测试用例，作为符杠与列宽的共同回归样本 | 待开始 |
 | W4 | 回归口径补充 | P2 | 深色主题下 6 个渐变按钮逐一复核；调音器之外 4 个组件真机各打开一次 | 两项写进回归清单并在本轮跑一遍 | 待开始 |
+| W5 | 扫弦箭头几何 | P0 | 起止改由实际发声音符决定（不铺满六线）、贴自己音符 2dp、杆宽 1.2 / 头 7×8 全行统一、重音不加粗、单弦最小跨度兜底 | `世外桃源.gp` A 轨 17–57 与 GTP 对照无明显差异；无退化成小三角的残记号 | 待开始 |
+| W6 | 连音线抑制右侧音符 | P1 | 弧保留、被连音符不打印数字、列位仍按 tick 占位；滑音不动 | 17–57 无「数字被弧切开」的残线；小节内节奏不塌 | 待开始 |
+| W7 | 技术行（标记上行） | P1 | 按 `TAB_MARKING_SPEC.md` §2 建技术行：`PM`/`sl.`/`h`/`p`/`vib.`/`T`/`AH` 等一律上行，去掉徽章白底 | m20 的闷音不再压线；16 分小节标记不压数字；技术行高度计入系统高度 | 待开始 |
 
 ## 已定口径（用户 2026-12-11 拍板）
 
@@ -26,10 +29,19 @@
 4. 布局断言**可以改，不能删**；`sheet-layout-spacing.test.mjs` 的 3px 呼吸缝判据必须保留等价断言。
 5. 列宽不要求跨小节一致：单元格按时间比例、字形宽固定、`13px` 最小宽兜底；同一小节内不同拍的间距本来就不同。
 
+### 追加口径（2026-12-11 下午，看完 A–G 七版样张后逐条拍板）
+
+6. **扫弦箭头不铺满六线**：起止位置由该次扫弦实际发声音符决定，上下各留 0.5 弦距；单弦时最小跨度 1.5 弦距兜底，避免退化成小三角。
+7. **箭头贴自己音符 2dp**：轴线 = 列中心 −（数字半宽 + 2 + 头半宽），基线约 9dp；效果是本列距 2dp、与左邻列 ≥6dp。此前的 13dp 写死偏移是「看起来挂在前一个音上」的成因。
+8. **箭头规格全行统一**：杆宽 1.2、头 7×8、重音不加粗。0.2.8 的「重音杆 +1.6 / 头 +2」是同一行出现两种粗细的原因，取消。
+9. **连音线**：弧保留，被连到的**右侧音符不打印数字**；该音符列位仍按 tick 占位，不压缩间距；滑音（`sl.` + 曲线）保持原样。
+10. **技术行**：所有文字 / 缩写类技法标记上移到六线谱顶线上方，谱内只留必须指向弦位的形状。`PM` 表示手掌闷音，`P` 专用于勾弦；揉弦用 `vib.` 文字。位置、堆叠、冲突与优先级规则见 [docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)。
+
 ## 技术落点
 
 - `gp-lite/engine/proto/tab-layout.js`：`segCount`（约 350–364 行）的 `maxCols = floor(tools / 52)`、`anySplit` 与 `maxPerLine`（约 365–370 行）、`hasStrumInScore` 铺满宽度（约 443–446 行）；新增 `measureNaturalWidth`、行级装箱、L0–L2 降级阶梯。
-- `gp-lite/engine/proto/tab-render-svg.js`：扫弦箭头绘制（粗细、长度、上下箭头共 x）。
+- `gp-lite/engine/proto/tab-render-svg.js`：`drawStrumArrows`（约 537–598 行，箭头几何与偏移）、`drawPalmMutes`（约 982 行，带白底徽章、贴在 `staffTop - 6`，需改成技术行纯文字）、`drawVibrato`（约 1254 行，波浪线改文字 `vib.` 上行）、`drawTieTargetNotes` 与 `drawTies`（抑制右侧音符、保留列位）、`drawNotes` 里 `sl.` / `h` / `p` / `AH` 的文字位置统一改走技术行。
+- 新增：技术行布局（按系统聚合「列 → 标记列表」，参与 `systemHeight` 计算），落点在 `tab-layout.js` 出系统高度处与 `tab-render-svg.js` 的绘制序之间。
 - `index.html:40` 的 `.brand-icon`、`js/services/app/theme.js:70-76` 的 `syncThemeImages`、`js/main.js:123` 的 `pageshow(persisted)`。
 - 测试：`sheet-layout-spacing.test.mjs`（改断言不删）、`sheet-s2-beat-grid.test.mjs`、`sheet-s3-beams.test.mjs`；引擎全量用 `node --test gp-lite/engine/tests/*.test.mjs`。
 
