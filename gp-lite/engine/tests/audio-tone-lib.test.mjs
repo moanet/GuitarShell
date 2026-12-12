@@ -252,7 +252,9 @@ test('A0：createSampledNote 用 playbackRate 表达推弦与揉弦，不返回 
     name,
     value: 0,
     setValueAtTime(v, t) { calls.push([name, 'set', v, t]); },
-    linearRampToValueAtTime(v, t) { calls.push([name, 'ramp', v, t]); }
+    linearRampToValueAtTime(v, t) { calls.push([name, 'ramp', v, t]); },
+    // S3-A1：推弦滑音改成指数斜坡，这里同样记成一次「斜坡」。
+    exponentialRampToValueAtTime(v, t) { calls.push([name, 'ramp', v, t]); }
   });
   const node = (name, extra = {}) => ({
     name,

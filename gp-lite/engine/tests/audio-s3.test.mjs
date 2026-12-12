@@ -1,9 +1,11 @@
-// S3（`0.3.2`）：装饰音被吞。
-// 重点回归：装饰音的宿主音被 tie / legato 合并进前一个音时，装饰音仍要独立成一次拨弦。
+// S3（`0.3.2`）：装饰音被吞 + 推弦三口径。
+// 重点回归：装饰音的宿主音被 tie / legato 合并进前一个音时仍要拨一次；
+// 推弦要能区分预推弦 / 推高 / 释放，滑音走指数斜坡而不是硬切。
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseGpif } from '../proto/gpif.js';
-import { buildNoteEvents } from '../proto/audio-scheduler.js';
+import { buildNoteEvents, materializeEventForTempo } from '../proto/audio-scheduler.js';
+import { createSampledNote, ensureVoiceLibrary } from '../proto/tone-lib.js';
 
 const QUARTER = '<Rhythm id="0"><NoteValue>Quarter</NoteValue></Rhythm>';
 
@@ -100,4 +102,155 @@ test('S3-A10b 装饰音：多条弦同时带装饰音时全部保留', () => {
   assert.equal(graces.length, 2, '两条弦的装饰音都要响');
   assert.deepEqual(graces.map((event) => event.string).sort(), [2, 3]);
   assert.ok(graces.every((event) => event.tick === 480 - 60));
+});
+
+// ---------------------------------------------------------------------------
+// S3-A1 推弦：预推弦 / 推高 / 释放三种口径
+// ---------------------------------------------------------------------------
+
+function bendXml(points) {
+  const body = points
+    .map(([offset, value]) => '<BendPoint><BendOffset>' + offset + '</BendOffset><BendValue>' + value + '</BendValue></BendPoint>')
+    .join('');
+  return '<Property name="Bend"><Bend>' + body + '</Bend></Property>';
+}
+
+function bendEvents(points, { tempo = 90 } = {}) {
+  const beats = '<Beat id="0"><Rhythm ref="0"/><Notes>100</Notes></Beat>';
+  const { score } = parseGpif(scoreXml([note(100, 3, 5, bendXml(points))], beats, { tempo }));
+  return buildNoteEvents(score);
+}
+
+function param(initial = 1) {
+  return {
+    value: initial,
+    calls: [],
+    setValueAtTime(value, time) { this.calls.push(['set', value, time]); this.value = value; },
+    linearRampToValueAtTime(value, time) { this.calls.push(['lin', value, time]); this.value = value; },
+    exponentialRampToValueAtTime(value, time) { this.calls.push(['exp', value, time]); this.value = value; },
+    setTargetAtTime(value, time, constant) { this.calls.push(['target', value, time, constant]); },
+    cancelScheduledValues(time) { this.calls.push(['cancel', time]); }
+  };
+}
+
+function fakeContext(sampleRate = 48000) {
+  const made = { gains: [], sources: [], filters: [] };
+  const ctx = {
+    sampleRate,
+    currentTime: 0,
+    destination: { name: 'destination' },
+    made,
+    createBuffer(channels, length, rate) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return {
+        numberOfChannels: channels,
+        length,
+        sampleRate: rate,
+        duration: length / rate,
+        getChannelData: (index) => data[index]
+      };
+    },
+    createBufferSource() {
+      const node = {
+        buffer: null,
+        loop: false,
+        loopStart: 0,
+        loopEnd: 0,
+        startArgs: null,
+        playbackRate: param(1),
+        detune: param(0),
+        connect() {},
+        start(when, offset) { node.startArgs = [when, offset ?? 0]; },
+        stop() {},
+        addEventListener() {}
+      };
+      made.sources.push(node);
+      return node;
+    },
+    createGain() {
+      const node = { gain: param(1), connect() {} };
+      made.gains.push(node);
+      return node;
+    },
+    createOscillator() {
+      return { type: 'sine', frequency: param(440), detune: param(0), connect() {}, start() {}, stop() {} };
+    },
+    createBiquadFilter() {
+      const node = { type: '', frequency: param(350), Q: param(1), connect() {} };
+      made.filters.push(node);
+      return node;
+    }
+  };
+  return ctx;
+}
+
+test('S3-A1 推弦：推高是 60–120 ms 的指数 glide，起点带拨片噪声', () => {
+  const events = bendEvents([[0, 0], [30, 4], [60, 4]]);
+  assert.equal(events.length, 1);
+  const bend = events[0].bends[0];
+  assert.equal(bend.kind, 'bend');
+  assert.equal(bend.mode, 'glide');
+  assert.ok(bend.glideSeconds >= 0.06 && bend.glideSeconds <= 0.12, 'glide ' + bend.glideSeconds);
+  assert.equal(bend.touch, 'bend', '推高起点要补一记拨片噪声');
+  assert.equal(bend.midi, events[0].midi + 2);
+
+  const runtime = materializeEventForTempo(events[0], 90);
+  assert.ok(
+    runtime.bends[0].glideSeconds >= 0.06 && runtime.bends[0].glideSeconds <= 0.12,
+    '循环换 tempo 后 glide 仍在窗口内'
+  );
+
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  assert.ok(createSampledNote(ctx, library, {
+    at: 0,
+    midi: events[0].midi,
+    seconds: 1.2,
+    bends: runtime.bends
+  }));
+  const main = ctx.made.sources[0];
+  const ramp = main.playbackRate.calls.find((call) => call[0] === 'exp');
+  assert.ok(ramp, '推高要用指数斜坡，不能是硬切');
+  const rampSpan = ramp[2] - runtime.bends[0].atSeconds;
+  assert.ok(rampSpan > 0.06 && rampSpan < 0.13, '斜坡时长 ' + rampSpan);
+  assert.equal(ctx.made.sources.length, 2, '主音 + 一记拨片噪声');
+  assert.ok(ctx.made.filters.some((filter) => filter.frequency.calls.some((call) => call[1] === 1100)));
+});
+
+test('S3-A1 推弦：预推弦起音就在目标音高，没有向上的滑音', () => {
+  const events = bendEvents([[0, 4], [60, 4]]);
+  const bend = events[0].bends[0];
+  assert.equal(bend.kind, 'prebend');
+  assert.equal(bend.mode, 'step');
+  assert.equal(bend.glideSeconds, 0);
+  assert.equal(bend.touch, '', '预推弦本身就是一次正常拨弦，不补噪声');
+  assert.equal(materializeEventForTempo(events[0], 90).bends[0].glideSeconds, 0);
+
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  const runtime = materializeEventForTempo(events[0], 90);
+  createSampledNote(ctx, library, { at: 0, midi: events[0].midi, seconds: 1.2, bends: runtime.bends });
+  const main = ctx.made.sources[0];
+  assert.equal(main.playbackRate.calls.filter((call) => call[0] === 'exp').length, 0, '预推弦不能有滑音');
+  // 起音就按目标音高播放：最后一次 set 的 rate 是 +2 半音。
+  const sets = main.playbackRate.calls.filter((call) => call[0] === 'set');
+  const last = sets[sets.length - 1][1];
+  const first = sets[0][1];
+  assert.ok(Math.abs(last / first - Math.pow(2, 2 / 12)) < 1e-6, '起音 rate 已经是目标音高');
+  assert.equal(ctx.made.sources.length, 1, '预推弦不额外发声');
+});
+
+test('S3-A1 推弦：释放回落 80–150 ms，音量同步下行', () => {
+  const events = bendEvents([[0, 4], [30, 4], [45, 0]]);
+  const release = events[0].bends.find((bend) => bend.kind === 'release');
+  assert.ok(release, '必须有释放段');
+  assert.ok(release.glideSeconds >= 0.08 && release.glideSeconds <= 0.15, '释放 ' + release.glideSeconds);
+  const runtime = materializeEventForTempo(events[0], 90);
+  assert.ok(runtime.bends.find((bend) => bend.kind === 'release').glideSeconds >= 0.08);
+
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  createSampledNote(ctx, library, { at: 0, midi: events[0].midi, seconds: 1.2, bends: runtime.bends });
+  const duck = ctx.made.gains.find((node) => node.gain.calls.some((call) => call[0] === 'lin' && Math.abs(call[1] - 0.72) < 1e-9));
+  assert.ok(duck, '释放段要有一级 gain 把音量压下去');
 });

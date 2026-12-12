@@ -108,12 +108,36 @@ export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } 
     const slideIn = modifierOf(note, 'slideIn');
     const bend = modifierOf(note, 'bend');
     const bendSeconds = eventSeconds(note.duration, tempo, { palmMute, cut });
-    const bendPlan = (bend?.points || []).map((point, index) => ({
-      atSeconds: Math.min(bendSeconds * 0.999, Math.max(0, Number(point.at) || 0) * bendSeconds),
-      mode: index === 0 && Number(point.at) === 0 ? 'step' : 'glide',
-      glideSeconds: Math.min(0.06, Math.max(0.018, bendSeconds * 0.08)),
-      midi: note.midi + (Number(point.semitones) || 0)
-    }));
+    // S3-A1 推弦三口径：
+    // · 预推弦（BendOffset 0 且已经到音高）：起音直接落在目标音高，没有 glide；
+    // · 推高：起音是原音高，60–120 ms 的指数 glide 上去，并在起点补一记极短拨片噪声；
+    // · 释放：从推高后的音高回落到目标，80–150 ms，音量同步下行。
+    let prevSemitones = 0;
+    const bendPlan = (bend?.points || [])
+      .map((point, index) => {
+        const semitones = Number(point.semitones) || 0;
+        const at = Math.max(0, Number(point.at) || 0);
+        const attack = index === 0 && at === 0;
+        const prebend = attack && semitones !== 0;
+        const kind = prebend ? 'prebend' : semitones < prevSemitones ? 'release' : 'bend';
+        const glide = kind === 'release'
+          ? Math.min(0.15, Math.max(0.08, bendSeconds * 0.12))
+          : Math.min(0.12, Math.max(0.06, bendSeconds * 0.18));
+        const delta = Math.abs(semitones - prevSemitones);
+        prevSemitones = semitones;
+        // 音高没变的点（连续两个 same 值）不产生动作，否则会多排一条原地滑音。
+        if (!prebend && delta === 0) return null;
+        return {
+          atSeconds: Math.min(bendSeconds * 0.999, at * bendSeconds),
+          kind,
+          mode: prebend || (attack && semitones === 0) ? 'step' : 'glide',
+          glideSeconds: prebend ? 0 : glide,
+          // 预推弦的起音就是一次正常拨弦，不再补噪声；只有推高才需要「指尖顶上去」的那一下。
+          touch: kind === 'bend' && delta > 0 ? 'bend' : '',
+          midi: note.midi + semitones
+        };
+      })
+      .filter(Boolean);
     // 同一音上推弦与揉弦 / 震音冲突时推弦优先：推弦已有明确的音高轨迹，不再叠加别的音高计划。
     const trillMeta = modifierOf(note, 'trill');
     const trillFret = Number(trillMeta?.fret);
@@ -336,6 +360,16 @@ export function materializeEventForTempo(event, tempo, { loopEndTick = null } = 
     const targetAt = Number.isFinite(bend.targetTicks)
       ? tickToSeconds(bend.targetTicks, tempo)
       : Math.max(0, Number(bend.atSeconds) || 0);
+    // S3-A1 推弦要按当前 tempo 重算 glide（循环加速后不能沿用旧秒数）。
+    if (bend.kind) {
+      const base = durationSeconds * (bend.kind === 'release' ? 0.12 : 0.18);
+      const glideSeconds = bend.kind === 'prebend'
+        ? 0
+        : bend.kind === 'release'
+          ? Math.min(0.15, Math.max(0.08, base))
+          : Math.min(0.12, Math.max(0.06, base));
+      return { ...bend, atSeconds: targetAt, glideSeconds };
+    }
     if (bend.mode === 'glide' && Number.isFinite(bend.gapTicks) && bend.gapTicks > 0) {
       const gapSeconds = tickToSeconds(bend.gapTicks, tempo);
       const glideSeconds = Math.min(

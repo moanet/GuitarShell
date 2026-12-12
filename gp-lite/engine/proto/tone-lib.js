@@ -622,9 +622,10 @@ function normalizeBends(bends, duration) {
       return {
         atSeconds,
         midi,
+        kind: bend.kind === 'prebend' || bend.kind === 'release' ? bend.kind : 'bend',
         mode: bend.mode === 'glide' ? 'glide' : 'step',
         glideSeconds: Number.isFinite(glide) && glide > 0 ? Math.min(0.5, glide) : 0,
-        touch: bend.touch === 'hammer' || bend.touch === 'pull' ? bend.touch : ''
+        touch: bend.touch === 'hammer' || bend.touch === 'pull' || bend.touch === 'bend' ? bend.touch : ''
       };
     })
     .filter(Boolean);
@@ -632,8 +633,11 @@ function normalizeBends(bends, duration) {
 
 function scheduleTouchNoise(context, destination, atTime, touch) {
   const hammer = touch === 'hammer';
-  const seconds = hammer ? 0.01 : 0.007;
-  const peak = hammer ? 0.22 : 0.15;
+  const bend = touch === 'bend';
+  // S3-A1：推弦起点那一记拨片噪声要更短更薄（8–12 ms、带通 1.1 kHz），
+  // 它只负责把「滑上去」的合成器味压掉，不能变成第二次拨弦。
+  const seconds = hammer ? 0.01 : bend ? 0.009 : 0.007;
+  const peak = hammer ? 0.22 : bend ? 0.13 : 0.15;
   const samples = Math.max(1, Math.round(seconds * context.sampleRate));
   const buffer = context.createBuffer(1, samples, context.sampleRate);
   const data = buffer.getChannelData(0);
@@ -645,8 +649,8 @@ function scheduleTouchNoise(context, destination, atTime, touch) {
   const gain = context.createGain();
   source.buffer = buffer;
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(hammer ? 1100 : 2000, atTime);
-  filter.Q.setValueAtTime(hammer ? 0.9 : 1.1, atTime);
+  filter.frequency.setValueAtTime(hammer || bend ? 1100 : 2000, atTime);
+  filter.Q.setValueAtTime(hammer || bend ? 0.9 : 1.1, atTime);
   gain.gain.setValueAtTime(0.0001, atTime);
   gain.gain.exponentialRampToValueAtTime(peak, atTime + 0.0008);
   gain.gain.exponentialRampToValueAtTime(0.0001, atTime + seconds);
@@ -789,17 +793,27 @@ export function createSampledNote(context, library, {
 
   const nodes = [source];
   source.connect(out);
+  const bendPlan = normalizeBends(bends, duration);
+  // S3-A1：释放时音量要跟着音高一起往下走。单独插一级 gain，避免和音符自己的包络打架。
+  const bendGain = bendPlan.some((bend) => bend.kind === 'release') ? context.createGain() : null;
+  let chain = out;
+  if (bendGain) {
+    bendGain.gain.setValueAtTime(1, start);
+    out.connect(bendGain);
+    chain = bendGain;
+    nodes.push(bendGain);
+  }
   // S2-A5 震音（同音重拨，tremolo）：主体压低到 TREMOLO_BODY，真正的「颤动」由
   // 每个周期重新起一条 buffer source 来给 —— 是同一根弦被反复拨响，不是两音交替，
   // 也不是把 playbackRate 硬切过去（那样只会变成机枪扫射）。
   const tremoloGain = trill ? context.createGain() : null;
   if (tremoloGain) {
     tremoloGain.gain.setValueAtTime(TREMOLO_BODY, start);
-    out.connect(tremoloGain);
+    chain.connect(tremoloGain);
     tremoloGain.connect(destination);
     nodes.push(tremoloGain);
   } else {
-    out.connect(destination);
+    chain.connect(destination);
   }
 
   // 滑弦：从 ±2 半音的 rate 拉回目标 rate（沿用原来 12–50 ms 的时长）。
@@ -810,7 +824,6 @@ export function createSampledNote(context, library, {
     source.playbackRate.linearRampToValueAtTime(picked.rate, start + span);
   }
 
-  const bendPlan = normalizeBends(bends, duration);
   if (trill) {
     const period = Math.max(0.04, Math.min(0.25, Number(trill.periodSeconds) || 0.125));
     const hits = Math.min(
@@ -827,13 +840,27 @@ export function createSampledNote(context, library, {
       nodes
     });
   }
+  let rateNow = picked.rate;
   bendPlan.forEach((bend) => {
     const atTime = Math.min(end, start + bend.atSeconds);
     const targetRate = picked.rate * Math.pow(2, (bend.midi - midiNumber) / 12);
-    if (bend.mode === 'glide' && bend.glideSeconds > 0) {
-      source.playbackRate.linearRampToValueAtTime(targetRate, Math.min(end, atTime + bend.glideSeconds));
+    if (bend.kind === 'prebend') {
+      // 预推弦：起音就在目标音高上，整条音符没有向上的滑音。
+      source.playbackRate.setValueAtTime(targetRate, start);
+      rateNow = targetRate;
+    } else if (bend.mode === 'glide' && bend.glideSeconds > 0) {
+      // 指数斜坡比线性更像琴弦被顶上去：前半段变化快、后半段收得住，不会「匀速滑音像合成器」。
+      source.playbackRate.setValueAtTime(rateNow, atTime);
+      source.playbackRate.exponentialRampToValueAtTime(targetRate, Math.min(end, atTime + bend.glideSeconds));
+      rateNow = targetRate;
     } else {
       source.playbackRate.setValueAtTime(targetRate, atTime);
+      rateNow = targetRate;
+    }
+    if (bend.kind === 'release' && bendGain) {
+      const span = Math.max(0.02, Math.min(0.15, bend.glideSeconds || 0.1));
+      bendGain.gain.setValueAtTime(1, atTime);
+      bendGain.gain.linearRampToValueAtTime(0.72, Math.min(end, atTime + span));
     }
     if (bend.touch) {
       const touch = scheduleTouchNoise(context, out, atTime, bend.touch);
