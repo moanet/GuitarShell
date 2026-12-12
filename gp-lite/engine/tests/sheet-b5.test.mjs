@@ -13,7 +13,10 @@ import {
   scrollTopForAnchor,
   maxScrollTop,
   systemViewportState,
-  followScrollTop
+  followScrollTop,
+  spanForSystem,
+  spanViewportState,
+  followScrollTopForSpan
 } from '../proto/score-viewport.js';
 import { paginateSystems, pageIndexForMeasure, pageIndexForSystem } from '../proto/score-paginate.js';
 import { exportPagePlan, canExportLongImage, safeFileStem, EXPORT_PAGE_HEIGHT } from '../proto/score-export.js';
@@ -182,6 +185,52 @@ E|-----|----:|----|----|`;
   const pos = locatePlayTick(repeatScore, repeatLayout, plan, secondPass.playStartTick);
   assert.equal(pos.system.index, 0);
   assert.equal(followScrollTop(repeatLayout, pos.system, repeatLayout.height, 600), 0);
+});
+
+test('双轨整段：A 行顶到 B 行底算一个整体，单轨退回自身行高', () => {
+  const pairLayout = {
+    pair: true,
+    height: 5000,
+    systems: [
+      { index: 0, pairIndex: 0, y: 100, height: 200 },
+      { index: 1, pairIndex: 0, y: 310, height: 200 },
+      { index: 2, pairIndex: 1, y: 520, height: 200 }
+    ]
+  };
+  const pairSpan = spanForSystem(pairLayout, pairLayout.systems[0]);
+  assert.equal(pairSpan.top, 100);
+  assert.equal(pairSpan.bottom, 510);
+  assert.equal(pairSpan.systems.length, 2);
+  const singleSpan = spanForSystem({ systems: [] }, { y: 100, height: 200 });
+  assert.equal(singleSpan.top, 100);
+  assert.equal(singleSpan.bottom, 300);
+});
+
+test('双轨跟随按整段居中，B 行底部不会被顶出视口', () => {
+  const pairLayout = {
+    pair: true,
+    height: 5000,
+    systems: [
+      { index: 0, pairIndex: 0, y: 1000, height: 200 },
+      { index: 1, pairIndex: 0, y: 1210, height: 200 }
+    ]
+  };
+  const span = spanForSystem(pairLayout, pairLayout.systems[0]);
+  const target = followScrollTopForSpan(pairLayout, span, 0, 600);
+  assert.equal(target, 1000 - (600 - 410) / 2);
+  const state = spanViewportState(span, target, 600);
+  assert.ok(state.bottom <= target + 600, 'B 行底必须在视口内');
+  assert.equal(followScrollTopForSpan(pairLayout, span, target, 600), null);
+});
+
+test('单轨跟随稳健：首行与谱尾被滚动边界夹住，不出现反复回弹', () => {
+  const flat = { height: 5000, systems: [] };
+  const head = { y: 0, height: 200 };
+  assert.equal(followScrollTopForSpan(flat, spanForSystem(flat, head), 0, 600), null);
+  const tail = { y: 4900, height: 200 };
+  const target = followScrollTopForSpan(flat, spanForSystem(flat, tail), 0, 600);
+  assert.equal(target, maxScrollTop(flat, 600));
+  assert.equal(followScrollTopForSpan(flat, spanForSystem(flat, tail), target, 600), null);
 });
 
 console.log('B5-c · 横向翻页');

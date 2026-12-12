@@ -1318,7 +1318,7 @@ const { buildPlayPlan, playTickToScoreTick } = MODULES['play-plan.js'];
 const { resolveCapo } = MODULES['model.js'];
 const { importGpBytes } = MODULES['gpif.js'];
 const { layoutTab, layoutTabPair } = MODULES['tab-layout.js'];
-const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
+const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop, followScrollTopForSpan, spanForSystem } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
 const { buildAudioEvents, AudioScheduler, materializeEventForTempo } = MODULES['audio-scheduler.js'];
 const {
@@ -2731,8 +2731,11 @@ function restorePracticeSession() {
 
 function scrollToPlayheadSystem() {
   if (!currentTab || !lastPos?.system) return;
+  const span = spanForSystem(currentTab.layout, lastPos.system);
+  if (!span) return;
   const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
-  stage.scrollTop = Math.min(max, Math.max(0, lastPos.system.y - 12));
+  const centered = span.top - Math.max(0, (stage.clientHeight - span.height) / 2);
+  stage.scrollTop = Math.min(max, Math.max(0, centered));
   renderWindow(true);
 }
 
@@ -3622,6 +3625,13 @@ function scrollChordProBar(bar) {
   stage.scrollTop = Math.max(0, top);
 }
 
+function followSpanTarget(system) {
+  if (!currentTab || !system) return null;
+  const span = spanForSystem(currentTab.layout, system);
+  if (!span) return null;
+  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight);
+}
+
 function updateFollow(pos) {
   if (!followBox.checked || followPaused) return;
   if (playMode === 'chordpro') {
@@ -3630,7 +3640,7 @@ function updateFollow(pos) {
     return;
   }
   if (!pos?.system || !currentTab) return;
-  const target = followScrollTop(currentTab.layout, pos.system, stage.scrollTop, stage.clientHeight);
+  const target = followSpanTarget(pos.system);
   if (target == null) return;
   lastAutoScrollAt = performance.now();
   stage.scrollTop = target;
@@ -4855,7 +4865,7 @@ backBtn.addEventListener('click', () => {
   }
   if (lastPos?.system) {
     lastAutoScrollAt = performance.now();
-    const target = followScrollTop(currentTab.layout, lastPos.system, stage.scrollTop, stage.clientHeight);
+    const target = followSpanTarget(lastPos.system);
     if (target != null) {
       stage.scrollTop = target;
       renderWindow();

@@ -486,10 +486,14 @@ function layoutTrack(score, options = {}) {
 
   let y = metrics.padTop;
   for (const system of systems) {
+    // 调弦提示只在该轨第一行标一次，后续行不再重复，也不为它留白
+    const tuningRowHeight = system.index === 0 ? metrics.tuningRowHeight : 0;
+    system.tuningRowHeight = tuningRowHeight;
+    system.height = metrics.systemHeight - metrics.tuningRowHeight + tuningRowHeight;
     system.y = y;
     system.navTop = y;
     system.tuningTop = y + metrics.navRowHeight;
-    system.chordTop = system.tuningTop + metrics.tuningRowHeight;
+    system.chordTop = system.tuningTop + tuningRowHeight;
     system.diagramTop = system.chordTop + metrics.chordRowHeight;
     system.strumTop = system.diagramTop + metrics.diagramRowHeight + metrics.chordToStaffGap;
     system.strumBottom = system.strumTop;

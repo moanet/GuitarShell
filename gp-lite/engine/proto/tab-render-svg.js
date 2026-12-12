@@ -259,6 +259,8 @@ function drawStaffLines(out, system, layout, color) {  for (const k of system.st
 function drawTuningLabel(out, system, layout, color) {
   const label = layout.metrics?.tuningLabel;
   if (!label) return;
+  // 只在每轨第一行标一次；后续行由 layout 把这一行高度收掉，这里也不再画
+  if (system.tuningRowHeight !== undefined && !(system.tuningRowHeight > 0)) return;
   out.push(text(system.x0, system.tuningTop + 10, label, {
     size: 9,
     weight: 600,

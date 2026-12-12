@@ -6513,10 +6513,14 @@ function layoutTrack(score, options = {}) {
 
   let y = metrics.padTop;
   for (const system of systems) {
+    // 调弦提示只在该轨第一行标一次，后续行不再重复，也不为它留白
+    const tuningRowHeight = system.index === 0 ? metrics.tuningRowHeight : 0;
+    system.tuningRowHeight = tuningRowHeight;
+    system.height = metrics.systemHeight - metrics.tuningRowHeight + tuningRowHeight;
     system.y = y;
     system.navTop = y;
     system.tuningTop = y + metrics.navRowHeight;
-    system.chordTop = system.tuningTop + metrics.tuningRowHeight;
+    system.chordTop = system.tuningTop + tuningRowHeight;
     system.diagramTop = system.chordTop + metrics.chordRowHeight;
     system.strumTop = system.diagramTop + metrics.diagramRowHeight + metrics.chordToStaffGap;
     system.strumBottom = system.strumTop;
@@ -7023,7 +7027,56 @@ function followScrollTop(layout, system, scrollTop, viewportHeight, options = {}
   return Math.abs(target - current) < 1 ? null : target;
 }
 
-return { DEFAULT_OVERSCAN, visibleSystemRange, anchorForScroll, scrollTopForAnchor, maxScrollTop, FOLLOW_EDGE_TOP, FOLLOW_EDGE_BOTTOM, FOLLOW_TARGET_RATIO, systemViewportState, followScrollTop };
+// 双轨同屏时 A 行与 B 行是一个整体：跟随、裁切都必须按整段算，
+// 否则播放 A 轨会把 B 轨底部符尾顶出视口。
+function spanForSystem(layout, system) {
+  if (!system) return null;
+  const systems = layout?.systems || [];
+  const pairIndex = system.pairIndex;
+  if (layout?.pair && Number.isInteger(pairIndex)) {
+    const rows = systems.filter((item) => item.pairIndex === pairIndex);
+    if (rows.length) {
+      const top = Math.min(...rows.map((item) => Math.max(0, Number(item.y) || 0)));
+      const bottom = Math.max(...rows.map((item) => Math.max(0, Number(item.y) || 0) + Math.max(0, Number(item.height) || 0)));
+      return { top, bottom, height: bottom - top, systems: rows };
+    }
+  }
+  const top = Math.max(0, Number(system.y) || 0);
+  const height = Math.max(0, Number(system.height) || 0);
+  return { top, bottom: top + height, height, systems: [system] };
+}
+
+function spanViewportState(span, scrollTop, viewportHeight) {
+  const top = Math.max(0, Number(scrollTop) || 0);
+  const view = Math.max(1, Number(viewportHeight) || 1);
+  const y = Math.max(0, Number(span?.top) || 0);
+  const bottom = Math.max(y, Number(span?.bottom) || y);
+  const edgeTop = top + view * FOLLOW_EDGE_TOP;
+  const edgeBottom = top + view * FOLLOW_EDGE_BOTTOM;
+  return {
+    top: y,
+    bottom,
+    visible: bottom > top && y < top + view,
+    comfortable: y >= edgeTop && bottom <= edgeBottom
+  };
+}
+
+// 整段跟随：越界后把这一整段（双轨=A 行+B 行）放到视口正中，一次滚到位。
+// 首尾内容受 0 / maxScrollTop 夹取，自然不会出现大片空白。
+function followScrollTopForSpan(layout, span, scrollTop, viewportHeight) {
+  if (!span) return null;
+  const state = spanViewportState(span, scrollTop, viewportHeight);
+  if (state.comfortable) return null;
+
+  const view = Math.max(1, Number(viewportHeight) || 1);
+  const spanHeight = Math.max(0, state.bottom - state.top);
+  const centered = state.top - Math.max(0, (view - spanHeight) / 2);
+  const target = Math.min(maxScrollTop(layout, view), Math.max(0, centered));
+  const current = Math.max(0, Number(scrollTop) || 0);
+  return Math.abs(target - current) < 1 ? null : target;
+}
+
+return { DEFAULT_OVERSCAN, visibleSystemRange, anchorForScroll, scrollTopForAnchor, maxScrollTop, FOLLOW_EDGE_TOP, FOLLOW_EDGE_BOTTOM, FOLLOW_TARGET_RATIO, systemViewportState, followScrollTop, spanForSystem, spanViewportState, followScrollTopForSpan };
 })();
 MODULES['score-paginate.js'] = (function () {
 // B5-c：屏幕分页。只把 layout.systems 按页高分组，不重排、不画图。
@@ -8470,6 +8523,8 @@ function drawStaffLines(out, system, layout, color) {  for (const k of system.st
 function drawTuningLabel(out, system, layout, color) {
   const label = layout.metrics?.tuningLabel;
   if (!label) return;
+  // 只在每轨第一行标一次；后续行由 layout 把这一行高度收掉，这里也不再画
+  if (system.tuningRowHeight !== undefined && !(system.tuningRowHeight > 0)) return;
   out.push(text(system.x0, system.tuningTop + 10, label, {
     size: 9,
     weight: 600,
