@@ -787,6 +787,13 @@ const VIBRATO_RAMP_IN = 0.12;
 const VIBRATO_RATE_JITTER = 0.22;
 const VIBRATO_WANDER = 0.22;
 const VIBRATO_VOLUME = 0.16;
+// S5-A3：延音（tie / Let Ring / 琶音尾巴）的指数衰减终值 —— 收到约 20% 再进收尾段，
+// 收尾段落到约 5% 就停（不再砸到 0.0001，那一下听着就是被掐断）。
+const RING_FLOOR = 0.2;
+const RING_TAIL = 0.05;
+// S5-A4：Ghost 的衰减只需普通音的 60%，低通压到 1.5 kHz（1.2–1.8 kHz 里取中）。
+const GHOST_DECAY_SCALE = 0.6;
+const GHOST_LOWPASS_HZ = 1500;
 
 // 每次重拨：2.4–3.5 ms 起音 → 指数衰减到下一次重拨之后。四指轮转 + 每下一点随机量，
 // 时间、力度、亮度、音分都不重复，听感才不像机器在打点。
@@ -843,6 +850,7 @@ export function createSampledNote(context, library, {
   vibrato = null,
   slideIn = null,
   sustain = false,
+  ghost = false,
   flatEnvelope = true
 } = {}) {
   const midiNumber = Number(midi);
@@ -851,7 +859,9 @@ export function createSampledNote(context, library, {
   if (!picked) return null;
 
   const start = Math.max(0, Number(at) || 0);
-  const duration = clampSeconds(seconds);
+  // S5-A4：Ghost 是「虚按」—— 弦没压实，音量小、泛音少、而且死得快。
+  // 衰减按普通音的 60%（只压 velocity 会听起来像「远处有个正常音」）。
+  const duration = clampSeconds(seconds) * (ghost ? GHOST_DECAY_SCALE : 1);
   const end = start + duration;
   const gainValue = Math.max(0.02, Math.min(1.6, Number(level) || 1));
 
@@ -865,6 +875,8 @@ export function createSampledNote(context, library, {
   const release = Math.min(0.25, Math.max(0.06, duration * 0.28));
   const releaseStart = Math.max(start + 0.02, end - release);
   const bufferTail = source.buffer.duration / Math.max(0.5, picked.rate);
+  // S5-A3：延音分支的收尾目标（0.0001 = 完全静音；延音只落到 ~5%，不要「一刀切掉」）。
+  let tailTarget = 0.0001;
   // 延音 / 长音：用渲染时做好的无缝循环段，不再现场拿末尾 120 ms 硬循环。
   if (duration > bufferTail * 0.92 && source.buffer.duration > 0.2) {
     const loopEnd = picked.loopEnd ?? Math.max(0.05, source.buffer.duration - 0.004);
@@ -881,13 +893,21 @@ export function createSampledNote(context, library, {
       out.gain.setValueAtTime(gainValue, Math.max(start, start + freezeOut));
       out.gain.setTargetAtTime(0.0001, Math.max(start + 0.01, start + freezeOut), picked.decayTau);
     } else {
-      // 吉他保持原来的短促收尾：一条连续斜线落到 62%，不要「先平台再斜线」（斜率突变听着像掉一下）。
+      // S5-A3：吉他长音也别再走「一条几乎平的斜线到 62% + 末端一刀」。
+      // Let Ring / tie / 琶音尾巴的时长经常超过采样本身（这里已经是循环段），
+      // 衰减要靠播放端补：指数落到约 20%，收尾段再落到约 5%，听感才是「放开了让它响完」。
       const decayEnd = Math.max(start + 0.05, releaseStart);
-      out.gain.linearRampToValueAtTime(gainValue * 0.62, decayEnd);
+      out.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainValue * RING_FLOOR), decayEnd);
+      tailTarget = Math.max(0.0004, gainValue * RING_TAIL);
     }
   } else if (sustain && duration >= 0.5) {
-    out.gain.setValueAtTime(gainValue * 0.92, start);
-    out.gain.setValueAtTime(gainValue * 0.72, releaseStart);
+    // S5-A3：延音（tie / Let Ring / 琶音尾巴）不再走「0.92 → 0.72 平台 + 末端一刀」。
+    // 平台听起来就是一条平线，收尾那 60–250 ms 又像被掐断；真实的长音是「先快后慢」的自然衰减。
+    // 现在从满电平按剩余时值指数衰减到约 20%，再在收尾段落到 ~5% 停住（不是砸到 0.0001）。
+    const decayEnd = Math.max(start + 0.12, releaseStart);
+    out.gain.setValueAtTime(gainValue, start);
+    out.gain.exponentialRampToValueAtTime(Math.max(0.0002, gainValue * RING_FLOOR), decayEnd);
+    tailTarget = Math.max(0.0004, gainValue * RING_TAIL);
   } else if (flatEnvelope) {
     // S3-A12 默认包络：满电平保持到收尾段（releaseStart），只做末端 60–250 ms 的收尾，
     // 「声音变弱」交给采样自带的自然衰减。
@@ -899,7 +919,7 @@ export function createSampledNote(context, library, {
     // 仅试听台对照用：0.3.1 之前的老包络（整条音符指数衰减）。
     out.gain.setValueAtTime(gainValue, start);
   }
-  out.gain.exponentialRampToValueAtTime(0.0001, end);
+  out.gain.exponentialRampToValueAtTime(tailTarget, end);
 
   const nodes = [source];
   source.connect(out);
@@ -953,14 +973,25 @@ export function createSampledNote(context, library, {
   // S2-A5 震音（同音重拨，tremolo）：主体压低到 TREMOLO_BODY，真正的「颤动」由
   // 每个周期重新起一条 buffer source 来给 —— 是同一根弦被反复拨响，不是两音交替，
   // 也不是把 playbackRate 硬切过去（那样只会变成机枪扫射）。
+  // S5-A4：Ghost 不只是「小音量」。虚按时手指压在品丝上、弦没压实，
+  // 基频还在但高频先掉 —— 加一级低通把泛音削掉，才听得出是「虚按」而不是「远处有个正常音」。
+  const ghostFilter = ghost ? context.createBiquadFilter() : null;
+  if (ghostFilter) {
+    ghostFilter.type = 'lowpass';
+    ghostFilter.frequency.setValueAtTime(GHOST_LOWPASS_HZ, start);
+    ghostFilter.Q.setValueAtTime(0.7, start);
+    ghostFilter.connect(destination);
+    nodes.push(ghostFilter);
+  }
+  const sink = ghostFilter || destination;
   const tremoloGain = trill ? context.createGain() : null;
   if (tremoloGain) {
     tremoloGain.gain.setValueAtTime(TREMOLO_BODY, start);
     chain.connect(tremoloGain);
-    tremoloGain.connect(destination);
+    tremoloGain.connect(sink);
     nodes.push(tremoloGain);
   } else {
-    chain.connect(destination);
+    chain.connect(sink);
   }
 
   // 滑弦：从 ±2 半音的 rate 拉回目标 rate（沿用原来 12–50 ms 的时长）。
