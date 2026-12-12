@@ -17,7 +17,7 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <!-- 与网页 --surface-deep 对齐：deep #181512 / light #F8F2E8，冷启动首帧不出现色差台阶 -->
+        <!-- 与网页 surface-deep 色板对齐：deep #181512 / light #F8F2E8，冷启动首帧不出现色差台阶 -->
         <item name="android:windowBackground">#181512</item>
         <item name="android:background">#181512</item>
     </style>
