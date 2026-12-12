@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.4-dev-score-playback-ui
 
-- **状态**：**进行中**（A / B / C 三批已完成并推 `dev`，D 批未开始；四批全过后统一出 1 个 dev 包）
+- **状态**：**代码收口，待你真机验收**（A / B / C / D 四批全部完成并推 `dev`，单测 253 项 + `npm run check` 通过；统一 dev 包已出：`dist\dev\GuitarShell-dev-20261212-2055-600d0fa.apk`。本机当前无 adb 设备，未安装）
 - **基线**：`0.3.4` / `versionCode 155`（2026-12-12 已发布，tag `v0.3.4`，Release `479343529`）
 - **目标版本**：`0.3.5`（构建前锁定，不预占）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md](docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md)
