@@ -8230,6 +8230,16 @@ function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } = {}) {
   const claimed = new Set();
   const events = [];
 
+  // S3-A10b：装饰音必须先于 tie / legato 合并独立成事件。
+  // 宿主音被并进前一个音时（典型是「空弦 → 2 品」击弦：主音整条不再单独发声），
+  // 主循环会在合并分支 continue，宿主音的 grace 修饰就再也读不到，装饰音会被静默丢弃。
+  // 真实演奏是「空弦再拨一下，然后击弦到 2 品」，所以这里对每个带 grace 的音无条件发一次拨弦。
+  for (const note of notes) {
+    const grace = modifierOf(note, 'grace');
+    if (!grace) continue;
+    for (const graceEvent of buildGraceEvents(note, grace, tempo)) events.push(graceEvent);
+  }
+
   // Let Ring 只延到同弦下一次起音或本小节末，取更早者；不跨过下一次拨弦。
   const byString = new Map();
   for (const note of notes) {
@@ -8382,14 +8392,11 @@ function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } = {}) {
       sustain: Boolean(event.tieExtended || event.legato || letRingExtended)
     });
     if (event.tieExtended || event.legato || letRingExtended) event.sustain = true;
-    const grace = modifierOf(note, 'grace');
-    if (grace) {
-      for (const graceEvent of buildGraceEvents(note, grace, tempo)) events.push(graceEvent);
-    }
     events.push(event);
   }
 
-  return events;
+  // 装饰音是先于主循环批量入队的，这里按 tick 收一下顺序，保证排程与前后音一致。
+  return events.sort((a, b) => a.tick - b.tick);
 }
 
 // 一个主音前可能有连续多个装饰音（如 3-h-5 的两个音），要按谱面顺序各发一次短音。
