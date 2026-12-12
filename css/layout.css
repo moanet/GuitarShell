@@ -203,7 +203,7 @@ body { display: flex; flex-direction: column; }
   border-bottom: 1px solid var(--line);
   position: relative; z-index: 20;
 }
-.brand { flex: 1 1 100%; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 9px; color: var(--heading); letter-spacing: .3px; }
+.brand { flex: 1 1 auto; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 9px; color: var(--heading); letter-spacing: .3px; }
 .brand-icon { width: 26px; height: 26px; object-fit: contain; border-radius: 7px; flex-shrink: 0; display: block; }
 /* W6：品牌图标改内联 SVG，颜色走 token，切主题/返回时不再换图重绘 */
 .brand-mark { width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0; display: block; }
@@ -233,7 +233,7 @@ body { display: flex; flex-direction: column; }
 .settings-chip:active { transform: rotate(18deg); }
 
 .app-toast {
-  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px);
+  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(10px);
   background: rgba(var(--bg1-rgb), .97); color: var(--txt); border: 1px solid var(--line);
   padding: 11px 18px; border-radius: 14px; font-size: 14px; max-width: 86vw;
   box-shadow: 0 10px 30px var(--shadow-color);
@@ -242,6 +242,17 @@ body { display: flex; flex-direction: column; }
 .app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .tabs { display: flex; gap: 8px; }
+/* 底部导航：等分四格，安全区自己垫，主区不再往下伸 */
+.app-tabbar {
+  flex: none;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  background: rgba(var(--bg1-rgb), 0.94);
+  border-top: 1px solid var(--line);
+  position: relative; z-index: 20;
+}
+.app-tabbar .tab-btn { flex: 1 1 0; min-width: 0; padding: 9px 0; text-align: center; }
+/* 阅读全屏时整条消失，不占位：全屏由阅读器自身 fixed 承载 */
+body.reader-immersive .app-tabbar { display: none; }
 .tab-btn {
   position: relative;
   background: rgba(var(--tint-rgb), 0.015); border: 1px solid var(--line); color: var(--muted);
@@ -268,7 +279,7 @@ body { display: flex; flex-direction: column; }
 
 /* 视图切换控制 */
 .view-section {
-  position: absolute; inset: 0; bottom: env(safe-area-inset-bottom); display: none; overflow-y: auto;
+  position: absolute; inset: 0; display: none; overflow-y: auto;
 }
 .view-section.active { display: flex; flex-direction: column; }
 

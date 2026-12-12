@@ -881,6 +881,7 @@ class SheetReader extends HTMLElement {
   }
 
   disconnectedCallback() {
+    document.body.classList.remove('reader-immersive');
     wakeLock.release('reader');
     if (this.currentObjectUrl) URL.revokeObjectURL(this.currentObjectUrl);
     if (this.observer) this.observer.disconnect();
@@ -3184,6 +3185,8 @@ class SheetReader extends HTMLElement {
       }
       this.fullscreen = next;
       this.classList.toggle('reader-fullscreen', next);
+      // 底栏在阅读全屏时整条收起（不占位），返回书架自动恢复
+      document.body.classList.toggle('reader-immersive', next);
       this.updateSinglePageFullscreen();
       setMmFaded(false);
       setZoomFaded(false);
