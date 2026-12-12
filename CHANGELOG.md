@@ -10,6 +10,8 @@
 ## [0.3.5] — 2026-12-12
 
 > 版本号 `0.3.5` / `versionCode 156`。从 `0.3.4` 之后做的是**谱面播放与外壳 UI 的小步收尾**：播放顺序（反复 + To Coda）、双轨跟随与调弦标注、BPM 步进与节拍器调度、主 Tab 移到底部，以及顶栏 / 谱纸 / 细线 / 底栏居中几轮真机 UI 收口。以下按 `0.3.4 → 0.3.5` 的净变化归纳。
+> 发布：tag `v0.3.5`，Release ID `479598492`，asset `GuitarShell-0.3.5.apk`（asset ID `870701705`），本地 `dist/GuitarShell-0.3.5.apk`（`5,219,566` 字节，SHA-256 `D5CE0DFF6C21BB2027CCA79C2402AC58F70395E5F9714669D0B877A283DB6350`）。上传走 `HttpClient` + `StreamContent` 流式，一次成功，远端 digest 与本地一致。
+> 验证：全量单测 **253 项**通过（新增 To Coda 落在反复段内用例），`npm run check` 通过（v0.3.5，46 个 JS 文件，SW 缓存一致）；真机验收分三批 dev 包由用户本人完成——A–E 包 `2152-3ac5ae5`、F1/F2 包 `2258-32ba0fb`、F3 包 `2323-18b22b9`（F3 于 2026-12-12 确认）；正式包按用户当轮指示「这次我也不实测了，可以直接发布」豁免真机复测，相对已验收 F3 dev 包（`18b22b9`）仅 CHANGELOG / CURRENT_TASK 文档与版本号 / BUILD_STAMP 差异、无功能代码改动；APK v1/v2 签名有效，证书 SHA-256 `CA6D27B2…15AC4E` 与既有 release 证书一致。
 
 **新增**
 
