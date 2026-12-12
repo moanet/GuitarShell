@@ -1382,11 +1382,20 @@ function normalizeBends(bends, duration) {
       if (!Number.isFinite(atSeconds) || !Number.isFinite(midi)) return null;
       if (atSeconds < 0 || atSeconds >= duration) return null;
       const glide = Number(bend.glideSeconds);
+      // S4-A8：只给 glideSeconds、没写 mode 的调用（试听台 / 手写场景）按滑音处理，
+      // 显式 mode:'step' 才算硬切。
+      const isGlide = glide > 0 && bend.mode !== 'step';
       return {
         atSeconds,
         midi,
         kind: bend.kind === 'prebend' || bend.kind === 'release' ? bend.kind : 'bend',
-        mode: bend.mode === 'glide' ? 'glide' : 'step',
+        mode: isGlide ? 'glide' : 'step',
+        // 连音（击 / 勾 / 滑）与推弦共用 mode:'glide'，这里留一个标记区分：
+        // 只有连音才在落点另起目标音 body，推弦的音本来就是同一个采样在拉。
+        legato: !bend.kind && (
+          bend.touch === 'hammer' || bend.touch === 'pull' ||
+          isGlide || Number.isFinite(Number(bend.gapTicks))
+        ),
         glideSeconds: Number.isFinite(glide) && glide > 0 ? Math.min(0.5, glide) : 0,
         touch: bend.touch === 'hammer' || bend.touch === 'pull' || bend.touch === 'bend' ? bend.touch : ''
       };
@@ -1397,13 +1406,14 @@ function normalizeBends(bends, duration) {
 function scheduleTouchNoise(context, destination, atTime, touch) {
   const hammer = touch === 'hammer';
   const pull = touch === 'pull';
+  const landing = touch === 'slideLand';
   const bend = touch === 'bend';
   // S3-A1：推弦起点那一记拨片噪声要更短更薄（9 ms、带通 1.1 kHz），
   // 它只负责把「滑上去」的合成器味压掉，不能变成第二次拨弦。
-  // S4-A8：击弦 12–18 ms / 带通 0.9–1.2 kHz（指尖拍在弦上更闷更厚），
-  // 勾弦 8–10 ms / 带通 1.8–2.2 kHz（指甲侧擦过，更薄更亮）。
-  const seconds = hammer ? 0.014 : pull ? 0.009 : bend ? 0.009 : 0.007;
-  const peak = hammer ? 0.2 : pull ? 0.16 : bend ? 0.13 : 0.15;
+  // S4-A8：击弦要「重」——16 ms / 带通 1.1 kHz / 峰值 0.32，是落指的一记闷响；
+  // 勾弦要「薄」——9 ms / 带通 2 kHz / 峰值 0.18，是指甲擦过；两个必须能一耳朵分开。
+  const seconds = hammer ? 0.016 : landing ? 0.007 : pull ? 0.009 : bend ? 0.009 : 0.007;
+  const peak = hammer ? 0.32 : landing ? 0.1 : pull ? 0.18 : bend ? 0.13 : 0.15;
   const samples = Math.max(1, Math.round(seconds * context.sampleRate));
   const buffer = context.createBuffer(1, samples, context.sampleRate);
   const data = buffer.getChannelData(0);
@@ -1415,8 +1425,8 @@ function scheduleTouchNoise(context, destination, atTime, touch) {
   const gain = context.createGain();
   source.buffer = buffer;
   filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(hammer ? 1050 : bend ? 1100 : 2000, atTime);
-  filter.Q.setValueAtTime(hammer || bend ? 0.9 : 1.1, atTime);
+  filter.frequency.setValueAtTime(hammer || landing ? 1100 : bend ? 1100 : 2000, atTime);
+  filter.Q.setValueAtTime(hammer || bend || landing ? 0.85 : 1.1, atTime);
   gain.gain.setValueAtTime(0.0001, atTime);
   gain.gain.exponentialRampToValueAtTime(peak, atTime + 0.0008);
   gain.gain.exponentialRampToValueAtTime(0.0001, atTime + seconds);
@@ -1426,6 +1436,82 @@ function scheduleTouchNoise(context, destination, atTime, touch) {
   source.start(atTime);
   source.stop(atTime + seconds + 0.004);
   return source;
+}
+
+// S4-A8：滑弦的手指摩擦声。真实滑弦最容易被听出来的是「过程中「吱」的一层噪声」，
+// 光靠把采样拉快，只会像变调（橡皮筋），没有「手指在弦上走」的质感。
+function scheduleSlideFriction(context, destination, from, to, peak = 0.08) {
+  const seconds = Math.max(0.05, to - from);
+  const samples = Math.max(1, Math.round(seconds * context.sampleRate));
+  const buffer = context.createBuffer(1, samples, context.sampleRate);
+  const data = buffer.getChannelData(0);
+  let previous = 0;
+  for (let i = 0; i < samples; i += 1) {
+    // 一阶低通 + 轻度高频保留：比纯白噪更接近「粗糙表面摩擦」，不刺耳。
+    const white = Math.random() * 2 - 1;
+    previous = previous * 0.55 + white * 0.45;
+    const shape = Math.min(1, i / (0.02 * context.sampleRate)) *
+      Math.min(1, (samples - i) / (0.03 * context.sampleRate));
+    data[i] = previous * shape;
+  }
+  const source = context.createBufferSource();
+  const filter = context.createBiquadFilter();
+  const gain = context.createGain();
+  source.buffer = buffer;
+  filter.type = 'bandpass';
+  filter.frequency.setValueAtTime(1700, from);
+  filter.frequency.linearRampToValueAtTime(2300, from + seconds);
+  filter.Q.setValueAtTime(1.3, from);
+  gain.gain.setValueAtTime(0.0001, from);
+  gain.gain.linearRampToValueAtTime(peak, from + Math.min(0.03, seconds * 0.35));
+  gain.gain.setValueAtTime(peak, Math.max(from + 0.031, to - Math.min(0.03, seconds * 0.3)));
+  gain.gain.linearRampToValueAtTime(0.0001, to);
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(destination);
+  source.start(from);
+  source.stop(to + 0.004);
+  return source;
+}
+
+// S4-A8：连音落定的一刻另起一条「目标音高的采样体」。
+// 只把老采样的 playbackRate 拉快，音色会跟着变薄变轻（0.4 s 之后能量本来就低了），
+// 听感是「第二下没砸下来」。所以目标音要有一条自己的、音高正确的 body，老音让位。
+function spawnLegatoBody(context, library, {
+  midi,
+  at,
+  end,
+  level,
+  fadeIn,
+  offset = 0,
+  destination
+}) {
+  const picked = pickSample(library, Number(midi), dynamicTier(0.85));
+  if (!picked) return null;
+  const source = context.createBufferSource();
+  const gain = context.createGain();
+  source.buffer = picked.buffer;
+  source.playbackRate.setValueAtTime(picked.rate, at);
+  const remaining = Math.max(0.05, end - at);
+  const bufferTail = picked.buffer.duration / Math.max(0.5, picked.rate);
+  if (remaining > bufferTail * 0.92 && picked.buffer.duration > 0.2) {
+    const loopEnd = picked.loopEnd ?? Math.max(0.05, picked.buffer.duration - 0.004);
+    const loopStart = picked.loopStart ?? Math.max(0, loopEnd - 0.12);
+    source.loop = true;
+    source.loopStart = loopStart;
+    source.loopEnd = loopEnd;
+  }
+  const release = Math.min(0.2, Math.max(0.05, remaining * 0.25));
+  const releaseStart = Math.max(at + fadeIn + 0.02, end - release);
+  gain.gain.setValueAtTime(0.0001, at);
+  gain.gain.linearRampToValueAtTime(level, at + fadeIn);
+  gain.gain.setValueAtTime(level, releaseStart);
+  gain.gain.exponentialRampToValueAtTime(0.0001, end);
+  source.connect(gain);
+  gain.connect(destination);
+  source.start(at, Math.min(offset, Math.max(0, picked.buffer.duration - 0.01)));
+  source.stop(end + 0.02);
+  return { source, gain };
 }
 
 // S2-A5 震音（tremolo）：同一根弦被反复拨动，靠「重新起一条 source」制造颤动。
@@ -1604,11 +1690,12 @@ function createSampledNote(context, library, {
   }
   // S3-A1：释放时音量要跟着音高一起往下走。单独插一级 gain，避免和音符自己的包络打架。
   const bendGain = bendPlan.some((bend) => bend.kind === 'release') ? context.createGain() : null;
-  // S4-A8：击弦 / 勾弦之后那一下本来就没用拨片，音量要真的掉一点（击弦约 0.75、勾弦约 0.7），
-  // 否则「同一个音被重新弹了一下」和「手指压上去」听起来是一样的。
-  const touchPlan = bendPlan.filter((bend) => bend.touch === 'hammer' || bend.touch === 'pull');
-  const touchGain = touchPlan.length ? context.createGain() : null;
-  if (touchGain) touchGain.gain.setValueAtTime(1, start);
+  // S4-A8：击弦 / 勾弦 / 滑弦到达目标音时，不是「同一个采样继续被拉快」就够 ——
+  // 采样在 0.4 s 之后能量已经掉下去，拉快只会更薄更轻，所以听着「第二下没冲击力」。
+  // 做法：目标音落定的一刻另起一条目标音高的采样（body），把老音让位给它。
+  const legatoTargets = bendPlan.filter((bend) => bend.legato);
+  const legatoGain = legatoTargets.length ? context.createGain() : null;
+  if (legatoGain) legatoGain.gain.setValueAtTime(1, start);
   let chain = out;
   if (vibGain) {
     out.connect(vibGain);
@@ -1621,10 +1708,10 @@ function createSampledNote(context, library, {
     chain = bendGain;
     nodes.push(bendGain);
   }
-  if (touchGain) {
-    chain.connect(touchGain);
-    chain = touchGain;
-    nodes.push(touchGain);
+  if (legatoGain) {
+    chain.connect(legatoGain);
+    chain = legatoGain;
+    nodes.push(legatoGain);
   }
   // S2-A5 震音（同音重拨，tremolo）：主体压低到 TREMOLO_BODY，真正的「颤动」由
   // 每个周期重新起一条 buffer source 来给 —— 是同一根弦被反复拨响，不是两音交替，
@@ -1685,10 +1772,11 @@ function createSampledNote(context, library, {
       }
       rateNow = targetRate;
     } else if (bend.touch === 'hammer' || bend.touch === 'pull') {
-      // S4-A8：击弦 / 勾弦不是硬切频率 —— 手指压下去有个 6–10 ms 的过渡；
+      // S4-A8：击弦 / 勾弦不是硬切频率 —— 手指压下去有个几毫秒的过渡；
       // 勾弦还带「弦被放掉的一瞬间往下掉」：切换前 15–25 ms 先掉 20–30 音分，再回到目标音。
+      // 击弦过渡压到 4 ms：再长就变成「滑过去」，冲击力被抹平，和勾弦也就分不开了。
       const hammered = bend.touch === 'hammer';
-      const transition = hammered ? 0.008 : 0.01;
+      const transition = hammered ? 0.004 : 0.01;
       if (!hammered) {
         const dipFrom = Math.max(start, atTime - 0.02);
         const dipRate = rateNow * Math.pow(2, -25 / 1200);
@@ -1700,10 +1788,6 @@ function createSampledNote(context, library, {
         source.playbackRate.exponentialRampToValueAtTime(targetRate, Math.min(end, atTime + transition));
       }
       rateNow = targetRate;
-      if (touchGain) {
-        touchGain.gain.setValueAtTime(1, atTime);
-        touchGain.gain.linearRampToValueAtTime(hammered ? 0.75 : 0.7, Math.min(end, atTime + 0.014));
-      }
     } else {
       source.playbackRate.setValueAtTime(targetRate, atTime);
       rateNow = targetRate;
@@ -1714,10 +1798,54 @@ function createSampledNote(context, library, {
       bendGain.gain.linearRampToValueAtTime(0.72, Math.min(end, atTime + span));
     }
     if (bend.touch) {
-      const touch = scheduleTouchNoise(context, out, atTime, bend.touch);
+      const touch = scheduleTouchNoise(context, destination, atTime, bend.touch);
       if (touch) nodes.push(touch);
     }
   });
+
+  // S4-A8：连音落点接管 —— 击 / 勾落定即刻、滑弦滑到的那一刻。
+  if (legatoTargets.length) {
+    const bodies = [];
+    legatoTargets.forEach((bend, index) => {
+      const atTime = Math.min(end, start + bend.atSeconds);
+      const isGlide = bend.mode === 'glide';
+      const hammered = bend.touch === 'hammer';
+      const landAt = isGlide
+        ? Math.min(end, atTime + Math.max(0.02, bend.glideSeconds))
+        : atTime;
+      const fadeIn = isGlide ? 0.03 : hammered ? 0.003 : 0.004;
+      // 击弦比勾弦更「实」：击弦 0.62、勾弦 0.45；滑弦落点只是补回厚度，不重新起音（0.7 + 30 ms 渐入 + 跳过拨片瞬态）。
+      const factor = isGlide ? 0.7 : hammered ? 0.62 : 0.45;
+      for (const previous of bodies) {
+        previous.gain.gain.setValueAtTime(previous.level, landAt);
+        previous.gain.gain.linearRampToValueAtTime(0.0001, Math.min(end, landAt + 0.05));
+      }
+      if (index === 0) {
+        legatoGain.gain.setValueAtTime(1, Math.max(start, landAt));
+        legatoGain.gain.linearRampToValueAtTime(0.0001, Math.min(end, landAt + 0.05));
+      }
+      const body = spawnLegatoBody(context, library, {
+        midi: bend.midi,
+        at: landAt,
+        end,
+        level: gainValue * factor,
+        fadeIn,
+        // 滑弦的目标音不能带拨片瞬态，否则落点会变成「又拨了一下」。
+        offset: isGlide ? 0.012 : 0,
+        destination
+      });
+      if (body) {
+        bodies.push({ gain: body.gain, level: gainValue * factor });
+        nodes.push(body.source, body.gain);
+      }
+      if (isGlide) {
+        const friction = scheduleSlideFriction(context, destination, atTime, landAt, gainValue * 0.09);
+        if (friction) nodes.push(friction);
+        const landing = scheduleTouchNoise(context, destination, landAt, 'slideLand');
+        if (landing) nodes.push(landing);
+      }
+    });
+  }
 
   if (vibratoPlan) {
     const { rate, depth, vibStart } = vibratoPlan;

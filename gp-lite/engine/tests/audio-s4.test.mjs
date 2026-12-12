@@ -157,7 +157,7 @@ test('S4-A8 滑弦：glide 取间隙 75%（夹 50–260ms），落在目标音�
 // Tone 层：击弦 / 勾弦 / 滑弦的实际排期
 // ---------------------------------------------------------------------------
 
-test('S4-A8 击弦：8ms 指数过渡 + 电平落到 0.75 + 14ms 带通 1050Hz 噪声', () => {
+test('S4-A8 击弦：4ms 过渡 + 16ms 带通 1100Hz 噪声 + 目标音另起 body（0.62）', () => {
   const ctx = fakeContext();
   const library = ensureVoiceLibrary(ctx, 'acoustic');
   createSampledNote(ctx, library, {
@@ -170,20 +170,25 @@ test('S4-A8 击弦：8ms 指数过渡 + 电平落到 0.75 + 14ms 带通 1050Hz �
   const sets = main.playbackRate.calls.filter((call) => call[0] === 'set');
   const ramps = main.playbackRate.calls.filter((call) => call[0] === 'exp');
   assert.equal(ramps.length, 1, '击弦要有一条过渡斜坡，不能是硬切');
-  assert.ok(Math.abs(ramps[0][2] - 0.508) < 1e-6, '过渡 ' + ramps[0][2]);
+  assert.ok(Math.abs(ramps[0][2] - 0.504) < 1e-6, '过渡 4ms：' + ramps[0][2]);
   assert.ok(Math.abs(ramps[0][1] / sets.at(-1)[1] - Math.pow(2, 2 / 12)) < 1e-6, '过渡终点是 +2 半音');
 
-  const duck = ctx.made.gains.find((node) =>
-    node.gain.calls.some((call) => call[0] === 'lin' && Math.abs(call[1] - 0.75) < 1e-9));
-  assert.ok(duck, '击弦之后音量要真的掉一点');
-  // 噪声：14 ms、带通 1050 Hz
-  assert.equal(ctx.made.sources.length, 2, '主音 + 一记击弦噪声');
+  // 噪声：16 ms、带通 1100 Hz、峰值 0.32
+  assert.equal(ctx.made.sources.length, 3, '主音 + 击弦噪声 + 目标音 body');
   const noise = ctx.made.sources[1];
-  assert.ok(Math.abs(noise.buffer.duration - 0.014) < 1e-6, '噪声 ' + noise.buffer.duration);
-  assert.ok(ctx.made.filters.some((filter) => filter.frequency.calls.some((call) => call[1] === 1050)));
+  assert.ok(Math.abs(noise.buffer.duration - 0.016) < 1e-6, '噪声 ' + noise.buffer.duration);
+  assert.ok(ctx.made.filters.some((filter) => filter.frequency.calls.some((call) => call[1] === 1100)));
+
+  // body：目标音高、3 ms 起音、电平 0.62
+  const body = ctx.made.sources[2];
+  assert.ok(Math.abs(12 * Math.log2(body.playbackRate.calls[0][1] / main.playbackRate.calls[0][1]) - 2) < 1e-6,
+    'body 就是目标音高，不再靠拉快老采样');
+  const bodyGain = ctx.made.gains.find((node) =>
+    node.gain.calls.some((call) => call[0] === 'lin' && Math.abs(call[1] - 0.62) < 1e-6));
+  assert.ok(bodyGain, '击弦落点要有 0.62 的目标音 body');
 });
 
-test('S4-A8 勾弦：切换前先掉 25 音分再回目标音，电平 0.7，噪声 9ms 带通 2000Hz', () => {
+test('S4-A8 勾弦：切换前先掉 25 音分再回目标音，噪声 9ms 带通 2000Hz，body 0.45', () => {
   const ctx = fakeContext();
   const library = ensureVoiceLibrary(ctx, 'acoustic');
   createSampledNote(ctx, library, {
@@ -198,15 +203,16 @@ test('S4-A8 勾弦：切换前先掉 25 音分再回目标音，电平 0.7，噪
   const dip = ramps[0];
   const settle = ramps[1];
   assert.ok(dip[2] < 0.5 && dip[2] >= 0.47, '下坠要在切换前完成：' + dip[2]);
-  assert.ok(Math.abs(12 * Math.log2(dip[1] / 1) + 25) < 1.5 || Math.abs(12 * Math.log2(dip[1] / 1)) > 0.1, '下坠幅度约 25 音分');
+  const dipBase = main.playbackRate.calls[0][1];
+  assert.ok(Math.abs(12 * Math.log2(dip[1] / dipBase) + 0.25) < 0.01, '下坠 25 音分（=0.25 半音）');
   assert.ok(Math.abs(settle[2] - 0.51) < 1e-6, '落定 10ms：' + settle[2]);
 
-  const duck = ctx.made.gains.find((node) =>
-    node.gain.calls.some((call) => call[0] === 'lin' && Math.abs(call[1] - 0.7) < 1e-9));
-  assert.ok(duck, '勾弦之后音量落 0.7');
   const noise = ctx.made.sources[1];
   assert.ok(Math.abs(noise.buffer.duration - 0.009) < 1e-6, '噪声 ' + noise.buffer.duration);
   assert.ok(ctx.made.filters.some((filter) => filter.frequency.calls.some((call) => call[1] === 2000)));
+  const bodyGain = ctx.made.gains.find((node) =>
+    node.gain.calls.some((call) => call[0] === 'lin' && Math.abs(call[1] - 0.45) < 1e-6));
+  assert.ok(bodyGain, '勾弦落点 body 比击弦更轻（0.45）');
 });
 
 test('S4-A8 滑弦：2 品以内一条斜坡，大跨度分段滑', () => {
@@ -231,4 +237,23 @@ test('S4-A8 滑弦：2 品以内一条斜坡，大跨度分段滑', () => {
   assert.ok(bigRamps.length >= 4, '7 半音要分段滑，实际 ' + bigRamps.length + ' 段');
   const bigBase = big.made.sources[0].playbackRate.calls.find((call) => call[0] === 'set')[1];
   assert.ok(Math.abs(bigRamps.at(-1)[1] / bigBase - Math.pow(2, 7 / 12)) < 1e-6, '最后一段落在 +7 半音');
+});
+
+test('S4-A8 滑弦：落点有目标音 body + 滑动过程的摩擦噪声', () => {
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  createSampledNote(ctx, library, {
+    at: 0, midi: 62, seconds: 1.4,
+    bends: [{ atSeconds: 0.39, midi: 67, glideSeconds: 0.11 }]
+  });
+  // 主音 + 目标音 body + 摩擦噪声 + 落点小音头
+  assert.equal(ctx.made.sources.length, 4, 'sources ' + ctx.made.sources.length);
+  const main = ctx.made.sources[0];
+  const body = ctx.made.sources[1];
+  const friction = ctx.made.sources[2];
+  assert.ok(Math.abs(12 * Math.log2(body.playbackRate.calls[0][1] / main.playbackRate.calls[0][1]) - 5) < 1e-6,
+    'body 直接是 +5 半音的目标音，不走拉快老采样那条路');
+  assert.ok(friction.buffer.duration >= 0.1, '摩擦噪声要铺满整段 glide：' + friction.buffer.duration);
+  // 摩擦噪声是带通扫描，不是纯白噪贴一层
+  assert.ok(ctx.made.filters.some((filter) => filter.frequency.calls.some((call) => call[0] === 'lin')));
 });
