@@ -150,7 +150,9 @@ export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } 
         maxChanges: Math.max(1, Math.min(32, Number(trillMeta.max_changes) || 16))
       }
       : null;
-    const vibrato = bendPlan.length || trill ? null : modifierOf(note, 'vibrato');
+    // S3-A2：推弦与揉弦可以同时存在 —— 揉弦在 tone-lib 里会被推到「推弦落定」之后才起振，
+    // 这里不再整条砍掉，否则「推到顶再揉」这种常见弹法永远听不到揉弦。
+    const vibrato = trill ? null : modifierOf(note, 'vibrato');
     const event = {
       tick: note.tick,
       duration: note.duration,
@@ -175,7 +177,7 @@ export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } 
       vibrato: vibrato
         ? {
           rate_hz: Number(vibrato.rate_hz) || 5.5,
-          depth_cents: Number(vibrato.depth_cents) || 32,
+          depth_cents: Number(vibrato.depth_cents) || 40,
           strength: vibrato.strength || ''
         }
         : null

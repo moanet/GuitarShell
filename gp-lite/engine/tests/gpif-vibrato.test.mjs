@@ -91,7 +91,7 @@ test('GPIF 揉弦：调度事件携带周期音高参数，摇把颤音不进入
   assert.equal(second.vibrato, null);
 });
 
-test('GPIF 揉弦：同一音与推弦冲突时推弦优先，不叠加 LFO', () => {
+test('GPIF 揉弦：同一音与推弦冲突时推弦优先，揉弦在推弦落定后才起振', () => {
   const { score } = parseGpif(scoreXml([
     '<Property name="Vibrato"><Strength>Wide</Strength></Property>',
     '',
@@ -103,7 +103,7 @@ test('GPIF 揉弦：同一音与推弦冲突时推弦优先，不叠加 LFO', ()
   assert.ok(first.modifiers.some((modifier) => modifier.vibrato));
 
   const firstEvent = buildNoteEvents(score).find((event) => event.tick === 0);
-  assert.equal(firstEvent.vibrato, null);
+  assert.ok(firstEvent.vibrato, 'S3-A2 起推弦与揉弦共存：揉弦不再被整条砍掉，而是在推弦落定后起振');
   assert.ok(firstEvent.bends.length > 0);
 
   const svg = renderTabSVG(score, layoutTab(score, { width: 360 }));

@@ -687,6 +687,18 @@ function tremoloNoise(index, salt) {
   return x - Math.floor(x);
 }
 
+// S3-A2 揉弦：不是一条「每下都一模一样」的正弦在抖。
+// ① 5–6 Hz 基频 LFO 进 detune（音分），拨弦后 150 ms 才起振、120 ms 渐入（真人不会一拨就揉）；
+// ② 每个周期给一点速率漂移、再叠一条 0.7 Hz 的慢速音分漫游，避免机械感；
+// ③ 音量跟着同一条 LFO 起伏 ±1.5 dB（10^(1.5/20) ≈ 1.19）。
+const VIBRATO_RATE_HZ = 5.5;
+const VIBRATO_DEPTH_CENTS = 40;
+const VIBRATO_DELAY = 0.15;
+const VIBRATO_RAMP_IN = 0.12;
+const VIBRATO_RATE_JITTER = 0.22;
+const VIBRATO_WANDER = 0.22;
+const VIBRATO_VOLUME = 0.16;
+
 // 每次重拨：2.4–3.5 ms 起音 → 指数衰减到下一次重拨之后。四指轮转 + 每下一点随机量，
 // 时间、力度、亮度、音分都不重复，听感才不像机器在打点。
 function scheduleTremolo(context, buffer, baseRate, {
@@ -802,12 +814,38 @@ export function createSampledNote(context, library, {
   const nodes = [source];
   source.connect(out);
   const bendPlan = normalizeBends(bends, duration);
+  // S3-A2：揉弦排期先算出来，好让它参与信号链（音量起伏需要一级自己的 gain）。
+  const vibratoPlan = (() => {
+    if (trill || !vibrato || !(duration > 0.34)) return null;
+    const rate = Math.min(6, Math.max(5, Number(vibrato.rate_hz) || VIBRATO_RATE_HZ));
+    const depth = Math.min(50, Math.max(35, Number(vibrato.depth_cents) || VIBRATO_DEPTH_CENTS));
+    // 推弦优先：同一音上既有推弦又有揉弦时，揉弦等推弦落定（最后一处推弦的滑音结束）之后才起振。
+    const lastBend = bendPlan.reduce(
+      (t, bend) => Math.max(t, bend.atSeconds + (bend.kind === 'prebend' ? 0 : bend.glideSeconds)),
+      0
+    );
+    const delay = Math.max(VIBRATO_DELAY, lastBend > 0 ? lastBend + 0.06 : 0);
+    const vibStart = start + delay;
+    // 起振 + 渐入之后至少要留一个半周期，否则这条音符上揉弦等于没做。
+    if (vibStart + VIBRATO_RAMP_IN + 1.5 / rate >= releaseStart) return null;
+    return { rate, depth, vibStart };
+  })();
+  // 揉弦的音量起伏走独立一级，不去动 out.gain（那条包络已经在做衰减和释放）。
+  const vibGain = vibratoPlan ? context.createGain() : null;
+  if (vibGain) {
+    vibGain.gain.setValueAtTime(1, start);
+  }
   // S3-A1：释放时音量要跟着音高一起往下走。单独插一级 gain，避免和音符自己的包络打架。
   const bendGain = bendPlan.some((bend) => bend.kind === 'release') ? context.createGain() : null;
   let chain = out;
+  if (vibGain) {
+    out.connect(vibGain);
+    chain = vibGain;
+    nodes.push(vibGain);
+  }
   if (bendGain) {
     bendGain.gain.setValueAtTime(1, start);
-    out.connect(bendGain);
+    chain.connect(bendGain);
     chain = bendGain;
     nodes.push(bendGain);
   }
@@ -876,27 +914,59 @@ export function createSampledNote(context, library, {
     }
   });
 
-  const vibratoPlan = trill ? null : (() => {
-    if (!vibrato || !(duration > 0.14)) return null;
-    const rate = Math.min(9, Math.max(3, Number(vibrato.rate_hz) || 5.5));
-    const depth = Math.min(120, Math.max(4, Number(vibrato.depth_cents) || 32));
-    return { rate, depth };
-  })();
   if (vibratoPlan) {
+    const { rate, depth, vibStart } = vibratoPlan;
+    const period = 1 / rate;
+    const rampEnd = vibStart + VIBRATO_RAMP_IN;
+    const fadeStart = Math.max(rampEnd, end - 0.08);
     const lfo = context.createOscillator();
-    const depth = context.createGain();
-    const rampIn = Math.min(0.09, Math.max(0.02, duration * 0.16));
+    const depthGain = context.createGain();
     lfo.type = 'sine';
-    lfo.frequency.setValueAtTime(vibratoPlan.rate, start);
-    depth.gain.setValueAtTime(0.0001, start);
-    depth.gain.exponentialRampToValueAtTime(vibratoPlan.depth, start + rampIn);
-    depth.gain.setValueAtTime(vibratoPlan.depth, start + Math.max(rampIn, end - 0.06));
-    depth.gain.exponentialRampToValueAtTime(0.0001, end);
-    lfo.connect(depth);
-    depth.connect(source.detune);
-    lfo.start(start);
+    // 相位也错开一点，同一段里每个音的揉弦不从同一点起步。
+    const phase = tremoloNoise(midiNumber, start * 13);
+    lfo.frequency.setValueAtTime(rate, vibStart);
+    // 逐周期速率漂移：±(VIBRATO_RATE_JITTER / rate) 左右，听感上是「手上的速度本来就不匀」。
+    let cycle = 0;
+    for (let t = vibStart + period; t < fadeStart; t += period) {
+      cycle += 1;
+      const drift = (tremoloNoise(cycle, midiNumber) - 0.5) * 2;
+      lfo.frequency.linearRampToValueAtTime(rate + drift * VIBRATO_RATE_JITTER, t);
+    }
+    depthGain.gain.setValueAtTime(0.0001, vibStart);
+    depthGain.gain.exponentialRampToValueAtTime(depth, rampEnd);
+    depthGain.gain.setValueAtTime(depth, fadeStart);
+    depthGain.gain.exponentialRampToValueAtTime(0.0001, end);
+    lfo.connect(depthGain);
+    depthGain.connect(source.detune);
+
+    // 慢速漫游：整条揉弦的中心音高在 ±(depth × 0.22) 音分上缓慢漂，不是死在一根线上。
+    const wander = context.createOscillator();
+    const wanderGain = context.createGain();
+    wander.type = 'sine';
+    wander.frequency.setValueAtTime(0.66 + (midiNumber % 5) * 0.07, vibStart);
+    wanderGain.gain.setValueAtTime(0.0001, vibStart);
+    wanderGain.gain.exponentialRampToValueAtTime(depth * VIBRATO_WANDER, rampEnd);
+    wanderGain.gain.setValueAtTime(depth * VIBRATO_WANDER, fadeStart);
+    wanderGain.gain.exponentialRampToValueAtTime(0.0001, end);
+    wander.connect(wanderGain);
+    wanderGain.connect(source.detune);
+
+    // 音量与音高同步起伏（同一条 LFO，相位一致），约 ±1.5 dB。
+    if (vibGain) {
+      const volDepth = context.createGain();
+      volDepth.gain.setValueAtTime(0.0001, vibStart);
+      volDepth.gain.exponentialRampToValueAtTime(VIBRATO_VOLUME, rampEnd);
+      volDepth.gain.setValueAtTime(VIBRATO_VOLUME, fadeStart);
+      volDepth.gain.exponentialRampToValueAtTime(0.0001, end);
+      lfo.connect(volDepth);
+      volDepth.connect(vibGain.gain);
+    }
+
+    lfo.start(Math.max(start, vibStart - period * phase));
     lfo.stop(end + 0.03);
-    nodes.push(lfo);
+    wander.start(vibStart);
+    wander.stop(end + 0.03);
+    nodes.push(lfo, wander);
   }
 
   source.start(start);

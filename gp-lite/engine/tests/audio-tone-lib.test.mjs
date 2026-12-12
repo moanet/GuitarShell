@@ -275,7 +275,7 @@ test('A0：createSampledNote 用 playbackRate 表达推弦与揉弦，不返回 
   const note = createSampledNote(context, lib, {
     at: 10,
     midi: 57,
-    seconds: 1.2,
+    seconds: 1.6,
     level: 1,
     velocity: 1,
     bends: [{ atSeconds: 0.4, midi: 59, mode: 'glide', glideSeconds: 0.12 }],

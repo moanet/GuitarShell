@@ -134,7 +134,7 @@ function param(initial = 1) {
 }
 
 function fakeContext(sampleRate = 48000) {
-  const made = { gains: [], sources: [], filters: [] };
+  const made = { gains: [], sources: [], filters: [], oscillators: [] };
   const ctx = {
     sampleRate,
     currentTime: 0,
@@ -173,7 +173,18 @@ function fakeContext(sampleRate = 48000) {
       return node;
     },
     createOscillator() {
-      return { type: 'sine', frequency: param(440), detune: param(0), connect() {}, start() {}, stop() {} };
+      const node = {
+        type: 'sine',
+        frequency: param(440),
+        detune: param(0),
+        startArgs: null,
+        stopArgs: null,
+        connect() {},
+        start(when) { node.startArgs = when; },
+        stop(when) { node.stopArgs = when; }
+      };
+      made.oscillators.push(node);
+      return node;
     },
     createBiquadFilter() {
       const node = { type: '', frequency: param(350), Q: param(1), connect() {} };
@@ -253,4 +264,92 @@ test('S3-A1 推弦：释放回落 80–150 ms，音量同步下行', () => {
   createSampledNote(ctx, library, { at: 0, midi: events[0].midi, seconds: 1.2, bends: runtime.bends });
   const duck = ctx.made.gains.find((node) => node.gain.calls.some((call) => call[0] === 'lin' && Math.abs(call[1] - 0.72) < 1e-9));
   assert.ok(duck, '释放段要有一级 gain 把音量压下去');
+});
+
+// ---------------------------------------------------------------------------
+// S3-A2 揉弦：延迟起振 / 5–6 Hz / 35–50 音分 / 逐周期漂移 / 音量同步 / 推弦优先
+// ---------------------------------------------------------------------------
+
+test('S3-A2 揉弦：150 ms 后起振，速率 5–6 Hz，深度 35–50 音分', () => {
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  assert.ok(createSampledNote(ctx, library, {
+    at: 0,
+    midi: 62,
+    seconds: 1.8,
+    sustain: true,
+    vibrato: { rate_hz: 5.5, depth_cents: 40 }
+  }), '长音应当挂上揉弦');
+
+  // 主 LFO + 慢速漫游各一条振荡器
+  assert.equal(ctx.made.oscillators.length, 2, '揉弦要有主 LFO 与漫游 LFO');
+  const [lfo] = ctx.made.oscillators;
+  const rate = lfo.frequency.calls.find((call) => call[0] === 'set')[1];
+  assert.ok(rate >= 5 && rate <= 6, '速率应在 5–6 Hz，实际 ' + rate);
+  assert.ok(
+    lfo.frequency.calls.filter((call) => call[0] === 'lin').length >= 3,
+    '逐周期速率漂移：至少要排几段频率斜坡，不能是一条死线'
+  );
+
+  const depthGain = ctx.made.gains.find((node) =>
+    node.gain.calls.some((call) => call[0] === 'exp' && call[1] >= 35 && call[1] <= 50)
+  );
+  assert.ok(depthGain, '深度要落在 35–50 音分');
+  const firstAt = depthGain.gain.calls.find((call) => call[0] === 'set')[2];
+  assert.ok(Math.abs(firstAt - 0.15) < 1e-6, '起振时间应是 150 ms，实际 ' + firstAt);
+  const reach = depthGain.gain.calls.find((call) => call[0] === 'exp');
+  assert.ok(Math.abs(reach[2] - 0.27) < 1e-6, '120 ms 渐入：0.15 + 0.12 = 0.27');
+});
+
+test('S3-A2 揉弦：音量同步起伏走独立一级 gain，不动音符包络', () => {
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  createSampledNote(ctx, library, { at: 0, midi: 62, seconds: 1.8, sustain: true, vibrato: { rate_hz: 5.5, depth_cents: 40 } });
+  const vol = ctx.made.gains.find((node) =>
+    node.gain.calls.some((call) => call[0] === 'exp' && Math.abs(call[1] - 0.16) < 1e-9)
+  );
+  assert.ok(vol, '±1.5 dB 的音量起伏要有自己的一级 gain（约 0.16 线性幅度）');
+  const base = vol.gain.calls.find((call) => call[0] === 'set');
+  assert.ok(Math.abs(base[2] - 0.15) < 1e-6, '音量起伏和音高起伏同时起振（150 ms）');
+  const reach = vol.gain.calls.find((call) => call[0] === 'exp');
+  assert.ok(Math.abs(reach[1] - 0.16) < 1e-9 && Math.abs(reach[2] - 0.27) < 1e-6, '渐入 120 ms 后到 0.16');
+  // 音符包络（out.gain）不能被揉弦动过：它仍然只做衰减与释放。
+  const outCalls = ctx.made.gains[0].gain.calls;
+  assert.equal(
+    outCalls.filter((call) => Math.abs(call[1] - 0.16) < 1e-9).length,
+    0,
+    '揉弦不能写进音符包络'
+  );
+});
+
+test('S3-A2 揉弦：与推弦同音时推弦优先，揉弦在推弦落定之后才起振', () => {
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  createSampledNote(ctx, library, {
+    at: 0,
+    midi: 62,
+    seconds: 1.8,
+    sustain: true,
+    vibrato: { rate_hz: 5.5, depth_cents: 40 },
+    bends: [{ atSeconds: 0.1, midi: 64, kind: 'bend', mode: 'glide', glideSeconds: 0.18, touch: 'bend' }]
+  });
+  // 推弦 0.10 起推、0.18 滑完 → 0.28 落定 → 揉弦 0.34 起振（LFO 相位可能提前不到一个周期）。
+  const depthGain = ctx.made.gains.find((node) =>
+    node.gain.calls.some((call) => call[0] === 'exp' && call[1] >= 35 && call[1] <= 50)
+  );
+  const onset = depthGain.gain.calls.find((call) => call[0] === 'set')[2];
+  assert.ok(Math.abs(onset - 0.34) < 1e-6, '揉弦起振 ' + onset);
+  const lfo = ctx.made.oscillators[0];
+  const period = 1 / 5.5;
+  assert.ok(
+    lfo.startArgs >= 0.34 - period - 1e-9 && lfo.startArgs <= 0.34 + 1e-9,
+    'LFO 相位偏移不超过一个周期，实际 ' + lfo.startArgs
+  );
+});
+
+test('S3-A2 揉弦：太短的音符不硬塞揉弦', () => {
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  createSampledNote(ctx, library, { at: 0, midi: 62, seconds: 0.2, vibrato: { rate_hz: 5.5, depth_cents: 40 } });
+  assert.equal(ctx.made.oscillators.length, 0, '0.2 s 的音符放不下「延迟 + 渐入 + 一个半周期」');
 });
