@@ -105,3 +105,52 @@ export function followScrollTop(layout, system, scrollTop, viewportHeight, optio
   const current = Math.max(0, Number(scrollTop) || 0);
   return Math.abs(target - current) < 1 ? null : target;
 }
+
+// 双轨同屏时 A 行与 B 行是一个整体：跟随、裁切都必须按整段算，
+// 否则播放 A 轨会把 B 轨底部符尾顶出视口。
+export function spanForSystem(layout, system) {
+  if (!system) return null;
+  const systems = layout?.systems || [];
+  const pairIndex = system.pairIndex;
+  if (layout?.pair && Number.isInteger(pairIndex)) {
+    const rows = systems.filter((item) => item.pairIndex === pairIndex);
+    if (rows.length) {
+      const top = Math.min(...rows.map((item) => Math.max(0, Number(item.y) || 0)));
+      const bottom = Math.max(...rows.map((item) => Math.max(0, Number(item.y) || 0) + Math.max(0, Number(item.height) || 0)));
+      return { top, bottom, height: bottom - top, systems: rows };
+    }
+  }
+  const top = Math.max(0, Number(system.y) || 0);
+  const height = Math.max(0, Number(system.height) || 0);
+  return { top, bottom: top + height, height, systems: [system] };
+}
+
+export function spanViewportState(span, scrollTop, viewportHeight) {
+  const top = Math.max(0, Number(scrollTop) || 0);
+  const view = Math.max(1, Number(viewportHeight) || 1);
+  const y = Math.max(0, Number(span?.top) || 0);
+  const bottom = Math.max(y, Number(span?.bottom) || y);
+  const edgeTop = top + view * FOLLOW_EDGE_TOP;
+  const edgeBottom = top + view * FOLLOW_EDGE_BOTTOM;
+  return {
+    top: y,
+    bottom,
+    visible: bottom > top && y < top + view,
+    comfortable: y >= edgeTop && bottom <= edgeBottom
+  };
+}
+
+// 整段跟随：越界后把这一整段（双轨=A 行+B 行）放到视口正中，一次滚到位。
+// 首尾内容受 0 / maxScrollTop 夹取，自然不会出现大片空白。
+export function followScrollTopForSpan(layout, span, scrollTop, viewportHeight) {
+  if (!span) return null;
+  const state = spanViewportState(span, scrollTop, viewportHeight);
+  if (state.comfortable) return null;
+
+  const view = Math.max(1, Number(viewportHeight) || 1);
+  const spanHeight = Math.max(0, state.bottom - state.top);
+  const centered = state.top - Math.max(0, (view - spanHeight) / 2);
+  const target = Math.min(maxScrollTop(layout, view), Math.max(0, centered));
+  const current = Math.max(0, Number(scrollTop) || 0);
+  return Math.abs(target - current) < 1 ? null : target;
+}

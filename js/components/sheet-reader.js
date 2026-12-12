@@ -90,7 +90,9 @@ const readerCSS = `
   }
   .reader-more .tool-btn .tl { font-size: 13px; }
 
-  .filter-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface-deep); border-bottom: 1px solid var(--line); margin: 0 auto; box-sizing: border-box; width: 100%; }
+  /* 0.3.5 E 批：与头部同色连成顶栏；收紧上下内边距与行距，把高度让给谱卡列表。
+     F2 方案 A：去掉筛选栏与谱卡列表之间的分隔线，靠 surface-deep 与 bg0 底色差分层 */
+  .filter-bar { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; background: var(--surface-deep); margin: 0 auto; box-sizing: border-box; width: 100%; }
   .search-row { display: flex; gap: 8px; align-items: center; }
   .import-btn {
     flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border-radius: 8px;
@@ -106,12 +108,14 @@ const readerCSS = `
   }
   .import-btn::after, .import-folder::after { content: ''; position: absolute; inset: -4px; border-radius: 10px; }
   @media (max-width: 640px) { .import-folder { display: none; } }
-  .search-inp { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt); font-size: 14px; }
+  /* F2 方案 A：搜索框去描边留填充，聚焦时才显 primary 边（1px 透明边占位避免抖动） */
+  .search-inp { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid transparent; background: var(--surface-raised); color: var(--txt); font-size: 14px; }
   .search-inp:focus { border-color: var(--primary); }
   .sort-wrap { flex: 0 0 92px; width: 92px; min-width: 0; max-width: 92px; position: relative; }
   .sort-btn {
     width: 100%; height: 44px; padding: 0 8px; box-sizing: border-box;
-    border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-raised);
+    /* F2 方案 A：去描边留填充，展开时由 [aria-expanded] 显 primary 边 */
+    border-radius: 10px; border: 1px solid transparent; background: var(--surface-raised);
     color: var(--txt); font-size: 14px; font-family: inherit; cursor: pointer;
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
   }
@@ -881,6 +885,7 @@ class SheetReader extends HTMLElement {
   }
 
   disconnectedCallback() {
+    document.body.classList.remove('reader-immersive');
     wakeLock.release('reader');
     if (this.currentObjectUrl) URL.revokeObjectURL(this.currentObjectUrl);
     if (this.observer) this.observer.disconnect();
@@ -3184,6 +3189,8 @@ class SheetReader extends HTMLElement {
       }
       this.fullscreen = next;
       this.classList.toggle('reader-fullscreen', next);
+      // 底栏在阅读全屏时整条收起（不占位），返回书架自动恢复
+      document.body.classList.toggle('reader-immersive', next);
       this.updateSinglePageFullscreen();
       setMmFaded(false);
       setZoomFaded(false);

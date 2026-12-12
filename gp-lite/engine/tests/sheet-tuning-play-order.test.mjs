@@ -70,6 +70,25 @@ test('特殊调弦在版面上增加一行类型标注，SVG 同时出现类型�
   assert.ok(!svg.includes('>NaN<') && !svg.includes('undefined'), 'SVG 不应有 NaN/undefined');
 });
 
+test('特殊调弦只在第一行标一次，后续行回收 14 dp', () => {
+  const lines = ['# syntax=tab', '# time=4/4', ''];
+  lines.push('@ ' + Array(16).fill('C').join(' '));
+  for (const stringName of ['e', 'B', 'G', 'D', 'A', 'E']) {
+    lines.push(stringName + '|' + Array(16).fill('0---').join('|') + '|');
+  }
+  const parsed = parse(lines.join('\n'));
+  assert.equal(parsed.issues.filter((i) => i.level === 'Error').length, 0, JSON.stringify(parsed.issues));
+  const score = parsed.score;
+  score.tracks[0].tuning = { strings: [64, 59, 55, 50, 45, 38], label: 'E B G D A D' };
+  const layout = layoutTab(score, { width: 390 });
+  assert.ok(layout.systems.length > 1, `systems=${layout.systems.length}`);
+  assert.equal(layout.systems[0].tuningRowHeight, 14);
+  assert.equal(layout.systems[1].tuningRowHeight, 0);
+  assert.equal(layout.systems[0].height - layout.systems[1].height, 14);
+  const svg = renderTabSVG(score, layout, {});
+  assert.equal((svg.match(/>Drop D<\/text>/g) || []).length, 1, '调弦类型只应出现一次');
+});
+
 test('标准调弦不增加类型行', () => {
   const score = parseScore();
   const layout = layoutTab(score, { width: 720 });

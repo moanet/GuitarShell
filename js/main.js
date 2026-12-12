@@ -32,6 +32,8 @@ function setActiveTab(targetId, { announce = true, userInitiated = false } = {})
   btn.classList.add('active');
   section.classList.add('active');
   currentTab = targetId;
+  // 乐谱库页头部与搜索筛选栏同色连成顶栏；其他 Tab 保留头部下边框
+  document.body.classList.toggle('tab-reader', targetId === 'view-reader');
   setLayerScope(targetId);
 
   if (announce) {

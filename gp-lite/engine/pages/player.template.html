@@ -46,14 +46,22 @@
   [hidden] { display: none !important; }
   body { overflow: hidden; }
   .shell {
+    /* F1：顶部安全区 / 左右内边距抽成变量，供 #topbar 负 margin 出血与顶部渐变共用 */
+    --shell-top-pad: max(8px, env(safe-area-inset-top, 0px));
+    --shell-pad-x: 10px;
     max-width: 960px;
     height: 100vh;
     height: 100dvh;
     margin: 0 auto;
-    padding: max(8px, env(safe-area-inset-top, 0px)) 10px max(8px, env(safe-area-inset-bottom, 0px));
+    padding: var(--shell-top-pad) var(--shell-pad-x) max(8px, env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    /* 顶部内边距条与 #topbar 同色，和原生状态栏 surface-deep 连成一体，不留 bg0 台阶 */
+    background: linear-gradient(to bottom,
+      var(--surface-deep) 0,
+      var(--surface-deep) var(--shell-top-pad),
+      transparent var(--shell-top-pad));
   }
   #topbar {
     flex: none;
@@ -61,7 +69,11 @@
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    padding: 0 2px 6px;
+    /* 负 margin 让底色横向出血到屏幕边缘；padding 补回原内容位置（原 shell 10 + topbar 2 = 12） */
+    margin-left: calc(-1 * var(--shell-pad-x));
+    margin-right: calc(-1 * var(--shell-pad-x));
+    padding: 0 calc(var(--shell-pad-x) + 2px) 6px;
+    background: var(--surface-deep);
   }
   #topbar h1 {
     flex: 1 1 auto;
@@ -141,7 +153,14 @@
     color: var(--ink);
     font-weight: 600;
   }
-  #meta-bpm-text { padding-right: 3px; }
+  #meta-bpm-text {
+    display: inline-block;
+    width: 50px;
+    padding-right: 3px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .meta-bpm-btn {
     position: relative;
     width: 24px;
@@ -167,19 +186,23 @@
   .meta-bpm-btn:disabled { opacity: .3; cursor: default; }
   .meta-bpm-reset {
     position: relative;
+    width: 26px;
     height: 24px;
-    padding: 0 4px;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--accent);
     font: inherit;
     font-size: 10px;
+    text-align: center;
+    visibility: hidden;
     cursor: pointer;
   }
+  .meta-bpm-reset.is-on { visibility: visible; }
   .meta-bpm-reset::after {
     content: '';
     position: absolute;
-    inset: -10px -4px;
+    inset: -10px -2px;
   }
   .app-stamp { display: none; }
   body.app-mode #edit { display: none !important; }
@@ -938,7 +961,9 @@
     flex: 1 1 auto;
     min-height: 0;
     margin-top: 7px;
-    background: var(--viewer);
+    /* F1：与谱纸表面同色（--score-paper 与 tab-render-svg.js THEMES.surface 同源）。
+       窗口化渲染只铺可见 system 段，顶部 padTop 与右侧宽度差露出的缝隙不再形成“阴影框” */
+    background: var(--score-paper);
     overflow: hidden;
   }
   #stage {
@@ -1118,7 +1143,7 @@
     .play-btn:active { transform: none; }
   }
   @media (max-width: 620px) {
-    .shell { padding: max(6px, env(safe-area-inset-top, 0px)) 8px max(6px, env(safe-area-inset-bottom, 0px)); }
+    .shell { --shell-top-pad: max(6px, env(safe-area-inset-top, 0px)); --shell-pad-x: 8px; padding: var(--shell-top-pad) var(--shell-pad-x) max(6px, env(safe-area-inset-bottom, 0px)); }
     #topbar { gap: 2px; min-height: 44px; padding-bottom: 5px; }
     .meta { padding: 10px 18px 10px 2px; margin: -10px 0 -5px; gap: 5px; }
     .meta-chip { min-height: 24px; padding: 0 7px; font-size: 10px; }
@@ -1146,12 +1171,19 @@
          只让顶栏、信息行和工具栏避让挖孔；谱面视口继续铺满。 */
       --cutout-left: max(0px, calc(env(safe-area-inset-left, 0px) - 8px));
       --cutout-right: max(0px, calc(env(safe-area-inset-right, 0px) - 8px));
+      --shell-top-pad: max(4px, env(safe-area-inset-top, 0px));
+      --shell-pad-x: 8px;
       padding: max(4px, env(safe-area-inset-top, 0px)) 8px max(4px, env(safe-area-inset-bottom, 0px));
     }
     #topbar,
     .meta {
       padding-left: calc(2px + var(--cutout-left));
       padding-right: calc(2px + var(--cutout-right));
+    }
+    /* F1：topbar 已用负 margin 横向出血到屏幕边缘，这里补回 shell 边距 8px，覆盖上面的通用避让值 */
+    #topbar {
+      padding-left: calc(var(--shell-pad-x) + 2px + var(--cutout-left));
+      padding-right: calc(var(--shell-pad-x) + 2px + var(--cutout-right));
     }
     #topbar { min-height: 44px; padding-bottom: 3px; }
     .meta {
@@ -1204,7 +1236,7 @@
       <span id="meta-bpm-text">84 BPM</span>
       <button class="meta-bpm-btn" id="meta-bpm-down" type="button" aria-label="降低 BPM" title="降低 1 BPM">−</button>
       <button class="meta-bpm-btn" id="meta-bpm-up" type="button" aria-label="提高 BPM" title="提高 1 BPM">+</button>
-      <button class="meta-bpm-reset" id="meta-bpm-reset" type="button" title="回到曲谱原速" hidden>原速</button>
+      <button class="meta-bpm-reset" id="meta-bpm-reset" type="button" title="回到曲谱原速" aria-hidden="true">原速</button>
     </div>
     <div class="meta-chips" id="meta-chips"></div>
   </div>
@@ -1318,7 +1350,7 @@ const { buildPlayPlan, playTickToScoreTick } = MODULES['play-plan.js'];
 const { resolveCapo } = MODULES['model.js'];
 const { importGpBytes } = MODULES['gpif.js'];
 const { layoutTab, layoutTabPair } = MODULES['tab-layout.js'];
-const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
+const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop, followScrollTopForSpan, spanForSystem } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
 const { buildAudioEvents, AudioScheduler, materializeEventForTempo } = MODULES['audio-scheduler.js'];
 const {
@@ -1977,6 +2009,9 @@ const VOICE_CAP_FADE_SECONDS = 0.04;
 let activeVoices = [];
 let scheduler = null;
 let schedulerTimer = 0;
+// 节拍器单独一条排程：开关它只重建 click，不动音符排程，播放不中断
+let clickScheduler = null;
+let clickSchedulerTimer = 0;
 let lastEventStats = { total: 0, clicks: 0, notes: 0 };
 let countInSources = [];
 let demoSources = [];
@@ -2158,11 +2193,8 @@ function clampBpm(value) {
 }
 
 function bpmMetaText() {
-  const base = baseTempo();
-  const current = currentTempo();
-  return Math.abs(current - base) < 0.05
-    ? `${bpmText(base)} BPM`
-    : `${bpmText(current)} / ${bpmText(base)} BPM`;
+  // 只显示当前速度：带上「/ 原速」会让文字变长、把 −/+ 顶走，原速值放在原速按钮的 title 里
+  return `${bpmText(currentTempo())} BPM`;
 }
 
 function syncBpmControl() {
@@ -2180,7 +2212,12 @@ function syncBpmControl() {
   if (metaBpmTextEl) metaBpmTextEl.textContent = bpmMetaText();
   if (metaBpmDown) metaBpmDown.disabled = current <= BPM_MIN;
   if (metaBpmUp) metaBpmUp.disabled = current >= BPM_MAX;
-  if (metaBpmReset) metaBpmReset.hidden = resetHidden;
+  if (metaBpmReset) {
+    // 用 visibility 占位而不是 display 切换：原速按钮出现/消失不能挤动 −/+ 与相邻 chip
+    metaBpmReset.classList.toggle('is-on', !resetHidden);
+    metaBpmReset.setAttribute('aria-hidden', resetHidden ? 'true' : 'false');
+    metaBpmReset.title = `回到曲谱原速 ${bpmText(base)} BPM`;
+  }
 }
 
 function resetBpmToScore() {
@@ -2586,6 +2623,8 @@ function handleLoopBoundary({ at, tempo }) {
     return;
   }
   if (scheduler) scheduler.setTempoForNextLoop(next);
+  // 节拍器是独立排程，下一遍速度要跟着一起换，否则 click 会越拖越歪
+  if (clickScheduler) clickScheduler.setTempoForNextLoop(next);
   playState.pendingBoundary.tempo = next;
   playState.pendingBoundary.bpm = next;
   if (next >= accelState.targetBpm - 0.05) accelState.active = false;
@@ -2731,8 +2770,11 @@ function restorePracticeSession() {
 
 function scrollToPlayheadSystem() {
   if (!currentTab || !lastPos?.system) return;
+  const span = spanForSystem(currentTab.layout, lastPos.system);
+  if (!span) return;
   const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
-  stage.scrollTop = Math.min(max, Math.max(0, lastPos.system.y - 12));
+  const centered = span.top - Math.max(0, (stage.clientHeight - span.height) / 2);
+  stage.scrollTop = Math.min(max, Math.max(0, centered));
   renderWindow(true);
 }
 
@@ -2785,7 +2827,19 @@ function updateMeta() {
   const time = currentTab.time || { numerator: 4, denominator: 4 };
   const key = currentTab.score?.metadata?.key_signature;
   if (currentTab.viewMode === 'pair') {
+    // 调弦提示现在只在轨首标一次，双轨要靠 meta 常驻补位（标准调弦时 tuningDisplayName 返回空）
+    const tracks = currentTab.score?.tracks || [];
+    const pairTunings = [0, 1].map((index) => tuningDisplayName(
+      tracks[index]?.tuning?.strings,
+      tracks[index]?.tuning?.name
+    ));
+    const tuningChip = pairTunings[0] && pairTunings[0] === pairTunings[1]
+      ? pairTunings[0]
+      : [pairTunings[0], pairTunings[1]].filter(Boolean).length
+        ? `A ${pairTunings[0] || '标准'} · B ${pairTunings[1] || '标准'}`
+        : '';
     setMetaChips([
+      tuningChip,
       `${time.numerator}/${time.denominator}`,
       key ? `Key ${key}` : '',
       `${currentTab.measures} 小节`,
@@ -2797,11 +2851,11 @@ function updateMeta() {
   const tuningName = tuningDisplayName(tuning?.strings, tuning?.name);
   setMetaChips([
     currentCapo ? `Capo ${capoText()}` : '',
+    tuningName,
     `${time.numerator}/${time.denominator}`,
     tabMeterChangeLabel(currentTab.score, time),
     key ? `Key ${key}` : '',
     `${currentTab.measures} 小节`,
-    tuningName,
     '单轨'
   ]);
 }
@@ -2829,6 +2883,17 @@ function scheduleCountIn(countIn) {
   }
 }
 
+function clearClickScheduler() {
+  if (clickSchedulerTimer) {
+    clearInterval(clickSchedulerTimer);
+    clickSchedulerTimer = 0;
+  }
+  if (clickScheduler) {
+    clickScheduler.stop();
+    clickScheduler = null;
+  }
+}
+
 function clearScheduler() {
   if (schedulerTimer) {
     clearInterval(schedulerTimer);
@@ -2838,6 +2903,7 @@ function clearScheduler() {
     scheduler.stop();
     scheduler = null;
   }
+  clearClickScheduler();
   clearActiveVoices();
 }
 
@@ -3380,12 +3446,17 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   }
   lastEventStats = { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 };
   if (!audioCtx || !currentTab) return;
-  if (!soundBox.checked && !metronomeBox.checked) return;
+  const clickCount = startClickScheduler(fromTick, atTime, tempo, loop);
+  if (!soundBox.checked) {
+    lastEventStats.clicks = clickCount;
+    lastEventStats.total = clickCount;
+    return;
+  }
   const loopStartScoreTick = loop && currentTab.plan
     ? playTickToScoreTick(currentTab.plan, loop.startTick)
     : null;
   let events = buildAudioEvents(currentTab.score, {
-    click: metronomeBox.checked,
+    click: false,
     notes: soundBox.checked,
     playPlan: currentTab.plan,
     loopStartScoreTick,
@@ -3411,6 +3482,8 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     if (Array.isArray(event.bends)) stats.bends += event.bends.length;
     return stats;
   }, { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 });
+  lastEventStats.clicks += clickCount;
+  lastEventStats.total += clickCount;
   if (!events.length) return;
   // S2-A6 修正：泛音 buffer 在播排程里同步渲染，单条 2 s 的 buffer 在手机上要 1 s 以上，
   // 同一个和弦的后一个音会错过起播点、变成「先后响」。所以先把谱面里用到的泛音全部预渲染进缓存，
@@ -3429,6 +3502,43 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   schedulerTimer = setInterval(() => {
     if (scheduler) scheduler.pump(audioCtx.currentTime);
   }, 25);
+}
+
+// 节拍器独立排程：只出 click，不与音符共用一个队列。
+// 播放中开关节拍器时只重建这一条，音符照常走下去（不再暂停播放）。
+// 返回排进去的 click 数，供统计合并。
+function startClickScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
+  clearClickScheduler();
+  // 和弦谱自带走 click 的排程，这里不插一脚
+  if (playMode === 'chordpro') return 0;
+  if (!audioCtx || !currentTab || !metronomeBox.checked) return 0;
+  const loopStartScoreTick = loop && currentTab.plan
+    ? playTickToScoreTick(currentTab.plan, loop.startTick)
+    : null;
+  let events = buildAudioEvents(currentTab.score, {
+    click: true,
+    notes: false,
+    playPlan: currentTab.plan,
+    loopStartScoreTick
+  }).filter((event) => event.role === 'click');
+  if (loop) {
+    events = events.filter((event) => event.tick >= loop.startTick && event.tick < loop.endTick);
+  }
+  if (!events.length) return 0;
+  clickScheduler = new AudioScheduler({
+    context: audioCtx,
+    events,
+    tempo,
+    loop,
+    createClick: makeClick,
+    // 循环边界只让音符排程通知页面：两条排程都通知会把加速多走一遍
+    onLoopBoundary: null
+  });
+  clickScheduler.startAt(fromTick, atTime);
+  clickSchedulerTimer = setInterval(() => {
+    if (clickScheduler) clickScheduler.pump(audioCtx.currentTime);
+  }, 25);
+  return events.length;
 }
 
 // ChordPro 只发节拍器 click，不生成任何音符；一小节按拍号的 N 拍走。
@@ -3622,6 +3732,13 @@ function scrollChordProBar(bar) {
   stage.scrollTop = Math.max(0, top);
 }
 
+function followSpanTarget(system) {
+  if (!currentTab || !system) return null;
+  const span = spanForSystem(currentTab.layout, system);
+  if (!span) return null;
+  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight);
+}
+
 function updateFollow(pos) {
   if (!followBox.checked || followPaused) return;
   if (playMode === 'chordpro') {
@@ -3630,7 +3747,7 @@ function updateFollow(pos) {
     return;
   }
   if (!pos?.system || !currentTab) return;
-  const target = followScrollTop(currentTab.layout, pos.system, stage.scrollTop, stage.clientHeight);
+  const target = followSpanTarget(pos.system);
   if (target == null) return;
   lastAutoScrollAt = performance.now();
   stage.scrollTop = target;
@@ -3818,7 +3935,11 @@ function seekAtPoint(clientX, clientY) {
     Math.max(hit.box.tickStart ?? 0, (hit.box.tickEnd ?? hit.box.capacity) - 1)
   );
   const mapped = stepForMeasureLocal(hit.box.index ?? 0, local);
-  return mapped ? seekToTick(mapped.tick) : false;
+  if (!mapped) {
+    setStatus(`第 ${Number(hit.box.index ?? 0) + 1} 小节不在本遍播放顺序里`);
+    return false;
+  }
+  return seekToTick(mapped.tick);
 }
 
 let measurePointer = null;
@@ -4851,7 +4972,7 @@ backBtn.addEventListener('click', () => {
   }
   if (lastPos?.system) {
     lastAutoScrollAt = performance.now();
-    const target = followScrollTop(currentTab.layout, lastPos.system, stage.scrollTop, stage.clientHeight);
+    const target = followSpanTarget(lastPos.system);
     if (target != null) {
       stage.scrollTop = target;
       renderWindow();
@@ -4882,10 +5003,21 @@ soundBox.addEventListener('change', () => {
 });
 
 metronomeBox.addEventListener('change', () => {
-  if (playState) {
-    const tick = currentTick();
-    pausePlayback('节拍器设置变化，已暂停');
-    pausedTick = tick;
+  // 播放中开关节拍器不再暂停：click 已拆成独立排程，重建它不会碰到音符
+  if (playState && audioCtx) {
+    const now = audioCtx.currentTime;
+    const loop = playState.loop || null;
+    if (playMode === 'chordpro') {
+      // 和弦谱只有 click，重建就是整条重来一次
+      clearScheduler();
+      startChordProScheduler(currentTick(), now + 0.02, currentTempo());
+    } else if (playState.countIn && now < playState.startedAt) {
+      // 预备拍期间先不动，等正式开播那一下再把 click 接上
+      startClickScheduler(loop ? loop.startTick : 0, playState.startedAt, currentTempo(), loop);
+    } else {
+      startClickScheduler(currentTick(), now + 0.02, currentTempo(), loop);
+    }
+    setStatus(metronomeBox.checked ? '节拍器开 · 播放继续' : '节拍器关 · 播放继续');
   } else {
     setStatus(metronomeBox.checked ? '节拍器开 · 就绪' : '节拍器关 · 就绪');
   }

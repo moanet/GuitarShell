@@ -140,7 +140,8 @@ public class MainActivity extends BridgeActivity {
 
     public void applyThemeSystemBars(String theme) {
         boolean light = "light".equals(theme);
-        int barColor = light ? Color.rgb(243, 237, 227) : Color.rgb(14, 16, 19);
+        // 与网页 --surface-deep 对齐：deep #181512 / light #F8F2E8，状态栏、logo 栏、搜索栏、底栏同色
+        int barColor = light ? Color.rgb(248, 242, 232) : Color.rgb(24, 21, 18);
         getWindow().setStatusBarColor(barColor);
         getWindow().setNavigationBarColor(barColor);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -168,7 +169,7 @@ public class MainActivity extends BridgeActivity {
 
         boolean light = THEME_LIGHT.equals(theme);
         WebView splash = new WebView(this);
-        splash.setBackgroundColor(light ? Color.rgb(243, 237, 227) : Color.rgb(14, 16, 19));
+        splash.setBackgroundColor(light ? Color.rgb(248, 242, 232) : Color.rgb(24, 21, 18));
         splash.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         splash.setVerticalScrollBarEnabled(false);
         splash.setHorizontalScrollBarEnabled(false);

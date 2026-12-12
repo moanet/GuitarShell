@@ -10,6 +10,9 @@
   --surface-hover: #2F2822;
   --surface-active: #33291F;
   --viewer: #0F0D0B;
+  /* GP-lite 播放页谱纸底色：必须与 gp-lite/engine/proto/tab-render-svg.js 的
+     THEMES.dark.surface 一致；viewer 与谱纸同色，窗口化渲染未铺满的缝隙才不会露出对比色框（F1） */
+  --score-paper: #171411;
   --grad-end: #14110F;
   --drawer-a: #1E1B18;
   --drawer-b: #151210;
@@ -97,6 +100,8 @@ html[data-theme="light"] {
   --surface-hover: #F2E7D6;
   --surface-active: #EDDFC9;
   --viewer: #DED2C0;
+  /* 与 tab-render-svg.js THEMES.light.surface 一致，见深色色板同名注释（F1） */
+  --score-paper: #FFFFFF;
   --grad-end: #F3EDE3;
   --drawer-a: #FCF8F1;
   --drawer-b: #F2E9DB;
@@ -180,8 +185,9 @@ html[data-theme="light"] {
 
 html, body {
   height: 100%; margin: 0;
+  /* 顶部不再铺 primary 暖光：它会让 logo 栏比状态栏 / 内容区亮一档，
+     三段底色统一为纯 --bg0；只保留左下角 success 微光作氛围 */
   background:
-    radial-gradient(1100px 620px at 78% -12%, rgba(var(--primary-rgb), var(--page-glow-primary)), transparent 62%),
     radial-gradient(900px 540px at 8% 108%, rgba(var(--success-rgb), var(--page-glow-success)), transparent 60%),
     var(--bg0);
   color: var(--txt);
@@ -199,11 +205,16 @@ body { display: flex; flex-direction: column; }
   display: flex; align-items: center; justify-content: space-between;
   flex-wrap: wrap; gap: 8px;
   padding: calc(9px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 9px calc(20px + env(safe-area-inset-left));
-  background: transparent;
+  /* 不透明纯底色：与原生状态栏（deep #181512 / light #F8F2E8）、
+     乐谱库搜索筛选栏（--surface-deep）三段同色，避免光晕透过来形成色差带 */
+  background: var(--surface-deep);
   border-bottom: 1px solid var(--line);
   position: relative; z-index: 20;
 }
-.brand { flex: 1 1 100%; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 9px; color: var(--heading); letter-spacing: .3px; }
+/* 乐谱库页：头部与搜索/筛选栏同色连成一条顶栏，去掉中间分隔线；
+   其他 Tab（节拍器/调音器/记录）没有筛选栏，保留头部下边框作分界 */
+body.tab-reader .app-header { border-bottom-color: transparent; }
+.brand { flex: 1 1 auto; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 9px; color: var(--heading); letter-spacing: .3px; }
 .brand-icon { width: 26px; height: 26px; object-fit: contain; border-radius: 7px; flex-shrink: 0; display: block; }
 /* W6：品牌图标改内联 SVG，颜色走 token，切主题/返回时不再换图重绘 */
 .brand-mark { width: 26px; height: 26px; border-radius: 7px; flex-shrink: 0; display: block; }
@@ -223,17 +234,18 @@ body { display: flex; flex-direction: column; }
   width: 27px; height: 27px; flex-shrink: 0; border-radius: 50%;
   margin-left: auto;
   display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--line); background: rgba(var(--tint-rgb), 0.02);
+  /* F2 方案 A：去掉描边圆框，只留纯图标；hover 用浅底反馈，44px 热区由 ::after 外扩 */
+  border: 0; background: transparent;
   color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer;
-  font-family: inherit; transition: color .2s, border-color .2s, background .2s, transform .2s;
+  font-family: inherit; transition: color .2s, background .2s, transform .2s;
 }
 .settings-chip::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
 .settings-chip svg { display: block; }
-.settings-chip:hover { color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.55); background: rgba(var(--primary-rgb), 0.08); }
+.settings-chip:hover { color: var(--accent-text); background: rgba(var(--primary-rgb), 0.08); }
 .settings-chip:active { transform: rotate(18deg); }
 
 .app-toast {
-  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px);
+  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(10px);
   background: rgba(var(--bg1-rgb), .97); color: var(--txt); border: 1px solid var(--line);
   padding: 11px 18px; border-radius: 14px; font-size: 14px; max-width: 86vw;
   box-shadow: 0 10px 30px var(--shadow-color);
@@ -242,21 +254,47 @@ body { display: flex; flex-direction: column; }
 .app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 .tabs { display: flex; gap: 8px; }
+/* 底部导航：等分四格，安全区自己垫，主区不再往下伸 */
+.app-tabbar {
+  flex: none;
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  /* 与顶栏同一套 surface-deep，上下两条栏呼应；F2 方案 A：去掉顶部分隔线，靠 surface-deep 与 bg0 的底色差分层 */
+  background: var(--surface-deep);
+  position: relative; z-index: 20;
+}
+.app-tabbar .tab-btn {
+  flex: 1 1 0; min-width: 0;
+  /* F3：文字 + 短横作为一个整体在按钮内垂直居中；短横常驻占位（未选中隐藏），
+     不再绝对定位贴底，避免整组视觉偏下 */
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 7px 0; text-align: center;
+}
+/* 阅读全屏时整条消失，不占位：全屏由阅读器自身 fixed 承载 */
+body.reader-immersive .app-tabbar { display: none; }
 .tab-btn {
   position: relative;
-  background: rgba(var(--tint-rgb), 0.015); border: 1px solid var(--line); color: var(--muted);
-  padding: 9px 14px; border-radius: 999px; cursor: pointer; transition: 0.2s;
-  font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; letter-spacing: normal; white-space: nowrap;
+  /* 0.3.5 E 批：去描边 / 去填充胶囊，默认 muted 500，选中 heading 700 + 文字下短横 */
+  background: transparent; border: 0; color: var(--muted);
+  border-radius: 0; cursor: pointer; transition: color .2s;
+  font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: normal; white-space: nowrap;
 }
-.tab-btn::after { content: ''; position: absolute; inset: -4px 0; border-radius: inherit; }
-.tab-btn:hover { color: var(--heading); border-color: rgba(var(--primary-rgb), 0.55); }
+/* 热区仍外扩 4px（不可见）；短横指示交给 ::before */
+.tab-btn::after { content: ''; position: absolute; inset: -4px 0; border-radius: 0; }
+.tab-btn:hover { color: var(--heading); }
 .tab-btn.active {
-  color: var(--on-primary); border-color: var(--primary);
-  background: var(--primary); box-shadow: none; font-weight: 700;
+  color: var(--heading); border-color: transparent;
+  background: transparent; box-shadow: none; font-weight: 700;
 }
+/* 短横槽：所有 Tab 都占位（未选中 visibility:hidden），切换时文字不上下跳；
+   16×2 accent、居中、与文字间距 3px，作为 flex 子项随文字整体居中（F3）。
+   order:1 让 ::before 排在匿名文字项（order:0）之后，即短横在文字下方 */
+.tab-btn::before {
+  content: ''; order: 1; flex: none; width: 16px; height: 2px; margin-top: 3px;
+  border-radius: 1px; background: var(--primary); visibility: hidden;
+}
+.tab-btn.active::before { visibility: visible; }
 @media (max-width: 380px) {
   .tabs { gap: 6px; }
-  .tab-btn { padding: 9px 10px; }
 }
 .version-chip:focus-visible, .settings-chip:focus-visible, .tab-btn:focus-visible {
   outline: 2px solid var(--accent) !important; outline-offset: 2px;
@@ -268,7 +306,7 @@ body { display: flex; flex-direction: column; }
 
 /* 视图切换控制 */
 .view-section {
-  position: absolute; inset: 0; bottom: env(safe-area-inset-bottom); display: none; overflow-y: auto;
+  position: absolute; inset: 0; display: none; overflow-y: auto;
 }
 .view-section.active { display: flex; flex-direction: column; }
 
