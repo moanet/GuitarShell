@@ -356,3 +356,34 @@ test('S3-A2 揉弦：太短的音符不硬塞揉弦', () => {
   createSampledNote(ctx, library, { at: 0, midi: 62, seconds: 0.2, vibrato: { rate_hz: 5.5, depth_cents: 40 } });
   assert.equal(ctx.made.oscillators.length, 0, '0.2 s 的音符放不下「延迟 + 渐入 + 一个半周期」');
 });
+
+// ---------------------------------------------------------------------------
+// S3-A12 非延音音包络：满电平保持到收尾段，只在末端收
+// ---------------------------------------------------------------------------
+
+test('S3-A12 非延音音默认平直包络：中点不掉到 −40 dB', () => {
+  const seconds = 0.667;
+  const release = Math.min(0.25, Math.max(0.06, seconds * 0.28));
+  const releaseStart = seconds - release;
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  createSampledNote(ctx, library, { at: 0, midi: 62, seconds });
+
+  const outGain = ctx.made.gains[0].gain;
+  const sets = outGain.calls.filter((call) => call[0] === 'set');
+  assert.equal(sets.length, 2, '平直包络：起音一次 + 收尾段起点一次');
+  assert.equal(sets[1][1], 1, '收尾段之前仍保持满电平');
+  assert.ok(Math.abs(sets[1][2] - releaseStart) < 1e-9, '保持到 releaseStart = ' + releaseStart);
+  // 全程只有末端那一条收尾斜坡，没有「铺满音符时长」的衰减。
+  const ramps = outGain.calls.filter((call) => call[0] === 'exp');
+  assert.equal(ramps.length, 1);
+  assert.equal(ramps[0][2], seconds, '收尾斜坡落在音符末尾');
+});
+
+test('S3-A12 老包络仍可在试听台复现（对照用）', () => {
+  const ctx = fakeContext();
+  const library = ensureVoiceLibrary(ctx, 'acoustic');
+  createSampledNote(ctx, library, { at: 0, midi: 62, seconds: 0.667, flatEnvelope: false });
+  const sets = ctx.made.gains[0].gain.calls.filter((call) => call[0] === 'set');
+  assert.equal(sets.length, 1, '老包络只有起音一次写值，后面一条指数斜坡铺到结束');
+});

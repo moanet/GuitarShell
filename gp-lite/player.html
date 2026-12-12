@@ -10855,7 +10855,7 @@ function createSampledNote(context, library, {
   vibrato = null,
   slideIn = null,
   sustain = false,
-  flatEnvelope = false
+  flatEnvelope = true
 } = {}) {
   const midiNumber = Number(midi);
   if (!Number.isFinite(midiNumber)) return null;
@@ -10901,13 +10901,14 @@ function createSampledNote(context, library, {
     out.gain.setValueAtTime(gainValue * 0.92, start);
     out.gain.setValueAtTime(gainValue * 0.72, releaseStart);
   } else if (flatEnvelope) {
-    // 实验开关（试听台 A/B 用）：非延音音不再整条指数衰减，而是平直保持到收尾段，
-    // 让采样自带的自然衰减负责「声音变弱」，末端只做一次 60–250 ms 的释放。
-    // 现行做法是一条 1 → 0.0001 的指数曲线铺满全音符，0.5 时值就已经掉到 −40 dB，
-    // 推弦这类「音符中途才出现的音」等于听不见。
+    // S3-A12 默认包络：满电平保持到收尾段（releaseStart），只做末端 60–250 ms 的收尾，
+    // 「声音变弱」交给采样自带的自然衰减。
+    // 旧做法是一条 1 → 0.0001 的指数曲线铺满整个音符时长（25% 处 −20 dB、50% 处 −40 dB），
+    // 结果：推弦 / 揉弦这类「音符中途才出现的音」在短音符上永远听不见，单音也成了「蹦豆」。
     out.gain.setValueAtTime(gainValue, start);
     out.gain.setValueAtTime(gainValue, Math.max(start, releaseStart));
   } else {
+    // 仅试听台对照用：0.3.1 之前的老包络（整条音符指数衰减）。
     out.gain.setValueAtTime(gainValue, start);
   }
   out.gain.exponentialRampToValueAtTime(0.0001, end);
