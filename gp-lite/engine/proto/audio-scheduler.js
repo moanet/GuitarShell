@@ -211,9 +211,12 @@ export function buildNoteEvents(score, { loopStartTick = null, trackIndex = 0 } 
         const gapSeconds = tickToSeconds(target.tick - current.tick, tempo);
         if (legato.type === 'slide') {
           const targetAt = tickToSeconds(target.tick - note.tick, tempo);
+          // S4-A8：真实谱面量出来滑弦 glide 只有 20–33 ms（间隙的 7%–11%），听感上等于直接跳音。
+          // 按间隙的 75% 给（夹在 50–260 ms、且不超过间隙的 90%），
+          // 90 BPM 下二八分间隙 0.147 s → 约 110 ms，四分间隙 0.3 s → 约 225 ms。
           const glideSeconds = Math.min(
-            gapSeconds * 0.8,
-            Math.min(0.05, Math.max(0.02, gapSeconds * 0.1))
+            Math.max(0.05, gapSeconds * 0.75),
+            Math.min(0.26, gapSeconds * 0.9)
           );
           event.bends.push({
             atSeconds: Math.max(0, targetAt - glideSeconds),
@@ -376,8 +379,8 @@ export function materializeEventForTempo(event, tempo, { loopEndTick = null } = 
     if (bend.mode === 'glide' && Number.isFinite(bend.gapTicks) && bend.gapTicks > 0) {
       const gapSeconds = tickToSeconds(bend.gapTicks, tempo);
       const glideSeconds = Math.min(
-        gapSeconds * 0.8,
-        Math.min(0.05, Math.max(0.02, gapSeconds * 0.1))
+        Math.max(0.05, gapSeconds * 0.75),
+        Math.min(0.26, gapSeconds * 0.9)
       );
       return {
         ...bend,

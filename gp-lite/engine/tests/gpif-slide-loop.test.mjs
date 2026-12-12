@@ -174,9 +174,13 @@ test('变速后长音与 bend 按当前 tempo 重算', () => {
 
   assert.equal(calls.length, 2);
   assert.ok(Math.abs(calls[0].durationSeconds - 0.5) < 1e-6, `first duration=${calls[0].durationSeconds}`);
-  assert.ok(Math.abs(calls[0].bends[0].atSeconds - 0.225) < 1e-6, `first bend=${calls[0].bends[0].atSeconds}`);
+  // S4-A8：glide = 间隙 × 75%（夹 50–260ms）。240 BPM 下间隙 0.25s → glide 0.1875s、起点 0.0625s。
+  assert.ok(Math.abs(calls[0].bends[0].atSeconds - 0.0625) < 1e-6, `first bend=${calls[0].bends[0].atSeconds}`);
+  assert.ok(Math.abs(calls[0].bends[0].glideSeconds - 0.1875) < 1e-6, `first glide=${calls[0].bends[0].glideSeconds}`);
   assert.ok(Math.abs(calls[1].durationSeconds - 1) < 1e-6, `second duration=${calls[1].durationSeconds}`);
-  assert.ok(Math.abs(calls[1].bends[0].atSeconds - 0.45) < 1e-6, `second bend=${calls[1].bends[0].atSeconds}`);
+  // 120 BPM 下间隙 0.5s → glide 撞上限 0.26s、起点 0.24s。
+  assert.ok(Math.abs(calls[1].bends[0].atSeconds - 0.24) < 1e-6, `second bend=${calls[1].bends[0].atSeconds}`);
+  assert.ok(Math.abs(calls[1].bends[0].glideSeconds - 0.26) < 1e-6, `second glide=${calls[1].bends[0].glideSeconds}`);
   scheduler.stop();
 });
 

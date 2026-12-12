@@ -587,27 +587,33 @@ const {
     // ---- 连音：A8 ----
     {
       group: '连音（A8）',
-      id: 'a8h', title: 'A8 击弦', note: 'A = 单独拨响；B = 持续中直接切到高 2 品并叠 10ms 带通噪声（hammer）。听是否像「两个音硬拼」。',
-      a: { midi: 62, seconds: 1.4 },
+      id: 'a8h', title: 'A8 击弦（vs 两次拨弦）', note: 'A = 同一根弦拨两下（62 → 64），是「重新拨」的参照；B = 62 持续中手指砸到 64：8ms 频率过渡 + 14ms 带通 1050Hz 噪声 + 电平落到 0.75。听 B 有没有「压上去」而不是「再拨一下」。',
+      a: [{ midi: 62, seconds: 1.2 }, { midi: 64, seconds: 1.0, delay: 0.5 }],
       b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 64, glideSeconds: 0, mode: 'step', touch: 'hammer' }] }
     },
     {
       group: '连音（A8）',
-      id: 'a8p', title: 'A8 勾弦', note: 'A = 单独拨响；B = 持续中切到低 2 品并叠 7ms 高带通噪声（pull）。听有没有「勾走」的方向感。',
-      a: { midi: 62, seconds: 1.4 },
+      id: 'a8p', title: 'A8 勾弦（vs 两次拨弦）', note: 'A = 61 → 60 各拨一下；B = 62 持续中手指勾走：切换前 20ms 先掉 25 音分（弦被放掉那一下），10ms 回到 60，叠 9ms 带通 2000Hz 噪声，电平落 0.7。',
+      a: [{ midi: 62, seconds: 1.2 }, { midi: 60, seconds: 1.0, delay: 0.5 }],
       b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 60, glideSeconds: 0, mode: 'step', touch: 'pull' }] }
     },
     {
       group: '连音（A8）',
-      id: 'a8s', title: 'A8 滑弦（现状 50ms）', note: 'A = 拨响保持；B = 0.5s 处滑到 +5 品，glide 只有 0.05s。几乎等于瞬间跳音。',
-      a: { midi: 62, seconds: 1.4 },
-      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 67, glideSeconds: 0.05 }] }
+      id: 'a8s', title: 'A8 滑弦（八分间隙 ≈110ms）', note: 'A = 62 → 67 各拨一下；B = 62 持续中滑到 67，glide 0.11s（真实谱面 0.147s 间隙 × 75%）。对照 a8s2 判断长间隙该多长。',
+      a: [{ midi: 62, seconds: 1.2 }, { midi: 67, seconds: 1.0, delay: 0.5 }],
+      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.39, midi: 67, glideSeconds: 0.11 }] }
     },
     {
       group: '连音（A8）',
-      id: 'a8s2', title: 'A8 滑弦（目标 250ms）', note: '同一段，glide 拉到 0.25s。用来判断「多长才像滑动」以及会不会变薄。',
-      a: { midi: 62, seconds: 1.4 },
-      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.5, midi: 67, glideSeconds: 0.25 }] }
+      id: 'a8s2', title: 'A8 滑弦（四分间隙 ≈225ms）', note: 'A = 62 → 67 各拨一下；B = glide 0.225s（0.3s 间隙 × 75%），同 a8s 但更慢，听会不会拖成「橡皮筋」。',
+      a: [{ midi: 62, seconds: 1.2 }, { midi: 67, seconds: 1.0, delay: 0.5 }],
+      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.275, midi: 67, glideSeconds: 0.225 }] }
+    },
+    {
+      group: '连音（A8）',
+      id: 'a8s3', title: 'A8 滑弦（大跨度 +7 品，分段）', note: '真实谱面里最远一处是 7 半音。B 走分段滑（每段约 1.5 半音），听高把位那一段会不会发薄。',
+      a: [{ midi: 62, seconds: 1.2 }, { midi: 69, seconds: 1.0, delay: 0.5 }],
+      b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.275, midi: 69, glideSeconds: 0.225 }] }
     }
   ];
 

@@ -86,8 +86,10 @@ test('slide：短过渡，源音和目标音各保留更长时间', () => {
   assert.equal(events[0].bends.length, 1);
   assert.equal(events[0].bends[0].mode, 'glide');
   assert.equal(events[0].bends[0].midi, 57);
-  assert.ok(Math.abs(events[0].bends[0].glideSeconds - 0.05) < 1e-6);
-  assert.ok(Math.abs(events[0].bends[0].atSeconds - 0.55) < 1e-6);
+  // S4-A8：滑弦 glide 从「间隙 10%（20–50ms）」改成「间隙 75%，夹在 50–260ms」。
+  // 这里间隙 0.6s，所以取上限 0.26s，滑音从 0.34s 起、0.6s 落到目标音。
+  assert.ok(Math.abs(events[0].bends[0].glideSeconds - 0.26) < 1e-6);
+  assert.ok(Math.abs(events[0].bends[0].atSeconds - 0.34) < 1e-6);
   assert.ok(events[0].bends[0].atSeconds > events[0].bends[0].glideSeconds, '滑音前应稳定在源音');
 });
 
