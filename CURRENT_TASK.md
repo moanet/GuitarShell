@@ -3,7 +3,7 @@
 - **状态**：**无进行中阶段**（2026-12-12）。音频专项 `0.3.x` 已全部收口，`0.3.4` 已发布并装真机；下一轮方向待规划，起新档前先定规格。
 - **最新正式版**：`0.3.4` / `versionCode 155`（2026-12-12 发布，tag `v0.3.4`，Release `479343529`，asset `869463739`）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md](docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md)（S5 四项随 `0.3.4` 发布归档）
-- **依据**：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)（音频专项计划，已全部执行完毕）、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **依据**：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)（音频专项计划，已全部执行完毕，2026-12-12 冻结，只作历史参考）、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 
 ## 音频专项收尾状态（S0–S5）
 
