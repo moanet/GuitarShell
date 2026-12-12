@@ -1422,18 +1422,32 @@ function scheduleTouchNoise(context, destination, atTime, touch) {
 }
 
 // S2-A5 震音（tremolo）：同一根弦被反复拨动，靠「重新起一条 source」制造颤动。
-// 关键是别让它变成机关枪：① 每次重拨跳过拨片瞬态（从 12 ms 处起播），只留弦的重新激励；
-// ② 每次的余音留到 2.4 个周期之后，与下一次叠在一起，听感是连续的「颤」不是「哒哒哒」；
-// ③ 主体压到 0.5 垫底，重拨只在中频上轻轻推一下。
+// 机械感的来源不是「重拨」本身，而是每一次都长得一模一样：同一个力度、同一个音色、
+// 卡在同一条网格上。真人 tremolo 是四根手指轮转（p-a-m-i），拇指偏重偏厚、无名指与食指偏轻偏薄，
+// 落指也不会精确到毫秒。所以这里做三件事：
+// ① 四指循环，每指一套力度 / 起播偏移（亮度）/ 起音 / 微音分 / 余音长度；
+// ② 每次都叠一点确定性的随机量（时间 ±2.5%、力度 ±6%、音分 ±0.8），可复算但不成节拍器；
+// ③ 仍然跳过拨片瞬态（从 8–17 ms 处起播），余音留到 4 个周期之后与下一次叠住。
 const TREMOLO_BODY = 0.55;
-const TREMOLO_ATTACK = 0.003;
-const TREMOLO_HIT_LEVEL = 0.35;
-const TREMOLO_OFFSET = 0.012;
-const TREMOLO_RING_PERIODS = 4.5;
+const TREMOLO_HIT_LEVEL = 0.34;
 const TREMOLO_MAX_HITS = 16;
 
-// 每次重拨：2.5 ms 起音 → 指数衰减到下一次重拨之后；抖动与力度都按序号做固定偏移，
-// 保证同一段谱子每次渲染完全一致（可在 Node 里复算），又不会像节拍器一样整齐。
+// p（拇指）→ a（无名指）→ m（中指）→ i（食指）：力度、亮度、厚度、余音各不相同。
+const TREMOLO_FINGERS = [
+  { level: 1.16, offset: 0.008, attack: 0.0034, cents: -1.6, ring: 4.2 },
+  { level: 0.84, offset: 0.015, attack: 0.0026, cents: 2.2, ring: 5.2 },
+  { level: 1.02, offset: 0.011, attack: 0.003, cents: -0.6, ring: 4.6 },
+  { level: 0.78, offset: 0.017, attack: 0.0024, cents: 3.4, ring: 5.6 }
+];
+
+// 确定性伪随机（同一段谱子每次渲染完全一致，可在 Node 里复算）。
+function tremoloNoise(index, salt) {
+  const x = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+// 每次重拨：2.4–3.5 ms 起音 → 指数衰减到下一次重拨之后。四指轮转 + 每下一点随机量，
+// 时间、力度、亮度、音分都不重复，听感才不像机器在打点。
 function scheduleTremolo(context, buffer, baseRate, {
   start,
   end,
@@ -1444,24 +1458,30 @@ function scheduleTremolo(context, buffer, baseRate, {
   nodes
 }) {
   const made = [];
+  const maxOffset = Math.max(0, buffer.duration * 0.1);
   for (let index = 1; index <= hits; index += 1) {
-    const jitter = ((index * 37) % 7) * 0.0004;
-    const atTime = start + index * period + jitter;
+    const finger = TREMOLO_FINGERS[(index - 1) % TREMOLO_FINGERS.length];
+    // 时间漂移 ±2.5% 个周期：真人落指不会卡在同一格。
+    const atTime = start + index * period + (tremoloNoise(index, 1) - 0.5) * period * 0.05;
     if (!(atTime < end - 0.01)) break;
     // 震音只有主音：GPIF 的 <Trill> 辅助音不发声（2026-12-12 用户定）。
     const source = context.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.setValueAtTime(baseRate, atTime);
+    // 微音分（各指不同 + 每下 ±0.8 cent）：同一根弦被反复拨，本来就会有这点游移。
+    const cents = finger.cents + (tremoloNoise(index, 2) - 0.5) * 1.6;
+    source.playbackRate.setValueAtTime(baseRate * Math.pow(2, cents / 1200), atTime);
     const gain = context.createGain();
-    const loudness = Math.max(0.05, TREMOLO_HIT_LEVEL * (0.97 + ((index * 53) % 9) * 0.007) * level);
-    const ring = Math.max(0.05, Math.min(period * TREMOLO_RING_PERIODS, 0.45));
+    const loudness = Math.max(0.05, TREMOLO_HIT_LEVEL * finger.level * (0.94 + tremoloNoise(index, 3) * 0.12) * level);
+    const ring = Math.max(0.05, Math.min(period * (finger.ring + tremoloNoise(index, 4) * 0.6), 0.45));
+    const attack = finger.attack + tremoloNoise(index, 5) * 0.0008;
     gain.gain.setValueAtTime(0.0001, atTime);
-    gain.gain.linearRampToValueAtTime(loudness, atTime + TREMOLO_ATTACK);
+    gain.gain.linearRampToValueAtTime(loudness, atTime + attack);
     gain.gain.exponentialRampToValueAtTime(0.0001, atTime + ring);
     source.connect(gain);
     gain.connect(destination);
-    // 从 12 ms 处起播：跳过拨片/指甲那一下瞬态，否则每次都「咔」，串起来就是机关枪。
-    source.start(atTime, Math.min(TREMOLO_OFFSET, Math.max(0, buffer.duration * 0.1)));
+    // 起播点跳过拨片/指甲那一下瞬态：拇指起得早（更亮），食指起得晚（更薄）。
+    const offset = Math.min(finger.offset + tremoloNoise(index, 6) * 0.0015, maxOffset);
+    source.start(atTime, offset);
     source.stop(atTime + ring + 0.02);
     made.push(source, gain);
   }
@@ -1645,11 +1665,11 @@ function createSampledNote(context, library, {
 // 发声结束就回收，内存只在响的那一会儿占着。渲染仍是纯 JS DSP，可在 Node 里复算。
 // ---------------------------------------------------------------------------
 
-// 泛音衰减比同音高普通音短 20%：钟形音头亮、尾巴比钢弦干净，但不该「一闪就没」。
+// 泛音衰减比同音高普通音短 10%：钟形音头亮、尾巴比钢弦干净，但不该「一闪就没」。
 function harmonicDecayTau(freq) {
   const f = Math.max(40, Math.min(2000, Number(freq) || 440));
   const t60 = Math.min(6.5, Math.max(1.2, 4.9 * Math.pow(196 / f, 0.42)));
-  return (t60 / 6.9078) * 0.8;
+  return (t60 / 6.9078) * 0.9;
 }
 
 // [次数, 振幅, 微分音（cent）]：自然泛音靠「轻触波节」把基音挡在外面，听到的是那条被选中的分段振动。
@@ -1657,29 +1677,33 @@ function harmonicDecayTau(freq) {
 // 音头亮、尾巴干净——只留基音会闷，只堆低次泛音会像风琴。
 const HARMONIC_PARTIALS = [
   [1, 1, 0],
-  [2, 0.5, 0.25],
-  [3, 0.34, 0.5],
-  [4, 0.3, 0.75],
-  [5, 0.28, 1],
-  [6, 0.26, 1.25],
-  [7, 0.24, 1.5],
-  [8, 0.22, 1.75],
-  [9, 0.2, 2],
-  [10, 0.19, 2.25],
-  [11, 0.18, 2.5],
-  [12, 0.17, 2.75],
-  [13, 0.16, 3],
-  [14, 0.15, 3.25],
-  [15, 0.14, 3.5],
-  [16, 0.13, 3.75],
-  [17, 0.12, 4],
-  [18, 0.11, 4.25],
-  [19, 0.1, 4.5],
-  [20, 0.09, 4.75]
+  [2, 0.45, 0.25],
+  [3, 0.3, 0.5],
+  [4, 0.28, 0.75],
+  [5, 0.3, 1],
+  [6, 0.32, 1.25],
+  [7, 0.34, 1.5],
+  [8, 0.36, 1.75],
+  [9, 0.36, 2],
+  [10, 0.36, 2.25],
+  [11, 0.34, 2.5],
+  [12, 0.32, 2.75],
+  [13, 0.3, 3],
+  [14, 0.28, 3.25],
+  [15, 0.26, 3.5],
+  [16, 0.26, 3.75],
+  [17, 0.24, 4],
+  [18, 0.22, 4.25],
+  [19, 0.2, 4.5],
+  [20, 0.2, 4.75],
+  [21, 0.18, 5],
+  [22, 0.16, 5.25],
+  [23, 0.14, 5.5],
+  [24, 0.12, 5.75]
 ];
 
-// 音头那一下「叮」：16–20 次泛音，0.03 s 衰减，只负责亮，不负责响。
-const HARMONIC_PING = [[16, 0.14], [20, 0.1]];
+// 音头那一下「叮」：16–24 次泛音，0.03 s 衰减，只负责亮，不负责响。
+const HARMONIC_PING = [[16, 0.16], [20, 0.13], [24, 0.07]];
 
 function renderHarmonicBuffer(context, { freq = 440, seconds = 2.4, tier = 'mf' } = {}) {
   const rate = context.sampleRate;
@@ -1688,17 +1712,17 @@ function renderHarmonicBuffer(context, { freq = 440, seconds = 2.4, tier = 'mf' 
   const buffer = context.createBuffer(1, length, rate);
   const data = buffer.getChannelData(0);
   const tau = harmonicDecayTau(f);
-  const attack = 0.0012; // 起音 1.2 ms：音头要「脆」，慢一点就成风琴
+  const attack = 0.001; // 起音 1.0 ms：音头要「脆」，慢一点就成风琴
   let peak = 0;
   for (let i = 0; i < length; i += 1) {
     const t = i / rate;
     const env = t < attack ? t / attack : 1;
     let value = 0;
     for (const [k, amp, cents] of HARMONIC_PARTIALS) {
-      // 高次泛音衰减快 0.8 倍/阶：音头一闪的清脆都在高次，尾巴迅速回落到近乎纯音。
+      // 高次泛音衰减快 0.55 倍/阶：音头一闪的清脆都在高次，尾巴迅速回落到近乎纯音。
       const fk = f * k * Math.pow(2, cents / 1200);
       if (fk >= rate * 0.45) continue;
-      value += amp * Math.exp(-t / (tau / (1 + 0.8 * (k - 1)))) * Math.sin(2 * Math.PI * fk * t);
+      value += amp * Math.exp(-t / (tau / (1 + 0.55 * (k - 1)))) * Math.sin(2 * Math.PI * fk * t);
     }
     // 0.03 s 的金属「叮」：不参与主体衰减，只在音头一亮。
     const ping = Math.exp(-t / 0.03) * (1 - Math.exp(-t / 0.0012));
@@ -2148,7 +2172,7 @@ const {
     },
     {
       group: '技巧（A1–A6、A10）',
-      id: 'a5', title: 'A5 震音（同音重拨）', note: '同音 62；每 0.0625s（16 次/秒）重新拨一次，共 16 次，每次 3ms 起音、从 12ms 处起播（跳过拨片瞬态）、余音留到 4.5 个周期之后，主体 0.55 垫底。听是「连续颤动」还是机关枪。',
+      id: 'a5', title: 'A5 震音（同音重拨）', note: '同音 62；每 0.0625s（16 次/秒）重拨一次，共 16 次。四指轮转（拇指重而厚、无名指与食指轻而薄），每下的力度、起播点、起音、微音分都不一样，落指时间还有±2.5% 个周期的漂移；主体 0.55 垫底。听还像不像一台机器。',
       a: { midi: 62, seconds: 1.2 },
       b: { midi: 62, seconds: 1.2, trill: { midi: 62, periodSeconds: 0.0625, changes: 16 } }
     },
@@ -2160,7 +2184,7 @@ const {
     },
     {
       group: '技巧（A1–A6、A10）',
-      id: 'a6', title: 'A6 泛音（12 品：音色差）', note: 'A = 3 弦 12 品普通音（G4，67）；B = 12 品自然泛音（同音高 67，隐形第 5 套音色）。音高相同，只比音色：1–20 次泛音、1.2ms 起音、高次泛音衰减快 0.8 倍/阶，音头清脆、尾巴干净。',
+      id: 'a6', title: 'A6 泛音（12 品：音色差）', note: 'A = 3 弦 12 品普通音（G4，67）；B = 12 品自然泛音（同音高 67，隐形第 5 套音色）。音高相同，只比音色：1–24 次泛音、1.0ms 起音、高次衰减快 0.55 倍/阶，2–6 kHz 能量占比 24%（上一版 6.6%）——音头清脆、尾巴干净。',
       a: { midi: 67, seconds: 1.6 },
       b: { midi: 67, seconds: 1.6, harmonic: true }
     },
