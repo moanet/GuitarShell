@@ -1504,7 +1504,8 @@ function createSampledNote(context, library, {
   trill = null,
   vibrato = null,
   slideIn = null,
-  sustain = false
+  sustain = false,
+  flatEnvelope = false
 } = {}) {
   const midiNumber = Number(midi);
   if (!Number.isFinite(midiNumber)) return null;
@@ -1549,6 +1550,13 @@ function createSampledNote(context, library, {
   } else if (sustain && duration >= 0.5) {
     out.gain.setValueAtTime(gainValue * 0.92, start);
     out.gain.setValueAtTime(gainValue * 0.72, releaseStart);
+  } else if (flatEnvelope) {
+    // 实验开关（试听台 A/B 用）：非延音音不再整条指数衰减，而是平直保持到收尾段，
+    // 让采样自带的自然衰减负责「声音变弱」，末端只做一次 60–250 ms 的释放。
+    // 现行做法是一条 1 → 0.0001 的指数曲线铺满全音符，0.5 时值就已经掉到 −40 dB，
+    // 推弦这类「音符中途才出现的音」等于听不见。
+    out.gain.setValueAtTime(gainValue, start);
+    out.gain.setValueAtTime(gainValue, Math.max(start, releaseStart));
   } else {
     out.gain.setValueAtTime(gainValue, start);
   }
@@ -2237,6 +2245,18 @@ const {
       ]
     },
     // ---- 技巧 ----
+    {
+      group: '技巧（A1–A6、A10）',
+      id: 'env4', title: '包络实验 · 四分音符（0.67 s）', note: 'A = 现行包络（1 → 0.0001 铺满全音符，0.17 s 就 −20 dB、0.33 s 就 −40 dB）；B = 平直保持到 0.48 s，再 0.19 s 释放，衰减交给采样本身。推弦在短音符上听不听得到，取决于这条曲线。',
+      a: { midi: 62, seconds: 0.667 },
+      b: { midi: 62, seconds: 0.667, flatEnvelope: true }
+    },
+    {
+      group: '技巧（A1–A6、A10）',
+      id: 'envshort', title: '包络实验 · 0.67 s 上推弦', note: '同一个四分音符，0.10 s 起推 180 ms 到 +2 半音。A = 现行包络（推上去时已在 −20 dB 以下）；B = 平直包络（推上去仍是满电平）。这一对直接回答「短音符到底能不能听出推弦」。',
+      a: { midi: 62, seconds: 0.667, bends: [{ atSeconds: 0.1, midi: 64, kind: 'bend', mode: 'glide', glideSeconds: 0.18, touch: 'bend' }] },
+      b: { midi: 62, seconds: 0.667, flatEnvelope: true, bends: [{ atSeconds: 0.1, midi: 64, kind: 'bend', mode: 'glide', glideSeconds: 0.18, touch: 'bend' }] }
+    },
     {
       group: '技巧（A1–A6、A10）',
       id: 'a1', title: 'A1 推弦（推高：指数滑音 180 ms）', note: '两段都走 sustain 长音（不然 1.2 s 的音符本身就在衰减，推到后半段会被包络吃掉）。0.10s 起推，180 ms 指数斜坡到 +2 半音，之后停在推高后的音高；起点叠一记 9 ms、带通 1.1 kHz 的拨片噪声。',

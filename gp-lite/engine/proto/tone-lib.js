@@ -741,7 +741,8 @@ export function createSampledNote(context, library, {
   trill = null,
   vibrato = null,
   slideIn = null,
-  sustain = false
+  sustain = false,
+  flatEnvelope = false
 } = {}) {
   const midiNumber = Number(midi);
   if (!Number.isFinite(midiNumber)) return null;
@@ -786,6 +787,13 @@ export function createSampledNote(context, library, {
   } else if (sustain && duration >= 0.5) {
     out.gain.setValueAtTime(gainValue * 0.92, start);
     out.gain.setValueAtTime(gainValue * 0.72, releaseStart);
+  } else if (flatEnvelope) {
+    // 实验开关（试听台 A/B 用）：非延音音不再整条指数衰减，而是平直保持到收尾段，
+    // 让采样自带的自然衰减负责「声音变弱」，末端只做一次 60–250 ms 的释放。
+    // 现行做法是一条 1 → 0.0001 的指数曲线铺满全音符，0.5 时值就已经掉到 −40 dB，
+    // 推弦这类「音符中途才出现的音」等于听不见。
+    out.gain.setValueAtTime(gainValue, start);
+    out.gain.setValueAtTime(gainValue, Math.max(start, releaseStart));
   } else {
     out.gain.setValueAtTime(gainValue, start);
   }
