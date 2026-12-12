@@ -466,7 +466,16 @@ const {
     // ---- 技巧 ----
     {
       group: '技巧（A1–A6、A10）',
-      id: 'a2', title: 'A2 揉弦：无 vs 有', note: 'A = 干长音；B = 5.5 Hz / 40 音分，拨弦后 150 ms 起振、120 ms 渐入。听三件事：起振是不是「拨完停一下再揉」、起伏有没有机械的正弦感、音量有没有跟着一起呼吸。',
+      id: 'a2onset', title: 'A2 起振（同一音两次，专门听第一下）', note: '同一个音弹两次，间隔 1.3 s，只为了让「起振那一下」听清楚。A = 干长音；B = 揉弦。重点听 B 的第一个周期有没有「呲」或台阶感——渐入必须是线性的，原来那条从 0.0001 指数涨到 40 音分的斜坡，最后 20 ms 会猛跳 31 音分。',
+      a: [{ midi: 62, seconds: 1.2, sustain: true }, { midi: 62, seconds: 1.2, sustain: true, delay: 1.3 }],
+      b: [
+        { midi: 62, seconds: 1.2, sustain: true, vibrato: { rate_hz: 5.5, depth_cents: 40 } },
+        { midi: 62, seconds: 1.2, sustain: true, delay: 1.3, vibrato: { rate_hz: 5.5, depth_cents: 40 } }
+      ]
+    },
+    {
+      group: '技巧（A1–A6、A10）',
+      id: 'a2', title: 'A2 揉弦：无 vs 有', note: 'A = 干长音；B = 5.5 Hz / 40 音分，拨弦后 150 ms 起振、120 ms 线性渐入。听三件事：起振是不是「拨完停一下再揉」、起伏有没有机械的正弦感、音量有没有跟着一起呼吸。',
       a: { midi: 62, seconds: 1.8, sustain: true },
       b: { midi: 62, seconds: 1.8, sustain: true, vibrato: { rate_hz: 5.5, depth_cents: 40 } }
     },

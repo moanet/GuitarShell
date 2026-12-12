@@ -922,8 +922,6 @@ export function createSampledNote(context, library, {
     const lfo = context.createOscillator();
     const depthGain = context.createGain();
     lfo.type = 'sine';
-    // 相位也错开一点，同一段里每个音的揉弦不从同一点起步。
-    const phase = tremoloNoise(midiNumber, start * 13);
     lfo.frequency.setValueAtTime(rate, vibStart);
     // 逐周期速率漂移：±(VIBRATO_RATE_JITTER / rate) 左右，听感上是「手上的速度本来就不匀」。
     let cycle = 0;
@@ -932,10 +930,12 @@ export function createSampledNote(context, library, {
       const drift = (tremoloNoise(cycle, midiNumber) - 0.5) * 2;
       lfo.frequency.linearRampToValueAtTime(rate + drift * VIBRATO_RATE_JITTER, t);
     }
-    depthGain.gain.setValueAtTime(0.0001, vibStart);
-    depthGain.gain.exponentialRampToValueAtTime(depth, rampEnd);
+    // 渐入必须是线性：从 0.0001 到 40 音分做指数斜坡，前 90 ms 只有 1.6 音分，
+    // 最后 20 ms 却猛跳 31 音分 —— 那不是渐入，是一个半音级的台阶，听感就是「呲」。
+    depthGain.gain.setValueAtTime(0, vibStart);
+    depthGain.gain.linearRampToValueAtTime(depth, rampEnd);
     depthGain.gain.setValueAtTime(depth, fadeStart);
-    depthGain.gain.exponentialRampToValueAtTime(0.0001, end);
+    depthGain.gain.linearRampToValueAtTime(0, end);
     lfo.connect(depthGain);
     depthGain.connect(source.detune);
 
@@ -944,25 +944,26 @@ export function createSampledNote(context, library, {
     const wanderGain = context.createGain();
     wander.type = 'sine';
     wander.frequency.setValueAtTime(0.66 + (midiNumber % 5) * 0.07, vibStart);
-    wanderGain.gain.setValueAtTime(0.0001, vibStart);
-    wanderGain.gain.exponentialRampToValueAtTime(depth * VIBRATO_WANDER, rampEnd);
+    wanderGain.gain.setValueAtTime(0, vibStart);
+    wanderGain.gain.linearRampToValueAtTime(depth * VIBRATO_WANDER, rampEnd);
     wanderGain.gain.setValueAtTime(depth * VIBRATO_WANDER, fadeStart);
-    wanderGain.gain.exponentialRampToValueAtTime(0.0001, end);
+    wanderGain.gain.linearRampToValueAtTime(0, end);
     wander.connect(wanderGain);
     wanderGain.connect(source.detune);
 
     // 音量与音高同步起伏（同一条 LFO，相位一致），约 ±1.5 dB。
     if (vibGain) {
       const volDepth = context.createGain();
-      volDepth.gain.setValueAtTime(0.0001, vibStart);
-      volDepth.gain.exponentialRampToValueAtTime(VIBRATO_VOLUME, rampEnd);
+      volDepth.gain.setValueAtTime(0, vibStart);
+      volDepth.gain.linearRampToValueAtTime(VIBRATO_VOLUME, rampEnd);
       volDepth.gain.setValueAtTime(VIBRATO_VOLUME, fadeStart);
-      volDepth.gain.exponentialRampToValueAtTime(0.0001, end);
+      volDepth.gain.linearRampToValueAtTime(0, end);
       lfo.connect(volDepth);
       volDepth.connect(vibGain.gain);
     }
 
-    lfo.start(Math.max(start, vibStart - period * phase));
+    // 从零相位（sin 0 = 0、正在向上）起步：深度为 0 时起步，第一下不会是一记跳变。
+    lfo.start(vibStart);
     lfo.stop(end + 0.03);
     wander.start(vibStart);
     wander.stop(end + 0.03);

@@ -292,13 +292,20 @@ test('S3-A2 揉弦：150 ms 后起振，速率 5–6 Hz，深度 35–50 音分'
   );
 
   const depthGain = ctx.made.gains.find((node) =>
-    node.gain.calls.some((call) => call[0] === 'exp' && call[1] >= 35 && call[1] <= 50)
+    node.gain.calls.some((call) => call[0] === 'lin' && call[1] >= 35 && call[1] <= 50)
   );
   assert.ok(depthGain, '深度要落在 35–50 音分');
   const firstAt = depthGain.gain.calls.find((call) => call[0] === 'set')[2];
   assert.ok(Math.abs(firstAt - 0.15) < 1e-6, '起振时间应是 150 ms，实际 ' + firstAt);
-  const reach = depthGain.gain.calls.find((call) => call[0] === 'exp');
+  const reach = depthGain.gain.calls.find((call) => call[0] === 'lin' && call[1] >= 35);
   assert.ok(Math.abs(reach[2] - 0.27) < 1e-6, '120 ms 渐入：0.15 + 0.12 = 0.27');
+  assert.equal(
+    depthGain.gain.calls.filter((call) => call[0] === 'exp').length,
+    0,
+    '渐入不能用指数斜坡：从 0.0001 涨到 40 会在最后 20 ms 猛跳 31 音分，听起来就是「呲」'
+  );
+  // 从零相位起步：LFO 必须在起振点对齐，不能提前半截进来。
+  assert.ok(Math.abs(lfo.startArgs - 0.15) < 1e-6, 'LFO 从起振点零相位起步，实际 ' + lfo.startArgs);
 });
 
 test('S3-A2 揉弦：音量同步起伏走独立一级 gain，不动音符包络', () => {
@@ -306,12 +313,12 @@ test('S3-A2 揉弦：音量同步起伏走独立一级 gain，不动音符包络
   const library = ensureVoiceLibrary(ctx, 'acoustic');
   createSampledNote(ctx, library, { at: 0, midi: 62, seconds: 1.8, sustain: true, vibrato: { rate_hz: 5.5, depth_cents: 40 } });
   const vol = ctx.made.gains.find((node) =>
-    node.gain.calls.some((call) => call[0] === 'exp' && Math.abs(call[1] - 0.16) < 1e-9)
+    node.gain.calls.some((call) => call[0] === 'lin' && Math.abs(call[1] - 0.16) < 1e-9)
   );
   assert.ok(vol, '±1.5 dB 的音量起伏要有自己的一级 gain（约 0.16 线性幅度）');
   const base = vol.gain.calls.find((call) => call[0] === 'set');
   assert.ok(Math.abs(base[2] - 0.15) < 1e-6, '音量起伏和音高起伏同时起振（150 ms）');
-  const reach = vol.gain.calls.find((call) => call[0] === 'exp');
+  const reach = vol.gain.calls.find((call) => call[0] === 'lin');
   assert.ok(Math.abs(reach[1] - 0.16) < 1e-9 && Math.abs(reach[2] - 0.27) < 1e-6, '渐入 120 ms 后到 0.16');
   // 音符包络（out.gain）不能被揉弦动过：它仍然只做衰减与释放。
   const outCalls = ctx.made.gains[0].gain.calls;
@@ -335,16 +342,12 @@ test('S3-A2 揉弦：与推弦同音时推弦优先，揉弦在推弦落定之�
   });
   // 推弦 0.10 起推、0.18 滑完 → 0.28 落定 → 揉弦 0.34 起振（LFO 相位可能提前不到一个周期）。
   const depthGain = ctx.made.gains.find((node) =>
-    node.gain.calls.some((call) => call[0] === 'exp' && call[1] >= 35 && call[1] <= 50)
+    node.gain.calls.some((call) => call[0] === 'lin' && call[1] >= 35 && call[1] <= 50)
   );
   const onset = depthGain.gain.calls.find((call) => call[0] === 'set')[2];
   assert.ok(Math.abs(onset - 0.34) < 1e-6, '揉弦起振 ' + onset);
   const lfo = ctx.made.oscillators[0];
-  const period = 1 / 5.5;
-  assert.ok(
-    lfo.startArgs >= 0.34 - period - 1e-9 && lfo.startArgs <= 0.34 + 1e-9,
-    'LFO 相位偏移不超过一个周期，实际 ' + lfo.startArgs
-  );
+  assert.ok(Math.abs(lfo.startArgs - 0.34) < 1e-6, 'LFO 在推弦落定后零相位起步，实际 ' + lfo.startArgs);
 });
 
 test('S3-A2 揉弦：太短的音符不硬塞揉弦', () => {
