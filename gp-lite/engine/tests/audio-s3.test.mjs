@@ -184,19 +184,19 @@ function fakeContext(sampleRate = 48000) {
   return ctx;
 }
 
-test('S3-A1 推弦：推高是 60–120 ms 的指数 glide，起点带拨片噪声', () => {
+test('S3-A1 推弦：推高是 120–200 ms 的指数 glide，起点带拨片噪声', () => {
   const events = bendEvents([[0, 0], [30, 4], [60, 4]]);
   assert.equal(events.length, 1);
   const bend = events[0].bends[0];
   assert.equal(bend.kind, 'bend');
   assert.equal(bend.mode, 'glide');
-  assert.ok(bend.glideSeconds >= 0.06 && bend.glideSeconds <= 0.12, 'glide ' + bend.glideSeconds);
+  assert.ok(bend.glideSeconds >= 0.12 && bend.glideSeconds <= 0.2, 'glide ' + bend.glideSeconds);
   assert.equal(bend.touch, 'bend', '推高起点要补一记拨片噪声');
   assert.equal(bend.midi, events[0].midi + 2);
 
   const runtime = materializeEventForTempo(events[0], 90);
   assert.ok(
-    runtime.bends[0].glideSeconds >= 0.06 && runtime.bends[0].glideSeconds <= 0.12,
+    runtime.bends[0].glideSeconds >= 0.12 && runtime.bends[0].glideSeconds <= 0.2,
     '循环换 tempo 后 glide 仍在窗口内'
   );
 
@@ -212,7 +212,7 @@ test('S3-A1 推弦：推高是 60–120 ms 的指数 glide，起点带拨片噪�
   const ramp = main.playbackRate.calls.find((call) => call[0] === 'exp');
   assert.ok(ramp, '推高要用指数斜坡，不能是硬切');
   const rampSpan = ramp[2] - runtime.bends[0].atSeconds;
-  assert.ok(rampSpan > 0.06 && rampSpan < 0.13, '斜坡时长 ' + rampSpan);
+  assert.ok(rampSpan > 0.12 && rampSpan < 0.21, '斜坡时长 ' + rampSpan);
   assert.equal(ctx.made.sources.length, 2, '主音 + 一记拨片噪声');
   assert.ok(ctx.made.filters.some((filter) => filter.frequency.calls.some((call) => call[1] === 1100)));
 });
@@ -244,9 +244,9 @@ test('S3-A1 推弦：释放回落 80–150 ms，音量同步下行', () => {
   const events = bendEvents([[0, 4], [30, 4], [45, 0]]);
   const release = events[0].bends.find((bend) => bend.kind === 'release');
   assert.ok(release, '必须有释放段');
-  assert.ok(release.glideSeconds >= 0.08 && release.glideSeconds <= 0.15, '释放 ' + release.glideSeconds);
+  assert.ok(release.glideSeconds >= 0.1 && release.glideSeconds <= 0.18, '释放 ' + release.glideSeconds);
   const runtime = materializeEventForTempo(events[0], 90);
-  assert.ok(runtime.bends.find((bend) => bend.kind === 'release').glideSeconds >= 0.08);
+  assert.ok(runtime.bends.find((bend) => bend.kind === 'release').glideSeconds >= 0.1);
 
   const ctx = fakeContext();
   const library = ensureVoiceLibrary(ctx, 'acoustic');

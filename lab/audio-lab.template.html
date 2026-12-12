@@ -466,17 +466,17 @@ const {
     // ---- 技巧 ----
     {
       group: '技巧（A1–A6、A10）',
-      id: 'a1', title: 'A1 推弦（推高：指数滑音 90 ms）', note: '0.45s 起推，90 ms 指数斜坡到 +2 半音（60–120 ms 窗口），起点叠一记 9 ms、带通 1.1 kHz 的拨片噪声压掉合成器味。',
-      a: { midi: 62, seconds: 1.5 },
-      b: { midi: 62, seconds: 1.5, bends: [{ atSeconds: 0.45, midi: 64, kind: 'bend', mode: 'glide', glideSeconds: 0.09, touch: 'bend' }] }
+      id: 'a1', title: 'A1 推弦（推高：指数滑音 180 ms）', note: '0.10s 起推，180 ms 指数斜坡到 +2 半音，之后一直停在推高后的音高。起点叠一记 9 ms、带通 1.1 kHz 的拨片噪声压掉合成器味——重点是「顶上去了」不是「跳上去了」。',
+      a: { midi: 62, seconds: 1.2 },
+      b: { midi: 62, seconds: 1.2, bends: [{ atSeconds: 0.1, midi: 64, kind: 'bend', mode: 'glide', glideSeconds: 0.18, touch: 'bend' }] }
     },
     {
       group: '技巧（A1–A6、A10）',
-      id: 'a1pre', title: 'A1 预推弦 + 释放', note: '起音直接就在 +2 半音（没有向上滑音、不补拨片噪声），0.9s 起 120 ms 回落原位，音量同步压到 72%。',
-      a: { midi: 62, seconds: 1.5 },
-      b: { midi: 62, seconds: 1.5, bends: [
+      id: 'a1pre', title: 'A1 预推弦 + 释放', note: '起音直接就在 +2 半音（没有向上滑音、不补拨片噪声），0.8s 起 160 ms 回落原位，音量同步压到 72%。',
+      a: { midi: 62, seconds: 1.1 },
+      b: { midi: 62, seconds: 1.1, bends: [
         { atSeconds: 0, midi: 64, kind: 'prebend', mode: 'step', glideSeconds: 0 },
-        { atSeconds: 0.9, midi: 62, kind: 'release', mode: 'glide', glideSeconds: 0.12 }
+        { atSeconds: 0.8, midi: 62, kind: 'release', mode: 'glide', glideSeconds: 0.16 }
       ] }
     },
     {
