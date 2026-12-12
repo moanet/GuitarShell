@@ -611,6 +611,12 @@ const {
     },
     {
       group: '连音（A8）',
+      id: 'a8s4', title: 'A8 滑弦（十六分间隙 ≈120ms，+2 品）', note: '真实谱面里最常见的紧情形：间隙 0.167 s、只滑 2 品，glide 0.125 s（间隙的 75%）。A = 62 → 64 相隔 0.167 s 各拨一次；B = 一次滑过去。听这两品之间还听不听得见过渡，还是已经等于跳音。',
+      a: [{ midi: 62, seconds: 1.0 }, { midi: 64, seconds: 0.9, delay: 0.167 }],
+      b: { midi: 62, seconds: 1.0, bends: [{ atSeconds: 0.042, midi: 64, glideSeconds: 0.125 }] }
+    },
+    {
+      group: '连音（A8）',
       id: 'a8s3', title: 'A8 滑弦（大跨度 +7 品，分段）', note: '真实谱面里最远一处是 7 半音。B 走分段滑（每段约 1.5 半音），听高把位那一段会不会发薄。',
       a: [{ midi: 62, seconds: 1.2 }, { midi: 69, seconds: 1.0, delay: 0.5 }],
       b: { midi: 62, seconds: 1.4, bends: [{ atSeconds: 0.275, midi: 69, glideSeconds: 0.225 }] }
