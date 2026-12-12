@@ -1,5 +1,5 @@
 // 改版本时两处同步：这里 + js/services/app/version.js（SW 是 classic script，无法 import）
-const APP_VERSION = '0.3.1';
+const APP_VERSION = '0.3.2';
 // r3：0.2.0 服务层按功能域拆分，旧缓存路径全部失效，强制重建。
 const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r3';
 
