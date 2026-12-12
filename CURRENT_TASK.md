@@ -1,31 +1,49 @@
-# CURRENT_TASK-0.3.4-released-audio-wrap
+# CURRENT_TASK
 
-- **状态**：**无进行中阶段**（2026-12-12）。音频专项 `0.3.x` 已全部收口，`0.3.4` 已发布并装真机；下一轮方向待规划，起新档前先定规格。
-- **最新正式版**：`0.3.4` / `versionCode 155`（2026-12-12 发布，tag `v0.3.4`，Release `479343529`，asset `869463739`）
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md](docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md)（S5 四项随 `0.3.4` 发布归档）
-- **依据**：[docs/GP_AUDIO_ISSUES.md](docs/GP_AUDIO_ISSUES.md)（音频专项计划，已全部执行完毕，2026-12-12 冻结，只作历史参考）、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **状态**：待立项（`0.3.4` 已于 2026-12-12 发布，上一档已归档；音频专项 `0.3.x` 完结，下一轮方向待定）
+- **基线**：`0.3.4` / `versionCode 155`（2026-12-12 已发布，tag `v0.3.4`，Release `479343529`）
+- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md](docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md)
+- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 
-## 音频专项收尾状态（S0–S5）
+> `docs/GP_AUDIO_ISSUES.md` 已于 2026-12-12 冻结，只作历史口径参考；新的音频改动另起任务档，并把口径写进本文件。
 
-| 阶段 | 内容 | 版本 | 位置 |
-| --- | --- | --- | --- |
-| S0 | 试听台增强（吸顶 + 场景骨架） | 不占版本位 | `57872c8` |
-| S1 | L0 音频链路 + A7a 去 0.5 s 全局截断 + A0 四音色采样库 + A9 音色 UI 迁移 | `0.3.0` | 归档 `CURRENT_TASK-0.2.9-dev-audio.md` |
-| S2 | A6 泛音 + A5 震音 + A10 装饰音 | `0.3.1` | 归档 `CURRENT_TASK-0.3.0-dev-audio-s2.md` |
-| S3 | A10b 装饰音被吞 + A1 推弦 + A2 揉弦 + A12 非延音音包络 | `0.3.2` | 归档 `CURRENT_TASK-0.3.1-dev-audio-s3.md` |
-| S4 | A8 击弦 / 勾弦 / 滑弦 | `0.3.3` | 归档 `CURRENT_TASK-0.3.2-dev-audio-s4.md` |
-| S5 | A7b 琶音延音 + A3 Let Ring + A4 Ghost 弱化 + A11 双轨双音色核对 | `0.3.4` | 归档 `CURRENT_TASK-0.3.3-dev-audio-s5.md` |
+## 本档目标
 
-## 遗留观察（已记录，未动代码）
+（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
 
-1. `libraryCache` 只增不减（无 LRU 逐出）：四套音色全切过会累积 32.4 MB。双轨常态只常驻选中的两套（最坏 19.7 MB），不影响当前判定。若以后要长期驻留多套，再考虑按「最近使用两套」逐出。
-2. 切音色后起播要同步渲染新库（电钢 596 ms / 电吉他 362 ms），真机上秒级内可感知。若觉得碍事，可在 `setPairVoice` 里加一次静默预渲。
-3. Ghost 在现有三份真实谱面里 0 处，只有试听台与单测覆盖；以后拿到带 ghost 的谱面再补真机听感。
+## 阶段任务表
 
-## 起新档的口径（沿用）
+| ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| — | 待立项 | — | — | — | — |
 
-- 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，你亲耳通过后才出 dev 包；试听台复现不了的才直接出 dev 包。
-- 每完成一段立即推 dev；未经你真机验收的构建始终保持 dev 版号。
-- 正式版发布前你真机验收；「打包正式版」≠ 发布授权。
-- 发布手法：GitHub API + `HttpClient` 流式上传；Release 标题只有 `vX.Y.Z`，说明只有「新增 / 修复 / 变更」三段，基线只取上一稳定版。
-- 回归：`node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **252 项全过**）→ `npm run build:gp-lite` → `npm run build:audio-lab` → `npm run check`。
+> 规则：一行一个可独立验收的任务；验收列必须写成可观察的现象或可跑的断言，不写「优化一下」「看着顺」；完成即在状态列写「已完成」并附提交 hash 与关键证据。
+
+## 已定口径
+
+（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+
+## 技术落点
+
+（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+
+## 边界
+
+- **发布硬门槛（最高优先级）**：
+  1. 「打包正式版」只等于 `npm run apk:release` 出包 + 把 `dist/GuitarShell-<版本>.apk` 交给用户，**到此为止**；推 `main`、打 tag、建 Release、publish 一步都不许做。
+  2. 出包后必须由用户本人把该包装到真机上实测；助手 adb 安装、截图、日志、自动化测试都不算验收（除非用户当轮明确说「不用再实测」）。
+  3. 用户本人实测通过后，还需要**当轮明确说出「发布 / 发正式版 / 可以发」**；验收通过本身不构成发布授权。
+  4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
+  5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
+- **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
+- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
+- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改。
+
+## 回归与发布口径
+
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
+- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
+- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包（见上一档归档）。
+- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **252 项**）必须通过。
+- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
+- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，再重建空的 `CURRENT_TASK.md`。
