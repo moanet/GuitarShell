@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.4-dev-score-playback-ui
 
-- **状态**：**代码收口，待你真机验收**（A / B / C / D 四批全部完成并推 `dev`，单测 253 项 + `npm run check` 通过；统一 dev 包已出：`dist\dev\GuitarShell-dev-20261212-2055-600d0fa.apk`。本机当前无 adb 设备，未安装）
+- **状态**：**E 批代码完成，待出统一 dev 包并真机验收**（A / B / C / D 已由你真机验收通过；E 批两条 UI 按你拍板的方案 B 落地，CDP 计算样式 + 深浅 / 320 宽截图验证通过，单测 253 项 + `npm run check` 通过；统一 dev 包待出。旧包 `dist\dev\GuitarShell-dev-20261212-2055-600d0fa.apk` 只含 A–D，**不含 E 批**）
 - **基线**：`0.3.4` / `versionCode 155`（2026-12-12 已发布，tag `v0.3.4`，Release `479343529`）
 - **目标版本**：`0.3.5`（构建前锁定，不预占）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md](docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md)
@@ -10,9 +10,9 @@
 
 ## 本档目标
 
-把「谱面播放不好用」这一组问题收掉：带反复与 To Coda 的谱能按谱面意图完整播完（现在会整段漏播且点不动），双轨同屏时两行都看得全、当前行在视口中部播放，特殊调弦提示只在轨首标一次，BPM 步进键不再乱跑，开关节拍器不打断演奏，主 Tab 从顶部挪到底部。
+把「谱面播放不好用」这一组问题收掉：带反复与 To Coda 的谱能按谱面意图完整播完（现在会整段漏播且点不动），双轨同屏时两行都看得全、当前行在视口中部播放，特殊调弦提示只在轨首标一次，BPM 步进键不再乱跑，开关节拍器不打断演奏，主 Tab 从顶部挪到底部；E 批再收两条真机 UI 意见——logo 栏底色与状态栏 / 搜索栏三段对齐，底栏 Tab 去边框去填充、选中加粗 + 文字下短横。
 
-**目标版本**：`0.3.5`；按 A → B → C → D 四批推进，中途不出 dev 包（代码按批推 dev），四批全部完成、单测与回归通过后**统一出一个 dev 包**给你验。
+**目标版本**：`0.3.5`；按 A → B → C → D → E 五批推进，中途不出 dev 包（代码按批推 dev），五批全部完成、单测与回归通过后**统一出一个 dev 包**给你验（E 批与 A–D 同一个包，不单独出包）。
 
 ## 阶段任务表
 
@@ -23,7 +23,9 @@
 | B2 | 双轨整对可见 + 播放跟随居中（原 #1b / #2） | P1 | 双轨播放时 A 行与 B 行作为整体保持可见，B 轨底部符尾不再被裁；当前行稳定在视口中部 | ① 双轨同屏播放全程，B 轨每行底部符尾完整（逐行截屏核对）；② 当前行落在视口 45%–55% 区间；③ 开头与结尾 1–2 行不强行居中（不许出现大片空白）；④ 单轨同样居中，不来回抖 | 已完成（`f05b6a9`）：393 宽双轨整对高 370–428 px、跟随按整对居中、首尾夹取不回弹；截图确认 A/B 行完整 |
 | C1 | BPM −/+ 位置不再漂移（原 #4） | P2 | BPM 位数变化、`原速` 出现或消失，都不改变 −/+ 的位置与热区 | ① 84 → 100 → 30 连续点击，两键屏幕坐标位移 0 px（DOM 断言）；② `原速` 出现/消失不影响两键坐标；③ 连点 20 次不误触相邻控件；④ `原速` 仍可点 | 已完成（`bba995f`）：BPM 文本定宽 50 px + 等宽数字，`原速` 改 visibility 占位（宽 26 px 常驻），chip 宽度恒定 |
 | C2 | 开关节拍器不打断播放（原 #5） | P2 | 播放中开关节拍器不暂停、位置连续，只在下一拍起响或立即停响 | ① 播放中打开：不暂停、位置连续、下一拍起响；② 播放中关闭：click 立即停、音符不受影响；③ 变拍号处与逐步加速开启时仍对齐；④ 预节拍（count-in）行为不变 | 已完成（`bba995f`）：click 拆成独立 `AudioScheduler`，音符排程 `click:false`；切换只重建 click（当前 tick 接回，count-in 期间挂在正式开播时刻）；逐步加速的下一遍速度同步传到 click 排程；和弦谱走整条重建 |
-| D | 顶部 Tab 移到底部（原 #6） | P3 | 四个主 Tab 固定在底部导航，头部只留品牌 / 版本 / 设置；进入阅读全屏与 GP-lite 播放页时**自动隐藏**底栏，退出即恢复 | ① 底栏含 `env(safe-area-inset-bottom)`，360×900 与 390 宽下不压内容、无横条；② 进入阅读全屏 / GP-lite 播放页底栏自动消失，返回后自动恢复，不出现空占位、不做手动开关；③ 页面切换、返回手势、底部弹层不冲突；④ `UI_DESIGN_SPEC` 页面外壳章节同步改完 | 已完成（`e470cbd`）：底栏 360 宽四格各 80 px、320 宽各 70 px 单行不溢出（`scrollWidth` 无横向溢出、页高正好 900）；`reader-immersive` 下底栏 `display:none` 且主区自动长高 50 px；规范 3.1 / 3.1.1 / D1 / Toast / 第 13 节同步 |
+| D | 顶部 Tab 移到底部（原 #6） | P3 | 四个主 Tab 固定在底部导航，头部只留品牌 / 版本 / 设置；进入阅读全屏与 GP-lite 播放页时**自动隐藏**底栏，退出即恢复 | ① 底栏含 `env(safe-area-inset-bottom)`，360×900 与 390 宽下不压内容、无横条；② 进入阅读全屏 / GP-lite 播放页底栏自动消失，返回后自动恢复，不出现空占位、不做手动开关；③ 页面切换、返回手势、底部弹层不冲突；④ `UI_DESIGN_SPEC` 页面外壳章节同步改完 | 已完成（`e470cbd`）：底栏 360 宽四格各 80 px、320 宽各 70 px 单行不溢出（`scrollWidth` 无横向溢出、页高正好 900）；`reader-immersive` 下底栏 `display:none` 且主区自动长高 50 px；规范 3.1 / 3.1.1 / D1 / Toast / 第 13 节同步。**真机验收通过**（2026-12-12，用户原话「BCD，都没有问题」） |
+| E1 | logo 栏三段底色对齐（真机 UI 意见 1） | P2 | 顶部状态栏、logo 品牌行、下方搜索筛选栏底色一致，logo 栏不再比状态栏亮 / 暖一档；乐谱库页三段连成一条微微抬起的顶栏，搜索栏整体上抬、把空间让给谱卡列表 | ① 深 / 浅主题下头部、`.filter-bar`、原生状态栏三者同色 `--surface-deep`（deep `#181512` / light `#F8F2E8`），CDP 计算样式一致；② 乐谱库页头部与筛选栏之间无分隔线（`body.tab-reader` 去头部下边框），其他 Tab 保留头部下边框；③ 顶部 primary 暖光移除，不再盖在 logo 栏上；④ 筛选栏收紧（`padding 8px 12px 10px`、`gap 6`，回收约 8 px 纵向空间），搜索框 / chips 热区不缩；⑤ 原生 `MainActivity` 状态栏、splash WebView 背景、`styles.xml` 启动主题、`splash.html` 同步同色，冷启动无台阶；⑥ 393×852 深 / 浅 + 320 宽截图核对 | 代码完成待出包：CDP 实测 header/filter/tabbar 均 `rgb(24,21,18)`、header 边框透明、filter padding `8px 12px 10px`；浅色同色 `#F8F2E8`；节拍器页 `body.tab-reader` 移除后头部下边框恢复 `rgb(44,38,34)`；原生色值待真机确认 |
+| E2 | 底栏 Tab 去边框、选中加粗 + 短横（真机 UI 意见 2） | P2 | 底栏去掉描边与选中填充；默认 muted 500，选中 heading 700 加粗，文字下方 16×2 accent 短横；底栏底色与顶栏一致 | ① 四个 Tab 无 border / 无背景填充 / 无胶囊圆角；② 选中项 `color:--heading`、`font-weight:700`，`::before` 短横 16×2、`--primary`、居中、距底 2 px，不压文字；③ 未选中 `--muted` 500，hover 仅文字提亮；④ 热区仍由 `::after inset:-4px 0` 外扩，不小于 44；⑤ 底栏底色 `--surface-deep` 与顶栏一致；⑥ 320 宽四格各 70 px 单行不溢出，短横跟随选中项切换 | 代码完成待出包：CDP 实测选中 `rgb(243,232,214)` / 700、短横 16 px `rgb(184,123,76)`、底栏 `rgb(24,21,18)`；320 宽 `scrollWidth=clientWidth=320`；深浅截图 + 节拍器页切换截图核对 |
 
 > 规则：一行一个可独立验收的任务；验收列必须写成可观察的现象或可跑的断言，不写「优化一下」「看着顺」；完成即在状态列写「已完成」并附提交 hash 与关键证据。
 
@@ -36,7 +38,10 @@
 5. **（2026-12-12）跟随不做逐 tick 平滑**：只在越界时滚一次；双轨按「A 行 + B 行」整体算界；首尾不强行居中。滚动方式已定为**一次到位**，不加过渡动画。
 6. **（2026-12-12）底栏改造前先改规范**：先写 `UI_DESIGN_SPEC` 页面外壳章节，再动 `index.html` 与各页留白。底栏在阅读全屏与 GP-lite 播放页**自动隐藏**（已定），不是可选手动开关。
 7. **（2026-12-12）不碰音频**：音色库、包络、连音、节拍器音色与音量一律不动；C2 只改调度时机。
-8. **（2026-12-12）代码按批推 dev，包只出一次**：每批完成即提交并推 `dev`（不攒批量），但**中途不打 dev 包**；四批全过、`npm run check` 与单测通过后统一出 1 个 dev 包给你真机验，验过再谈正式版。
+8. **（2026-12-12）代码按批推 dev，包只出一次**：每批完成即提交并推 `dev`（不攒批量），但**中途不打 dev 包**；五批全过、`npm run check` 与单测通过后统一出 1 个 dev 包给你真机验，验过再谈正式版。
+9. **（2026-12-12，E 批配色拍板）选方案 B：统一到 `--surface-deep`**：头部 / 原生状态栏 / 乐谱库筛选栏同色（deep `#181512`、light `#F8F2E8`），顶栏与搜索栏连成一条微微抬起的顶栏；不采用全 `--bg0` 扁平方案 A。同时移除 `html,body` 顶部 primary 暖光（它正好盖在 logo 栏上造成色差）。
+10. **（2026-12-12，E 批底栏拍板）选效果图方案 B：加粗 + 短横**：去边框 / 去填充，默认 14/500 muted，选中 14/700 heading + 文字下方 16×2 accent 短横；底栏底色与顶栏一致（`--surface-deep`）。搜索栏整体上抬（`.filter-bar` 收紧到 `8px 12px 10px`、gap 6），把空间让给谱卡列表。
+11. **（2026-12-12，E 批范围）**：E 批与 A–D **同一个 dev 包**，不单独出包；GP-lite 播放页顶部仍是 bg0 透明 topbar，与新原生状态栏 surface-deep 有轻微色差（旧版 `#0E1013` 时就存在，你未提），本档不扩大范围，出包后一并说明、由你决定是否后续对齐。
 
 ## 技术落点
 
@@ -66,12 +71,21 @@
 - `css/layout.css`：`.app-header` / `.tabs`（198 起）；底部弹层与安全区。
 - `www/` 与 Android assets 由构建脚本同步，不手改。
 
+**E 批（顶栏 / 底栏视觉对齐）**
+
+- `css/layout.css`：`html,body` 背景删顶部 primary 暖光（只留左下角 success 微光 + `var(--bg0)`）；`.app-header` 背景透明 → `var(--surface-deep)`，新增 `body.tab-reader .app-header{border-bottom-color:transparent}`；`.app-tabbar` 背景 `rgba(var(--bg1-rgb),.94)` → `var(--surface-deep)`；`.tab-btn` 重写为透明底 / 无边框 / `border-radius:0` / 默认 500，`.tab-btn.active` 为 heading 700，新增 `.tab-btn.active::before`（16×2、`--primary`、居中、`bottom:2px`），`::after` 保留为 `inset:-4px 0` 不可见热区。
+- `js/main.js`：`setActiveTab()` 内 `document.body.classList.toggle('tab-reader', targetId === 'view-reader')`；`index.html` `<body class="tab-reader">` 防首屏闪烁（boot 时 `resolveInitialTab()` 会再校正，空库默认节拍器也能正确移除）。
+- `js/components/sheet-reader.js`：`.filter-bar` 由 `gap:8px;padding:12px` 收紧为 `gap:6px;padding:8px 12px 10px`，背景本就是 `var(--surface-deep)`。
+- 原生配色全部改到 surface-deep：`MainActivity.java` `applyThemeSystemBars()` 深 `Color.rgb(24,21,18)` / 浅 `Color.rgb(248,242,232)`，同文件 splash WebView 背景同步；`android/app/src/main/res/values/styles.xml` 启动主题 `windowBackground` / `background` 改 `#181512`；`android/app/src/main/assets/splash.html` 的 `--icon-bg` 深 `#181512` / 浅 `#F8F2E8`（`--snail-shell:#0E1013` 是蜗牛美术色，保留）。
+- 规范：`docs/Standard/UI_DESIGN_SPEC.md` §D1、§3.1、§3.1.1、§3.2、§13 已同步（`docs/` 不入库，仅本地）。
+
 ## 风险与回退
 
 - **A 风险最高**：动的是导航展开，影响所有带反复 / D.S. / D.C. / To Coda 的谱。判断逻辑收在一个独立分支里，可单独 revert；四份真实谱 + 现有单测是护栏。
 - **B2 中**：跟随口径改动影响所有谱的滚动手感；首尾不居中是刻意保留的例外，不算 bug。
 - **C2 中高**：click 从主排程里拆出来后，要与变拍号、逐步加速、预节拍逐一核对，漏一处就会「打不在点上」。
 - **D 中**：全局外壳，所有页面截图与 360×900 回归都要重跑。
+- **E 低-中**：纯样式 + 原生色值，不碰逻辑；风险点在原生状态栏 / 启动主题色值需真机确认（浏览器看不到系统栏），以及底栏短横与文字间距在真机字体缩放下的观感；回退按文件独立 revert 即可。
 
 ## 边界
 
@@ -87,11 +101,11 @@
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；B2 与 D 触及视口、断点与全局外壳，升级到两组 + 真机 390 宽实测。
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；B2 与 D 触及视口、断点与全局外壳，升级到两组 + 真机 390 宽实测。**E 批触及全局外壳与原生状态栏配色**，浏览器侧已升级为 393×852 深 / 浅 + 320 宽边界 + 其他 Tab 切换核对，原生色值与真机观感待真机验收。
 - 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
 - 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包（见上一档归档）；本档不涉及。
 - 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **253 项**）必须通过。
-- dev 包只在四批全部完成后统一出 1 个（`npm run apk:dev`）；中途不出包。未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
+- dev 包只在五批全部完成后统一出 1 个（`npm run apk:dev`）；中途不出包。未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
 - 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md`，再重建空的 `CURRENT_TASK.md`。
 
 ## 诊断记录（A 批依据，2026-12-12 实测）

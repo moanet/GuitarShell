@@ -180,8 +180,9 @@ html[data-theme="light"] {
 
 html, body {
   height: 100%; margin: 0;
+  /* 顶部不再铺 primary 暖光：它会让 logo 栏比状态栏 / 内容区亮一档，
+     三段底色统一为纯 --bg0；只保留左下角 success 微光作氛围 */
   background:
-    radial-gradient(1100px 620px at 78% -12%, rgba(var(--primary-rgb), var(--page-glow-primary)), transparent 62%),
     radial-gradient(900px 540px at 8% 108%, rgba(var(--success-rgb), var(--page-glow-success)), transparent 60%),
     var(--bg0);
   color: var(--txt);
@@ -199,10 +200,15 @@ body { display: flex; flex-direction: column; }
   display: flex; align-items: center; justify-content: space-between;
   flex-wrap: wrap; gap: 8px;
   padding: calc(9px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 9px calc(20px + env(safe-area-inset-left));
-  background: transparent;
+  /* 不透明纯底色：与原生状态栏（deep #181512 / light #F8F2E8）、
+     乐谱库搜索筛选栏（--surface-deep）三段同色，避免光晕透过来形成色差带 */
+  background: var(--surface-deep);
   border-bottom: 1px solid var(--line);
   position: relative; z-index: 20;
 }
+/* 乐谱库页：头部与搜索/筛选栏同色连成一条顶栏，去掉中间分隔线；
+   其他 Tab（节拍器/调音器/记录）没有筛选栏，保留头部下边框作分界 */
+body.tab-reader .app-header { border-bottom-color: transparent; }
 .brand { flex: 1 1 auto; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 9px; color: var(--heading); letter-spacing: .3px; }
 .brand-icon { width: 26px; height: 26px; object-fit: contain; border-radius: 7px; flex-shrink: 0; display: block; }
 /* W6：品牌图标改内联 SVG，颜色走 token，切主题/返回时不再换图重绘 */
@@ -246,7 +252,8 @@ body { display: flex; flex-direction: column; }
 .app-tabbar {
   flex: none;
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
-  background: rgba(var(--bg1-rgb), 0.94);
+  /* 与顶栏同一套 surface-deep，上下两条栏呼应 */
+  background: var(--surface-deep);
   border-top: 1px solid var(--line);
   position: relative; z-index: 20;
 }
@@ -255,15 +262,22 @@ body { display: flex; flex-direction: column; }
 body.reader-immersive .app-tabbar { display: none; }
 .tab-btn {
   position: relative;
-  background: rgba(var(--tint-rgb), 0.015); border: 1px solid var(--line); color: var(--muted);
-  padding: 9px 14px; border-radius: 999px; cursor: pointer; transition: 0.2s;
-  font-family: inherit; font-size: 14px; font-weight: 600; line-height: 1.2; letter-spacing: normal; white-space: nowrap;
+  /* 0.3.5 E 批：去描边 / 去填充胶囊，默认 muted 500，选中 heading 700 + 文字下短横 */
+  background: transparent; border: 0; color: var(--muted);
+  padding: 9px 14px; border-radius: 0; cursor: pointer; transition: color .2s;
+  font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: normal; white-space: nowrap;
 }
-.tab-btn::after { content: ''; position: absolute; inset: -4px 0; border-radius: inherit; }
-.tab-btn:hover { color: var(--heading); border-color: rgba(var(--primary-rgb), 0.55); }
+/* 热区仍外扩 4px（不可见），短横指示交给 ::before */
+.tab-btn::after { content: ''; position: absolute; inset: -4px 0; border-radius: 0; }
+.tab-btn:hover { color: var(--heading); }
 .tab-btn.active {
-  color: var(--on-primary); border-color: var(--primary);
-  background: var(--primary); box-shadow: none; font-weight: 700;
+  color: var(--heading); border-color: transparent;
+  background: transparent; box-shadow: none; font-weight: 700;
+}
+/* 选中短横：文字下方 16×2 accent，居中；落在 9px 下内边距内，不压文字 */
+.tab-btn.active::before {
+  content: ''; position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
+  width: 16px; height: 2px; border-radius: 1px; background: var(--primary);
 }
 @media (max-width: 380px) {
   .tabs { gap: 6px; }

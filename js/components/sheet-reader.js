@@ -90,7 +90,8 @@ const readerCSS = `
   }
   .reader-more .tool-btn .tl { font-size: 13px; }
 
-  .filter-bar { display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--surface-deep); border-bottom: 1px solid var(--line); margin: 0 auto; box-sizing: border-box; width: 100%; }
+  /* 0.3.5 E 批：与头部同色连成顶栏；收紧上下内边距与行距，把高度让给谱卡列表 */
+  .filter-bar { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px 10px; background: var(--surface-deep); border-bottom: 1px solid var(--line); margin: 0 auto; box-sizing: border-box; width: 100%; }
   .search-row { display: flex; gap: 8px; align-items: center; }
   .import-btn {
     flex: 0 0 36px; width: 36px; height: 36px; padding: 0; border-radius: 8px;
