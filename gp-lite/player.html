@@ -4363,6 +4363,13 @@ function applyDirections(measures, baseSteps, context, issues) {
     linearIndex = measureIndex;
     baseIndex = baseSteps.length;
   };
+  // 这一小节在展开后的顺序里是否还会再经过一次
+  const hasLaterPass = (measureIndex) => {
+    for (let k = baseIndex; k < baseSteps.length; k += 1) {
+      if (baseSteps[k].measure_index === measureIndex) return true;
+    }
+    return false;
+  };
   const warn = (code, message) => issues.push({ level: 'Warning', code, message });
 
   while (true) {
@@ -4413,6 +4420,9 @@ function applyDirections(measures, baseSteps, context, issues) {
         warn('direction_loop', `第 ${index + 1} 小节的 ${jump} 目标在第 ${target + 1} 小节，不是向前跳，已忽略以避免循环`);
         continue;
       }
+      // 演奏惯例：To Coda 落在反复段里时，前面几遍照常往下走，只在最后一次
+      // 经过这一小节时进尾段。否则第一遍就会跳走，反复段整段被吞掉。
+      if (linearIndex === null && hasLaterPass(index)) continue;
       if (codaJumped) {
         warn('direction_nested', `第 ${index + 1} 小节重复出现 Coda 跳转，首版只处理一次，已忽略`);
         continue;
@@ -16073,7 +16083,11 @@ function seekAtPoint(clientX, clientY) {
     Math.max(hit.box.tickStart ?? 0, (hit.box.tickEnd ?? hit.box.capacity) - 1)
   );
   const mapped = stepForMeasureLocal(hit.box.index ?? 0, local);
-  return mapped ? seekToTick(mapped.tick) : false;
+  if (!mapped) {
+    setStatus(`第 ${Number(hit.box.index ?? 0) + 1} 小节不在本遍播放顺序里`);
+    return false;
+  }
+  return seekToTick(mapped.tick);
 }
 
 let measurePointer = null;

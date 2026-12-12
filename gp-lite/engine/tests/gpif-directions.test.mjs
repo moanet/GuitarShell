@@ -25,7 +25,12 @@ function directionsXml(measures) {
   const beats = [];
   const notes = [];
   measures.forEach((spec, i) => {
-    masterBars.push(`<MasterBar><Time>4/4</Time><Bars>${i}</Bars>${directionXml(spec)}</MasterBar>`);
+    const repeat = spec.repeatStart
+      ? '<Repeat start="true" end="false" count="1"/>'
+      : spec.repeatEnd
+        ? `<Repeat start="false" end="true" count="${spec.count ?? 2}"/>`
+        : '';
+    masterBars.push(`<MasterBar><Time>4/4</Time><Bars>${i}</Bars>${repeat}${directionXml(spec)}</MasterBar>`);
     bars.push(`<Bar id="${i}"><Voices>${i}</Voices></Bar>`);
     voices.push(`<Voice id="${i}"><Beats>${i}</Beats></Voice>`);
     beats.push(`<Beat id="${i}"><Rhythm ref="0"/><Notes>${i}</Notes></Beat>`);
@@ -98,6 +103,21 @@ test('Da Coda：只播放当前小节，然后向前进入 Coda', () => {
   ]);
 });
 
+test('Da Coda 落在反复段里：前面几遍照常走，最后一遍经过才进尾段', () => {
+  const { score, issues } = parseGpif(directionsXml([
+    { repeatStart: true },
+    {},
+    {},
+    { jump: 'DaCoda' },
+    {},
+    {},
+    { repeatEnd: true, count: 2 },
+    { target: 'Coda' }
+  ]));
+  assert.deepEqual(orderOf(score), [0, 1, 2, 3, 4, 5, 6, 0, 1, 2, 3, 7]);
+  assert.equal(issues.filter((issue) => issue.level === 'Warning').length, 0);
+});
+
 test('Coda 与 DoubleCoda 并存：单 Coda 是 To Coda，DoubleCoda 是尾段', () => {
   const { score, report } = parseGpif(directionsXml([
     { target: 'Segno' },
@@ -159,12 +179,19 @@ test('真实样本 Shape of my heart：D.S. 回跳后到 DoubleCoda', { skip: !e
   assert.equal(issues.filter((issue) => issue.code.startsWith('direction_')).length, 0);
 });
 
-test('真实样本 雨下一整晚：DaCoda 从第 34 小节直接进入第 69 小节', { skip: !existsSync(rain) }, async () => {
+test('真实样本 雨下一整晚：反复段播完，第二遍到第 34 小节才进 Coda', { skip: !existsSync(rain) }, async () => {
   const { score } = await importGpBytes(readFileSync(rain));
   const order = orderOf(score);
-  assert.equal(order.length, 36);
-  assert.deepEqual(order.slice(28, 36), [28, 29, 30, 31, 32, 33, 68, 69]);
-  assert.ok(!order.slice(34).includes(34));
+  assert.equal(order.length, 84);
+  // 第一遍 34 后必须接 35，不能被 To Coda 提前拽到 69
+  assert.equal(order[order.indexOf(33) + 1], 34);
+  // 第二遍（最后一次经过 34）才进尾段
+  assert.equal(order[order.lastIndexOf(33) + 1], 68);
+  assert.deepEqual(order.slice(-2), [68, 69]);
+  // 35–68 全部进过播放顺序，可定位可播放
+  for (let i = 34; i <= 67; i += 1) {
+    assert.ok(order.includes(i), `第 ${i + 1} 小节不在播放顺序里`);
+  }
 });
 
 test('真实样本 诗人的眼泪：单独 Fine 只作记号，不截断线性播放', { skip: !existsSync(tears) }, async () => {
