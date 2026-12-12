@@ -1320,7 +1320,7 @@ const { importGpBytes } = MODULES['gpif.js'];
 const { layoutTab, layoutTabPair } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
-const { buildAudioEvents, AudioScheduler } = MODULES['audio-scheduler.js'];
+const { buildAudioEvents, AudioScheduler, materializeEventForTempo } = MODULES['audio-scheduler.js'];
 const {
   fingerprintFor,
   getSession,
@@ -1354,6 +1354,7 @@ const {
   createSampledNote,
   // S2-A6：泛音走隐形第 5 套音色（近正弦 + 钟形，按音高临时渲染），不占面板、不常驻内存。
   createHarmonicNote,
+  prewarmHarmonicBuffers,
   ensureVoiceLibrary,
   getVoiceLibrary,
   getLibraryVoice,
@@ -3338,6 +3339,35 @@ async function renderVoicePeak(id, midi = 64) {
   };
 }
 
+// S2-A6 修正：把当前谱面会用到的泛音提前渲染进缓存（tone-lib 的 prewarmHarmonicBuffers）。
+// 渲染放在按下播放之前，排程阶段只查表——否则同一和弦的后一个音会被前一条 buffer 的渲染拖迟到下一拍。
+function warmHarmonicBuffers(events, tempo) {
+  if (!audioCtx) return;
+  const specs = [];
+  for (const event of events) {
+    if (!event.harmonic) continue;
+    const midi = Number(event.midi);
+    if (!Number.isFinite(midi)) continue;
+    const runtime = materializeEventForTempo(event, tempo);
+    specs.push({
+      midi,
+      seconds: Number(runtime.durationSeconds) || 0.2,
+      velocity: Number(event.velocity) || 1
+    });
+  }
+  if (!specs.length) return;
+  const started = performance.now();
+  // 小批渲染并设 150 ms 预算：宁可少量漏预渲染（播放时按需补，仍走缓存），也不要按下播放后长时间无响应。
+  let rendered = 0;
+  for (let index = 0; index < specs.length; index += 4) {
+    rendered += prewarmHarmonicBuffers(audioCtx, specs.slice(index, index + 4));
+    if (performance.now() - started > 150) break;
+  }
+  if (rendered) {
+    console.info(`[harmonic] 预渲染 ${rendered} 条，${Math.round(performance.now() - started)} ms`);
+  }
+}
+
 function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   clearScheduler();
   lastNoteMidi = null;
@@ -3380,6 +3410,10 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     return stats;
   }, { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 });
   if (!events.length) return;
+  // S2-A6 修正：泛音 buffer 在播排程里同步渲染，单条 2 s 的 buffer 在手机上要 1 s 以上，
+  // 同一个和弦的后一个音会错过起播点、变成「先后响」。所以先把谱面里用到的泛音全部预渲染进缓存，
+  // 播放时只做查表（双音、和弦、反复段落共用同一批 buffer）。
+  warmHarmonicBuffers(events, tempo);
   scheduler = new AudioScheduler({
     context: audioCtx,
     events,

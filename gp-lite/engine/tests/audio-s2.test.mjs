@@ -13,9 +13,11 @@ import {
   HARMONIC_PARTIALS,
   HARMONIC_PING,
   TIER_PEAK,
+  createHarmonicNote,
   createSampledNote,
   ensureVoiceLibrary,
   harmonicDecayTau,
+  prewarmHarmonicBuffers,
   renderHarmonicBuffer
 } from '../proto/tone-lib.js';
 
@@ -238,6 +240,38 @@ test('S2-A5 震音：同音反复重拨、余音叠住不「哒哒」、跳过�
 
   // 只有主音：辅助音（不同 MIDI）不该出现。
   assert.ok(!ctx.made.sources.slice(1).some((hit) => Math.abs(hit.playbackRate.calls[0][1] / rate62 - 1) > 0.02), '震音只有主音，不响辅助音');
+});
+
+test('S2-A6 双音泛音：同一拍两个泛音同时起播，buffer 命中缓存不重复渲染', () => {
+  const ctx = fakeContext(48000);
+  let renders = 0;
+  const createBuffer = ctx.createBuffer;
+  ctx.createBuffer = (channels, length, rate) => {
+    renders += 1;
+    return createBuffer.call(ctx, channels, length, rate);
+  };
+  const first = createHarmonicNote(ctx, { at: 1, midi: 67, seconds: 1.5, velocity: 1 });
+  const second = createHarmonicNote(ctx, { at: 1, midi: 71, seconds: 1.5, velocity: 1 });
+  assert.ok(first && second);
+  // 两个音必须落在同一个起播时刻：差一点就是「先后响」。
+  assert.equal(first.nodes[0].startArgs[0], 1);
+  assert.equal(second.nodes[0].startArgs[0], 1);
+  assert.equal(renders, 2, '两个不同音高各渲染一条');
+
+  // 同一音高再来一次（反复段、和弦里的同音）必须命中缓存。
+  const again = createHarmonicNote(ctx, { at: 2, midi: 67, seconds: 1.5, velocity: 1 });
+  assert.ok(again);
+  assert.equal(renders, 2, '同音高同力度档同长度应复用缓存，不再渲染');
+
+  // 预渲染接口：已经缓存过的不会再渲染。
+  const warmed = prewarmHarmonicBuffers(ctx, [
+    { midi: 67, seconds: 1.5, velocity: 1 },
+    { midi: 71, seconds: 1.5, velocity: 1 }
+  ]);
+  assert.equal(warmed, 0);
+  // 新的音高才渲染，且只渲染一次。
+  assert.equal(prewarmHarmonicBuffers(ctx, [{ midi: 74, seconds: 1.5, velocity: 1 }]), 1);
+  assert.equal(prewarmHarmonicBuffers(ctx, [{ midi: 74, seconds: 1.5, velocity: 1 }]), 0);
 });
 
 test('S2-A10 装饰音：按 BPM 在 0.18–0.25 s 之间取档，不带 cut，力度收在 0.55–0.7', () => {

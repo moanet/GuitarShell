@@ -11007,23 +11007,59 @@ function renderHarmonicBuffer(context, { freq = 440, seconds = 2.4, tier = 'mf' 
   const data = buffer.getChannelData(0);
   const tau = harmonicDecayTau(f);
   const attack = 0.001; // 起音 1.0 ms：音头要「脆」，慢一点就成风琴
+  // 分音用「复数旋转 + 逐样本衰减系数」算，不再每样本调 Math.sin / Math.exp：
+  // 24 条分音 × 每样本 2 次超越函数，一条 2 s 的 buffer 就是 200 万次调用，手机上要 1 s 以上。
+  // 泛音在播排程里同步渲染时，这点耗时会让同一个和弦的后一个音错过起播点——双音泛音「先后响」的根因。
+  const oscillators = [];
+  for (const [k, amp, cents] of HARMONIC_PARTIALS) {
+    // 高次泛音衰减快 0.55 倍/阶：音头一闪的清脆都在高次，尾巴迅速回落到近乎纯音。
+    const fk = f * k * Math.pow(2, cents / 1200);
+    if (fk >= rate * 0.45) continue;
+    const w = (2 * Math.PI * fk) / rate;
+    oscillators.push({
+      re: amp,
+      im: 0,
+      cos: Math.cos(w),
+      sin: Math.sin(w),
+      decay: Math.exp(-1 / (rate * (tau / (1 + 0.55 * (k - 1)))))
+    });
+  }
+  // 0.03 s 的金属「叮」：同一套旋转，只是衰减更快、带一点起音。
+  const pings = [];
+  const pingAttack = Math.exp(-1 / (rate * 0.0012));
+  for (const [k, amp] of HARMONIC_PING) {
+    const fk = f * k * 1.0007;
+    if (fk >= rate * 0.45) continue;
+    const w = (2 * Math.PI * fk) / rate;
+    pings.push({
+      re: amp,
+      im: 0,
+      cos: Math.cos(w),
+      sin: Math.sin(w),
+      decay: Math.exp(-1 / (rate * 0.03))
+    });
+  }
+  let pingEnv = 1 - Math.exp(0);
   let peak = 0;
   for (let i = 0; i < length; i += 1) {
     const t = i / rate;
     const env = t < attack ? t / attack : 1;
     let value = 0;
-    for (const [k, amp, cents] of HARMONIC_PARTIALS) {
-      // 高次泛音衰减快 0.55 倍/阶：音头一闪的清脆都在高次，尾巴迅速回落到近乎纯音。
-      const fk = f * k * Math.pow(2, cents / 1200);
-      if (fk >= rate * 0.45) continue;
-      value += amp * Math.exp(-t / (tau / (1 + 0.55 * (k - 1)))) * Math.sin(2 * Math.PI * fk * t);
+    for (const osc of oscillators) {
+      value += osc.im;
+      const nextRe = (osc.re * osc.cos - osc.im * osc.sin) * osc.decay;
+      osc.im = (osc.re * osc.sin + osc.im * osc.cos) * osc.decay;
+      osc.re = nextRe;
     }
-    // 0.03 s 的金属「叮」：不参与主体衰减，只在音头一亮。
-    const ping = Math.exp(-t / 0.03) * (1 - Math.exp(-t / 0.0012));
-    for (const [k, amp] of HARMONIC_PING) {
-      const fk = f * k * 1.0007;
-      if (fk >= rate * 0.45) continue;
-      value += amp * ping * Math.sin(2 * Math.PI * fk * t);
+    if (pings.length) {
+      const ping = pingEnv;
+      for (const p of pings) {
+        value += p.im * ping;
+        const nextRe = (p.re * p.cos - p.im * p.sin) * p.decay;
+        p.im = (p.re * p.sin + p.im * p.cos) * p.decay;
+        p.re = nextRe;
+      }
+      pingEnv = 1 - (1 - pingEnv) * pingAttack;
     }
     data[i] = value * env;
     peak = Math.max(peak, Math.abs(data[i]));
@@ -11032,6 +11068,58 @@ function renderHarmonicBuffer(context, { freq = 440, seconds = 2.4, tier = 'mf' 
   if (peak > 1e-9) {
     const scale = target / peak;
     for (let i = 0; i < length; i += 1) data[i] *= scale;
+  }
+  return buffer;
+}
+
+// 泛音 buffer 缓存：同一个音高/力度档/时长（向上取到 0.25 s 一档）只渲染一次。
+// 双音、和弦、反复段落都靠它复用；渲染耗时不再落在「该响的那一刻」。
+const HARMONIC_CACHE_LIMIT = 64;
+const harmonicCache = new Map();
+
+function harmonicBucketSeconds(seconds) {
+  const value = Math.max(0.3, Math.min(4, Number(seconds) || 2.4));
+  return Math.min(4, Math.ceil(value * 4) / 4);
+}
+
+function harmonicCacheKey(context, freq, seconds, tier) {
+  return `${context.sampleRate}|${freq.toFixed(2)}|${tier}|${harmonicBucketSeconds(seconds).toFixed(2)}`;
+}
+
+// 提前把谱面里用到的泛音都渲染好（播放在按下播放键之前调用）。
+// 返回这一次真正渲染了几条；已经在缓存里的直接跳过。
+function prewarmHarmonicBuffers(context, specs = []) {
+  if (!context || !Array.isArray(specs)) return 0;
+  let rendered = 0;
+  for (const spec of specs) {
+    const midiNumber = Number(spec?.midi);
+    if (!Number.isFinite(midiNumber)) continue;
+    const freq = 440 * Math.pow(2, (midiNumber - 69) / 12);
+    const tier = dynamicTier(spec?.velocity ?? 1);
+    // spec.seconds 是音符时长（与 createHarmonicNote 的 seconds 同口径），buffer 尾巴由这里统一加 0.35 s。
+    const seconds = Math.min(4, Math.max(0.3, (Number(spec?.seconds) || 0.2) + 0.35));
+    const key = harmonicCacheKey(context, freq, seconds, tier);
+    if (harmonicCache.has(key)) continue;
+    const buffer = renderHarmonicBuffer(context, { freq, seconds, tier });
+    harmonicCache.set(key, buffer);
+    rendered += 1;
+    while (harmonicCache.size > HARMONIC_CACHE_LIMIT) {
+      const oldest = harmonicCache.keys().next().value;
+      harmonicCache.delete(oldest);
+    }
+  }
+  return rendered;
+}
+
+function cachedHarmonicBuffer(context, { freq, seconds, tier }) {
+  const key = harmonicCacheKey(context, freq, seconds, tier);
+  const hit = harmonicCache.get(key);
+  if (hit) return hit;
+  const buffer = renderHarmonicBuffer(context, { freq, seconds, tier });
+  harmonicCache.set(key, buffer);
+  while (harmonicCache.size > HARMONIC_CACHE_LIMIT) {
+    const oldest = harmonicCache.keys().next().value;
+    harmonicCache.delete(oldest);
   }
   return buffer;
 }
@@ -11051,7 +11139,7 @@ function createHarmonicNote(context, {
   const end = start + duration;
   const tier = dynamicTier(velocity);
   const freq = 440 * Math.pow(2, (midiNumber - 69) / 12);
-  const buffer = renderHarmonicBuffer(context, { freq, seconds: Math.min(4, duration + 0.35), tier });
+  const buffer = cachedHarmonicBuffer(context, { freq, seconds: Math.min(4, duration + 0.35), tier });
 
   const source = context.createBufferSource();
   source.buffer = buffer;
@@ -11100,7 +11188,7 @@ function createHarmonicNote(context, {
 }
 
 
-return { DEFAULT_VOICE_ID, VOICE_TIERS, TIER_PEAK, SUSPEND_AT, TONE_LIBRARY, getLibraryVoice, normalizeVoiceId, isLegacyVoiceId, velocityTier, dynamicTier, planVoiceBuffers, renderVoiceLibrary, getVoiceLibrary, ensureVoiceLibrary, clearVoiceLibraries, libraryStats, pickSample, createSampledNote, harmonicDecayTau, HARMONIC_PARTIALS, HARMONIC_PING, renderHarmonicBuffer, createHarmonicNote };
+return { DEFAULT_VOICE_ID, VOICE_TIERS, TIER_PEAK, SUSPEND_AT, TONE_LIBRARY, getLibraryVoice, normalizeVoiceId, isLegacyVoiceId, velocityTier, dynamicTier, planVoiceBuffers, renderVoiceLibrary, getVoiceLibrary, ensureVoiceLibrary, clearVoiceLibraries, libraryStats, pickSample, createSampledNote, harmonicDecayTau, HARMONIC_PARTIALS, HARMONIC_PING, renderHarmonicBuffer, prewarmHarmonicBuffers, createHarmonicNote };
 })();
 MODULES['tab-render-svg.js'] = (function () {
 // 六线谱渲染（TabView v0.1）：弦线、品数字、技巧记号、和弦行、和弦指法图
@@ -13094,7 +13182,7 @@ const { importGpBytes } = MODULES['gpif.js'];
 const { layoutTab, layoutTabPair } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop } = MODULES['score-viewport.js'];
 const { secondsToTick, tickToSeconds, locatePlayTick } = MODULES['tab-timeline.js'];
-const { buildAudioEvents, AudioScheduler } = MODULES['audio-scheduler.js'];
+const { buildAudioEvents, AudioScheduler, materializeEventForTempo } = MODULES['audio-scheduler.js'];
 const {
   fingerprintFor,
   getSession,
@@ -13128,6 +13216,7 @@ const {
   createSampledNote,
   // S2-A6：泛音走隐形第 5 套音色（近正弦 + 钟形，按音高临时渲染），不占面板、不常驻内存。
   createHarmonicNote,
+  prewarmHarmonicBuffers,
   ensureVoiceLibrary,
   getVoiceLibrary,
   getLibraryVoice,
@@ -15112,6 +15201,35 @@ async function renderVoicePeak(id, midi = 64) {
   };
 }
 
+// S2-A6 修正：把当前谱面会用到的泛音提前渲染进缓存（tone-lib 的 prewarmHarmonicBuffers）。
+// 渲染放在按下播放之前，排程阶段只查表——否则同一和弦的后一个音会被前一条 buffer 的渲染拖迟到下一拍。
+function warmHarmonicBuffers(events, tempo) {
+  if (!audioCtx) return;
+  const specs = [];
+  for (const event of events) {
+    if (!event.harmonic) continue;
+    const midi = Number(event.midi);
+    if (!Number.isFinite(midi)) continue;
+    const runtime = materializeEventForTempo(event, tempo);
+    specs.push({
+      midi,
+      seconds: Number(runtime.durationSeconds) || 0.2,
+      velocity: Number(event.velocity) || 1
+    });
+  }
+  if (!specs.length) return;
+  const started = performance.now();
+  // 小批渲染并设 150 ms 预算：宁可少量漏预渲染（播放时按需补，仍走缓存），也不要按下播放后长时间无响应。
+  let rendered = 0;
+  for (let index = 0; index < specs.length; index += 4) {
+    rendered += prewarmHarmonicBuffers(audioCtx, specs.slice(index, index + 4));
+    if (performance.now() - started > 150) break;
+  }
+  if (rendered) {
+    console.info(`[harmonic] 预渲染 ${rendered} 条，${Math.round(performance.now() - started)} ms`);
+  }
+}
+
 function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   clearScheduler();
   lastNoteMidi = null;
@@ -15154,6 +15272,10 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     return stats;
   }, { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 });
   if (!events.length) return;
+  // S2-A6 修正：泛音 buffer 在播排程里同步渲染，单条 2 s 的 buffer 在手机上要 1 s 以上，
+  // 同一个和弦的后一个音会错过起播点、变成「先后响」。所以先把谱面里用到的泛音全部预渲染进缓存，
+  // 播放时只做查表（双音、和弦、反复段落共用同一批 buffer）。
+  warmHarmonicBuffers(events, tempo);
   scheduler = new AudioScheduler({
     context: audioCtx,
     events,
