@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.1-dev-audio-s3
 
-- **状态**：**待开工（S3-A10b 已量测定位，未改代码）**。三项：装饰音被吞（结转，第一项）、A1 推弦、A2 揉弦
+- **状态**：**S3-A10b 已修（`2bda30e`），等真机验收**。三项：装饰音被吞（结转，第一项）、A1 推弦、A2 揉弦
 - **基线**：`0.3.1` / `versionCode 152`（2026-12-12 已发布）
 - **目标版本**：`0.3.2`（构建前锁定，不预占）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.0-dev-audio-s2.md](docs/archive/0.3.X/CURRENT_TASK-0.3.0-dev-audio-s2.md)（S2 三项随 `0.3.1` 发布归档）
@@ -62,6 +62,15 @@
 - 本档完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.1-dev-audio-s3.md`，再按 S4（`0.3.3`：A8 击弦 / 勾弦 / 滑弦）建新档。
 
 ## 执行记录（S3）
+
+### 2026-12-12 S3-A10b 修复（`2bda30e`）
+
+- 改法：`buildNoteEvents` 里把装饰音从主循环尾部提到 tie / legato 合并**之前**，对所有带 `grace` 修饰的音先无条件发一次拨弦；末尾按 tick 稳定排序。宿主音照样被并进 hammer（主音不二次拨弦），只是不再连带吞掉装饰音。
+- 实测（《世外桃源.gp》）：第 24 小节两处装饰音补回 `t=45180`（弦 5 品 0）与 `t=45540`（弦 4 品 0）；全谱 track0 的 7 处装饰音全部产出，track1 仍 3 处，合计 10 处无丢失。
+- 新增 `gp-lite/engine/tests/audio-s3.test.mjs` 3 项：宿主被击弦合并时装饰音仍拨一次且主音不二次拨弦；普通宿主只发一条装饰音；多弦同时带装饰音全部保留。
+- 回归：`node --test gp-lite/engine/tests/*.test.mjs` **230 项全过**（227 基线 + 3 新增）；`build:gp-lite` / `build:audio-lab` / `check` 均通过。
+- dev 包：`dist/dev/GuitarShell-dev-20261212-1356-2bda30e.apk`（5,204,950 字节），已装真机，等用户听感验收。
+
 
 ### 2026-12-12 S3-A10b 量测：《世外桃源.gp》第 24 小节
 
