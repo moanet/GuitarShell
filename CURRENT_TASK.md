@@ -1,7 +1,8 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.4-dev-score-playback-ui
 
-- **状态**：待立项（`0.3.4` 已于 2026-12-12 发布，上一档已归档；音频专项 `0.3.x` 完结，下一轮方向待定）
+- **状态**：**待开工**（2026-12-12 写计划，等你审阅后发令；本档尚未改动任何代码）
 - **基线**：`0.3.4` / `versionCode 155`（2026-12-12 已发布，tag `v0.3.4`，Release `479343529`）
+- **目标版本**：`0.3.5`（构建前锁定，不预占）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md](docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md)
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 
@@ -9,23 +10,68 @@
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+把「谱面播放不好用」这一组问题收掉：带反复与 To Coda 的谱能按谱面意图完整播完（现在会整段漏播且点不动），双轨同屏时两行都看得全、当前行在视口中部播放，特殊调弦提示只在轨首标一次，BPM 步进键不再乱跑，开关节拍器不打断演奏，主 Tab 从顶部挪到底部。
+
+**目标版本**：`0.3.5`；按 A → B → C → D 四批推进，每批一个 dev 包给你验，不一次打包。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项 | — | — | — | — |
+| A | 修复 `da_coda` 首遍误跳导致的整段漏播（原 #3） | P0 | 带反复 + To Coda 的谱按谱面意图播放：反复段照常播完，To Coda 只在第二遍经过时生效 | ① `雨下一整晚.gp` 的 `play_order` 由 36 步变为 **118 步**（20 + 48×2 + 2）；② 第 35–68 小节各出现 2 次；③ 首遍第 34 后接 35，第二遍第 34 后接 69；④ 四份真实谱顺序检查无变化或变化可解释；⑤ `gpif-directions.test.mjs` 全过 + 新增本谱形状用例；⑥ 点不在计划内的小节有提示、不再静默 | 未开始 |
+| B1 | 调弦提示只在轨首出现（原 #1a） | P1 | 特殊调弦只在该轨第一行标一次，后续行不再重复，也不再为它每行预留高度 | ① 单轨谱只在首行出现 1 次；双轨时 A / B 各在各自首行出现 1 次；② 第 2 行起行高比现在少 14 px，同一谱面总高下降；③ 顶栏 meta 常驻调弦标记，滚到中段仍能确认调弦 | 未开始 |
+| B2 | 双轨整对可见 + 播放跟随居中（原 #1b / #2） | P1 | 双轨播放时 A 行与 B 行作为整体保持可见，B 轨底部符尾不再被裁；当前行稳定在视口中部 | ① 双轨同屏播放全程，B 轨每行底部符尾完整（逐行截屏核对）；② 当前行落在视口 45%–55% 区间；③ 开头与结尾 1–2 行不强行居中（不许出现大片空白）；④ 单轨同样居中，不来回抖 | 未开始 |
+| C1 | BPM −/+ 位置不再漂移（原 #4） | P2 | BPM 位数变化、`原速` 出现或消失，都不改变 −/+ 的位置与热区 | ① 84 → 100 → 30 连续点击，两键屏幕坐标位移 0 px（DOM 断言）；② `原速` 出现/消失不影响两键坐标；③ 连点 20 次不误触相邻控件；④ `原速` 仍可点 | 未开始 |
+| C2 | 开关节拍器不打断播放（原 #5） | P2 | 播放中开关节拍器不暂停、位置连续，只在下一拍起响或立即停响 | ① 播放中打开：不暂停、位置连续、下一拍起响；② 播放中关闭：click 立即停、音符不受影响；③ 变拍号处与逐步加速开启时仍对齐；④ 预节拍（count-in）行为不变 | 未开始 |
+| D | 顶部 Tab 移到底部（原 #6） | P3 | 四个主 Tab 固定在底部导航，头部只留品牌 / 版本 / 设置 | ① 底栏含 `env(safe-area-inset-bottom)`，360×900 与 390 宽下不压内容、无横条；② 阅读全屏与 GP-lite 播放页隐藏底栏；③ 页面切换、返回手势、底部弹层不冲突；④ `UI_DESIGN_SPEC` 页面外壳章节同步改完 | 未开始 |
 
 > 规则：一行一个可独立验收的任务；验收列必须写成可观察的现象或可跑的断言，不写「优化一下」「看着顺」；完成即在状态列写「已完成」并附提交 hash 与关键证据。
 
 ## 已定口径
 
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+1. **（2026-12-12）先数据正确性，后视觉**：A 批未过不动 B / C / D，否则视觉调整建立在错误的播放顺序上。
+2. **（2026-12-12）`da_coda` 按 Guitar Pro 语义**：To Coda 表示「第二遍经过此处去 Coda」，首遍必须继续线性推进（含反复段）。判据不能用现有 `jumped`（本谱无 D.S./D.C. 回跳，`jumped` 恒 false），要用「这一遍是第几遍」。
+3. **（2026-12-12）seek 不再静默失败**：点到不在播放顺序里的小节要给状态提示；此项随 A 批一起收。
+4. **（2026-12-12）调弦信息不能丢**：谱面只在轨首标一次，顶栏 meta 常驻调弦标记补位。
+5. **（2026-12-12）跟随不做逐 tick 平滑**：只在越界时滚一次；双轨按「A 行 + B 行」整体算界；首尾不强行居中。
+6. **（2026-12-12）底栏改造前先改规范**：先写 `UI_DESIGN_SPEC` 页面外壳章节，再动 `index.html` 与各页留白。
+7. **（2026-12-12）不碰音频**：音色库、包络、连音、节拍器音色与音量一律不动；C2 只改调度时机。
+8. **（2026-12-12）每批完成立即推 dev**，不攒批量；每批单独出 dev 包供真机确认。
 
 ## 技术落点
 
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+**A 批（播放顺序）**
+
+- `gp-lite/engine/proto/gpif.js`：`applyDirections()`（约 995–1094）——`da_coda` / `da_double_coda` 分支（约 1044–1064）缺首遍判断；`fine`（约 1027–1028）与 `to_coda`（约 1031–1039）都带 `jumped` 前置，三者条件不一致。`buildGpPlayOrder()`（约 1096 起）负责反复展开，是 `baseSteps` 来源。
+- `gp-lite/engine/proto/play-plan.js`：`buildExplicitPlan()`（约 41 起）直接消费 `metadata.play_order`，不校验覆盖完整性，是断言入口。
+- `gp-lite/engine/pages/player.template.html`：`stepForMeasureLocal()`（约 3754–3765）找不到 step 返回 null → `seekAtPoint()`（约 3804）静默 false；`seekStatusText()`（约 3767）是提示落点。
+- 测试：`gp-lite/engine/tests/gpif-directions.test.mjs`（导航现有用例）。
+
+**B 批（布局与视口）**
+
+- `gp-lite/engine/proto/tab-render-svg.js`：`drawTuningLabel()`（约 259–268）每个 system 都画。
+- `gp-lite/engine/proto/tab-layout.js`：`tuningRowHeight = 14`（33–34）、`metrics.tuningLabel`（80、332–335）、`layoutTabPair()`（150–289，`laneGap = 10`、`pairGap = 18`）——双轨整对高度在这里成形。
+- `gp-lite/engine/proto/score-viewport.js`：`FOLLOW_EDGE_TOP = 0.18` / `FOLLOW_EDGE_BOTTOM = 0.82` / `FOLLOW_TARGET_RATIO = 1/3`（71–73）、`systemViewportState()`（约 75）、`followScrollTop()`（约 92）——需要「整对」版入参与新目标比例。
+- `gp-lite/engine/pages/player.template.html`：`updateFollow()`（约 3625–3636）、`scrollToPlayheadSystem()`（约 2732）、`followScrollTop` 调用点（约 4854）。
+
+**C 批（交互）**
+
+- `gp-lite/engine/pages/player.template.html`：BPM chip 结构（1203–1207）与样式（137–183）——`#meta-bpm-text` 无固定宽、`原速` 用 `hidden` 参与流式布局，位数与按钮增减直接顶动 −/+。
+- 同文件：`metronomeBox` change 处理器（4884–4892）里硬 `pausePlayback`；click 排程在 3383–3440 一带。
+- 「更多」面板的 `bpm-control`（774–810）是第二处入口，宽度一并检查。
+
+**D 批（外壳）**
+
+- `index.html`：`.app-header` 与 `.tabs` / `tab-btn`（39–47）。
+- `css/layout.css`：`.app-header` / `.tabs`（198 起）；底部弹层与安全区。
+- `www/` 与 Android assets 由构建脚本同步，不手改。
+
+## 风险与回退
+
+- **A 风险最高**：动的是导航展开，影响所有带反复 / D.S. / D.C. / To Coda 的谱。判断逻辑收在一个独立分支里，可单独 revert；四份真实谱 + 现有单测是护栏。
+- **B2 中**：跟随口径改动影响所有谱的滚动手感；首尾不居中是刻意保留的例外，不算 bug。
+- **C2 中高**：click 从主排程里拆出来后，要与变拍号、逐步加速、预节拍逐一核对，漏一处就会「打不在点上」。
+- **D 中**：全局外壳，所有页面截图与 360×900 回归都要重跑。
 
 ## 边界
 
@@ -41,9 +87,25 @@
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；B2 与 D 触及视口、断点与全局外壳，升级到两组 + 真机 390 宽实测。
 - 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
-- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包（见上一档归档）。
-- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **252 项**）必须通过。
+- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包（见上一档归档）；本档不涉及。
+- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **252 项**，A 批新增后同步更新）必须通过。
 - 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，再重建空的 `CURRENT_TASK.md`。
+- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md`，再重建空的 `CURRENT_TASK.md`。
+
+## 诊断记录（A 批依据，2026-12-12 实测）
+
+用 `雨下一整晚.gp`（即 m14-rain，`I:\吉他\弹指之间\雨下一整晚.gp`）解析：
+
+| 项 | 实测值 |
+| --- | --- |
+| 小节 / 轨 | 70 小节 / 2 轨（Steel Guitar、Overdriven Guitar），Capo 1，80 BPM，4/4 |
+| 反复 | 第 **21** 小节 `repeat_start` → 第 **68** 小节 `repeat_end`，`repeat_count = 2` |
+| 导航 | 第 **34** 小节 `navigation = { jump: 'da_coda' }`；第 **69** 小节 `navigation = { target: 'coda' }` |
+| 现有 `metadata.play_order` | **36 条**：`1…34, 69, 70` |
+| 应有步数 | 20（1–20）+ 48×2（21–68 两遍）+ 2（69–70）= **118** |
+
+结论：`da_coda` 分支首遍即 `startLinear(69)`，把 21–68 的反复段整段吞掉；「35–68 点不动」是同根因的第二个症状。
+
+诊断脚本（临时，未入库）：`%TEMP%\guitarshell\diag\m14-rain-plan2.mjs`、`m14-rain-nav2.mjs`、`repeat-marks.mjs`。
