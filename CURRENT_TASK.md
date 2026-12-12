@@ -58,4 +58,31 @@ S4 的连音落点机制（目标音另起采样体 + 老音让位）已通用�
 
 ## 执行记录（S5）
 
-（尚未开工）
+### 第一轮：三项实现 + 试听台出卡（2026-12-12）
+
+**量现状**（`%TEMP%\guitarshell\s5\measure-s5.mjs`，三份真实 `.gp`）：
+
+| 项 | 实测 |
+| --- | --- |
+| 琶音 | 3 处（世外桃源 1 处 5 音、Never konws tomorrow 2 处 6 音），步长 60 ms；旧口径每音各截 0.5 s，收尾是一条 0.5–0.8 s 的阶梯 |
+| Let Ring | 2 处（白色公路，70 BPM，一小节 3.429 s） |
+| Ghost | 0 处（三份谱面里没有，只能靠试听台与断言守口径） |
+
+**A7b 琶音延音**：`collectStrumEvents()` 里琶音不再逐音 `min(…, 0.5)`。改为取「各音自然时值（同弦下一音 / 小节末）里最晚的落点」当整串音的共同尾巴，并把尾巴按 ticks 存进 `arpeggioTailTicks`（另存 `arpeggioLastOffset`，保证最后一个音至少 0.25 s），`materializeEventForTempo` 按 ticks 重算，循环加速后仍是同一刻收。实测尾巴 2.4–2.667 s，五个/六个音的结束时刻完全一致；brush 扫弦保持 18 ms 步长、0.5 s 封顶不变。
+
+**A3 Let Ring**：`createSampledNote` 的延音包络换掉「0.92 → 0.72 平台 + 末端 exp 到 0.0001」，改成满电平按剩余时值指数衰减到约 20%（`RING_FLOOR`），收尾段再落到约 5%（`RING_TAIL`）。改了两处：`sustain` 分支、以及吉他走循环段的分支（长音大多落在这里，原来是一条几乎平的斜线到 62% 再一刀切）。
+
+**A4 Ghost**：`createSampledNote` 新增 `ghost` 入参 —— 衰减缩到 60%（`GHOST_DECAY_SCALE`）+ 串一级 1.5 kHz 低通（`GHOST_LOWPASS_HZ`，Q 0.7），电平仍是 0.45。播放页 `createNote` 把 `event.ghost` 传进 tone 层。
+
+**试听台**（`lab/audio-lab.template.html` 新增「延音（S5：A7b / A3 / A4）」组，6 卡）：
+
+- `a7b` 琶音：五个音 60 ms 错开的「0.5 s 阶梯」vs「共享 2.4 s 尾巴」。
+- `a7b2` 尾巴会不会盖到下一个和弦：0.9 s 尾巴 vs 2.4 s 尾巴，1.2 s 处换和弦。
+- `a3` Let Ring：0.6 s 普通音 vs 3.43 s 延音（真实谱面时值）。
+- `a3b` 释音尾巴：1.2 s 普通音 vs 1.2 s 延音。
+- `a4` Ghost：只压 0.45 电平 vs 0.45 + 低通 + 短衰减。
+- `a4b` Ghost 与正常弱奏：同为 0.45，一个完整音色、一个虚按。
+
+**回归**：`node --test gp-lite/engine/tests/*.test.mjs` 245 → **252 项全过**（新增 `audio-s5.test.mjs` 7 项：琶音同刻收、扫弦不回归、循环加速重算、Let Ring 时长与 sustain、延音包络 20%/5%、Ghost 低通与 60%、正常音不受影响）。`npm run build:gp-lite`、`npm run build:audio-lab`、`npm run check` 全过。
+
+**待办**：等你在试听台听完这 6 张卡给结论；通过后才出 dev 包（硬规则）。

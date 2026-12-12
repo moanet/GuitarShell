@@ -555,16 +555,58 @@ const {
       ]
     },
     {
-      group: '技巧（A1–A6、A10）',
-      id: 'a3', title: 'A3 Let Ring', note: 'A = 普通音长；B = sustain 长音（走延音循环段，按渲染时的衰减时间常数指数衰减）。重点听中后段有没有基频抖、尾音自然不自然。',
-      a: { midi: 62, seconds: 1.8 },
-      b: { midi: 62, seconds: 1.8, sustain: true }
+      group: '延音（S5：A7b / A3 / A4）',
+      id: 'a7b', title: 'A7b 琶音：阶梯 vs 共享尾巴', note: '五个音错开 60 ms（真实谱面的琶音步长）。A = 0.3.3 的老口径，每个音各截 0.5 s，收尾是一条 0.5–0.74 s 的阶梯，听着是几个孤立单音；B = 现在按「各音自然时值里最晚的落点」共享一条尾巴，全部在 2.4 s 同一刻收，叠成一个和弦。',
+      a: [
+        { midi: 45, seconds: 0.5 }, { midi: 50, seconds: 0.5, delay: 0.06 },
+        { midi: 55, seconds: 0.5, delay: 0.12 }, { midi: 59, seconds: 0.5, delay: 0.18 },
+        { midi: 64, seconds: 0.5, delay: 0.24 }
+      ],
+      b: [
+        { midi: 45, seconds: 2.4, sustain: true }, { midi: 50, seconds: 2.34, sustain: true, delay: 0.06 },
+        { midi: 55, seconds: 2.28, sustain: true, delay: 0.12 }, { midi: 59, seconds: 2.22, sustain: true, delay: 0.18 },
+        { midi: 64, seconds: 2.16, sustain: true, delay: 0.24 }
+      ]
     },
     {
-      group: '技巧（A1–A6、A10）',
-      id: 'a4', title: 'A4 Ghost', note: '只降电平到 0.45，音色与包络不变，听是否够弱够闷。',
+      group: '延音（S5：A7b / A3 / A4）',
+      id: 'a7b2', title: 'A7b 尾巴会不会盖到下一个和弦', note: '两段都是「琶音和弦 → 1.2 s 后换下一个和弦」。A = 尾巴只留 0.9 s（干净但会断开）；B = 现在按自然时值给 2.4 s 尾巴。听 B 的前一个和弦有没有把后一个和弦糊住 —— 真实谱面里同弦下一音会先把尾巴截掉，这一卡看的是最坏情况。',
+      a: [
+        { midi: 45, seconds: 0.9, sustain: true }, { midi: 50, seconds: 0.84, sustain: true, delay: 0.06 },
+        { midi: 55, seconds: 0.78, sustain: true, delay: 0.12 },
+        { midi: 41, seconds: 0.9, sustain: true, delay: 1.2 }, { midi: 48, seconds: 0.84, sustain: true, delay: 1.26 },
+        { midi: 53, seconds: 0.78, sustain: true, delay: 1.32 }
+      ],
+      b: [
+        { midi: 45, seconds: 2.4, sustain: true }, { midi: 50, seconds: 2.34, sustain: true, delay: 0.06 },
+        { midi: 55, seconds: 2.28, sustain: true, delay: 0.12 },
+        { midi: 41, seconds: 2.4, sustain: true, delay: 1.2 }, { midi: 48, seconds: 2.34, sustain: true, delay: 1.26 },
+        { midi: 53, seconds: 2.28, sustain: true, delay: 1.32 }
+      ]
+    },
+    {
+      group: '延音（S5：A7b / A3 / A4）',
+      id: 'a3', title: 'A3 Let Ring：被截断 vs 自然收尾', note: '真实谱面里 let_ring 一处就是一小节全音符（70 BPM 下 3.43 s）。A = 普通音 0.6 s（同弦下一音就把它截断的参照）；B = sustain 3.43 s：满电平按剩余时值指数衰减到约 20%，最后 250 ms 再落到约 5%，不是「平线 + 末端一刀」。',
+      a: { midi: 45, seconds: 0.6 },
+      b: { midi: 45, seconds: 3.43, sustain: true }
+    },
+    {
+      group: '延音（S5：A7b / A3 / A4）',
+      id: 'a3b', title: 'A3 释音尾巴（1.2 s 档）', note: '中等时值最容易听出「收尾被掐」：A = 1.2 s 普通音（平直包络，末端 250 ms 收到 0.0001）；B = 1.2 s sustain（指数衰减到 20%，再收到 5%）。听 B 的尾音是不是更「放得开」。',
       a: { midi: 62, seconds: 1.2 },
-      b: { midi: 62, seconds: 1.2, level: 0.45 }
+      b: { midi: 62, seconds: 1.2, sustain: true }
+    },
+    {
+      group: '延音（S5：A7b / A3 / A4）',
+      id: 'a4', title: 'A4 Ghost：只压音量 vs 虚按音色', note: 'A = 0.3.3 的老口径，只把电平压到 0.45（听感是「远处有个正常音」）；B = 现在的虚按：0.45 电平 + 1.5 kHz 低通 + 衰减缩到 60%。听 B 是不是更薄、更闷、死得更快。',
+      a: { midi: 62, seconds: 1.2, level: 0.45 },
+      b: { midi: 62, seconds: 1.2, level: 0.45, velocity: 0.45, ghost: true }
+    },
+    {
+      group: '延音（S5：A7b / A3 / A4）',
+      id: 'a4b', title: 'A4 Ghost 与正常弱奏的差别', note: '两段都是 0.45 的弱奏。A = 正常弱奏（0.45 电平、完整音色）；B = 虚按（0.45 + 低通 + 短衰减）。这一对回答「Ghost 到底是音色不同还是只是小声」。',
+      a: { midi: 62, seconds: 1.2, level: 0.45, velocity: 0.45 },
+      b: { midi: 62, seconds: 1.2, level: 0.45, velocity: 0.45, ghost: true }
     },
     {
       group: '技巧（A1–A6、A10）',

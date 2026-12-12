@@ -10,6 +10,8 @@ const ATTACK_EPSILON = 0.002;
 const DEFAULT_TUNING = [64, 59, 55, 50, 45, 40]; // 1 弦到 6 弦，标准定弦
 const STRUM_STEP_SECONDS = 0.018; // 相邻弦 18 ms：手机上比 12 ms 更容易听出扫弦方向
 const ARPEGGIO_STEP_SECONDS = 0.06; // 琶音逐音 60 ms，明显慢于扫弦，仍落在同一拍内
+// S5-A7b：琶音共享尾巴的绝对上限。再长就会盖到下一拍的和弦上，反而糊成一片。
+const ARPEGGIO_TAIL_MAX_SECONDS = 4;
 const STRUM_LEVEL_SWING = 0.1; // 起手弦略强、收尾弦略弱，强化方向感
 
 // 每拍一个 click；第一拍重音。拍长按所在小节的拍号分母计算：4/4 → 480 tick，6/8 → 240 tick。
@@ -354,6 +356,18 @@ export function materializeEventForTempo(event, tempo, { loopEndTick = null } = 
     grace: Boolean(event.grace),
     sustain: Boolean(event.sustain)
   });
+  // S5-A7b：琶音的共享尾巴也按 ticks 重算 —— 循环加速后每个音仍要收到同一个时刻，
+  // 否则同一串音里靠前的那个先响完，阶梯又回来了。
+  if (event.arpeggio && Number(event.arpeggioTailTicks) > 0) {
+    const tailSeconds = Math.min(
+      ARPEGGIO_TAIL_MAX_SECONDS,
+      Math.max(
+        tickToSeconds(event.arpeggioTailTicks, tempo),
+        (Number(event.arpeggioLastOffset) || 0) + 0.25
+      )
+    );
+    durationSeconds = Math.max(0.08, tailSeconds - (Number(event.offsetSeconds) || 0));
+  }
   if (
     Number.isFinite(loopEndTick) &&
     loopEndTick > event.tick
@@ -602,6 +616,7 @@ export function buildPerformanceEvents(score, options = {}) {
 
 function collectStrumEvents(score, baseEvents, trackIndex = 0) {
   const measures = score?.tracks?.[trackIndex]?.measures || [];
+  const tempo = Number(score?.metadata?.tempo_bpm) || 90;
   const byTick = new Map();
   for (const event of baseEvents) {
     if (!byTick.has(event.tick)) byTick.set(event.tick, []);
@@ -638,21 +653,45 @@ function collectStrumEvents(score, baseEvents, trackIndex = 0) {
       const baseVelocity = (strum.accent ? 1.25 : 1) * (palmMuted ? 0.55 : 1) * (cut ? 0.92 : 1);
       candidates.sort((a, b) => direction * (a.string - b.string));
       const span = Math.max(1, candidates.length - 1);
+      // S5-A7b：琶音不再「每个音各自截到 0.5 s」。旧口径 5–6 个音错开 60 ms、各自 0.5 s，
+      // 收尾就成了一条 0.5–0.8 s 的阶梯，听感是几个孤立单音先后熄灭。
+      // 现在取「各音自然时值（同弦下一音 / 小节末）里最晚的那个落点」当整串音的共同尾巴，
+      // 每个音各自响到那一刻再一起收 —— 叠成一个和弦，而不是一串分家的单音。
+      const tailTicks = technique === 'arpeggio'
+        ? Math.max(1, ...candidates.map((event) => Number(event.duration) || 1))
+        : 0;
+      // 步长本身也是尾巴长度的一部分：谱面把琶音写成很短的符值时（比如四分音符），
+      // 最后一个音至少也要响过自己 0.25 s，否则「共享尾巴」在快歌里又会塌成阶梯。
+      const lastOffset = Math.max(0, candidates.length - 1) * stepSeconds;
+      const tailSeconds = technique === 'arpeggio'
+        ? Math.min(
+          ARPEGGIO_TAIL_MAX_SECONDS,
+          Math.max(tickToSeconds(tailTicks, tempo), lastOffset + 0.25)
+        )
+        : 0;
       candidates.forEach((event, index) => {
         covered.add(noteKey(event));
         const levelTaper = candidates.length > 1
           ? 1 + levelSwing / 2 - levelSwing * (index / span)
           : 1;
+        const offsetSeconds = index * stepSeconds;
+        const cappedSeconds = Math.min(event.durationSeconds, cut ? 0.12 : palmMuted ? 0.18 : 0.5);
+        // 尾巴按 ticks 存（arpeggioTailTicks），循环加速后由 materializeEventForTempo 重算，
+        // 不会把上一遍的秒数带进下一遍。
+        const ringSeconds = Math.max(0.08, tailSeconds - offsetSeconds);
         events.push({
           ...event,
           technique,
           strum: technique === 'brush',
           arpeggio: technique === 'arpeggio',
+          arpeggioTailTicks: tailTicks,
+          arpeggioLastOffset: lastOffset,
           accent: Boolean(strum.accent),
           palm_mute: palmMuted,
           cut,
-          offsetSeconds: index * stepSeconds,
-          durationSeconds: Math.min(event.durationSeconds, cut ? 0.12 : palmMuted ? 0.18 : 0.5),
+          offsetSeconds,
+          durationSeconds: technique === 'arpeggio' ? ringSeconds : cappedSeconds,
+          sustain: technique === 'arpeggio' ? true : Boolean(event.sustain),
           velocity: baseVelocity * levelTaper
         });
       });

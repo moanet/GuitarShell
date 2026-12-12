@@ -3040,7 +3040,9 @@ function makeNote(at, event) {
     trill,
     vibrato: event.vibrato || null,
     slideIn: event.slideIn || null,
-    sustain: Boolean(event.sustain)
+    sustain: Boolean(event.sustain),
+    // S5-A4：Ghost 走「低通 + 短衰减」，不再只是把 velocity 乘 0.45。
+    ghost: Boolean(event.ghost)
   };
   const note = event.harmonic
     // S2-A6：泛音走隐形第 5 套音色（不吃当前音色），其余照旧走四音色库。
