@@ -15126,7 +15126,19 @@ function updateMeta() {
   const time = currentTab.time || { numerator: 4, denominator: 4 };
   const key = currentTab.score?.metadata?.key_signature;
   if (currentTab.viewMode === 'pair') {
+    // 调弦提示现在只在轨首标一次，双轨要靠 meta 常驻补位（标准调弦时 tuningDisplayName 返回空）
+    const tracks = currentTab.score?.tracks || [];
+    const pairTunings = [0, 1].map((index) => tuningDisplayName(
+      tracks[index]?.tuning?.strings,
+      tracks[index]?.tuning?.name
+    ));
+    const tuningChip = pairTunings[0] && pairTunings[0] === pairTunings[1]
+      ? pairTunings[0]
+      : [pairTunings[0], pairTunings[1]].filter(Boolean).length
+        ? `A ${pairTunings[0] || '标准'} · B ${pairTunings[1] || '标准'}`
+        : '';
     setMetaChips([
+      tuningChip,
       `${time.numerator}/${time.denominator}`,
       key ? `Key ${key}` : '',
       `${currentTab.measures} 小节`,
@@ -15138,11 +15150,11 @@ function updateMeta() {
   const tuningName = tuningDisplayName(tuning?.strings, tuning?.name);
   setMetaChips([
     currentCapo ? `Capo ${capoText()}` : '',
+    tuningName,
     `${time.numerator}/${time.denominator}`,
     tabMeterChangeLabel(currentTab.score, time),
     key ? `Key ${key}` : '',
     `${currentTab.measures} 小节`,
-    tuningName,
     '单轨'
   ]);
 }
