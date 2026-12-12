@@ -141,7 +141,14 @@
     color: var(--ink);
     font-weight: 600;
   }
-  #meta-bpm-text { padding-right: 3px; }
+  #meta-bpm-text {
+    display: inline-block;
+    width: 50px;
+    padding-right: 3px;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .meta-bpm-btn {
     position: relative;
     width: 24px;
@@ -167,19 +174,23 @@
   .meta-bpm-btn:disabled { opacity: .3; cursor: default; }
   .meta-bpm-reset {
     position: relative;
+    width: 26px;
     height: 24px;
-    padding: 0 4px;
+    padding: 0;
     border: 0;
     background: transparent;
     color: var(--accent);
     font: inherit;
     font-size: 10px;
+    text-align: center;
+    visibility: hidden;
     cursor: pointer;
   }
+  .meta-bpm-reset.is-on { visibility: visible; }
   .meta-bpm-reset::after {
     content: '';
     position: absolute;
-    inset: -10px -4px;
+    inset: -10px -2px;
   }
   .app-stamp { display: none; }
   body.app-mode #edit { display: none !important; }
@@ -1204,7 +1215,7 @@
       <span id="meta-bpm-text">84 BPM</span>
       <button class="meta-bpm-btn" id="meta-bpm-down" type="button" aria-label="降低 BPM" title="降低 1 BPM">−</button>
       <button class="meta-bpm-btn" id="meta-bpm-up" type="button" aria-label="提高 BPM" title="提高 1 BPM">+</button>
-      <button class="meta-bpm-reset" id="meta-bpm-reset" type="button" title="回到曲谱原速" hidden>原速</button>
+      <button class="meta-bpm-reset" id="meta-bpm-reset" type="button" title="回到曲谱原速" aria-hidden="true">原速</button>
     </div>
     <div class="meta-chips" id="meta-chips"></div>
   </div>
@@ -1977,6 +1988,9 @@ const VOICE_CAP_FADE_SECONDS = 0.04;
 let activeVoices = [];
 let scheduler = null;
 let schedulerTimer = 0;
+// 节拍器单独一条排程：开关它只重建 click，不动音符排程，播放不中断
+let clickScheduler = null;
+let clickSchedulerTimer = 0;
 let lastEventStats = { total: 0, clicks: 0, notes: 0 };
 let countInSources = [];
 let demoSources = [];
@@ -2158,11 +2172,8 @@ function clampBpm(value) {
 }
 
 function bpmMetaText() {
-  const base = baseTempo();
-  const current = currentTempo();
-  return Math.abs(current - base) < 0.05
-    ? `${bpmText(base)} BPM`
-    : `${bpmText(current)} / ${bpmText(base)} BPM`;
+  // 只显示当前速度：带上「/ 原速」会让文字变长、把 −/+ 顶走，原速值放在原速按钮的 title 里
+  return `${bpmText(currentTempo())} BPM`;
 }
 
 function syncBpmControl() {
@@ -2180,7 +2191,12 @@ function syncBpmControl() {
   if (metaBpmTextEl) metaBpmTextEl.textContent = bpmMetaText();
   if (metaBpmDown) metaBpmDown.disabled = current <= BPM_MIN;
   if (metaBpmUp) metaBpmUp.disabled = current >= BPM_MAX;
-  if (metaBpmReset) metaBpmReset.hidden = resetHidden;
+  if (metaBpmReset) {
+    // 用 visibility 占位而不是 display 切换：原速按钮出现/消失不能挤动 −/+ 与相邻 chip
+    metaBpmReset.classList.toggle('is-on', !resetHidden);
+    metaBpmReset.setAttribute('aria-hidden', resetHidden ? 'true' : 'false');
+    metaBpmReset.title = `回到曲谱原速 ${bpmText(base)} BPM`;
+  }
 }
 
 function resetBpmToScore() {
@@ -2586,6 +2602,8 @@ function handleLoopBoundary({ at, tempo }) {
     return;
   }
   if (scheduler) scheduler.setTempoForNextLoop(next);
+  // 节拍器是独立排程，下一遍速度要跟着一起换，否则 click 会越拖越歪
+  if (clickScheduler) clickScheduler.setTempoForNextLoop(next);
   playState.pendingBoundary.tempo = next;
   playState.pendingBoundary.bpm = next;
   if (next >= accelState.targetBpm - 0.05) accelState.active = false;
@@ -2832,6 +2850,17 @@ function scheduleCountIn(countIn) {
   }
 }
 
+function clearClickScheduler() {
+  if (clickSchedulerTimer) {
+    clearInterval(clickSchedulerTimer);
+    clickSchedulerTimer = 0;
+  }
+  if (clickScheduler) {
+    clickScheduler.stop();
+    clickScheduler = null;
+  }
+}
+
 function clearScheduler() {
   if (schedulerTimer) {
     clearInterval(schedulerTimer);
@@ -2841,6 +2870,7 @@ function clearScheduler() {
     scheduler.stop();
     scheduler = null;
   }
+  clearClickScheduler();
   clearActiveVoices();
 }
 
@@ -3383,12 +3413,17 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   }
   lastEventStats = { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 };
   if (!audioCtx || !currentTab) return;
-  if (!soundBox.checked && !metronomeBox.checked) return;
+  const clickCount = startClickScheduler(fromTick, atTime, tempo, loop);
+  if (!soundBox.checked) {
+    lastEventStats.clicks = clickCount;
+    lastEventStats.total = clickCount;
+    return;
+  }
   const loopStartScoreTick = loop && currentTab.plan
     ? playTickToScoreTick(currentTab.plan, loop.startTick)
     : null;
   let events = buildAudioEvents(currentTab.score, {
-    click: metronomeBox.checked,
+    click: false,
     notes: soundBox.checked,
     playPlan: currentTab.plan,
     loopStartScoreTick,
@@ -3414,6 +3449,8 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     if (Array.isArray(event.bends)) stats.bends += event.bends.length;
     return stats;
   }, { total: 0, clicks: 0, notes: 0, sustained: 0, legato: 0, bends: 0 });
+  lastEventStats.clicks += clickCount;
+  lastEventStats.total += clickCount;
   if (!events.length) return;
   // S2-A6 修正：泛音 buffer 在播排程里同步渲染，单条 2 s 的 buffer 在手机上要 1 s 以上，
   // 同一个和弦的后一个音会错过起播点、变成「先后响」。所以先把谱面里用到的泛音全部预渲染进缓存，
@@ -3432,6 +3469,43 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   schedulerTimer = setInterval(() => {
     if (scheduler) scheduler.pump(audioCtx.currentTime);
   }, 25);
+}
+
+// 节拍器独立排程：只出 click，不与音符共用一个队列。
+// 播放中开关节拍器时只重建这一条，音符照常走下去（不再暂停播放）。
+// 返回排进去的 click 数，供统计合并。
+function startClickScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
+  clearClickScheduler();
+  // 和弦谱自带走 click 的排程，这里不插一脚
+  if (playMode === 'chordpro') return 0;
+  if (!audioCtx || !currentTab || !metronomeBox.checked) return 0;
+  const loopStartScoreTick = loop && currentTab.plan
+    ? playTickToScoreTick(currentTab.plan, loop.startTick)
+    : null;
+  let events = buildAudioEvents(currentTab.score, {
+    click: true,
+    notes: false,
+    playPlan: currentTab.plan,
+    loopStartScoreTick
+  }).filter((event) => event.role === 'click');
+  if (loop) {
+    events = events.filter((event) => event.tick >= loop.startTick && event.tick < loop.endTick);
+  }
+  if (!events.length) return 0;
+  clickScheduler = new AudioScheduler({
+    context: audioCtx,
+    events,
+    tempo,
+    loop,
+    createClick: makeClick,
+    // 循环边界只让音符排程通知页面：两条排程都通知会把加速多走一遍
+    onLoopBoundary: null
+  });
+  clickScheduler.startAt(fromTick, atTime);
+  clickSchedulerTimer = setInterval(() => {
+    if (clickScheduler) clickScheduler.pump(audioCtx.currentTime);
+  }, 25);
+  return events.length;
 }
 
 // ChordPro 只发节拍器 click，不生成任何音符；一小节按拍号的 N 拍走。
@@ -4896,10 +4970,21 @@ soundBox.addEventListener('change', () => {
 });
 
 metronomeBox.addEventListener('change', () => {
-  if (playState) {
-    const tick = currentTick();
-    pausePlayback('节拍器设置变化，已暂停');
-    pausedTick = tick;
+  // 播放中开关节拍器不再暂停：click 已拆成独立排程，重建它不会碰到音符
+  if (playState && audioCtx) {
+    const now = audioCtx.currentTime;
+    const loop = playState.loop || null;
+    if (playMode === 'chordpro') {
+      // 和弦谱只有 click，重建就是整条重来一次
+      clearScheduler();
+      startChordProScheduler(currentTick(), now + 0.02, currentTempo());
+    } else if (playState.countIn && now < playState.startedAt) {
+      // 预备拍期间先不动，等正式开播那一下再把 click 接上
+      startClickScheduler(loop ? loop.startTick : 0, playState.startedAt, currentTempo(), loop);
+    } else {
+      startClickScheduler(currentTick(), now + 0.02, currentTempo(), loop);
+    }
+    setStatus(metronomeBox.checked ? '节拍器开 · 播放继续' : '节拍器关 · 播放继续');
   } else {
     setStatus(metronomeBox.checked ? '节拍器开 · 就绪' : '节拍器关 · 就绪');
   }
