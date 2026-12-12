@@ -961,7 +961,9 @@
     flex: 1 1 auto;
     min-height: 0;
     margin-top: 7px;
-    background: var(--viewer);
+    /* F1：与谱纸表面同色（--score-paper 与 tab-render-svg.js THEMES.surface 同源）。
+       窗口化渲染只铺可见 system 段，顶部 padTop 与右侧宽度差露出的缝隙不再形成“阴影框” */
+    background: var(--score-paper);
     overflow: hidden;
   }
   #stage {

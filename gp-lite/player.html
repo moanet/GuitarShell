@@ -24,6 +24,9 @@
   --surface-hover: #2F2822;
   --surface-active: #33291F;
   --viewer: #0F0D0B;
+  /* GP-lite 播放页谱纸底色：必须与 gp-lite/engine/proto/tab-render-svg.js 的
+     THEMES.dark.surface 一致；viewer 与谱纸同色，窗口化渲染未铺满的缝隙才不会露出对比色框（F1） */
+  --score-paper: #171411;
   --grad-end: #14110F;
   --drawer-a: #1E1B18;
   --drawer-b: #151210;
@@ -110,6 +113,8 @@ html[data-theme="light"] {
   --surface-hover: #F2E7D6;
   --surface-active: #EDDFC9;
   --viewer: #DED2C0;
+  /* 与 tab-render-svg.js THEMES.light.surface 一致，见深色色板同名注释（F1） */
+  --score-paper: #FFFFFF;
   --grad-end: #F3EDE3;
   --drawer-a: #FCF8F1;
   --drawer-b: #F2E9DB;
@@ -1123,7 +1128,9 @@ html[data-theme="light"] {
     flex: 1 1 auto;
     min-height: 0;
     margin-top: 7px;
-    background: var(--viewer);
+    /* F1：与谱纸表面同色（--score-paper 与 tab-render-svg.js THEMES.surface 同源）。
+       窗口化渲染只铺可见 system 段，顶部 padTop 与右侧宽度差露出的缝隙不再形成“阴影框” */
+    background: var(--score-paper);
     overflow: hidden;
   }
   #stage {

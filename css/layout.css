@@ -10,6 +10,9 @@
   --surface-hover: #2F2822;
   --surface-active: #33291F;
   --viewer: #0F0D0B;
+  /* GP-lite 播放页谱纸底色：必须与 gp-lite/engine/proto/tab-render-svg.js 的
+     THEMES.dark.surface 一致；viewer 与谱纸同色，窗口化渲染未铺满的缝隙才不会露出对比色框（F1） */
+  --score-paper: #171411;
   --grad-end: #14110F;
   --drawer-a: #1E1B18;
   --drawer-b: #151210;
@@ -97,6 +100,8 @@ html[data-theme="light"] {
   --surface-hover: #F2E7D6;
   --surface-active: #EDDFC9;
   --viewer: #DED2C0;
+  /* 与 tab-render-svg.js THEMES.light.surface 一致，见深色色板同名注释（F1） */
+  --score-paper: #FFFFFF;
   --grad-end: #F3EDE3;
   --drawer-a: #FCF8F1;
   --drawer-b: #F2E9DB;
@@ -229,13 +234,14 @@ body.tab-reader .app-header { border-bottom-color: transparent; }
   width: 27px; height: 27px; flex-shrink: 0; border-radius: 50%;
   margin-left: auto;
   display: grid; place-items: center; padding: 0;
-  border: 1px solid var(--line); background: rgba(var(--tint-rgb), 0.02);
+  /* F2 方案 A：去掉描边圆框，只留纯图标；hover 用浅底反馈，44px 热区由 ::after 外扩 */
+  border: 0; background: transparent;
   color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer;
-  font-family: inherit; transition: color .2s, border-color .2s, background .2s, transform .2s;
+  font-family: inherit; transition: color .2s, background .2s, transform .2s;
 }
 .settings-chip::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
 .settings-chip svg { display: block; }
-.settings-chip:hover { color: var(--accent-text); border-color: rgba(var(--accent-rgb), 0.55); background: rgba(var(--primary-rgb), 0.08); }
+.settings-chip:hover { color: var(--accent-text); background: rgba(var(--primary-rgb), 0.08); }
 .settings-chip:active { transform: rotate(18deg); }
 
 .app-toast {
@@ -252,9 +258,8 @@ body.tab-reader .app-header { border-bottom-color: transparent; }
 .app-tabbar {
   flex: none;
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
-  /* 与顶栏同一套 surface-deep，上下两条栏呼应 */
+  /* 与顶栏同一套 surface-deep，上下两条栏呼应；F2 方案 A：去掉顶部分隔线，靠 surface-deep 与 bg0 的底色差分层 */
   background: var(--surface-deep);
-  border-top: 1px solid var(--line);
   position: relative; z-index: 20;
 }
 .app-tabbar .tab-btn { flex: 1 1 0; min-width: 0; padding: 9px 0; text-align: center; }
