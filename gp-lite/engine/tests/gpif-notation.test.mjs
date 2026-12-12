@@ -110,7 +110,8 @@ test('GPIF 记号：休止、附点、三连音、泛音、手掌闷音、切音
   assert.equal(report.tuning.strings.length, 6);
   assert.equal(report.mapped.find((item) => item.key === 'rest').count, techStats.rest);
   assert.equal(report.mapped.find((item) => item.key === 'tuplet').count, techStats.tuplet);
-  assert.equal(report.degraded.find((item) => item.key === 'natural_harmonic').count, 1);
+  assert.equal(report.mapped.find((item) => item.key === 'harmonic').count, 1);
+  assert.ok(!report.degraded.some((item) => item.key === 'natural_harmonic'), '自然泛音已按谐波音高映射');
   assert.ok(report.firstTick <= 480);
   assert.ok(report.lastTick >= 6720);
 

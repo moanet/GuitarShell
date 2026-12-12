@@ -261,7 +261,7 @@ function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks =
   return {
     tick: Math.max(0, note.tick - leadTicks),
     duration,
-    durationSeconds: eventSeconds(duration, tempo, { cut: true }),
+    durationSeconds: eventSeconds(duration, tempo, { grace: true }),
     midi,
     string: stringNo,
     fret,
@@ -269,10 +269,11 @@ function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks =
     accent: false,
     harmonic: false,
     palm_mute: false,
-    cut: true,
+    // S2-A10：装饰音不再带 cut（那会被压回 0.12 s），改走 grace 时长；力度收在 0.55–0.7，短但不虚。
+    cut: false,
     ghost: false,
     let_ring: false,
-    velocity: Math.max(0.2, Math.min(0.9, Number(grace.velocity) || 0.6)),
+    velocity: Math.max(0.55, Math.min(0.7, Number(grace.velocity) || 0.6)),
     measureIndex: note.measureIndex,
     slideIn: null,
     bends: [],
@@ -282,12 +283,26 @@ function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks =
   };
 }
 
-function eventSeconds(ticks, tempo, { palmMute = false, cut = false, sustain = false } = {}) {
+function eventSeconds(ticks, tempo, { palmMute = false, cut = false, grace = false, sustain = false } = {}) {
   const seconds = Math.max(0.08, tickToSeconds(ticks, tempo));
   if (sustain) return seconds;
   // A7a：非延音音不再有 0.5 s 全局上限，只保留 cut / palm_mute 的短促处理，另留 8 s 绝对上限。
+  // S2-A10：装饰音单独一档，时长只由速度决定（0.18–0.25 s 的档位），不再跟着谱面符值抖动 ——
+  // 同一首曲子里 16 分和 32 分的倚音都该是同一种「拨一下」的手感，符值只决定它落在主音前多远。
+  if (grace) return Math.max(GRACE_MIN_SECONDS, graceCapSeconds(tempo));
   const cap = cut ? 0.12 : palmMute ? 0.18 : 8;
   return Math.min(cap, seconds);
+}
+
+// S2-A10：≤70 BPM 给 0.25 s（倚音还占得住拍子），≥120 BPM 给 0.18 s（不被主音吞掉），中间线性过渡。
+const GRACE_MIN_SECONDS = 0.18;
+export const GRACE_LONG_SECONDS = 0.25;
+export function graceCapSeconds(tempo) {
+  const bpm = Number(tempo) > 0 ? Number(tempo) : 120;
+  if (bpm <= 70) return GRACE_LONG_SECONDS;
+  if (bpm >= 120) return GRACE_MIN_SECONDS;
+  const ratio = (bpm - 70) / 50;
+  return Number((GRACE_LONG_SECONDS - ratio * (GRACE_LONG_SECONDS - GRACE_MIN_SECONDS)).toFixed(3));
 }
 
 // 事件按 tick 存储，排程时再按当前 tempo 换算秒。循环加速后每种技巧的
@@ -297,6 +312,7 @@ export function materializeEventForTempo(event, tempo, { loopEndTick = null } = 
   let durationSeconds = eventSeconds(event.duration, tempo, {
     palmMute: event.palm_mute,
     cut: event.cut,
+    grace: Boolean(event.grace),
     sustain: Boolean(event.sustain)
   });
   if (
@@ -362,8 +378,8 @@ function collectNoteHeads(measures, tuning) {
       const harmonic = harmonicInfo !== undefined && harmonicInfo !== null;
       let midi = midiForNote(stringNo, fret, tuning);
       if (midi == null) return;
-      // 自然泛音保持同品普通音高；人工 / pinch 泛音用 GP 的实际音高或触弦点补八度。
-      if (harmonic && typeof harmonicInfo === 'object' && harmonicInfo.type !== 'natural' && Number.isFinite(harmonicInfo.midi)) {
+      // S2-A6：自然泛音也带上谐波音高；人工 / pinch 用 GP 的实际音高或触弦点补八度。
+      if (harmonic && typeof harmonicInfo === 'object' && Number.isFinite(harmonicInfo.midi)) {
         midi = harmonicInfo.midi;
       }
       const tick = start + (Number(item.tick) || 0);

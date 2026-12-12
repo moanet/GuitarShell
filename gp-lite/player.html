@@ -4108,6 +4108,13 @@ function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
 
 const HARMONIC_INTERVALS = new Map([[12, 12], [7, 19], [5, 24], [4, 28], [3, 31]]);
 
+// S2-A6：自然泛音的音高按谐波算，不再沿用同品普通音高。
+// 触点位置 → 第 n 次泛音：12 品 2 次（+12）、7 / 19 品 3 次（+19）、5 / 24 品 4 次（+24）、
+// 4 / 9 / 16 品 5 次（+28）、3 品 6 次（+31）。表外的泛音位退回同品普通音高并计一笔降级。
+const NATURAL_HARMONIC_INTERVALS = new Map([
+  [12, 12], [19, 19], [7, 19], [24, 24], [5, 24], [4, 28], [9, 28], [16, 28], [3, 31]
+]);
+
 // GPIF 的 Pitch 是书写音高；人工 / pinch 泛音用它作为实际发声，缺省时按触弦点补八度。
 function pitchMidiOf(node) {
   const pitch = node ? kid(node, 'Pitch') : null;
@@ -4139,8 +4146,15 @@ function harmonicOf(note, openMidi) {
   const hfretValue = Number.parseFloat(rawHfret);
   const hfret = Number.isFinite(hfretValue) ? hfretValue : null;
   if (type === 'natural') {
-    // 自然泛音维持现有同品普通音高口径，报告里单独标注。
-    return { fret, type, hfret, midi: null, source: 'same-fret', fallback: false };
+    const node = Number.isFinite(hfret) ? Math.round(hfret) : Math.round(fret);
+    const interval = NATURAL_HARMONIC_INTERVALS.get(node);
+    if (Number.isFinite(openMidi) && Number.isFinite(interval)) {
+      const midi = openMidi + interval;
+      if (midi >= 0 && midi <= 127) {
+        return { fret, type, hfret, midi, source: 'harmonic', fallback: false };
+      }
+    }
+    return { fret, type, hfret, midi: null, source: 'same-fret', fallback: true };
   }
   const provided = harmonicMidiOf(note);
   if (Number.isFinite(provided)) {
@@ -4818,6 +4832,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
 
   const flagCounts = new Map();
   let naturalHarmonic = 0;
+  let naturalHarmonicFallback = 0;
   let harmonicFallback = 0;
   for (const entry of noteEntries) {
     for (const [key, , names] of DEGRADED_FLAGS) {
@@ -4828,10 +4843,13 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     }
     const harmonic = kindFretBody(entry.item.kind)?.harmonic;
     if (harmonic && typeof harmonic === 'object') {
-      if (harmonic.type === 'natural') naturalHarmonic += 1;
-      else if (harmonic.fallback) harmonicFallback += 1;
+      if (harmonic.type === 'natural') {
+        if (harmonic.fallback) naturalHarmonicFallback += 1;
+        else naturalHarmonic += 1;
+      } else if (harmonic.fallback) harmonicFallback += 1;
     } else if (harmonic !== undefined) {
-      naturalHarmonic += 1;
+      // 旧式数字写法（harmonic: 12）没有泛音位信息，按同品普通音处理。
+      naturalHarmonicFallback += 1;
     }
   }
 
@@ -4841,7 +4859,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
       label: DEGRADED_FLAGS.find(([flagKey]) => flagKey === key)?.[1] || key,
       count
     })),
-    { key: 'natural_harmonic', label: '自然泛音按同品普通音高', count: naturalHarmonic },
+    { key: 'natural_harmonic_fallback', label: '自然泛音位置不在谐波表内，按同品普通音高', count: naturalHarmonicFallback },
     { key: 'artificial_harmonic_fallback', label: '人工 / pinch 泛音缺实际音高，按八度上移', count: harmonicFallback },
     { key: 'technique_target', label: '技巧目标缺失，保留普通音', count: techStats.skipped || 0 },
     { key: 'voice_conflict', label: '双声部同弦冲突，保留主声部', count: issueCount(issues, 'voice_conflict') }
@@ -4870,7 +4888,12 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   const directText = directions.length
     ? ` · 导航 ${directions.length} 处（${directions.map((item) => `第 ${item.measure} 小节 ${item.jump || item.target}${item.to_coda ? ' / To Coda' : ''}`).join('、')}）`
     : '';
-  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText}${meterText}${directText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}`;
+  // S2-A6：自然泛音口径改了，报告要说明按哪套谐波算，别让「46 品泛音」当普通音看。
+  const notes = naturalHarmonic > 0
+    ? [`自然泛音按谐波音高（12 品 2 次 / 7·19 品 3 次 / 5·24 品 4 次 / 4·9·16 品 5 次 / 3 品 6 次）${naturalHarmonic} 处`]
+    : [];
+  const harmonicText = naturalHarmonic > 0 ? ` · 自然泛音按谐波音高 ${naturalHarmonic} 处` : '';
+  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText}${meterText}${directText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}${harmonicText}`;
 
   return {
     track: { index: trackIndex, number: trackIndex + 1, name: trackName, totalTracks: tracksCount },
@@ -4887,6 +4910,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     degraded,
     ignored,
     unsupported,
+    notes,
     message
   };
 }
@@ -8390,7 +8414,7 @@ function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks =
   return {
     tick: Math.max(0, note.tick - leadTicks),
     duration,
-    durationSeconds: eventSeconds(duration, tempo, { cut: true }),
+    durationSeconds: eventSeconds(duration, tempo, { grace: true }),
     midi,
     string: stringNo,
     fret,
@@ -8398,10 +8422,11 @@ function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks =
     accent: false,
     harmonic: false,
     palm_mute: false,
-    cut: true,
+    // S2-A10：装饰音不再带 cut（那会被压回 0.12 s），改走 grace 时长；力度收在 0.55–0.7，短但不虚。
+    cut: false,
     ghost: false,
     let_ring: false,
-    velocity: Math.max(0.2, Math.min(0.9, Number(grace.velocity) || 0.6)),
+    velocity: Math.max(0.55, Math.min(0.7, Number(grace.velocity) || 0.6)),
     measureIndex: note.measureIndex,
     slideIn: null,
     bends: [],
@@ -8411,12 +8436,26 @@ function buildGraceEvent(note, grace, tempo, offsetTicks = null, durationTicks =
   };
 }
 
-function eventSeconds(ticks, tempo, { palmMute = false, cut = false, sustain = false } = {}) {
+function eventSeconds(ticks, tempo, { palmMute = false, cut = false, grace = false, sustain = false } = {}) {
   const seconds = Math.max(0.08, tickToSeconds(ticks, tempo));
   if (sustain) return seconds;
   // A7a：非延音音不再有 0.5 s 全局上限，只保留 cut / palm_mute 的短促处理，另留 8 s 绝对上限。
+  // S2-A10：装饰音单独一档，时长只由速度决定（0.18–0.25 s 的档位），不再跟着谱面符值抖动 ——
+  // 同一首曲子里 16 分和 32 分的倚音都该是同一种「拨一下」的手感，符值只决定它落在主音前多远。
+  if (grace) return Math.max(GRACE_MIN_SECONDS, graceCapSeconds(tempo));
   const cap = cut ? 0.12 : palmMute ? 0.18 : 8;
   return Math.min(cap, seconds);
+}
+
+// S2-A10：≤70 BPM 给 0.25 s（倚音还占得住拍子），≥120 BPM 给 0.18 s（不被主音吞掉），中间线性过渡。
+const GRACE_MIN_SECONDS = 0.18;
+const GRACE_LONG_SECONDS = 0.25;
+function graceCapSeconds(tempo) {
+  const bpm = Number(tempo) > 0 ? Number(tempo) : 120;
+  if (bpm <= 70) return GRACE_LONG_SECONDS;
+  if (bpm >= 120) return GRACE_MIN_SECONDS;
+  const ratio = (bpm - 70) / 50;
+  return Number((GRACE_LONG_SECONDS - ratio * (GRACE_LONG_SECONDS - GRACE_MIN_SECONDS)).toFixed(3));
 }
 
 // 事件按 tick 存储，排程时再按当前 tempo 换算秒。循环加速后每种技巧的
@@ -8426,6 +8465,7 @@ function materializeEventForTempo(event, tempo, { loopEndTick = null } = {}) {
   let durationSeconds = eventSeconds(event.duration, tempo, {
     palmMute: event.palm_mute,
     cut: event.cut,
+    grace: Boolean(event.grace),
     sustain: Boolean(event.sustain)
   });
   if (
@@ -8491,8 +8531,8 @@ function collectNoteHeads(measures, tuning) {
       const harmonic = harmonicInfo !== undefined && harmonicInfo !== null;
       let midi = midiForNote(stringNo, fret, tuning);
       if (midi == null) return;
-      // 自然泛音保持同品普通音高；人工 / pinch 泛音用 GP 的实际音高或触弦点补八度。
-      if (harmonic && typeof harmonicInfo === 'object' && harmonicInfo.type !== 'natural' && Number.isFinite(harmonicInfo.midi)) {
+      // S2-A6：自然泛音也带上谐波音高；人工 / pinch 用 GP 的实际音高或触弦点补八度。
+      if (harmonic && typeof harmonicInfo === 'object' && Number.isFinite(harmonicInfo.midi)) {
         midi = harmonicInfo.midi;
       }
       const tick = start + (Number(item.tick) || 0);
@@ -8967,7 +9007,7 @@ function normalizeLoop(loop) {
   return { startTick: Math.max(0, start), endTick: end, length: end - Math.max(0, start) };
 }
 
-return { buildClickEvents, midiForNote, buildNoteEvents, materializeEventForTempo, buildStrumEvents, buildPerformanceEvents, buildAudioEvents, firstEventAtOrAfter, AudioScheduler };
+return { buildClickEvents, midiForNote, buildNoteEvents, GRACE_LONG_SECONDS, graceCapSeconds, materializeEventForTempo, buildStrumEvents, buildPerformanceEvents, buildAudioEvents, firstEventAtOrAfter, AudioScheduler };
 })();
 MODULES['audio-bus.js'] = (function () {
 // L0 音频总线：noteBus →（干 85 / 湿 15）→ 软膝压缩 → 软削波保护 → 输出。
@@ -10670,6 +10710,9 @@ function scheduleTouchNoise(context, destination, atTime, touch) {
   return source;
 }
 
+// S2-A5：震音交替的音高过渡时长（5–8 ms 取 6 ms）。
+const TRILL_GLIDE_SECONDS = 0.006;
+
 function createSampledNote(context, library, {
   at = context.currentTime,
   midi,
@@ -10733,7 +10776,17 @@ function createSampledNote(context, library, {
 
   const nodes = [source];
   source.connect(out);
-  out.connect(destination);
+  // S2-A5：震音每次交替给一个 10 ms 的短包络（3 ms 落到 0.45、7 ms 回来）。
+  // 原来只把 playbackRate 硬切过去，没有起音也没有过渡，听着像机枪扫射。
+  const trillGain = trill ? context.createGain() : null;
+  if (trillGain) {
+    trillGain.gain.setValueAtTime(1, start);
+    out.connect(trillGain);
+    trillGain.connect(destination);
+    nodes.push(trillGain);
+  } else {
+    out.connect(destination);
+  }
 
   // 滑弦：从 ±2 半音的 rate 拉回目标 rate（沿用原来 12–50 ms 的时长）。
   if (slideIn) {
@@ -10758,10 +10811,17 @@ function createSampledNote(context, library, {
         bendPlan.push({
           atSeconds,
           midi: index % 2 === 1 ? trillMidi : midiNumber,
-          mode: 'step',
-          glideSeconds: 0,
+          // 5–8 ms 音高过渡，避免方波式跳变；真正的「拨动感」由下面的短包络给。
+          mode: 'glide',
+          glideSeconds: TRILL_GLIDE_SECONDS,
           touch: ''
         });
+        if (trillGain) {
+          const dipAt = Math.min(end, start + atSeconds);
+          trillGain.gain.setValueAtTime(1, dipAt);
+          trillGain.gain.linearRampToValueAtTime(0.45, dipAt + 0.003);
+          trillGain.gain.linearRampToValueAtTime(1, dipAt + 0.01);
+        }
       }
     }
   }
@@ -10833,7 +10893,114 @@ function createSampledNote(context, library, {
   };
 }
 
-return { DEFAULT_VOICE_ID, VOICE_TIERS, TIER_PEAK, SUSPEND_AT, TONE_LIBRARY, getLibraryVoice, normalizeVoiceId, isLegacyVoiceId, velocityTier, dynamicTier, planVoiceBuffers, renderVoiceLibrary, getVoiceLibrary, ensureVoiceLibrary, clearVoiceLibraries, libraryStats, pickSample, createSampledNote };
+// ---------------------------------------------------------------------------
+// S2-A6 泛音：隐形第 5 套音色（不进音色面板，只在泛音音符上自动切换）
+// 泛音本质是「一条基频 + 极少量 2 / 3 次泛音」的近正弦，钟形、低频衰减更快。
+// 它不需要同四音色那样常驻一套 6–10 MB 的库：按音高临时渲染一条短 buffer（≤4 s），
+// 发声结束就回收，内存只在响的那一会儿占着。渲染仍是纯 JS DSP，可在 Node 里复算。
+// ---------------------------------------------------------------------------
+
+// 泛音衰减比同音高普通音短 40%：普通音 t60 用与吉他同一条锚点公式，再取 0.6。
+function harmonicDecayTau(freq) {
+  const f = Math.max(40, Math.min(2000, Number(freq) || 440));
+  const t60 = Math.min(6.5, Math.max(1.2, 4.9 * Math.pow(196 / f, 0.42)));
+  return (t60 / 6.9078) * 0.6;
+}
+
+const HARMONIC_PARTIALS = [[1, 1], [2, 0.12], [3, 0.05]];
+
+function renderHarmonicBuffer(context, { freq = 440, seconds = 2.4, tier = 'mf' } = {}) {
+  const rate = context.sampleRate;
+  const f = Math.max(20, Math.min(4000, Number(freq) || 440));
+  const length = Math.max(1, Math.round(rate * Math.max(0.3, Math.min(4, Number(seconds) || 2.4))));
+  const buffer = context.createBuffer(1, length, rate);
+  const data = buffer.getChannelData(0);
+  const tau = harmonicDecayTau(f);
+  const attack = 0.005; // 起音 5 ms 内
+  let peak = 0;
+  for (let i = 0; i < length; i += 1) {
+    const t = i / rate;
+    const env = t < attack ? t / attack : 1;
+    let value = 0;
+    for (const [k, amp] of HARMONIC_PARTIALS) {
+      // 高次泛音掉得更快：钟形敲击的「叮」先没，只剩一条干净的正弦尾巴。
+      value += amp * Math.exp(-t / (tau / (1 + 1.1 * (k - 1)))) * Math.sin(2 * Math.PI * f * k * t);
+    }
+    data[i] = value * env;
+    peak = Math.max(peak, Math.abs(data[i]));
+  }
+  const target = TIER_PEAK[tier] || TIER_PEAK.mf;
+  if (peak > 1e-9) {
+    const scale = target / peak;
+    for (let i = 0; i < length; i += 1) data[i] *= scale;
+  }
+  return buffer;
+}
+
+function createHarmonicNote(context, {
+  at = context.currentTime,
+  midi,
+  seconds = 0.2,
+  destination = context.destination,
+  level = 1,
+  velocity = 1
+} = {}) {
+  const midiNumber = Number(midi);
+  if (!Number.isFinite(midiNumber)) return null;
+  const start = Math.max(0, Number(at) || 0);
+  const duration = clampSeconds(seconds);
+  const end = start + duration;
+  const tier = dynamicTier(velocity);
+  const freq = 440 * Math.pow(2, (midiNumber - 69) / 12);
+  const buffer = renderHarmonicBuffer(context, { freq, seconds: Math.min(4, duration + 0.35), tier });
+
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const out = context.createGain();
+  const gainValue = Math.max(0.02, Math.min(1.6, Number(level) || 1));
+  const release = Math.min(0.2, Math.max(0.05, duration * 0.25));
+  const releaseStart = Math.max(start + 0.02, end - release);
+  out.gain.setValueAtTime(gainValue, start);
+  out.gain.setValueAtTime(gainValue, releaseStart);
+  out.gain.exponentialRampToValueAtTime(0.0001, end);
+  source.connect(out);
+  out.connect(destination);
+  source.start(start);
+  source.stop(end + 0.05);
+
+  const nodes = [source];
+  return {
+    nodes,
+    gain: out,
+    tier,
+    kind: 'harmonic',
+    // 与 createSampledNote 的返回形状对齐：播放页靠它回收活跃音。
+    addEventListener: (type, handler) => {
+      if (type !== 'ended' || typeof handler !== 'function') return;
+      const delay = Math.max(0, (end - context.currentTime) * 1000) + 20;
+      setTimeout(handler, delay);
+    },
+    stop: (when = context.currentTime + 0.02) => {
+      nodes.forEach((node) => {
+        try { node.stop(when); } catch (_) { /* 已经停止 */ }
+      });
+    },
+    fadeOut: (releaseSeconds = 0.012) => {
+      const now = context.currentTime;
+      const span = Math.min(0.2, Math.max(0.008, Number(releaseSeconds) || 0.012));
+      try {
+        out.gain.cancelScheduledValues(now);
+        out.gain.setValueAtTime(Math.max(0.0001, Number(out.gain.value) || 0.0001), now);
+        out.gain.exponentialRampToValueAtTime(0.0001, now + span);
+      } catch (_) { /* 参数已结束 */ }
+      nodes.forEach((node) => {
+        try { node.stop(now + span + 0.004); } catch (_) { /* 已经停止 */ }
+      });
+    }
+  };
+}
+
+return { DEFAULT_VOICE_ID, VOICE_TIERS, TIER_PEAK, SUSPEND_AT, TONE_LIBRARY, getLibraryVoice, normalizeVoiceId, isLegacyVoiceId, velocityTier, dynamicTier, planVoiceBuffers, renderVoiceLibrary, getVoiceLibrary, ensureVoiceLibrary, clearVoiceLibraries, libraryStats, pickSample, createSampledNote, harmonicDecayTau, HARMONIC_PARTIALS, renderHarmonicBuffer, createHarmonicNote };
 })();
 MODULES['tab-render-svg.js'] = (function () {
 // 六线谱渲染（TabView v0.1）：弦线、品数字、技巧记号、和弦行、和弦指法图
@@ -12859,6 +13026,8 @@ const {
   TONE_LIBRARY,
   DEFAULT_VOICE_ID,
   createSampledNote,
+  // S2-A6：泛音走隐形第 5 套音色（近正弦 + 钟形，按音高临时渲染），不占面板、不常驻内存。
+  createHarmonicNote,
   ensureVoiceLibrary,
   getVoiceLibrary,
   getLibraryVoice,
@@ -14546,7 +14715,10 @@ function makeNote(at, event) {
     slideIn: event.slideIn || null,
     sustain: Boolean(event.sustain)
   };
-  const note = library ? createSampledNote(audioCtx, library, options) : null;
+  const note = event.harmonic
+    // S2-A6：泛音走隐形第 5 套音色（不吃当前音色），其余照旧走四音色库。
+    ? createHarmonicNote(audioCtx, options)
+    : (library ? createSampledNote(audioCtx, library, options) : null);
   if (!note) {
     // 极端情况（音频上下文没起来 / 采样缺失）退回旧的振荡器音色，宁可音色不对也不能没声。
     return makeFallbackNote(at, voice, options);

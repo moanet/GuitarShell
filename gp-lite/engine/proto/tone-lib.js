@@ -658,6 +658,9 @@ function scheduleTouchNoise(context, destination, atTime, touch) {
   return source;
 }
 
+// S2-A5：震音交替的音高过渡时长（5–8 ms 取 6 ms）。
+const TRILL_GLIDE_SECONDS = 0.006;
+
 export function createSampledNote(context, library, {
   at = context.currentTime,
   midi,
@@ -721,7 +724,17 @@ export function createSampledNote(context, library, {
 
   const nodes = [source];
   source.connect(out);
-  out.connect(destination);
+  // S2-A5：震音每次交替给一个 10 ms 的短包络（3 ms 落到 0.45、7 ms 回来）。
+  // 原来只把 playbackRate 硬切过去，没有起音也没有过渡，听着像机枪扫射。
+  const trillGain = trill ? context.createGain() : null;
+  if (trillGain) {
+    trillGain.gain.setValueAtTime(1, start);
+    out.connect(trillGain);
+    trillGain.connect(destination);
+    nodes.push(trillGain);
+  } else {
+    out.connect(destination);
+  }
 
   // 滑弦：从 ±2 半音的 rate 拉回目标 rate（沿用原来 12–50 ms 的时长）。
   if (slideIn) {
@@ -746,10 +759,17 @@ export function createSampledNote(context, library, {
         bendPlan.push({
           atSeconds,
           midi: index % 2 === 1 ? trillMidi : midiNumber,
-          mode: 'step',
-          glideSeconds: 0,
+          // 5–8 ms 音高过渡，避免方波式跳变；真正的「拨动感」由下面的短包络给。
+          mode: 'glide',
+          glideSeconds: TRILL_GLIDE_SECONDS,
           touch: ''
         });
+        if (trillGain) {
+          const dipAt = Math.min(end, start + atSeconds);
+          trillGain.gain.setValueAtTime(1, dipAt);
+          trillGain.gain.linearRampToValueAtTime(0.45, dipAt + 0.003);
+          trillGain.gain.linearRampToValueAtTime(1, dipAt + 0.01);
+        }
       }
     }
   }
@@ -807,6 +827,113 @@ export function createSampledNote(context, library, {
     },
     fadeOut: (releaseSeconds = 0.012) => {
       // L0 复音超限：最早起音的先淡出。
+      const now = context.currentTime;
+      const span = Math.min(0.2, Math.max(0.008, Number(releaseSeconds) || 0.012));
+      try {
+        out.gain.cancelScheduledValues(now);
+        out.gain.setValueAtTime(Math.max(0.0001, Number(out.gain.value) || 0.0001), now);
+        out.gain.exponentialRampToValueAtTime(0.0001, now + span);
+      } catch (_) { /* 参数已结束 */ }
+      nodes.forEach((node) => {
+        try { node.stop(now + span + 0.004); } catch (_) { /* 已经停止 */ }
+      });
+    }
+  };
+}
+
+// ---------------------------------------------------------------------------
+// S2-A6 泛音：隐形第 5 套音色（不进音色面板，只在泛音音符上自动切换）
+// 泛音本质是「一条基频 + 极少量 2 / 3 次泛音」的近正弦，钟形、低频衰减更快。
+// 它不需要同四音色那样常驻一套 6–10 MB 的库：按音高临时渲染一条短 buffer（≤4 s），
+// 发声结束就回收，内存只在响的那一会儿占着。渲染仍是纯 JS DSP，可在 Node 里复算。
+// ---------------------------------------------------------------------------
+
+// 泛音衰减比同音高普通音短 40%：普通音 t60 用与吉他同一条锚点公式，再取 0.6。
+export function harmonicDecayTau(freq) {
+  const f = Math.max(40, Math.min(2000, Number(freq) || 440));
+  const t60 = Math.min(6.5, Math.max(1.2, 4.9 * Math.pow(196 / f, 0.42)));
+  return (t60 / 6.9078) * 0.6;
+}
+
+export const HARMONIC_PARTIALS = [[1, 1], [2, 0.12], [3, 0.05]];
+
+export function renderHarmonicBuffer(context, { freq = 440, seconds = 2.4, tier = 'mf' } = {}) {
+  const rate = context.sampleRate;
+  const f = Math.max(20, Math.min(4000, Number(freq) || 440));
+  const length = Math.max(1, Math.round(rate * Math.max(0.3, Math.min(4, Number(seconds) || 2.4))));
+  const buffer = context.createBuffer(1, length, rate);
+  const data = buffer.getChannelData(0);
+  const tau = harmonicDecayTau(f);
+  const attack = 0.005; // 起音 5 ms 内
+  let peak = 0;
+  for (let i = 0; i < length; i += 1) {
+    const t = i / rate;
+    const env = t < attack ? t / attack : 1;
+    let value = 0;
+    for (const [k, amp] of HARMONIC_PARTIALS) {
+      // 高次泛音掉得更快：钟形敲击的「叮」先没，只剩一条干净的正弦尾巴。
+      value += amp * Math.exp(-t / (tau / (1 + 1.1 * (k - 1)))) * Math.sin(2 * Math.PI * f * k * t);
+    }
+    data[i] = value * env;
+    peak = Math.max(peak, Math.abs(data[i]));
+  }
+  const target = TIER_PEAK[tier] || TIER_PEAK.mf;
+  if (peak > 1e-9) {
+    const scale = target / peak;
+    for (let i = 0; i < length; i += 1) data[i] *= scale;
+  }
+  return buffer;
+}
+
+export function createHarmonicNote(context, {
+  at = context.currentTime,
+  midi,
+  seconds = 0.2,
+  destination = context.destination,
+  level = 1,
+  velocity = 1
+} = {}) {
+  const midiNumber = Number(midi);
+  if (!Number.isFinite(midiNumber)) return null;
+  const start = Math.max(0, Number(at) || 0);
+  const duration = clampSeconds(seconds);
+  const end = start + duration;
+  const tier = dynamicTier(velocity);
+  const freq = 440 * Math.pow(2, (midiNumber - 69) / 12);
+  const buffer = renderHarmonicBuffer(context, { freq, seconds: Math.min(4, duration + 0.35), tier });
+
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  const out = context.createGain();
+  const gainValue = Math.max(0.02, Math.min(1.6, Number(level) || 1));
+  const release = Math.min(0.2, Math.max(0.05, duration * 0.25));
+  const releaseStart = Math.max(start + 0.02, end - release);
+  out.gain.setValueAtTime(gainValue, start);
+  out.gain.setValueAtTime(gainValue, releaseStart);
+  out.gain.exponentialRampToValueAtTime(0.0001, end);
+  source.connect(out);
+  out.connect(destination);
+  source.start(start);
+  source.stop(end + 0.05);
+
+  const nodes = [source];
+  return {
+    nodes,
+    gain: out,
+    tier,
+    kind: 'harmonic',
+    // 与 createSampledNote 的返回形状对齐：播放页靠它回收活跃音。
+    addEventListener: (type, handler) => {
+      if (type !== 'ended' || typeof handler !== 'function') return;
+      const delay = Math.max(0, (end - context.currentTime) * 1000) + 20;
+      setTimeout(handler, delay);
+    },
+    stop: (when = context.currentTime + 0.02) => {
+      nodes.forEach((node) => {
+        try { node.stop(when); } catch (_) { /* 已经停止 */ }
+      });
+    },
+    fadeOut: (releaseSeconds = 0.012) => {
       const now = context.currentTime;
       const span = Math.min(0.2, Math.max(0.008, Number(releaseSeconds) || 0.012));
       try {

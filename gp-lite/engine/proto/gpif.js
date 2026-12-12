@@ -748,6 +748,13 @@ function rhythmTicks(rhythm, marks = rhythmMarks(rhythm)) {
 
 const HARMONIC_INTERVALS = new Map([[12, 12], [7, 19], [5, 24], [4, 28], [3, 31]]);
 
+// S2-A6：自然泛音的音高按谐波算，不再沿用同品普通音高。
+// 触点位置 → 第 n 次泛音：12 品 2 次（+12）、7 / 19 品 3 次（+19）、5 / 24 品 4 次（+24）、
+// 4 / 9 / 16 品 5 次（+28）、3 品 6 次（+31）。表外的泛音位退回同品普通音高并计一笔降级。
+const NATURAL_HARMONIC_INTERVALS = new Map([
+  [12, 12], [19, 19], [7, 19], [24, 24], [5, 24], [4, 28], [9, 28], [16, 28], [3, 31]
+]);
+
 // GPIF 的 Pitch 是书写音高；人工 / pinch 泛音用它作为实际发声，缺省时按触弦点补八度。
 function pitchMidiOf(node) {
   const pitch = node ? kid(node, 'Pitch') : null;
@@ -779,8 +786,15 @@ function harmonicOf(note, openMidi) {
   const hfretValue = Number.parseFloat(rawHfret);
   const hfret = Number.isFinite(hfretValue) ? hfretValue : null;
   if (type === 'natural') {
-    // 自然泛音维持现有同品普通音高口径，报告里单独标注。
-    return { fret, type, hfret, midi: null, source: 'same-fret', fallback: false };
+    const node = Number.isFinite(hfret) ? Math.round(hfret) : Math.round(fret);
+    const interval = NATURAL_HARMONIC_INTERVALS.get(node);
+    if (Number.isFinite(openMidi) && Number.isFinite(interval)) {
+      const midi = openMidi + interval;
+      if (midi >= 0 && midi <= 127) {
+        return { fret, type, hfret, midi, source: 'harmonic', fallback: false };
+      }
+    }
+    return { fret, type, hfret, midi: null, source: 'same-fret', fallback: true };
   }
   const provided = harmonicMidiOf(note);
   if (Number.isFinite(provided)) {
@@ -1458,6 +1472,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
 
   const flagCounts = new Map();
   let naturalHarmonic = 0;
+  let naturalHarmonicFallback = 0;
   let harmonicFallback = 0;
   for (const entry of noteEntries) {
     for (const [key, , names] of DEGRADED_FLAGS) {
@@ -1468,10 +1483,13 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     }
     const harmonic = kindFretBody(entry.item.kind)?.harmonic;
     if (harmonic && typeof harmonic === 'object') {
-      if (harmonic.type === 'natural') naturalHarmonic += 1;
-      else if (harmonic.fallback) harmonicFallback += 1;
+      if (harmonic.type === 'natural') {
+        if (harmonic.fallback) naturalHarmonicFallback += 1;
+        else naturalHarmonic += 1;
+      } else if (harmonic.fallback) harmonicFallback += 1;
     } else if (harmonic !== undefined) {
-      naturalHarmonic += 1;
+      // 旧式数字写法（harmonic: 12）没有泛音位信息，按同品普通音处理。
+      naturalHarmonicFallback += 1;
     }
   }
 
@@ -1481,7 +1499,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
       label: DEGRADED_FLAGS.find(([flagKey]) => flagKey === key)?.[1] || key,
       count
     })),
-    { key: 'natural_harmonic', label: '自然泛音按同品普通音高', count: naturalHarmonic },
+    { key: 'natural_harmonic_fallback', label: '自然泛音位置不在谐波表内，按同品普通音高', count: naturalHarmonicFallback },
     { key: 'artificial_harmonic_fallback', label: '人工 / pinch 泛音缺实际音高，按八度上移', count: harmonicFallback },
     { key: 'technique_target', label: '技巧目标缺失，保留普通音', count: techStats.skipped || 0 },
     { key: 'voice_conflict', label: '双声部同弦冲突，保留主声部', count: issueCount(issues, 'voice_conflict') }
@@ -1510,7 +1528,12 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
   const directText = directions.length
     ? ` · 导航 ${directions.length} 处（${directions.map((item) => `第 ${item.measure} 小节 ${item.jump || item.target}${item.to_coda ? ' / To Coda' : ''}`).join('、')}）`
     : '';
-  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText}${meterText}${directText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}`;
+  // S2-A6：自然泛音口径改了，报告要说明按哪套谐波算，别让「46 品泛音」当普通音看。
+  const notes = naturalHarmonic > 0
+    ? [`自然泛音按谐波音高（12 品 2 次 / 7·19 品 3 次 / 5·24 品 4 次 / 4·9·16 品 5 次 / 3 品 6 次）${naturalHarmonic} 处`]
+    : [];
+  const harmonicText = naturalHarmonic > 0 ? ` · 自然泛音按谐波音高 ${naturalHarmonic} 处` : '';
+  const message = `导入报告：轨 ${trackIndex + 1}「${trackName}」 · 调弦 ${tuning.label} · capo ${capo} · ${tempo} BPM · ${timeSignature} · ${measures.length} 小节${repeatText}${meterText}${directText} · ${noteCount} 音符 · 发声 ${firstTick ?? '—'}–${lastTick ?? '—'} tick｜已映射 ${summary(mapped)}：${detail(mapped)}｜降级 ${summary(degraded)}：${detail(degraded)}｜忽略 ${summary(ignored)}：${detail(ignored)}｜不支持 ${summary(unsupported)}：${detail(unsupported)}${harmonicText}`;
 
   return {
     track: { index: trackIndex, number: trackIndex + 1, name: trackName, totalTracks: tracksCount },
@@ -1527,6 +1550,7 @@ function buildImportReport({ tracksCount, trackIndex, trackName, measures, noteE
     degraded,
     ignored,
     unsupported,
+    notes,
     message
   };
 }

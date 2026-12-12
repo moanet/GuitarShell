@@ -39,7 +39,7 @@ function scoreXml(notes) {
 <Rhythms>${QUARTER}</Rhythms></GPIF>`;
 }
 
-test('M12 泛音：自然泛音保留同品音高，人工泛音用 GP 实际音高，pinch 可区分', () => {
+test('M12 泛音：自然泛音按谐波口径（12 品 = +12），人工泛音用 GP 实际音高，pinch 可区分', () => {
   const { score, report } = parseGpif(scoreXml([
     note(100, 3, 12, harmonic('Natural')),
     note(101, 4, 2, harmonic('Artificial') +
@@ -58,8 +58,9 @@ test('M12 泛音：自然泛音保留同品音高，人工泛音用 GP 实际音
 
   assert.deepEqual(
     { fret: natural.fret, type: natural.type, midi: natural.midi, fallback: natural.fallback },
-    { fret: 12, type: 'natural', midi: null, fallback: false }
+    { fret: 12, type: 'natural', midi: 67, fallback: false }
   );
+  assert.equal(natural.source, 'harmonic', '自然泛音按谐波表算，不再退回同品普通音');
   assert.deepEqual(
     { fret: artificial.fret, type: artificial.type, midi: artificial.midi, source: artificial.source },
     { fret: 2, type: 'artificial', midi: 73, source: 'pitch' }
@@ -74,7 +75,7 @@ test('M12 泛音：自然泛音保留同品音高，人工泛音用 GP 实际音
   );
 
   assert.equal(report.mapped.find((item) => item.key === 'harmonic').count, 4);
-  assert.equal(report.degraded.find((item) => item.key === 'natural_harmonic').count, 1);
+  assert.ok(!report.degraded.some((item) => item.key === 'natural_harmonic'), '自然泛音映射成功，不再整体降级');
   assert.equal(report.degraded.find((item) => item.key === 'artificial_harmonic_fallback').count, 1);
   assert.ok(!report.degraded.some((item) => item.key === 'artificial_harmonic'));
 });

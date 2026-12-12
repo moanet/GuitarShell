@@ -1352,6 +1352,8 @@ const {
   TONE_LIBRARY,
   DEFAULT_VOICE_ID,
   createSampledNote,
+  // S2-A6：泛音走隐形第 5 套音色（近正弦 + 钟形，按音高临时渲染），不占面板、不常驻内存。
+  createHarmonicNote,
   ensureVoiceLibrary,
   getVoiceLibrary,
   getLibraryVoice,
@@ -3039,7 +3041,10 @@ function makeNote(at, event) {
     slideIn: event.slideIn || null,
     sustain: Boolean(event.sustain)
   };
-  const note = library ? createSampledNote(audioCtx, library, options) : null;
+  const note = event.harmonic
+    // S2-A6：泛音走隐形第 5 套音色（不吃当前音色），其余照旧走四音色库。
+    ? createHarmonicNote(audioCtx, options)
+    : (library ? createSampledNote(audioCtx, library, options) : null);
   if (!note) {
     // 极端情况（音频上下文没起来 / 采样缺失）退回旧的振荡器音色，宁可音色不对也不能没声。
     return makeFallbackNote(at, voice, options);
