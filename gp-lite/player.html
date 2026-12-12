@@ -8450,6 +8450,8 @@ function eventSeconds(ticks, tempo, { palmMute = false, cut = false, grace = fal
 // S2-A10：≤70 BPM 给 0.25 s（倚音还占得住拍子），≥120 BPM 给 0.18 s（不被主音吞掉），中间线性过渡。
 const GRACE_MIN_SECONDS = 0.18;
 const GRACE_LONG_SECONDS = 0.25;
+// 震音周期倍数：1 = 按谱面 ticks 原速（120 BPM 下 16 次/秒），1.25 = 放慢到约 12.8 次/秒。
+const TREMOLO_PERIOD_SCALE = 1.25;
 function graceCapSeconds(tempo) {
   const bpm = Number(tempo) > 0 ? Number(tempo) : 120;
   if (bpm <= 70) return GRACE_LONG_SECONDS;
@@ -8499,13 +8501,16 @@ function materializeEventForTempo(event, tempo, { loopEndTick = null } = {}) {
     };
   }).filter((bend) => bend.atSeconds < durationSeconds);
 
+  // 震音周期整体放慢 25%：GPIF 的 period_ticks 按 32 分音符算，120 BPM 下是 16 次/秒，
+  // 比真人 tremolo 偏密，听感像机器打点。1.25 之后约 12.8 次/秒（0.078 s），进自然区间。
+  const trillPeriod = Math.max(0.04, tickToSeconds(Math.max(30, Number(event.trill?.periodTicks) || 120), tempo) * TREMOLO_PERIOD_SCALE);
   const trill = event.trill
     ? {
       midi: event.trill.midi,
-      periodSeconds: Math.max(0.04, tickToSeconds(Math.max(30, Number(event.trill.periodTicks) || 120), tempo)),
+      periodSeconds: trillPeriod,
       changes: Math.min(
         Math.max(1, Number(event.trill.maxChanges) || 16),
-        Math.max(0, Math.floor((durationSeconds + 1e-6) / Math.max(0.04, tickToSeconds(Math.max(30, Number(event.trill.periodTicks) || 120), tempo))))
+        Math.max(0, Math.floor((durationSeconds + 1e-6) / trillPeriod))
       )
     }
     : null;
@@ -9007,7 +9012,7 @@ function normalizeLoop(loop) {
   return { startTick: Math.max(0, start), endTick: end, length: end - Math.max(0, start) };
 }
 
-return { buildClickEvents, midiForNote, buildNoteEvents, GRACE_LONG_SECONDS, graceCapSeconds, materializeEventForTempo, buildStrumEvents, buildPerformanceEvents, buildAudioEvents, firstEventAtOrAfter, AudioScheduler };
+return { buildClickEvents, midiForNote, buildNoteEvents, GRACE_LONG_SECONDS, TREMOLO_PERIOD_SCALE, graceCapSeconds, materializeEventForTempo, buildStrumEvents, buildPerformanceEvents, buildAudioEvents, firstEventAtOrAfter, AudioScheduler };
 })();
 MODULES['audio-bus.js'] = (function () {
 // L0 音频总线：noteBus →（干 85 / 湿 15）→ 软膝压缩 → 软削波保护 → 输出。

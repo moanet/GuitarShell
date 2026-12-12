@@ -81,15 +81,16 @@ test('GPIF Grace：独立 Beat 不占小节时间，挂到下一真实音前', (
   assert.equal(degraded.grace, undefined);
 });
 
-test('GPIF Trill：按十六分周期生成 4 次交替，长音不被截成普通短音', () => {
+test('GPIF Trill：按十六分周期 ×1.25 放慢生成 3 次重拨，长音不被截成普通短音', () => {
   const { score } = parseGpif(scoreXml());
   const events = buildNoteEvents(score);
   const trillEvent = events.find((event) => event.trill);
   const runtime = materializeEventForTempo(trillEvent, 120);
   assert.equal(runtime.durationSeconds, 0.5);
   assert.equal(runtime.trill.midi, 72);
-  assert.equal(runtime.trill.periodSeconds, 0.125);
-  assert.equal(runtime.trill.changes, 4);
+  // 震音周期按 TREMOLO_PERIOD_SCALE（1.25）放慢：0.125 s → 0.15625 s。
+  assert.equal(runtime.trill.periodSeconds, 0.15625);
+  assert.equal(runtime.trill.changes, 3);
 });
 
 test('GPIF Trill / Grace：360 宽谱面画 tr、斜线小音符与本音品数且无 NaN', () => {
