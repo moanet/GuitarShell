@@ -11,6 +11,7 @@ import {
 } from '../proto/audio-scheduler.js';
 import {
   HARMONIC_PARTIALS,
+  HARMONIC_PING,
   TIER_PEAK,
   createSampledNote,
   ensureVoiceLibrary,
@@ -135,7 +136,7 @@ test('S2-A6 泛音口径：12/7/5/4/9/16 品按谐波算，表外的位退回同
   assert.deepEqual(events.map((event) => event.harmonic_fallback), [false, false, false, false, false, false, true]);
 });
 
-test('S2-A6 泛音音色：近正弦、钟形、峰值对齐力度档、衰减比普通音短 40%', () => {
+test('S2-A6 泛音音色：2–8 次泛音撑起亮度、峰值对齐力度档、衰减比普通音短 20%', () => {
   const ctx = fakeContext(48000);
   const freq = 440;
   const buffer = renderHarmonicBuffer(ctx, { freq, seconds: 1.2, tier: 'mf' });
@@ -150,7 +151,7 @@ test('S2-A6 泛音音色：近正弦、钟形、峰值对齐力度档、衰减�
   assert.equal(nan, 0);
   assert.ok(Math.abs(peak - TIER_PEAK.mf) < 0.01, `峰值应归一到 ${TIER_PEAK.mf}，实际 ${peak.toFixed(3)}`);
 
-  // 前 0.25 s 做三点 DFT，确认是「基频 + 极少量 2 / 3 次泛音」。
+  // 前 0.25 s 做多点 DFT：泛音必须有「亮」的中高次成分，不能只剩一条基频。
   const rate = ctx.sampleRate;
   const window = Math.round(rate * 0.25);
   const magnitude = (k) => {
@@ -164,50 +165,62 @@ test('S2-A6 泛音音色：近正弦、钟形、峰值对齐力度档、衰减�
     return Math.hypot(re, im);
   };
   const base = magnitude(1);
-  assert.ok(magnitude(2) / base < 0.2, '2 次泛音应明显弱于基频');
-  assert.ok(magnitude(3) / base < 0.1, '3 次泛音应更弱');
-  assert.deepEqual(HARMONIC_PARTIALS.map(([k]) => k), [1, 2, 3]);
+  const ratios = [1, 2, 3, 4, 5, 6].map((k) => magnitude(k) / base);
+  assert.ok(ratios[1] > 0.4, `2 次泛音要有厚度，实际 ${ratios[1].toFixed(2)}（原来只有 0.08，太闷）`);
+  assert.ok(ratios[2] > 0.25, `3 次泛音要有亮度，实际 ${ratios[2].toFixed(2)}`);
+  assert.ok(ratios[3] > 0.12, `4 次泛音不能消失，实际 ${ratios[3].toFixed(2)}`);
+  assert.ok(HARMONIC_PARTIALS.length >= 10, '泛音要铺到 10 次以上才不闷');
+  assert.ok(HARMONIC_PARTIALS.at(-1)[0] >= 10, '最高分音应到 10 次以上');
+  assert.equal(HARMONIC_PARTIALS[0][1], 1);
+  assert.ok(HARMONIC_PING.length >= 3, '音头要有金属「叮」的高频层');
+  assert.ok(HARMONIC_PING[0][0] >= 8);
 
-  // 衰减：比同音高普通音（t60 同一条锚点公式）短 40%。
+  // 衰减：比同音高普通音（t60 同一条锚点公式）短 20%。
   const tau = harmonicDecayTau(freq);
   const guitarT60 = Math.min(6.5, Math.max(1.2, 4.9 * Math.pow(196 / freq, 0.42)));
-  assert.ok(Math.abs(tau - (guitarT60 / 6.9078) * 0.6) < 1e-9);
-  assert.ok(tau < guitarT60 / 6.9078, '泛音衰减时间常数必须短于普通音');
+  assert.ok(Math.abs(tau - (guitarT60 / 6.9078) * 0.8) < 1e-9);
+  assert.ok(tau < guitarT60 / 6.9078, '泛音衰减时间常数仍短于普通音');
 });
 
-test('S2-A5 震音：每次交替有 10 ms 短包络 + 6 ms 音高过渡，不再是硬切', () => {
+test('S2-A5 震音：同音被反复拨响（每次重起一条 source），不改音高、不靠振幅挖坑', () => {
   const ctx = fakeContext(48000);
   const library = ensureVoiceLibrary(ctx, 'acoustic');
   const note = createSampledNote(ctx, library, {
     at: 0,
     midi: 62,
     seconds: 1.6,
-    trill: { midi: 64, periodSeconds: 0.125, changes: 4 }
+    trill: { midi: 62, periodSeconds: 0.125, changes: 8 }
   });
   assert.ok(note);
 
-  // 交替次数 = floor(1.6 / 0.125) = 12，但显式给了 4 次上限。
-  const source = ctx.made.sources[0];
-  const ramps = source.playbackRate.calls.filter((call) => call[0] === 'lin');
-  assert.equal(ramps.length, 4, '每次交替都应是一次渐变而不是 setValueAtTime');
-  ramps.forEach((call) => {
-    const delta = call[2] - (Math.floor(call[2] / 0.125 - 1e-9) * 0.125);
-    assert.ok(Math.abs(delta - 0.006) < 1e-6, `过渡应 6 ms，实际 ${delta}`);
-  });
-  assert.equal(source.playbackRate.calls.filter((call) => call[0] === 'set').length, 1, '只保留起音那一次 set');
+  const main = ctx.made.sources[0];
+  // 主音音高全程不动：没有滑音、没有 rate 切换。
+  assert.equal(main.playbackRate.calls.filter((call) => call[0] === 'lin').length, 0, '震音不该再切音高');
+  assert.equal(main.playbackRate.calls.filter((call) => call[0] === 'set').length, 1);
 
-  // 短包络：每条交替一个 0.45 的谷底，3 ms 落下、7 ms 回来。
-  const trillGain = ctx.made.gains.find((node) => node.gain.calls.some((call) => call[0] === 'lin' && call[1] === 0.45));
-  assert.ok(trillGain, '震音必须挂一条独立包络');
-  const dips = trillGain.gain.calls.filter((call) => call[0] === 'lin' && call[1] === 0.45);
-  assert.equal(dips.length, 4);
-  const returns = trillGain.gain.calls.filter((call) => call[0] === 'lin' && call[1] === 1);
-  assert.ok(returns.length >= 4, '每次落下都要回到 1');
-  dips.forEach((call) => {
-    const back = returns.find((item) => item[2] > call[2]);
-    assert.ok(back, '谷底后要有回升');
-    assert.ok(Math.abs(back[2] - call[2] - 0.007) < 1e-6, '回升应在 7 ms 内完成');
+  // 8 次重拨 = 8 条额外 source，每条都在 0.125 s 网格上、音高仍是 62。
+  const hits = ctx.made.sources.slice(1);
+  assert.equal(hits.length, 8, `应重拨 8 次，实际 ${hits.length}`);
+  const rate62 = main.playbackRate.calls[0][1];
+  hits.forEach((hit) => {
+    assert.equal(hit.playbackRate.calls.length, 1);
+    assert.ok(Math.abs(hit.playbackRate.calls[0][1] - rate62) < 1e-9, '每次重拨都必须是同一个音高');
   });
+
+  // 每次重拨自带 2.5 ms 起音 + 指数衰减（真的「拨一下」，不是音量抖动）。
+  const hitGains = ctx.made.gains.filter((node) => node.gain.calls.some((call) => call[0] === 'set' && call[1] === 0.0001));
+  assert.ok(hitGains.length >= 8, `每次重拨都要有起音包络，实际 ${hitGains.length}`);
+  hitGains.slice(0, 8).forEach((node) => {
+    const attack = node.gain.calls.find((call) => call[0] === 'lin');
+    const startAt = node.gain.calls.find((call) => call[0] === 'set')[2];
+    assert.ok(Math.abs(attack[2] - startAt - 0.0025) < 1e-6, '起音应 2.5 ms');
+    assert.ok(node.gain.calls.some((call) => call[0] === 'exp'), '重拨要按周期指数衰减');
+  });
+
+  // 主体压低到 0.34 垫在下面，不再是 1 → 0.45 → 1 的「挖坑」。
+  const body = note.nodes.find((node) => node.gain && node.gain.calls?.some((call) => call[0] === 'set' && call[1] === 0.34));
+  assert.ok(body, '延音主体应压低到 0.34');
+  assert.ok(!ctx.made.gains.some((node) => node.gain.calls.some((call) => call[0] === 'lin' && call[1] === 0.45)), '不该再有 0.45 的谷底');
 });
 
 test('S2-A10 装饰音：按 BPM 在 0.18–0.25 s 之间取档，不带 cut，力度收在 0.55–0.7', () => {
