@@ -26,7 +26,7 @@
 | D | 顶部 Tab 移到底部（原 #6） | P3 | 四个主 Tab 固定在底部导航，头部只留品牌 / 版本 / 设置；进入阅读全屏与 GP-lite 播放页时**自动隐藏**底栏，退出即恢复 | ① 底栏含 `env(safe-area-inset-bottom)`，360×900 与 390 宽下不压内容、无横条；② 进入阅读全屏 / GP-lite 播放页底栏自动消失，返回后自动恢复，不出现空占位、不做手动开关；③ 页面切换、返回手势、底部弹层不冲突；④ `UI_DESIGN_SPEC` 页面外壳章节同步改完 | 已完成（`e470cbd`）：底栏 360 宽四格各 80 px、320 宽各 70 px 单行不溢出（`scrollWidth` 无横向溢出、页高正好 900）；`reader-immersive` 下底栏 `display:none` 且主区自动长高 50 px；规范 3.1 / 3.1.1 / D1 / Toast / 第 13 节同步。**真机验收通过**（2026-12-12，用户原话「BCD，都没有问题」） |
 | E1 | logo 栏三段底色对齐（真机 UI 意见 1） | P2 | 顶部状态栏、logo 品牌行、下方搜索筛选栏底色一致，logo 栏不再比状态栏亮 / 暖一档；乐谱库页三段连成一条微微抬起的顶栏，搜索栏整体上抬、把空间让给谱卡列表 | ① 深 / 浅主题下头部、`.filter-bar`、原生状态栏三者同色 `--surface-deep`（deep `#181512` / light `#F8F2E8`），CDP 计算样式一致；② 乐谱库页头部与筛选栏之间无分隔线（`body.tab-reader` 去头部下边框），其他 Tab 保留头部下边框；③ 顶部 primary 暖光移除，不再盖在 logo 栏上；④ 筛选栏收紧（`padding 8px 12px 10px`、`gap 6`，回收约 8 px 纵向空间），搜索框 / chips 热区不缩；⑤ 原生 `MainActivity` 状态栏、splash WebView 背景、`styles.xml` 启动主题、`splash.html` 同步同色，冷启动无台阶；⑥ 393×852 深 / 浅 + 320 宽截图核对 | **真机验收通过（2026-12-12，用户原话「E，真机验收可以」）**；`2eb7107` + `3ac5ae5` |
 | E2 | 底栏 Tab 去边框、选中加粗 + 短横（真机 UI 意见 2） | P2 | 底栏去掉描边与选中填充；默认 muted 500，选中 heading 700 加粗，文字下方 16×2 accent 短横；底栏底色与顶栏一致 | ① 四个 Tab 无 border / 无背景填充 / 无胶囊圆角；② 选中项 `color:--heading`、`font-weight:700`，`::before` 短横 16×2、`--primary`、居中、距底 2 px，不压文字；③ 未选中 `--muted` 500，hover 仅文字提亮；④ 热区仍由 `::after inset:-4px 0` 外扩，不小于 44；⑤ 底栏底色 `--surface-deep` 与顶栏一致；⑥ 320 宽四格各 70 px 单行不溢出，短横跟随选中项切换 | **真机验收通过（2026-12-12）**；`2eb7107` |
-| F1 | GP-lite 播放页顶栏与原生状态栏色差对齐（E 批遗留） | P2 | 播放页顶部（`gp-lite/player.html` 由 `player.template.html` 生成）`body` 底色 `--bg0`、`#topbar` 透明，与新原生状态栏 `--surface-deep #181512` 存在轻微色差；对齐到同一套底色，播放页顶部不再有台阶 | ① 播放页顶部区域（状态栏 + 播放页 topbar）与原生状态栏同色；② 不影响播放页谱面视口、控件布局与全屏沉浸；③ 深浅主题各一张截图核对；④ 构建后 `gp-lite/player.html` 由 `npm run build:gp-lite` 重新生成，不手改产物 | 待开工（2026-12-12 用户确认「那个小差异的确需要改，先放在 F 里」） |
+| F1 | GP-lite 播放页顶栏与原生状态栏色差对齐（E 批遗留） | P2 | 播放页顶部（`gp-lite/player.html` 由 `player.template.html` 生成）`body` 底色 `--bg0`、`#topbar` 透明，与新原生状态栏 `--surface-deep #181512` 存在轻微色差；对齐到同一套底色，播放页顶部不再有台阶 | ① 播放页顶部区域（状态栏 + 播放页 topbar）与原生状态栏同色；② 不影响播放页谱面视口、控件布局与全屏沉浸；③ 深浅主题各一张截图核对；④ 构建后 `gp-lite/player.html` 由 `npm run build:gp-lite` 重新生成，不手改产物 | 代码完成待出包：`#topbar` 改 `--surface-deep` 底色并负 margin 横向出血到屏幕边缘，`.shell` 顶部内边距条用同色渐变补齐（`--shell-top-pad` / `--shell-pad-x` 变量，620 与横屏断点同步）；CDP 实测深 `rgb(24,21,18)` / 浅 `rgb(248,242,232)`、topbar 矩形 `x=0 width=393` 全宽；深浅截图核对通过；横屏挖孔回归测试 `sheet-s5-landscape-cutout` 与 253 单测全过；横屏真机观感待验收 |
 | F2 | 全局细线清理（真机 UI 意见，方案待拍板） | P3 | 盘点并精简 UI 里叠加的 1px 描边：设置圆框、搜索框 / 排序按钮描边、筛选栏与列表间隔线等；原则是「填充与描边二选一不叠加、同色相邻区域才留分隔线」，哪些保留由用户看效果图拍板 | ① 出当前 / 方案 A（克制去线）/ 方案 B（统一去线）深浅对比效果图；② 拍板后改 `css/layout.css` 与 `sheet-reader.js` 样式，聚焦态 / 选中态 / 热区不丢；③ 393 深 / 浅 + 320 宽回归，`npm run check` + 253 单测；④ 与 F1 一起出下一个 dev 包 | 讨论中（2026-12-12）：效果图待出，未改代码 |
 
 > 规则：一行一个可独立验收的任务；验收列必须写成可观察的现象或可跑的断言，不写「优化一下」「看着顺」；完成即在状态列写「已完成」并附提交 hash 与关键证据。
@@ -81,6 +81,11 @@
 - `js/components/sheet-reader.js`：`.filter-bar` 由 `gap:8px;padding:12px` 收紧为 `gap:6px;padding:8px 12px 10px`，背景本就是 `var(--surface-deep)`。
 - 原生配色全部改到 surface-deep：`MainActivity.java` `applyThemeSystemBars()` 深 `Color.rgb(24,21,18)` / 浅 `Color.rgb(248,242,232)`，同文件 splash WebView 背景同步；`android/app/src/main/res/values/styles.xml` 启动主题 `windowBackground` / `background` 改 `#181512`；`android/app/src/main/assets/splash.html` 的 `--icon-bg` 深 `#181512` / 浅 `#F8F2E8`（`--snail-shell:#0E1013` 是蜗牛美术色，保留）。
 - 规范：`docs/Standard/UI_DESIGN_SPEC.md` §D1、§3.1、§3.1.1、§3.2、§13 已同步（`docs/` 不入库，仅本地）。
+
+**F 批（细线清理 + 播放页顶栏）**
+
+- F1：`gp-lite/engine/pages/player.template.html`——`.shell` 新增 `--shell-top-pad` / `--shell-pad-x` 变量与顶部同色渐变（只铺顶部内边距条）；`#topbar` 加 `background: var(--surface-deep)`，负 margin 横向出血、padding 补回原内容位置（原 shell 10 + topbar 2 = 12）；620px 断点（pad 6/8）与横屏断点（pad 4/8 + cutout 补偿）同步；横屏保留 `#topbar, .meta` 通用 cutout 规则，另起 `#topbar` 覆盖补回 shell 边距，`sheet-s5-landscape-cutout.test.mjs` 结构断言不动。改后跑 `npm run build:gp-lite` 重新生成 `gp-lite/player.html`（`editor.html` 无变化）。
+- F2：细线清理方案待用户看 `%TEMP%\guitarshell\e-shot\border-options.png` 拍板（A 克制 / B 彻底），拍板前不改 `css/layout.css` 与 `sheet-reader.js`。
 
 ## 风险与回退
 

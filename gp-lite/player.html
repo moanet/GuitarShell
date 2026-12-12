@@ -208,14 +208,22 @@ html[data-theme="light"] {
   [hidden] { display: none !important; }
   body { overflow: hidden; }
   .shell {
+    /* F1：顶部安全区 / 左右内边距抽成变量，供 #topbar 负 margin 出血与顶部渐变共用 */
+    --shell-top-pad: max(8px, env(safe-area-inset-top, 0px));
+    --shell-pad-x: 10px;
     max-width: 960px;
     height: 100vh;
     height: 100dvh;
     margin: 0 auto;
-    padding: max(8px, env(safe-area-inset-top, 0px)) 10px max(8px, env(safe-area-inset-bottom, 0px));
+    padding: var(--shell-top-pad) var(--shell-pad-x) max(8px, env(safe-area-inset-bottom, 0px));
     display: flex;
     flex-direction: column;
     overflow: hidden;
+    /* 顶部内边距条与 #topbar 同色，和原生状态栏 surface-deep 连成一体，不留 bg0 台阶 */
+    background: linear-gradient(to bottom,
+      var(--surface-deep) 0,
+      var(--surface-deep) var(--shell-top-pad),
+      transparent var(--shell-top-pad));
   }
   #topbar {
     flex: none;
@@ -223,7 +231,11 @@ html[data-theme="light"] {
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    padding: 0 2px 6px;
+    /* 负 margin 让底色横向出血到屏幕边缘；padding 补回原内容位置（原 shell 10 + topbar 2 = 12） */
+    margin-left: calc(-1 * var(--shell-pad-x));
+    margin-right: calc(-1 * var(--shell-pad-x));
+    padding: 0 calc(var(--shell-pad-x) + 2px) 6px;
+    background: var(--surface-deep);
   }
   #topbar h1 {
     flex: 1 1 auto;
@@ -1291,7 +1303,7 @@ html[data-theme="light"] {
     .play-btn:active { transform: none; }
   }
   @media (max-width: 620px) {
-    .shell { padding: max(6px, env(safe-area-inset-top, 0px)) 8px max(6px, env(safe-area-inset-bottom, 0px)); }
+    .shell { --shell-top-pad: max(6px, env(safe-area-inset-top, 0px)); --shell-pad-x: 8px; padding: var(--shell-top-pad) var(--shell-pad-x) max(6px, env(safe-area-inset-bottom, 0px)); }
     #topbar { gap: 2px; min-height: 44px; padding-bottom: 5px; }
     .meta { padding: 10px 18px 10px 2px; margin: -10px 0 -5px; gap: 5px; }
     .meta-chip { min-height: 24px; padding: 0 7px; font-size: 10px; }
@@ -1319,12 +1331,19 @@ html[data-theme="light"] {
          只让顶栏、信息行和工具栏避让挖孔；谱面视口继续铺满。 */
       --cutout-left: max(0px, calc(env(safe-area-inset-left, 0px) - 8px));
       --cutout-right: max(0px, calc(env(safe-area-inset-right, 0px) - 8px));
+      --shell-top-pad: max(4px, env(safe-area-inset-top, 0px));
+      --shell-pad-x: 8px;
       padding: max(4px, env(safe-area-inset-top, 0px)) 8px max(4px, env(safe-area-inset-bottom, 0px));
     }
     #topbar,
     .meta {
       padding-left: calc(2px + var(--cutout-left));
       padding-right: calc(2px + var(--cutout-right));
+    }
+    /* F1：topbar 已用负 margin 横向出血到屏幕边缘，这里补回 shell 边距 8px，覆盖上面的通用避让值 */
+    #topbar {
+      padding-left: calc(var(--shell-pad-x) + 2px + var(--cutout-left));
+      padding-right: calc(var(--shell-pad-x) + 2px + var(--cutout-right));
     }
     #topbar { min-height: 44px; padding-bottom: 3px; }
     .meta {
