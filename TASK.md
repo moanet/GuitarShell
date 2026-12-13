@@ -202,16 +202,6 @@
 
 ## 4. 活跃待办
 
-GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成 GP 谱面收口并发布；`0.2.7` 完成 GP-lite UI 规范统一（U0–U6）；`0.2.8` 完成主按钮去边框（P1）、谱面告警条移入「更多」底部（P2）、节奏符杠分组（P3）三项，2026-12-11 发布，任务书归档到 [docs/archive/0.2.X/CURRENT\_TASK-0.2.7-dev-ui-beams.md](docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md)。
-
-`0.2.9` 已完成六线谱排版专项 W1–W11（扫弦谱行宽重构、扫弦箭头贴列、技术行、连音弧与装饰音击弦、稀疏全音符、logo 闪烁、PDF 拆分加载），2026-12-11 发布并经用户真机确认，任务书归档到 [docs/archive/0.2.X/CURRENT\_TASK-0.2.8-dev-score-layout.md](docs/archive/0.2.X/CURRENT_TASK-0.2.8-dev-score-layout.md)；同期把绘制口径沉淀为 [docs/Standard/TAB\_RENDER\_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)（草稿，仅本机）。
-
-当前阶段：**音频专项&#x20;**`0.3.x`**&#x20;已全部收口完结**（[docs/GP\_AUDIO\_ISSUES.md](docs/GP_AUDIO_ISSUES.md)，S0–S5 逐版发布：S0 + S1 随 `0.3.0`、S2 随 `0.3.1`、S3 随 `0.3.2`、S4 随 `0.3.3`、S5 随 `0.3.4`，任务档依次归档到 [docs/archive/0.3.X/](docs/archive/0.3.X/)）。S5 = A7b 琶音延音 + A3 Let Ring + A4 Ghost 弱化 + A11 双轨双音色核对；A11 四条（两轨异色可辨 / 切轨不静音不串台 / 切音色保留播放位置 / 双库 19.7 MB 且复音仍全局 12 音）全部通过，按现状保留、未动缓存代码；原 S6（`0.3.5`）已取消。计划书 [docs/GP\_AUDIO\_ISSUES.md](docs/GP_AUDIO_ISSUES.md) 已于 2026-12-12 冻结，只作历史口径与做法参考；后续音频改动另起任务档，不再回头改它。
-
-`0.3.5` 已完成并发布（2026-12-12，tag `v0.3.5`，Release `479598492`）：谱面播放与外壳 UI 小步收尾——A 批 To Coda 落在反复段内的播放顺序修复（《雨下一整晚》播放顺序 36→84 步、35–68 全部入序可点）、B 批调弦只在每轨首行标注 + 双轨整对居中跟随、C 批 BPM 定宽防漂移 + 节拍器独立调度不打断、D 批主 Tab 移底部并在阅读全屏 / 播放页自动隐藏、E/F 批顶栏三段同色 + 搜索栏上抬 + 细线方案 A + 谱纸同色 + 底栏文字短横整体居中；任务档归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md](docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md)。
-
-`0.3.6` 已完成并发布（2026-12-14，tag `v0.3.6`，Release `480662018`，asset `875716758`，5,224,932 字节，versionCode 157）：三阶段 dev 累积合并——`0.3.5-dev-ui-unify-dial-sound`（三页 UI 统一 + 节拍器旋钮齿轮音）、`0.3.5-dev-theme-wood-b1-shell`（木色 B1 双强调配色 + 三位置外壳统一 bg0 + 底栏线性图标短杠）、`0.3.5-dev-theme-accept-fixes`（F1–F7：设置按钮字体统一 / 品牌 logo 回退 / 开始文字居中 / 外观色板胶囊 + palette 存档 / 筛选标签扁条 / F6 回归定性 / F7 读数居中），均经用户本人真机验收（正式包按用户当轮指示豁免复测，已验的 `cb827a3` dev 包与正式包仅 CHANGELOG / 文档 / 版本号差异）；三档任务书依次归档 [docs/archive/0.3.X/](docs/archive/0.3.X/)；发布后另立 `0.3.6-dev-browser-regression-debt` 浏览器回归债务清理档（D1–D8，仅测试脚本 / 本地文档、不改运行时代码，只建档待开工，见 [CURRENT_TASK.md](CURRENT_TASK.md)）。
-
 下一轮：
 
 
@@ -229,30 +219,9 @@ GP 导入 v3 的 M16–M20 已随 `0.2.5` 发布，v3 已冻结；`0.2.6` 完成
   * 远期可选（本轮不做）：双轨横屏左右分栏（A 左 B 右），最利用宽屏但改动最大。
   * 代码落点：`gp-lite/engine/pages/player.template.html`（横屏媒体查询 `(orientation:landscape) and (max-height:520px)` 约 L1167–1214、`.viewer` 约 L959、`currentWidth()` / `layoutTabPair` 约 L4257 / L4269、resize 监听约 L5247）、`gp-lite/engine/proto/tab-layout.js`（`layoutTabPair`、`laneGap=10` / `pairGap=18`）、`gp-lite/engine/proto/score-viewport.js`（整对跟随，缩放后坐标换算）；规范同步 `TAB_RENDER_SPEC.md` 播放跟随 / 视口章节与 `UI_DESIGN_SPEC.md` 播放页横屏例外。谱文件可在 App 谱库按名定位。
 
-* 已发布专项（随 0.3.6，2026-12-14；任务档此前已归档）「木色配色 B1 + 外壳统一 + 底部导航图标短杠」（任务档 `CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell`，2026-12-13 用户五点确认后立项、任务 1–6 完成并经用户本人真机验收主体通过；2026-12-13 晚按规则 15 归档至 [docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell.md](docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell.md)（`docs/` 本地不入库），5 项真机反馈转下方 `0.3.5-dev-theme-accept-fixes` 档；与横屏专项分开、不并档）：
-  * **已确定（用户 2026-12-13 拍板）**：① 配色选 **B1 参考式双强调**（非 A/B2/C）——深 `--bg0 #171108`、`--surface-deep #221809`、`--line #3A2B14`、`--primary #C98F4E`（on `#241705`）、`--accent #E8B96A`、文字 `#F7EBD2/#EBDFC6`；浅纸底 `--bg0 #F4F1EA`、近白卡 `--surface-deep #FBF8F1`/`--surface-raised #FCFAF4`、灰米描边 `--line #E2DDD2`/`--line-strong #CFC6B4`、玫瑰木棕 `--primary #5E4032`（on `#FFFDF9`）、`--accent #B07E35`；全套 `--*-rgb` 与 card-bg/mask/shadow/glow 同步，完整色值以 [CURRENT_TASK.md](CURRENT_TASK.md) 附录 A 为准（讨论稿源自 `%TEMP%\guitarshell\token-compare\build-preview.mjs` 的 `PLANS.B1`，TEMP 阶段末清理），落地前 CDP 实测对比度再微调。② 浅色卡片用「近白卡浮起 + 灰米描边」，不用暖卡略深于纸底。③ **调音器红色指针保持不变**：`--tuner-needle: var(--danger)`（layout.css L177），B1 不覆盖 `--danger`/`--tuner-needle`/`--tuner-needle-shadow`，调准变绿 `--success` 与 danger/success 语义色整体保留、不被木色带偏。④ 外壳统一（用户认可对比板样片）：`.app-header`/`.app-tabbar` 由当前 `--surface-deep` 实底改为与页面宿主统一的 `--bg0`，顶栏维持无下边框（沿用 `7e5a38f`），**底栏恢复顶部 1px `--line` 细线**作为唯一通栏分隔；页面内卡片（拍速信息卡 / 设置·TAP / 记录卡 / 调音器仪表卡等）仍保留 surface 填充 + 圆角描边分层，不动。⑤ 底部导航吸取样片：由现状「纯文字 + `::before` 16×2 居中短横」（index.html L67-72 仅文字、main.js 不注入图标、layout.css L290-294）升级为「线性图标 + 文字 + 主色短杠」，短杠向样片 22×3 / 圆角 2 靠拢。**立项确认（2026-12-13，用户逐条回复「可以」）**：三位置＝顶栏 logo 栏 / 中间页面宿主 / 底栏统一 `--bg0`、不再用颜色区分位置，页面内卡片仍保留 surface 填充 + 圆角描边分层（用户确认此理解一致）；底栏图标 + 短杠先出**真实 App CDP 对比图**（非 mock）拍板几何后再改代码；原生壳与谱面 token 联动纳入本阶段；阶段独立、目标 `0.3.6`（构建前锁定不预占），且 **0.3.6 合并包含上一档 `0.3.5-dev-ui-unify-dial-sound` 全部已验收 dev 改动**（任务 1–6 与齿轮音量 `7f50475` / 顶栏去线 `7e5a38f` / 节拍器底色 `b1a4f8e` 三修复，最新包 1747），Release Note 以 `0.3.5` 为基线覆盖两阶段。
-  * **任务 1 已拍板（2026-12-13，真实 App CDP 注入 14 图，详见 CURRENT_TASK.md 口径 8）**：底栏几何选 **A**（四枚线性图标 21px 在上 + 11.5px 文字在下 + 22×3 圆角短杠浮于文字下方贴近底栏下缘，tabbar 底部留 13px + 安全区），图标用乐谱音符 / 节拍器 / 调音器音叉 / 记录柱状图；调音器宿主 `--bg2→--bg0` 渐变**改平**为纯 `--bg0`；乐谱库 `.filter-bar` 并入 `--bg0`、搜索框与「最新添加」加 `--line-strong` 描边（深 / 浅统一，focus / 展开仍变主色）；安全区与 320 宽布局在任务 4 落地时回归；顶/底栏改 bg0 后 Android 状态栏/导航栏（**已确定纳入本阶段**：`ThemeBarsPlugin.java`、`android/app/src/main/res/values/styles.xml`、`MainActivity.java`、`android/app/src/main/assets/splash.html`、`activity_main.xml` 同步，消除真机系统栏色差带）；**谱面已确定纳入本阶段**：`--score-paper` 与 `gp-lite/engine/proto/tab-render-svg.js` 的 `THEMES`（浅 `surface #ffffff` L17 / 深 `#171411` L33）同步，本阶段先同步谱纸底 + 深 accent 金，五线 / 音符暖化与浅色砖红 `#C8562A` 留播放页 / 横屏专项；WCAG 对比度实测（正文 4.5:1、大字/图标 3:1、深色 muted 11px 与 1px 线）。
-  * **门禁与流程**：主题 token + 外壳 + 底栏属高影响面，回归升级深/浅 × 四 Tab（含弹层/乐谱/图表/底栏）+ 320 边界；`npm run check` + 253 单测；出 dev 包由用户本人真机验收（重点：木色整体、卡片层次、顶/底栏无割裂、底栏图标短杠、调音器红指针与语义色不变），未当轮明确「发布」不推 main / 不打 tag / 不建 Release。上一档 `0.3.5-dev-ui-unify-dial-sound` 任务 1–6 与三项真机修复均已由用户本人真机验收通过（含节拍器底色 `b1a4f8e`，1747 包），已于 2026-12-13 按规则 15 本地归档至 `docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound.md`（`docs/` 被 gitignore、不入库）并重建本档；目标版本默认 `0.3.6`、构建前锁定不预占，且 0.3.6 合并发布上一档 + 本档（见上）；横屏专项仍按本条上方独立登记、单独开档，不并入本专项。
-
-* 已发布专项（随 0.3.6，2026-12-14）「真机验收遗留修复（设置按钮字体 / 品牌 logo 回退 / 开始按钮居中 / 外观色板胶囊 + palette 存档 / 筛选标签扁条）」（任务档 [CURRENT_TASK.md](CURRENT_TASK.md) 标题 `CURRENT_TASK-0.3.5-dev-theme-accept-fixes`，2026-12-13 晚立项；承接上一专项真机验收 5 项反馈，F1–F7 已全部完成并经用户本人真机通过、随 0.3.6 于 2026-12-14 发布；任务档归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-accept-fixes.md](docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-accept-fixes.md)）：
-  * **已确定（用户 2026-12-13 晚逐条拍板）**：① F1 节拍器 / 调音器底部齿轮「设置」按钮字体统一——用户补充「切换两个 Tab 该按钮字体明显变化」，先 CDP 实测两按钮 computed font-family / weight / size / letter-spacing 与 `:host` 字体（疑字体族 / 裸文本 vs span 结构差异）再统一，不预设单独加粗到 800；② F2 **深 / 浅品牌 logo 色全部回退 v0.3.5 旧值**（深 `#131216/#B0763F/#FBEACE`、浅 `#FFFFFF/#A46B40/#FBEACE`），并立「品牌 logo 色不随主题 token 改」口径，同步 `gp-lite/player.template.html` 后重建 player.html；③ F3 节拍器「开始 / 停止」去手写空格 + flex 居中 + 文字 span 负 margin 抵消 letter-spacing 尾距；④ F4 设置-外观色板改**胶囊状、仅背景 + 主色两色**（去低频成功绿，深 `#171108/#C98F4E`、浅 `#F4F1EA/#5E4032`），旧 palette 5 文件整体移入 `docs/Standard/palette/archive-v0.3.5-legacy/`、根目录 HTML 只换 B1 色值版式不动并重导 1200×1040 PNG / 重写 guide；⑤ F5 乐谱筛选 `.tag-chip` 扁条化（约 32px / 13px / 两端全弧 999px / `::before` 伪元素扩热区约 44px，先出深 / 浅截图拍板），不动谱卡 `.tag-badge` 与标签弹层 `.quick-tag`。
-  * **门禁与发布**：F1 / F3 / F5 先 CDP 实测或截图拍板再改主代码，F4 色板几何与 F5 数值先出深 / 浅截图；回归升级深 + 浅 × 四 Tab（含设置弹层 / 外观色板 / 节拍器 / 调音器 / 乐谱筛选）+ 320 + 谱面 393dp，`npm run check` + 253 单测；出 dev 包由用户本人真机复验 5 项，未当轮明确「发布」不推 main / tag / Release；目标 `0.3.6`（构建前锁定、不预占），0.3.6 合并 ui-unify-dial-sound + theme-wood-b1-shell + accept-fixes 三阶段，Release Note 以 0.3.5 为基线按新增 / 修复 / 变更三段覆盖。
-
 * 活跃专项「浏览器回归债务清理（D1–D8）」（任务档 [CURRENT_TASK.md](CURRENT_TASK.md) 标题 `CURRENT_TASK-0.3.6-dev-browser-regression-debt`，2026-12-14 v0.3.6 发布后按方案 B 以 0.3.6 基线重建；仅清理 `tests/browser/` 回归脚本与本地规格文档、不改 App 运行时代码，**只建档、待用户明确开工后再动**）：
   * 来源：F6 全量 27 项矩阵 14 PASS / 13 FAIL，经基线 `01a1ad7` worktree 复跑 7 个失败脚本全部 rc=1 且现象一致，证实全为前两档预存测试脚本 / 规格债务、非产品缺陷；D1–D8 明细、七脚本定位与真机定性见 CURRENT_TASK.md 执行记录。
   * 口径：不改产品行为，若发现真产品缺陷另立修复档并走真机验收；清理后重跑 27 项矩阵，豁免须逐条经用户确认、不静默 skip；每完成一个任务立即推 dev，原则上不单独出 dev APK / 不占稳定版本号；本阶段不产出新版本号，D1–D8 全部完成并经用户验收后将 dev 合入 main（不随版本发布、不打 tag，2026-12-14 用户确认）。
-
-已收口（存档，不再排期）：
-
-
-
-* 音频专项 `0.3.x`（15 项）：**S0 = 试听台增强**（吸顶 + 琶音 / 长音 / 连音 A/B 场景，不占版本位，已完成 `57872c8`）；**S1 = L0 音频链路 + A7a 去 0.5 s 全局截断 + A0 音色库 + A9 音色 UI 迁移（**`0.3.0`**，已完成并发布 2026-12-12）**；S2 = A6 泛音 + A5 震音 + A10 装饰音（`0.3.1`，已完成并发布）；S3 = A10b 装饰音被吞 + A1 推弦 + A2 揉弦 + A12 非延音音包络（`0.3.2`，已完成并发布）；S4 = A8 击弦 / 勾弦 / 滑弦（`0.3.3`，已完成并发布）；S5 = A7b 琶音延音 + A3 Let Ring + A4 Ghost + A11 双轨双音色核对（`0.3.4`，已完成并发布）；**S6 已取消**（2026-12-12 用户决定：双轨双音色现状可接受，并入 S5 只做核对，`0.3.4` 收口音频专项）。每个阶段真机听感确认后单独发稳定版，版本号构建前锁定；专项已完结，计划书冻结存档。
-
-* 试听台吸顶并入 S0，随音频专项一起做，不再单列。
-
-* C6 AI 识谱仍悬置，不进主线。
-
-已随 `0.2.8` 发布（归档见 `docs/archive/0.2.X/CURRENT_TASK-0.2.7-dev-ui-beams.md`）：主按钮上边缘深色细线（改 `border: 0`）、GP-lite 谱面告警条（收进「更多」底部 + Error 一次性 toast）、节奏符杠分组（拍组整段主梁 + 休止硬边界）。
 
 用户自测项（不进助手任务队列）：
 
