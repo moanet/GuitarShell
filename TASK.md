@@ -461,8 +461,8 @@ npm run apk:release
 | --- | --- | --- |
 | [docs/Standard/README.md](docs/Standard/README.md) | 标准目录总览与各规范的分工说明 | 新增或废弃标准时 |
 | [docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md) | 全局 UI 设计规范：颜色 / 字号 / 间距 / 圆角 token、通用组件、页面外壳、已验收例外与迁移规则 | UI token、组件默认值或页面视觉规则变化 |
-| [docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md) | 六线谱标记规范：技术行、扫弦箭头、连音线、谱内保留形状 | 标记规则或位置口径变化 |
-| [docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md) | 六线谱绘制规范（草稿）：行宽与装箱、列位与锚点、品数字、符干符杠、连音弧、扫弦箭头、技术行、样张口径与自检清单 | 排版参数或绘制算法变化 |
+| [docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md) | 六线谱标记规范：技术行、扫弦箭头、连音线、谱内保留形状、调弦标注（轨首一次 + meta 常驻） | 标记规则或位置口径变化 |
+| [docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md) | 六线谱绘制规范（草稿）：行宽与装箱、列位与锚点、品数字、符干符杠、连音弧、扫弦箭头、技术行、样张口径与自检清单、播放跟随与视口（双轨整对居中） | 排版参数、绘制算法或播放跟随口径变化 |
 | [docs/Standard/SHARE_CARD_SPEC.md](docs/Standard/SHARE_CARD_SPEC.md) | 练习分享卡画布、版式、背景、预览与保存 / 分享契约 | 分享卡视觉或交互变化 |
 | [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) | 版本号、dev / 稳定快照、tag 与 GitHub Release 的唯一流程规则 | 版本或发布流程变化 |
 | [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) | 可复用冒烟、真机约定、测试矩阵、发布门禁 | 发布流程或功能面变化 |
