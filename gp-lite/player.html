@@ -15,81 +15,82 @@
   :root, html[data-theme="deep"] {
   /* ===== 复古木质 / 深夜琴房（默认主题）===== */
   color-scheme: dark;
-  --bg0: #121110;
-  --bg1: #1E1B18;
-  --bg2: #171411;
-  --surface-deep: #181512;
-  --surface-raised: #241F1B;
-  --surface-sunken: #211D19;
-  --surface-hover: #2F2822;
-  --surface-active: #33291F;
-  --viewer: #0F0D0B;
+  --bg0: #171108;
+  --bg1: #211809;
+  --bg2: #1B1307;
+  --surface-deep: #221809;
+  --surface-raised: #2C2110;
+  --surface-sunken: #261C0D;
+  --surface-hover: #352813;
+  --surface-active: #3D2E15;
+  --viewer: #120D05;
   /* GP-lite 播放页谱纸底色：必须与 gp-lite/engine/proto/tab-render-svg.js 的
      THEMES.dark.surface 一致；viewer 与谱纸同色，窗口化渲染未铺满的缝隙才不会露出对比色框（F1） */
   --score-paper: #171411;
-  --grad-end: #14110F;
-  --drawer-a: #1E1B18;
-  --drawer-b: #151210;
-  --drawer-border: #342C25;
+  --grad-end: #140E06;
+  --drawer-a: #221809;
+  --drawer-b: #171108;
+  --drawer-border: #3D2C12;
 
-  --heading: #F3E8D6;
-  --txt: #EAE3D9;
-  --txt-soft: #C9BFB1;
-  --muted: #91867B;
-  --muted-soft: #6A5B4D;
+  --heading: #F7EBD2;
+  --txt: #EBDFC6;
+  --txt-soft: #D3C4A4;
+  --muted: #B39A72;
+  --muted-soft: #8A7350;
 
-  --line: #2C2622;
-  --line-soft: #241F1B;
-  --line-strong: #3A2F26;
-  --line-warm: #6A4B32;
-  --scroll: #4A3A2C;
+  --line: #3A2B14;
+  --line-soft: #2E2210;
+  --line-strong: #543D1B;
+  --line-warm: #7A5426;
+  --scroll: #5C4522;
 
-  --primary: #B87B4C;
-  --secondary: #F3E8D6;
-  --brand-tile: #131216;
-  --brand-mark: #B0763F;
-  --brand-cream: #FBEACE;
-  --accent: #D99E6A;
-  --accent-text: #D99E6A;
+  --primary: #C98F4E;
+  --secondary: #F7EBD2;
+  --brand-tile: #1A1206;
+  --brand-mark: #C98F4E;
+  --brand-cream: #F7EBD2;
+  --accent: #E8B96A;
+  --accent-text: #E8B96A;
+  /* 语义色（成功/危险）与调音器红指针不被木色主题覆盖，保持原值 */
   --success: #6B8E23;
   --success-text: #9FB86A;
   --danger: #B54A42;
   --danger-text: #D98D86;
 
-  --on-primary: #1E1B18;
-  --on-accent: #1E1B18;
+  --on-primary: #241705;
+  --on-accent: #241705;
   --on-success: #1E1B18;
   --on-danger: #F3E8D6;
 
-  --dot-accent: #3A2A1C;
-  --dot-beat: #2A221C;
-  --dot-sub: #3A2F22;
-  --dot-sub-line: #8A6A2A;
-  --chart-current: #F3E8D6;
-  --chart-bar: #B87B4C;
-  --tap-a: #2A211A;
-  --tap-b: #1E1813;
-  --edge-warm: #8A6A2A;
-  --edge-handle: #8A6A4A;
+  --dot-accent: #4A3517;
+  --dot-beat: #33260F;
+  --dot-sub: #4A3818;
+  --dot-sub-line: #A07A2E;
+  --chart-current: #F7EBD2;
+  --chart-bar: #C98F4E;
+  --tap-a: #33260F;
+  --tap-b: #241A0B;
+  --edge-warm: #A07A2E;
+  --edge-handle: #A8844E;
 
-  --bg1-rgb: 30, 27, 24;
-  --bg2-rgb: 23, 20, 17;
-  --deep-rgb: 24, 21, 18;
-  --primary-rgb: 184, 123, 76;
-  --accent-rgb: 217, 158, 106;
-  --secondary-rgb: 243, 232, 214;
-  --heading-rgb: 243, 232, 214;
-  --txt-rgb: 234, 227, 217;
-  --muted-rgb: 145, 134, 123;
+  --bg1-rgb: 33, 24, 9;
+  --bg2-rgb: 27, 19, 7;
+  --deep-rgb: 34, 24, 9;
+  --primary-rgb: 201, 143, 78;
+  --accent-rgb: 232, 185, 106;
+  --secondary-rgb: 247, 235, 210;
+  --heading-rgb: 247, 235, 210;
+  --txt-rgb: 235, 223, 198;
+  --muted-rgb: 179, 154, 114;
   --danger-rgb: 181, 74, 66;
   --success-rgb: 107, 142, 35;
   --shadow-rgb: 0, 0, 0;
   --tint-rgb: 255, 255, 255;
 
-  --card-bg: rgba(30, 27, 24, .72);
-  --mask: rgba(0, 0, 0, .56);
+  --card-bg: rgba(34, 24, 9, .72);
+  --mask: rgba(10, 6, 2, .6);
   --shadow-color: rgba(0, 0, 0, .5);
-  --page-glow-primary: .10;
+  --page-glow-primary: .14;
   --page-glow-success: .05;
 
   /* 旧变量名保留并映射到新色板，避免组件样式断裂 */
@@ -104,80 +105,81 @@
 html[data-theme="light"] {
   /* ===== 暖纸日光 / 日间模式 ===== */
   color-scheme: light;
-  --bg0: #F3EDE3;
-  --bg1: #FCF8F1;
-  --bg2: #F7F0E4;
-  --surface-deep: #F8F2E8;
-  --surface-raised: #F5ECDD;
-  --surface-sunken: #EADFCE;
-  --surface-hover: #F2E7D6;
-  --surface-active: #EDDFC9;
-  --viewer: #DED2C0;
+  --bg0: #F4F1EA;
+  --bg1: #FCFAF4;
+  --bg2: #F6F2E9;
+  --surface-deep: #FBF8F1;
+  --surface-raised: #FCFAF4;
+  --surface-sunken: #EFE9DB;
+  --surface-hover: #F4EFE3;
+  --surface-active: #EDE4D0;
+  --viewer: #E3DCCB;
   /* 与 tab-render-svg.js THEMES.light.surface 一致，见深色色板同名注释（F1） */
   --score-paper: #FFFFFF;
-  --grad-end: #F3EDE3;
-  --drawer-a: #FCF8F1;
-  --drawer-b: #F2E9DB;
-  --drawer-border: #D8C8B2;
+  --grad-end: #F4F1EA;
+  --drawer-a: #FCFAF4;
+  --drawer-b: #F4EFE4;
+  --drawer-border: #D8D0BE;
 
-  --heading: #2A2520;
-  --txt: #2A2520;
-  --txt-soft: #5E5348;
-  --muted: #74695D;
-  --muted-soft: #968878;
+  --heading: #262320;
+  --txt: #262320;
+  --txt-soft: #5C5347;
+  --muted: #6C655B;
+  --muted-soft: #8C8579;
 
-  --line: #E5DAC8;
-  --line-soft: #F0E7DA;
-  --line-strong: #D8C8B2;
-  --line-warm: #BFA07B;
-  --scroll: #C7A984;
+  --line: #E2DDD2;
+  --line-soft: #EFEAE0;
+  --line-strong: #CFC6B4;
+  --line-warm: #B08E5E;
+  --scroll: #C2AC82;
 
-  --primary: #8F552C;
-  --secondary: #F3E8D6;
+  --primary: #5E4032;
+  --secondary: #FFFDF9;
   --brand-tile: #FFFFFF;
-  --brand-mark: #A46B40;
-  --brand-cream: #FBEACE;
-  --accent: #C7863F;
-  --accent-text: #8F552C;
+  --brand-mark: #5E4032;
+  --brand-cream: #FFFDF9;
+  --accent: #B07E35;
+  --accent-text: #5E4032;
+  /* 语义色（成功/危险）与调音器红指针不被木色主题覆盖，保持原值 */
   --success: #506E1B;
   --success-text: #506E1B;
   --danger: #A63E36;
   --danger-text: #8E332C;
 
-  --on-primary: #F3E8D6;
+  --on-primary: #FFFDF9;
   --on-accent: #2A2520;
   --on-success: #F3E8D6;
   --on-danger: #F3E8D6;
 
-  --dot-accent: #F0E3CE;
-  --dot-beat: #EEE1CC;
-  --dot-sub: #F1E2C8;
-  --dot-sub-line: #C7863F;
-  --chart-current: #8F552C;
-  --chart-bar: #C7863F;
-  --tap-a: #F6EBDD;
-  --tap-b: #EFE3D3;
-  --edge-warm: #C7863F;
-  --edge-handle: #B88A5D;
+  --dot-accent: #ECE4D4;
+  --dot-beat: #EFEAE0;
+  --dot-sub: #E7E1D4;
+  --dot-sub-line: #B07E35;
+  --chart-current: #5E4032;
+  --chart-bar: #B07E35;
+  --tap-a: #F4EFE3;
+  --tap-b: #EFE9DB;
+  --edge-warm: #B07E35;
+  --edge-handle: #8C6A44;
 
-  --bg1-rgb: 252, 248, 241;
-  --bg2-rgb: 247, 240, 228;
-  --deep-rgb: 248, 242, 232;
-  --primary-rgb: 143, 85, 44;
-  --accent-rgb: 199, 134, 63;
-  --secondary-rgb: 243, 232, 214;
-  --heading-rgb: 42, 37, 32;
-  --txt-rgb: 42, 37, 32;
-  --muted-rgb: 116, 105, 93;
+  --bg1-rgb: 252, 250, 244;
+  --bg2-rgb: 246, 242, 233;
+  --deep-rgb: 251, 248, 241;
+  --primary-rgb: 94, 64, 50;
+  --accent-rgb: 176, 126, 53;
+  --secondary-rgb: 255, 253, 249;
+  --heading-rgb: 38, 35, 32;
+  --txt-rgb: 38, 35, 32;
+  --muted-rgb: 108, 101, 91;
   --danger-rgb: 166, 62, 54;
   --success-rgb: 80, 110, 27;
-  --shadow-rgb: 74, 49, 29;
+  --shadow-rgb: 74, 52, 24;
   --tint-rgb: 255, 255, 255;
 
-  --card-bg: rgba(252, 248, 241, .84);
+  --card-bg: rgba(252, 250, 244, .9);
   --mask: rgba(42, 37, 32, .38);
-  --shadow-color: rgba(74, 49, 29, .16);
-  --page-glow-primary: .06;
+  --shadow-color: rgba(74, 52, 24, .18);
+  --page-glow-primary: .08;
   --page-glow-success: .04;
 }
   /* 本页旧名一律指向全局语义角色，见 docs/Standard/UI_DESIGN_SPEC.md §2.1 */

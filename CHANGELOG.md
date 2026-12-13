@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+**变更**
+
+- 全局主题切换为木色 B1 双强调配色（配色专项 `0.3.5-dev-theme-wood-b1-shell` 任务 2）：深色「深夜琴房」纸底 `--bg0 #171108`、卡片 `--surface-deep #221809`、木铜金主色 `--primary #C98F4E`（on `#241705`）、蜂蜜金强调 `--accent #E8B96A`、文字 `#F7EBD2/#EBDFC6`；浅色「暖纸日光」米纸底 `--bg0 #F4F1EA`、近白卡 `--surface-deep #FBF8F1`、灰米描边 `--line-strong #CFC6B4`、玫瑰木棕主色 `--primary #5E4032`（on `#FFFDF9`）、金棕强调 `--accent #B07E35`；全套 `--*-rgb` 派生与 card-bg / mask / shadow / glow 同步。成功 / 危险语义色与调音器红色指针 `--tuner-needle` 保持原值，不被木色覆盖。
+
 ## [0.3.5] — 2026-12-12
 
 > 版本号 `0.3.5` / `versionCode 156`。从 `0.3.4` 之后做的是**谱面播放与外壳 UI 的小步收尾**：播放顺序（反复 + To Coda）、双轨跟随与调弦标注、BPM 步进与节拍器调度、主 Tab 移到底部，以及顶栏 / 谱纸 / 细线 / 底栏居中几轮真机 UI 收口。以下按 `0.3.4 → 0.3.5` 的净变化归纳。
