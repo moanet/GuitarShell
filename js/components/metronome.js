@@ -98,7 +98,8 @@ const metronomeCSS = `
   .tap-btn, .bottom-settings { width:72px; height:44px; border-radius:14px; display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto; }
   .tap-btn { border:1px solid var(--line-warm); background:linear-gradient(180deg,var(--tap-a),var(--tap-b)); color: var(--accent-text); font-size:14px; }
   .tap-btn:active, .tap-btn.pulse { transform:scale(.95); background:rgba(var(--primary-rgb),.28); }
-  .bottom-settings { border:1px solid var(--line-warm); background:var(--surface-raised); color:var(--accent-text); font-size:14px; font-weight:700; letter-spacing:.6px; gap:4px; flex-direction:row; }
+  .bottom-settings { border:1px solid var(--line-warm); background:var(--surface-raised); color:var(--accent-text); font-family:inherit; padding:0; font-size:14px; font-weight:700; letter-spacing:.6px; gap:4px; flex-direction:row; }
+  .bottom-settings span { white-space:nowrap; }
   .bottom-settings:active { transform:scale(.95); background:rgba(var(--primary-rgb),.10); }
 
   .settings-mask {
@@ -377,7 +378,7 @@ const metronomeHTML = `
 
   <div class="bottom-area">
     <div class="bottom-row">
-      <button class="bottom-settings" id="btnSettings">${icon('settings', 14)} 设置</button>
+      <button class="bottom-settings" id="btnSettings">${icon('settings', 15)}<span>设置</span></button>
       <button class="tap-btn" id="tapBtn">
         <span style="font-size:14px;font-weight:700;letter-spacing:1.5px;">TAP</span>
         <span id="tapHint" style="font-size:10px;opacity:.85;">测速</span>
