@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound
 
-- **状态**：**任务 1–6 代码全部完成并推 dev（任务 6 `c73c9ea`，任务书 `086fbea`）；dev 包 `GuitarShell-dev-20261213-1647-086fbea.apk`（versionName `0.3.5-dev.20261213-1647` / code 156 / 4.98MB）已于 2026-12-13 16:48 覆盖安装到用户真机（小米 23049RAD8C / Android 13，`adb install -r` 保留数据），待用户本人真机验收；未当轮明确「发布」不推 main / 不打 tag / 不建 Release**。新阶段「三页 UI 统一 + 节拍器旋钮齿轮音」，任务 1–6 见下表；横屏双轨适配 / 谱面拥挤与连音线专项**不进本档**，已移至下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
+- **状态**：**任务 1–6 代码全部完成并推 dev；dev 包 1647 经用户本人真机验收「任务 1–6 总体通过」，反馈 2 项修复（齿轮音音量偏小、三页顶栏通栏线未统一），已修复并推 dev（UI `7e5a38f`、音量 `7f50475`）；修复后 dev 包 `GuitarShell-dev-20261213-1713-7f50475.apk`（versionName `0.3.5-dev.20261213-1713` / code 156 / 4.98MB）已于 2026-12-13 17:14 覆盖安装到用户真机（小米 23049RAD8C / Android 13，`adb install -r` 保留数据），待用户复测这两项；未当轮明确「发布」不推 main / 不打 tag / 不建 Release**。新阶段「三页 UI 统一 + 节拍器旋钮齿轮音」，任务 1–6 见下表，真机反馈修复见下文「真机验收反馈修复」；横屏双轨适配 / 谱面拥挤与连音线专项**不进本档**，已移至下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
 - **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）
 - **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若阶段范围变化再按 VERSIONING.md 决定是否进 0.4.x）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md](docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md)
@@ -26,6 +26,19 @@
 | 6 | 节拍器旋钮齿轮音效集成（原讨论⑤，待 1.3 试听选定） | P2 | 转动圆弧旋钮 / 点 ± 时发出克制的齿轮棘轮声，可开关、默认开、无震动，不与节拍器点击音混淆 | ① `audioEngine` 新增 `dialTick()`，复用同一 AudioContext + master gain（不新建上下文）：极短带通噪声脉冲（约 2.5–4 kHz、Q 较高、衰减 8–12 ms）+ 更轻高频短「嗒」（约 1.6–2.2 kHz、衰减约 10 ms），音量约为节拍声 0.15–0.25 倍；② 仅用户手势来源（拖拽 / ± / 输入，`isSync===false`）且 BPM 整数实际变化时触发，外部同步（`isSync=true`）与变速 ramp 自动变化不响；高速拖动节流约 25–35 ms 且值确实 +1；③ 节拍器设置弹层加「旋钮音效」开关，默认开，无 `navigator.vibrate`；± 按钮点击同响，键盘输入仅提交时一声；④ AudioContext 不可用 / 未解锁时静默降级，视觉数字 + 旋钮仍是主反馈；⑤ 音色以 1.3 试听选定为准，先过 lab 再进 dev 包；`npm run check` + 253 单测过 | 已完成（`c73c9ea`，已推 dev）：`audio.js` 新增 `dialTick()`（A 金属齿轮：3.6kHz 带通噪声 Q7/衰减 12ms/峰值 0.075 + 3150/4750Hz 两个非谐和金属泛音、无主体音；复用单例 ctx/master，走 master 不进节拍 bus，停节拍不被掐断；AudioContext 不可用静默降级；专用 `getDialNoise` 平直白噪声缓冲）。`metronome.js` 在唯一入口 `setBpm(v,isSync,opts)` 加触发：仅 `!isSync` 用户手势且整数 BPM 实际变化、30ms 节流（`requestDialTick`，跳过的步不排队），覆盖拖拽 / ± / TAP，外部同步 / ramp / 音频分析（`isSync=true`）不响；键盘逐键 `input` 走 `silentDial` 静默更新表盘、`change` 提交按 `_dialLastTickedBpm` 去重补一声。设置弹层「重音与反馈」新增「旋钮音效」开关（默认开、持久化 `dialSound`、旧档缺省保持开、开启时试听一声、无 `navigator.vibrate`）。证据：`npm run check` 过、253 单测全过；CDP 探针 `verify6.mjs` 16 项断言全过（默认开 / 用户变化响 / 30ms 节流 / 同值不响 / isSync 不响 / 开关关闭持久化且静音 / 开启试听 / 键盘逐键静默 + change 一声 / 同值提交不响 / 多键输入 / 刷新恢复关闭 / 无未捕获异常），截图 `shots/v6-dial-switch-{deep,light}.png`。音色以 lab A 为准，真机听感待 dev 包验收 |
 
 > 规则：一行一个可独立验收的任务；验收列必须写成可观察的现象或可跑的断言，不写「优化一下」「看着顺」；完成即在状态列写「已完成」并附提交 hash 与关键证据。
+
+## 真机验收反馈修复（2026-12-13 晚，dev 包 1647 验收后）
+
+用户本人真机验收 `0.3.5-dev.20261213-1647`：**任务 1–6 总体通过**，提出 2 项修复，均属本阶段验收循环、不另开新阶段；修复后出 1713 包待复测。
+
+| 反馈 | 修复提交 | 改动与证据 |
+| --- | --- | --- |
+| ① 节拍器旋钮齿轮音音量太小，可调大但**不能大过节拍器声音**（对应任务 6） | `7f50475` | `audio.js` `dialTick()` 整体抬升约 2.7 倍、保持已拍板 A 金属齿轮音色比例：噪声峰 0.075→0.20、金属泛音 0.034/0.020→0.09/0.055（约 +8.5dB）。CDP AnalyserNode 接 master 实测真实输出峰值：齿轮 0.133 vs 普通节拍点击（level 0.55）0.492 / 重音（0.8）0.695，占 27% / 19%；RMS 0.0075 vs 0.071 / 0.101（约普通拍 1/10），且时长短得多，不盖节拍器。`npm run check` 过、253 单测全过。最终听感以用户真机复测为准；若仍偏小，可在不超普通拍前提下继续上调（噪声峰上限约 0.30）。 |
+| ② 节拍器 / 调音器 / 记录三页顶部 logo 栏与下方之间的通栏「间隔线」没处理，要统一成乐谱页那样（无该线）（对应任务 3 / 外壳） | `7e5a38f` | `css/layout.css` `.app-header` 删 `border-bottom:1px solid var(--line)`、改 `border-bottom:0`；删除仅服务该线的 `body.tab-reader .app-header` 规则、`js/main.js` 的 `tab-reader` toggle、`index.html` 默认 `class="tab-reader"`（全仓仅这三处引用，无其他依赖）。四 Tab 统一无 header 底边，靠 `--surface-deep` 与各页宿主底色差 + 内容卡片自身圆角描边分层（同底栏去顶线口径），节拍器信息卡 / 记录卡 / 调音器仪表卡等结构边保留。360×900 深 / 浅 × 四 Tab CDP 截图 + 计算样式复核：8 组 `headerBorderWidth=0px`、`bodyClass` 为空；重点核对调音器宿主顶部 `--bg2` 与 header `--surface-deep` 色差最弱，去线后靠「标准调弦」标题留白与下方仪表卡分层、不糊。`npm run check` 过、253 单测全过。 |
+
+- 规范同步（本地 `docs/` 整个 gitignore，不入库）：`UI_DESIGN_SPEC.md` §3.1 头部下边框条款改为「四 Tab 统一无通栏线」并记录 `tab-reader` 机制移除与调音器弱色差注意事项；§0 决策摘要 D1 补一句；§5.2 旋钮音效补电平上限实测值。
+- 新包：`dist/dev/GuitarShell-dev-20261213-1713-7f50475.apk`（4.98MB，versionName `0.3.5-dev.20261213-1713` / code 156），2026-12-13 17:14 `adb -s ca14b16 install -r` 成功（同签名同 code 覆盖、数据保留），dumpsys 核对 versionName / lastUpdateTime 正确；构建后 `gp-lite/player.html`、`editor.html` 又现 LF/CRLF 纯行尾漂移（`git diff --numstat` 为空），已 `git restore` 还原、未提交。
+- 待用户真机复测仅两项：齿轮音音量是否合适且不盖节拍器；四页顶栏线是否与乐谱页一致、调音器顶部是否清晰不糊。复测通过且当轮明确「发布」后才走正式版流程。
 
 ## 已定口径
 
