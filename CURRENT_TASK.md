@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.5-dev-theme-accept-fixes
 
-- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；F2 品牌 logo 回退（代码 `baf888c`）、F1 设置按钮字体统一（代码 `07739b0`）已完成并推 dev，F3–F6 待续**。F1–F6 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
+- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；F1 设置按钮字体统一（`07739b0`）、F2 品牌 logo 回退（`baf888c`）、F3 开始/停止按钮居中（`f92615d`）已完成并推 dev，F4–F6 待续**。F1–F6 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
 - **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）；当前 dev 包 `GuitarShell-dev-20261213-2125-6012562.apk`（code156，用户已真机验收配色档主体通过）。
 - **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若范围再变按 VERSIONING.md 决定是否进 0.4.x）。
 - **版本范围**：本档 F1–F6 + 已归档的 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档 dev 改动，统一随 0.3.6 发布；Release Note 以 `0.3.5` 为基线、按「新增 / 修复 / 变更」三段覆盖三阶段。
@@ -21,7 +21,7 @@
 | --- | --- | --- | --- | --- | --- |
 | F1 | 节拍器 / 调音器底部「设置」按钮字体统一（排查切 Tab 字体跳变） | P1 | 两 Tab 齿轮「设置」按钮字体规格一致，切换 Tab 无字体变化 | CDP 实测两按钮及 `:host` 的 font-family / weight / size / letter-spacing 并统一；深 / 浅截图两按钮视觉一致、切 Tab 无跳变 | 已完成（`07739b0`） |
 | F2 | 品牌 logo 深 / 浅色回退 v0.3.5（含 gp-lite 同步、保护口径） | P0 | 顶部 logo 恢复 v0.3.5 深 / 浅品牌色，确立品牌色不随 token 改 | 深 / 浅 header logo 计算色与 v0.3.5 一致（深 `#131216/#B0763F/#FBEACE`，浅 `#FFFFFF/#A46B40/#FBEACE`）；gp-lite player 同步重建；其余 token 不变 | 已完成（`baf888c`） |
-| F3 | 节拍器「开始 / 停止」按钮文字居中 | P1 | 消除文字左偏，开始 / 停止两态均视觉居中 | 去手写空格 + flex 居中 + 负 margin 抵消字距尾距；CDP 文字中心与按钮中心偏差 <0.5px，深 / 浅截图无左偏 | 待开始 |
+| F3 | 节拍器「开始 / 停止」按钮文字居中 | P1 | 消除文字左偏，开始 / 停止两态均视觉居中 | 去手写空格 + flex 居中 + 负 margin 抵消字距尾距；CDP 墨迹中心与按钮中心偏差 0，深 / 浅 + 320 截图无左偏 | 已完成（`f92615d`） |
 | F4 | 外观色板改胶囊双色 + palette 旧版存档 / B1 同步 | P1 | 色板仅背景 + 主色两色胶囊；palette 旧档存档、新档换 B1 色值版式不动 | 两色板为胶囊双色（深 `#171108/#C98F4E`、浅 `#F4F1EA/#5E4032`）；旧 5 文件在 `archive-v0.3.5-legacy/`，新 HTML / PNG / guide 为 B1 且版式不变 | 待开始 |
 | F5 | 乐谱库顶部筛选标签扁条化 | P2 | 标签由椭圆改扁条胶囊，触控热区不缩水 | 高约 32px / 13px / 两端全弧 999px，伪元素扩热区约 44px；深 / 浅截图拍板，320 宽不溢出；谱卡 badge 与标签弹层不动 | 待开始 |
 | F6 | 全量回归 + dev 包真机复验 + 0.3.6 合并发布口径 | P0 | 回归全绿、出 dev 包交用户本人复验 5 项，通过后随 0.3.6 发布 | check + 253 单测 + 深 / 浅×四 Tab + 320 + 谱面 393dp 全过；dev 包交付、用户真机复验 5 项通过；未当轮明确「发布」不推 main / tag / Release | 待开始 |
@@ -56,7 +56,7 @@
 - 关于页 logo 是图片（`js/components/settings.js` 约 L354 `icon-gShell-192.png` / `icon-gShell-light-192.png`，由 `js/services/app/theme.js` 约 L22–25 / L70–74 `syncThemeImages` 切换），本档未改、不在 F2。
 - 本地 docs：`docs/Standard/BRAND.md` §3.1 与 `palette-guide.md` 记录「品牌色不随主题 token 改」口径（docs 不入库），随 F4 本地 docs 线一并补。
 
-**F3（开始 / 停止居中）**
+**F3（开始 / 停止居中）——已完成，见执行记录 F3（`f92615d`）**
 
 - `js/components/metronome.js`：`.play-in-knob` 约 L93（`padding:0 28px;min-width:140px;height:46px;border-radius:16px;font-size:16px;font-weight:700;letter-spacing:5px`，无 flex，靠 UA text-align:center）；HTML 约 L372 `>开 始</button>`（手写空格）；JS 约 L900 reset 为 `'开 始'`、约 L1752 running 为 `'停 止'`。
 - 改三处文案去空格 + 按钮 flex 居中 + 文字 span 负 margin 抵消尾距；不碰约 L2168 的 onclick 播放逻辑；开始 / 停止两态与 320 宽都要验证不溢出、按钮宽度不跳。
@@ -127,7 +127,17 @@
 - **口径落地**：`--brand-tile / --brand-mark / --brand-cream` 为品牌资产，深 / 浅分别锁定 v0.3.5 旧值，不纳入主题 token 换色（已定口径 2）；本地 `docs/Standard/BRAND.md` §3.1 与 `palette-guide.md` 的品牌保护说明随 F4 本地 docs 线一并补（docs 不入库）。
 - **踩坑（构建链）**：旧档技术落点误记模板路径 `gp-lite/player.template.html`（不存在）；真实模板在 `gp-lite/engine/pages/player.template.html`（另有 `editor.template.html`）且**不含任何 `--brand-` 硬编码**，brand 由 `gp-lite/engine/proto/build-player.mjs` 从项目根 `css/layout.css` 抽取注入，故只改 layout.css 再 `npm run build:gp-lite`，勿手改 player.html 产物（该产物入库，重建后的真实变化须提交）。
 
-（F3–F6 执行记录待对应任务完成后按小节追加。）
+### 任务 F3：节拍器「开始 / 停止」按钮文字居中（代码 `f92615d`）
+
+- **问题与根因**：用户真机反馈开始按钮文字「开始」疑似左偏。旧实现 `.play-in-knob`（`js/components/metronome.js` L93）无 flex，靠 UA `text-align:center`，文案为手写空格 `开 始`（原 L373），且 `letter-spacing:5px` 在**每个字符后（含末字后）**都加间距，末字后多出的 5px 空白使整段文字视觉重心左移；手写空格宽度又与字距叠加，两字间距不均。
+- **改动（仅 `metronome.js`，1 file changed, 6 insertions / 4 deletions，不碰 L2171 `playBtn.onclick` 播放逻辑）**：① `.play-in-knob` 增加 `display:inline-flex;align-items:center;justify-content:center;`，并新增 `.play-in-knob #playBtnLabel{margin-right:-5px;}`（负 margin 抵消末字距，使 flex 居中所基于的 margin-box 与可见墨迹中心重合）；② 按钮文案由 `开 始` 改为 `<span id="playBtnLabel">开始</span>`（去手写空格、文字包 span）；③ 元素缓存区新增 `const playLabel=$('playBtnLabel')`；④ `resetPlayUI`（L903）与启动播放（L1755）两处文案赋值由 `playBtn.textContent` 改为 `playLabel.textContent`（若仍写 `playBtn.textContent` 会删掉 span）；初始 HTML 同步为「开始」。
+- **CDP 验证（`verify-f3.mjs`，端口 9427，360×900 深 / 浅 + 320×900 deep，DSF2，真实 `.click()` 切换）全部 PASS**：功能——初始「开始」→点击「停止」且按钮加 `running`（danger 红底白字）→再点恢复「开始」；`display=flex / justify-content=center / align-items=center`；开始 / 停止按钮宽度均 140px 不跳；无横向溢出（360 下按钮 x110、320 下 x90，均水平居中）。几何——按钮中心 360 为 (180,472.39)、320 为 (160,472.39)；span border-box 中心因末字距偏右 2.5（`labelCx=182.5`），但 **margin-box 中心 = 180（`dMarginBoxX=0`）**；字符级 Range 测得「开」`[161.5,182.5]`、「始」`[182.5,203.5]`（每字符 advance 宽 21＝16 字形＋5 字距，末字符右缘含末距），扣除末字距 5 后真实墨迹范围 `[161.5,198.5]`、中心 **180（`dInkX=0`，精确水平居中）**。
+- **测量口径踩坑（重要，供后续居中类断言复用）**：首版断言直接用整体 Range / `getClientRects()` 中心，得到 `dInkX=2.5` 误报 FAIL——因 Range 矩形把末字后的 `letter-spacing` 空白计入宽度（span `w=42=2×16+字间 5+末距 5`），其中心停在 border-box 中心 182.5，并非肉眼墨迹中心；正确口径是 **margin-box 中心**（flex 居中基准，`border 中心 +(marginLeft+marginRight)/2`）或**字符级墨迹中心**（首字符 `left` ～ 末字符 `right - letterSpacing`）。垂直 `dInkY=1.5` 为 headless Windows Microsoft YaHei 的行高 / 基线度量（span line-box 本身已由 `align-items:center` 精确居中，`dLabelY=0`），Android 真机为 Noto Sans CJK / 小米字体、度量不同，**不做 headless 专属垂直补偿**，以用户真机目检为准。
+- **截图（`%TEMP%\guitarshell\theme-accept-fixes\shots\`，v2 修正了首版截图时序——首版截图在两次点击之后才拍，`stop-btn` 特写误拍成已恢复的开始态；v2 改为每个状态测量后立即截图）**：`f3b-360-deep-start-btn.png` / `f3b-360-deep-stop-btn.png`（红底白字 running 态）/ `f3b-360-deep-stop-full.png`、`f3b-360-light-start-btn.png` / `f3b-360-light-stop-btn.png`、`f3b-320-deep-start-btn.png` / `f3b-320-deep-start-full.png`；目检深主题金棕渐变底配深棕字、浅主题深棕渐变底配米白字，停止态两主题均为 danger 红底配浅色字，两态文字均居中、字距均匀，320 宽无溢出、整页布局正常。
+- **门禁 / 提交**：`npm run check` 通过（v0.3.5，46 JS，SW 一致，工作区检查通过）；代码提交 `f92615d`（1 file changed, 6 insertions, 4 deletions）已推 origin/dev，首次 push 成功。
+- **遗留**：同 F1 观察，metronome 内 `.tap-btn` / `.play-in-knob` 等其他按钮仍未显式 `font-family`（F3 只解决居中，不涉字体族）；垂直 1.5px 待真机字体复核。
+
+（F4–F6 执行记录待对应任务完成后按小节追加。）
 
 ## 附录 A：本档直接用到的色值速查
 
