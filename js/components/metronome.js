@@ -20,7 +20,10 @@ const metronomeCSS = `
     height: 100%;
     width: 100%;
     overflow: hidden;
-    background: linear-gradient(180deg, var(--bg1), var(--grad-end));
+    /* 2026-12-13 真机反馈：宿主底色与乐谱 / 记录（平 --bg0）、调音器（--bg2→--bg0）统一为 --bg0。
+       原 linear-gradient(--bg1 → --grad-end) 的起点 --bg1 是最亮表面色（深 #1E1B18 / 浅 #FCF8F1），
+       顶部明显偏浅、与其余 Tab 拉开一档；信息栏 .info-cell 仍为 --surface-deep 填充卡，靠底色差分层。 */
+    background: var(--bg0);
     position: relative;
   }
 
