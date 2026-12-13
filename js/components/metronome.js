@@ -212,7 +212,8 @@ const metronomeCSS = `
     flex: 1 1 0; height: 44px; padding: 0 12px; border-radius: 14px; border: 1px solid var(--line-strong);
     background: var(--surface-raised); color: var(--heading); font-size: 14px; cursor: pointer; box-sizing: border-box;
   }
-  .follow-btn.ghost { border-color: var(--line-strong); color: var(--muted); }
+  /* 边框色交给 .follow-btn 基类与文件末尾的任务3深色覆盖统一管理，ghost 只改文字色，避免深色下它单独留边 */
+  .follow-btn.ghost { color: var(--muted); }
   .follow-info {
     min-height: 30px; padding: 6px 8px; border-radius: 8px; background: var(--surface-deep);
     border: 1px solid var(--line); color: var(--muted); font-size: 11px; line-height: 1.4;
@@ -315,6 +316,16 @@ const metronomeCSS = `
   .m-toast.show { opacity: 1; }
   
   .close-btn { padding: 10px; border-radius: 10px; border: none; background: var(--line-strong); color: var(--heading); cursor: pointer; margin-top: 8px; font-weight: bold; }
+
+  /* 任务3 F2（2026-12-13 拍板 C 方案）：深色主题下填充选择格 / 圆钮默认不叠描边——只改 border-color、保留 1px 透明边占位防位移；用 :not(.on/.t-*) 把选中 / 激活 / 状态格排除，使其继续走各自的主色 / 强调边（:host-context 前缀特异性高于状态类，不能用 :where 归零，故用 :not 直接不匹配状态格）。浅色按 UI 规范 §2.1④ 保留边界，故仅在 deep 主题覆盖。底部「设置 / TAP」暖边（--line-warm）按拍板保留，不在此列。 */
+  :host-context(html[data-theme="deep"]) .knob-step,
+  :host-context(html[data-theme="deep"]) .ts-btn:not(.on),
+  :host-context(html[data-theme="deep"]) .sub-btn:not(.on),
+  :host-context(html[data-theme="deep"]) .timbre-btn:not(.on),
+  :host-context(html[data-theme="deep"]) .accent-btn:not(.t-accent):not(.t-sub):not(.t-mute),
+  :host-context(html[data-theme="deep"]) .timer-chip:not(.on),
+  :host-context(html[data-theme="deep"]) .pattern-chip,
+  :host-context(html[data-theme="deep"]) .follow-btn { border-color: transparent; }
 `;
 
 // ==========================================

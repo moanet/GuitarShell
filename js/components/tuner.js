@@ -111,7 +111,7 @@ const tunerCSS = `
   .tools-row { display: flex; gap: 8px; width: 100%; justify-content: center; flex-wrap: wrap; }
   .a4-box { display: flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 18px; background: var(--surface-raised); border: 1px solid var(--line-strong); }
   .a4-label { font-size: 12px; color: var(--muted); }
-  .step-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--scroll); background: var(--surface-hover); color: var(--heading); font-size: 15px; line-height: 1; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; display: grid; place-items: center; }
+  .step-btn { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line-strong); background: var(--surface-hover); color: var(--heading); font-size: 15px; line-height: 1; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; display: grid; place-items: center; }
   .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
   .a4-val { min-width: 58px; text-align: center; font-size: 13px; color: var(--heading); font-variant-numeric: tabular-nums; }
   .ref-btn { padding: 7px 14px; border-radius: 18px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--muted); font-size: 13px; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; display: inline-flex; align-items: center; gap: 6px; }
@@ -253,6 +253,12 @@ const tunerCSS = `
   .note-picker-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
   .note-option { min-height: 40px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-raised); color: var(--txt); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
   .note-option.active { border-color: var(--accent); background: rgba(var(--primary-rgb), 0.14); color: var(--accent-text); }
+
+  /* 任务3 F2（2026-12-13 拍板 C 方案）：深色主题下弦位行 / A4 快捷胶囊 / A4 ± 圆钮 / 音高选择格默认不叠描边——只改 border-color、保留 1px 透明边占位；用 :not(.active) 排除选中格，使其继续走主色 / 强调边（:host-context 前缀特异性高于 .active，不能用 :where 归零，故用 :not 直接不匹配选中格）。浅色按 UI 规范 §2.1④ 保留边界，故仅在 deep 主题覆盖。左下「设置」暖边（--line-warm）按拍板保留；.ref-btn / .feedback-btn 为无引用死样式，本次不动。 */
+  :host-context(html[data-theme="deep"]) .string-btn:not(.active),
+  :host-context(html[data-theme="deep"]) .mini-chip:not(.active),
+  :host-context(html[data-theme="deep"]) .step-btn,
+  :host-context(html[data-theme="deep"]) .note-option:not(.active) { border-color: transparent; }
 `;
 
 const tunerHTML = `
