@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound
 
-- **状态**：**任务 1–6 代码全部完成并推 dev（任务 6 `c73c9ea`）；按回归口径仅在用户明确要求时出 dev 包，出包后由用户本人真机验收，未当轮明确「发布」不推 main / 不打 tag / 不建 Release**。新阶段「三页 UI 统一 + 节拍器旋钮齿轮音」，任务 1–6 见下表；横屏双轨适配 / 谱面拥挤与连音线专项**不进本档**，已移至下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
+- **状态**：**任务 1–6 代码全部完成并推 dev（任务 6 `c73c9ea`，任务书 `086fbea`）；dev 包 `GuitarShell-dev-20261213-1647-086fbea.apk`（versionName `0.3.5-dev.20261213-1647` / code 156 / 4.98MB）已于 2026-12-13 16:48 覆盖安装到用户真机（小米 23049RAD8C / Android 13，`adb install -r` 保留数据），待用户本人真机验收；未当轮明确「发布」不推 main / 不打 tag / 不建 Release**。新阶段「三页 UI 统一 + 节拍器旋钮齿轮音」，任务 1–6 见下表；横屏双轨适配 / 谱面拥挤与连音线专项**不进本档**，已移至下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
 - **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）
 - **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若阶段范围变化再按 VERSIONING.md 决定是否进 0.4.x）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md](docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md)
