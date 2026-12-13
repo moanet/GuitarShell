@@ -30,7 +30,7 @@ const THEME_OPTIONS = [
 
 const themeChoicesHTML = THEME_OPTIONS.map((option) => `
   <button class="theme-choice" data-theme-choice="${option.id}" type="button" aria-pressed="false">
-    <span class="swatch ${option.swatch}" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <span class="swatch ${option.swatch}" aria-hidden="true"><i></i><i></i></span>
     <span class="theme-copy"><b>${option.name}</b></span>
   </button>
 `).join('');
@@ -195,19 +195,16 @@ const settingsCSS = `
   .theme-choice:active { transform: scale(.985); }
   .theme-choice.active { border-color: var(--primary); background: rgba(var(--primary-rgb), .11); box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), .18); }
   .swatch {
-    width: 100%; height: 42px; border-radius: 9px; flex-shrink: 0;
+    width: 100%; height: 36px; border-radius: 999px; flex-shrink: 0;
     display: grid; grid-template-columns: 1fr 1fr; overflow: hidden;
     border: 1px solid var(--line-strong);
   }
   .swatch i { display: block; }
-  .swatch-dark i:nth-child(1) { background: #121110; }
-  .swatch-dark i:nth-child(2) { background: #B87B4C; }
-  .swatch-dark i:nth-child(3) { background: #F3E8D6; }
-  .swatch-dark i:nth-child(4) { background: #6B8E23; }
-  .swatch-light i:nth-child(1) { background: #F3EDE3; }
-  .swatch-light i:nth-child(2) { background: #8F552C; }
-  .swatch-light i:nth-child(3) { background: #FCF8F1; }
-  .swatch-light i:nth-child(4) { background: #C7863F; }
+  /* F4：胶囊双色＝背景 bg0（左）+ 主色 primary（右），去掉低频成功绿等多余色；保留描边勾勒与底色接近的背景段 */
+  .swatch-dark i:nth-child(1) { background: #171108; }
+  .swatch-dark i:nth-child(2) { background: #C98F4E; }
+  .swatch-light i:nth-child(1) { background: #F4F1EA; }
+  .swatch-light i:nth-child(2) { background: #5E4032; }
   .theme-copy { min-width: 0; }
   .theme-copy b { display: block; font-size: 12px; line-height: 1.4; color: var(--heading); text-align: center; }
 

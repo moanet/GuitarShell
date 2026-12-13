@@ -184,7 +184,7 @@ TEST = r"""
     const gridCols = getComputedStyle(themeGrid).gridTemplateColumns.split(' ').filter(Boolean);
     check('主题网格固定两列', gridCols.length === 2, gridCols.join(' / '));
     check('主题网格两项等宽', themeRects.length === 2 && Math.abs(themeRects[0].width - themeRects[1].width) < 1, themeRects.map((r) => Math.round(r.width)).join(' / '));
-    check('主题色板高 42', themeChoices.every((el) => Math.abs(el.querySelector('.swatch').getBoundingClientRect().height - 42) < 1), themeChoices.map((el) => Math.round(el.querySelector('.swatch').getBoundingClientRect().height)).join(' / '));
+    check('主题色板高 36（F4 胶囊双色）', themeChoices.every((el) => Math.abs(el.querySelector('.swatch').getBoundingClientRect().height - 36) < 1), themeChoices.map((el) => Math.round(el.querySelector('.swatch').getBoundingClientRect().height)).join(' / '));
     check('主题网格默认选中当前主题', themeChoices.filter((el) => el.classList.contains('active')).length === 1 && sRoot.querySelector('[data-theme-choice="deep"]').classList.contains('active'), '');
     check('主题命名保持原样', themeChoices.map((el) => el.textContent.trim()).join(' / ') === '深夜琴房 / 暖纸日光', themeChoices.map((el) => el.textContent.trim()).join(' / '));
 
