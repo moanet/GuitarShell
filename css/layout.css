@@ -207,11 +207,10 @@ body { display: flex; flex-direction: column; }
   display: flex; align-items: center; justify-content: space-between;
   flex-wrap: wrap; gap: 8px;
   padding: calc(9px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) 9px calc(20px + env(safe-area-inset-left));
-  /* 不透明纯底色：与原生状态栏（deep #181512 / light #F8F2E8）、
-     乐谱库搜索筛选栏（--surface-deep）三段同色，避免光晕透过来形成色差带 */
-  background: var(--surface-deep);
-  /* 2026-12-13 真机反馈：顶栏下边框四 Tab 统一去掉（与乐谱页一致），
-     靠 --surface-deep 与各页宿主底色（--bg0 / 渐变）的色差分层，同底栏去顶线口径 */
+  /* 2026-12-13 配色专项任务3：顶栏与中间宿主、底栏三位置统一为纯 --bg0，
+     不再用 --surface-deep 通栏色块；顶栏维持无下边框（沿用 7e5a38f），
+     通栏分隔只保留底栏顶部 1px --line。原生状态栏底色由任务5 同步 --bg0。 */
+  background: var(--bg0);
   border-bottom: 0;
   position: relative; z-index: 20;
 }
@@ -259,8 +258,9 @@ body { display: flex; flex-direction: column; }
 .app-tabbar {
   flex: none;
   padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
-  /* 与顶栏同一套 surface-deep，上下两条栏呼应；F2 方案 A：去掉顶部分隔线，靠 surface-deep 与 bg0 的底色差分层 */
-  background: var(--surface-deep);
+  /* 配色专项任务3：底栏与顶栏/宿主统一纯 --bg0；恢复顶部 1px --line 作为唯一通栏分隔（用户拍板，替代 F2 去线） */
+  background: var(--bg0);
+  border-top: 1px solid var(--line);
   position: relative; z-index: 20;
 }
 .app-tabbar .tab-btn {
