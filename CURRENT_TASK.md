@@ -1,7 +1,8 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound
 
-- **状态**：待立项（`0.3.5` 已于 2026-12-12 发布，上一档「谱面播放与外壳 UI 收尾」已归档；下一轮方向待定，横屏布局 / 谱面拥挤与连音线渲染专项见 [TASK.md](TASK.md) 第 4 节活跃待办）
+- **状态**：**已立项 / 待开工**（2026-12-13）。新阶段「三页 UI 统一 + 节拍器旋钮齿轮音」，任务 1–6 见下表；横屏双轨适配 / 谱面拥挤与连音线专项**不进本档**，已移至下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
 - **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）
+- **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若阶段范围变化再按 VERSIONING.md 决定是否进 0.4.x）
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md](docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md)
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 
@@ -9,23 +10,83 @@
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+把真机讨论定下的一组「三页 UI 统一 + 一个微交互」收掉：① 节拍器 / 调音器 / 记录三页的边框细线与间隔线按 F2 原则统一；② 记录页「练习趋势 / 记录练习 / 练习列表」从三套表面 + 重复横线改为方案 A 全卡片化（列表用 A2：趋势与记录表单为卡，练习列表保留统一小标题 + 独立小卡流，不做卡中卡），解决与顶部 logo 栏层次不分的问题；③ 节拍器与调音器的「设置」按钮统一到同一左下位置与底距（先出 20 vs 16 截图对比再定最终值）；④ 顶部版本胶囊仅在 release 正式壳隐藏、网页与 dev 壳保留；⑤ 节拍器圆弧旋钮转动时加齿轮 / 棘轮音效（无震动、开关默认开，先在试音台出 3 个音色原型试听选定）。横屏双轨显示不全与连音线问题移到下一阶段专项（TASK §4），本档不碰播放页横屏布局与谱面渲染算法。
+
+**推进顺序**：任务 1 验证件（效果图 / 截图 / lab 原型）先行，未拍板不改主代码；任务 2 最小独立可先做；任务 3–5 为同一轮 UI 视觉统一，按截图结论落地；任务 6 待试听选定后集成。代码按任务完成即推 `dev`，不攒批量；音频原型先过 lab，UI 改动跑 360×900/deep 固定组回归，出 dev 包后由用户本人真机验收，未验收不发正式版。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项 | — | — | — | — |
+| 1 | 验证件先行（不改主代码）：1.1 记录页 A 方案效果图；1.2 调音器设置键 20 vs 16 截图对比；1.3 齿轮音 3 音色 lab 原型 | P0 | 视觉与音色在动主代码前由用户拍板，避免返工 | ① 1.1 出 360×900 深 / 浅效果图，记录页三模块卡片化、列表按 A2（趋势 / 表单为卡，列表小标题 + 独立 `.log-card` 流），并附 A1 卡中卡对照；② 1.2 出调音器现状 20 与统一 16 的深 / 浅对比，含与节拍器设置键同屏左缘 / 底距对齐、底部安全区实测；③ 1.3 在 `lab/audio-lab` 出 A 金属齿轮 / B 塑料棘轮 / C 轻刻度嗒三个可试听原型 + 连续拖动节流模拟，用户亲耳选定；④ 效果图 / 原型放 `%TEMP%\guitarshell\ui-unify-dial\` 或 lab，不污染 `dist/` 与正式目录 | 待办 |
+| 2 | 版本胶囊仅 release 正式壳隐藏（原讨论④） | P1 | 手机正式包不再显示版本胶囊，网页与 dev 包保留构建号识别 | ① 判定 `isNativeShell() && !isDev` 时 `#appVersion` 隐藏（`display:none` 或不绘制），网页 / WinPC 浏览器（非壳）始终显示；② Android dev 壳（`BUILD_STAMP` 非空、`isDev=true`）保留 `dev HHmm` 胶囊，release 壳（`BUILD_STAMP=''`、`isDev=false`）隐藏；③ release 壳同时跳过 `readLiveVersion()` 静默检查，dev / 网页行为不变；④ 隐藏后品牌行布局不塌（齿轮 `margin-left:auto` 仍贴右），设置→关于页 `v<APP_VERSION>` 不变；⑤ 触原生壳判定，回归升两组（360×900/deep + 浅色或 320 边界） | 待办 |
+| 3 | 节拍器 / 调音器 / 记录三页边框与间隔线统一（原讨论①，F2 原则延伸） | P1 | 三页与乐谱库 F2 同一套描边语言：实心填充控件不叠描边、选中 / 聚焦才留主色边；通栏重复分隔线改间距 / 底色差；浮层线与浅色低对比边界线保留 | ① 先出逐元素审计表（元素 / 现状线色填充 / 保留·去线·改底色差）+ 360×900 深 / 浅截图；② 节拍器 `.knob-step`、`.bottom-settings/.tap-btn`、设置弹层 `.ts-btn/.timbre-btn/.pattern-chip` 等填充控件默认去 `--line-strong/--line-warm` 描边，选中 / 激活留 `--primary` 边；③ 调音器 `.string-btn` 默认去线（选中保留 primary 边 + 下沉面）、`.step-btn` 的 `--scroll` 线色归并到标准 token、`.ref-btn/.feedback-btn/.settings-btn` 同口径；④ 记录页 `.trend-box/.form-box` 通栏 `border-bottom` 与顶栏底边重复的部分改间距 / 底色差（与任务 4 联动）；⑤ 列表卡 `.log-card`、日历格 `.heat-cell`、筛选触发条、设置底弹层 `.settings-head/.settings-footer/.sheet-head` 等边界 / 浮层线保留；⑥ 不新增线色 token，统一用 `--line/--line-strong/--line-warm`；⑦ `npm run check` + 253 单测过，360×900/deep 固定组 + 三 Tab 切换截图核对 | 待办 |
+| 4 | 记录页方案 A 全卡片化，列表用 A2（原讨论②） | P1 | 趋势 / 记录练习 / 练习列表三模块层次清晰，不再与顶部 logo 栏糊成一条；列表不做卡中卡 | ① 页面底色 `--bg0`，趋势、记录练习统一为左右 12–16 外边距、圆角 14、`--surface-raised` 填充 + 1px `--line`（浅色保留作边界）的卡片，折叠态为 48 高卡片头（图标 + 标题 + peek + 箭头，趋势卡右侧保留「分享卡片」），展开为卡内 body；② 练习列表用 A2：统一 14/700 小标题（图标 14、间距 6、文字起点对齐）+ 右侧筛选，下方保留现有独立 `.log-card` 小卡流（不把列表项收进大卡、不做卡中卡）；③ 模块间距统一 12，logo 栏与第一张卡之间留 12 呼吸；趋势图展开时横向内边距补偿，图表不被压窄；④ 趋势 / 表单不再用通栏 `--bg2`/`--surface-deep` 条 + 下边框，去掉与顶栏同色造成的「第二条顶栏」；⑤ 折叠 / 展开、分享、筛选、日历 / 趋势双视图、日期下钻、删除等既有交互不回退；⑥ 深 / 浅 360×900 + 393 宽截图核对，更新 `UI_DESIGN_SPEC.md` §5.4（修订 L443「不合并外框」、L450 标题 x=36 等）与 §2.3 间距 | 待办 |
+| 5 | 节拍器 / 调音器「设置」按钮统一到左下（原讨论③，方案 A + 截图对比） | P1 | 两页设置键同一屏幕左缘、同一底距、同一 72×44 规格，与各自页面内容对齐 | ① 以任务 1.2 截图对比结论为准：大概率把调音器 `.container` 左右内边距由 20 收敛到 16（与节拍器 / 记录一致），设置键随之与节拍器同 x；若截图显示 20 更稳则保留 20 但把节拍器对齐到 20，需用户拍板；② 统一底部动作行几何：左缘 = 页面内容边距、底距口径一致（理顺底栏为流式子项后视图内 `env(safe-area-inset-bottom)` 是否重复叠加，按实测）、行高 44/46、设置键 72×44 / 圆角 14 / `--line-warm` + `--surface-raised` + `--accent-text` / 14·700；③ 节拍器保留底行 `[设置 | TAP]` 与圆盘内主播放，调音器保留居中主按钮 + 左侧设置，不强行改结构；④ 调音器表盘 / 弦位行 / 标题行在 16 边距下不挤、不跳，320 宽边界回归；⑤ 更新 `UI_DESIGN_SPEC.md` §2.3 间距表 L163、§5.2 L416-417、§5.3 L430/L436 | 待办 |
+| 6 | 节拍器旋钮齿轮音效集成（原讨论⑤，待 1.3 试听选定） | P2 | 转动圆弧旋钮 / 点 ± 时发出克制的齿轮棘轮声，可开关、默认开、无震动，不与节拍器点击音混淆 | ① `audioEngine` 新增 `dialTick()`，复用同一 AudioContext + master gain（不新建上下文）：极短带通噪声脉冲（约 2.5–4 kHz、Q 较高、衰减 8–12 ms）+ 更轻高频短「嗒」（约 1.6–2.2 kHz、衰减约 10 ms），音量约为节拍声 0.15–0.25 倍；② 仅用户手势来源（拖拽 / ± / 输入，`isSync===false`）且 BPM 整数实际变化时触发，外部同步（`isSync=true`）与变速 ramp 自动变化不响；高速拖动节流约 25–35 ms 且值确实 +1；③ 节拍器设置弹层加「旋钮音效」开关，默认开，无 `navigator.vibrate`；± 按钮点击同响，键盘输入仅提交时一声；④ AudioContext 不可用 / 未解锁时静默降级，视觉数字 + 旋钮仍是主反馈；⑤ 音色以 1.3 试听选定为准，先过 lab 再进 dev 包；`npm run check` + 253 单测过 | 待办 |
 
 > 规则：一行一个可独立验收的任务；验收列必须写成可观察的现象或可跑的断言，不写「优化一下」「看着顺」；完成即在状态列写「已完成」并附提交 hash 与关键证据。
 
 ## 已定口径
 
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+1. **（2026-12-13，新阶段编号）**：本阶段弃用旧档 A–F（含口头提过的 G）字母序号，改用数字任务 1–6；横屏双轨 / 连音线专项不进本档，移到下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
+2. **（2026-12-13，① 边框总原则）**：把 0.3.5 F2 方案 A 的四条原则延伸到节拍器 / 调音器 / 记录三页——填充与描边不叠加（有 `--surface-raised` 等填充的控件默认不叠 1px 实线，聚焦 / 选中 / 展开才用 `--primary` 描边）；相邻区域底色不同优先靠底色差分层，同色或差不足才保留分隔线；浮层（设置抽屉 / 底弹 / 下拉）1px 边与阴影保留；浅色下填充面与 `--bg0` 明度差极小的（列表卡、日历格、筛选触发条、版本胶囊等）描边是边界主要来源，保留不删。先出审计表 + 深浅截图再改，不做全局去线。
+3. **（2026-12-13，② 记录页方案 A + 列表 A2）**：三模块全卡片化；练习列表采用 **A2**——趋势、记录练习做成卡片，练习列表保留统一小标题 + 现有独立 `.log-card` 小卡流，**不做卡中卡**（A1 三块都收进大卡的方案仅在效果图里作对照，不采用）。
+4. **（2026-12-13，③ 设置键方案 A + 先截图）**：调音器与节拍器设置键统一到同一左下位置；先出「调音器 20 现状 vs 16 统一」深浅对比与两键同屏对齐图，用户看图拍板最终边距（倾向调音器 20→16）；统一按钮规格与底距，不强行改两页底行结构。
+5. **（2026-12-13，④ 版本胶囊显示规则）**：仅 **release 正式壳**隐藏，**dev 壳保留**（方便看 `dev HHmm` 构建号），网页 / WinPC 浏览器始终显示。判定 `isNativeShell() && !isDev`；release 壳同时跳过静默线上版本检查；设置→关于页版本行维持 `v<APP_VERSION>` 不变，不迁移 dev 构建号。
+6. **（2026-12-13，⑤ 齿轮音口径）**：**不要震动**；节拍器设置弹层加「旋钮音效」开关、**默认开**；先在 `lab/audio-lab` 出 3 个音色原型（金属齿轮 / 塑料棘轮 / 轻刻度嗒）+ 连续拖动节流模拟，用户亲耳选定后才集成；触发只认用户手势且 BPM 整数变化，外部同步 / ramp 不响，高速拖动节流。
+7. **（2026-12-13，⑥ 横屏移下一阶段）**：横屏双轨同屏显示不全与已登记的「横屏太靠下 + 《难忘的一天》19/20 小节连音线」合并为一个横屏专项，**下一阶段单独开档**，按「先量化复现 → 压缩顶部 chrome + fit-height / 紧凑度量适配 → 同专项验证连音线」两步走；本档不碰播放页横屏布局与谱面渲染。
+8. **（2026-12-13，流程）**：验证件（效果图 / 截图 / lab 原型）先行，未拍板不改主代码；每完成一个任务立即提交并推 `dev`，不攒批量；音频 / 音色类先过 `lab/audio-lab.html` 试听，UI 改动跑 360×900/deep 固定组回归（触及原生壳 / 主题 token / 三页布局升级两组）；出 dev 包后由用户本人真机验收，未当轮明确「发布」不推 `main`、不打 tag、不建 Release。
 
 ## 技术落点
 
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+**任务 1（验证件）**
+
+- 效果图 / 对比图：浏览器静态服务 + 360×900 深 / 浅（必要时 393 宽）截图，临时文件放 `%TEMP%\guitarshell\ui-unify-dial\`，任务结束删除；用浏览器自动化前先读对应 Skill。
+- 齿轮音原型：`lab/audio-lab.template.html`（卡片框架为 `a`/`b` 两变体，已有 `playClick(false/true)` 节拍点击卡可参考）新增「旋钮齿轮音」分组，做 3 个音色 + 连续拖动模拟；改模板后 `npm run build:audio-lab` 生成 `lab/audio-lab.html`，**不手改产物**；`lab/README.md` 规定新实验也可放 `lab/dial-tick/`，本任务优先并入现有试听台。
+
+**任务 2（版本胶囊）**
+
+- `index.html:40`：品牌行 `<button class="version-chip" id="appVersion">`。
+- `js/main.js`：`badge` 取值 L191、`isDev` L200、`paintBadge()` L219-234、徽标点击与静默检查 L236-290；`isNativeShell()` 定义在 L295（const 箭头，晚于 L236 的立即 `paintBadge()`，直接前置调用会撞 TDZ——执行时把定义上移到徽标逻辑之前，或用 `body.is-native` 类 + CSS 隐藏）。
+- 构建注入链（确认 dev/release 判定来源）：`scripts/build-apk.mjs:86-92`（dev 包 `GS_BUILD_STAMP=<base>-dev.<stamp>`，release 为空）、`scripts/build-www.mjs:31-39`（只写打包副本 `www/.../version.js`，源码 `js/services/app/version.js` 的 `BUILD_STAMP=''` 保持不变）。
+- `js/components/settings.js:382`：关于页 `#appVer` 只写 `v${APP_VERSION}`，本任务不改。
+
+**任务 3（三页边框 / 间隔线）**
+
+- 节拍器 `js/components/metronome.js`（Shadow DOM 内联样式）：`.knob-step` L83、`.bottom-settings/.tap-btn` L95-99、设置弹层 `.ts-btn` L153、`.timbre-btn` L181、`.pattern-chip` L188、拍号 / 细分等选择格 L202-224；`.info-bar/.info-cell` L42-43（分段轨道，外框与内缝保留但可简化）；浮层 `.settings-head/.settings-footer` L119/L129 保留。
+- 调音器 `js/components/tuner.js`：`.string-btn` L90（选中态 L92）、`.step-btn` L114（误用 `--scroll` 线色，归并）、`.ref-btn` L117-118、`.feedback-btn` L123-125、`.settings-btn` L144；浮层 `.sheet-head/.settings-footer` L166/L171 保留。
+- 记录 `js/components/practice-log.js`：`.trend-box` L102（`background:var(--bg2);border-bottom`）、`.form-box` L19（`background:var(--surface-deep);border-bottom`）、`.seg` L122、`.log-card` L88（保留）、`.heat-cell` L146（保留）、`.stats-line` L16（`border-top`，展开内分隔，可保留或改间距）。
+- 全局 token / 外壳：`css/layout.css` 主题 token L4-9（深）/ L94-98（浅）、`.app-header` L204-213（`--surface-deep` + 下边框，`body.tab-reader` 去线 L216）、`.view-section` L308-311。
+- 规范：`docs/Standard/UI_DESIGN_SPEC.md` §2.1 描边四原则（约 L126）、§2.3 间距表 L161-168、§5.2/5.3/5.4 三页细则。
+
+**任务 4（记录页卡片化 A2）**
+
+- `js/components/practice-log.js`：模板 `logHTML` L169-243（`.trend-box` L170、`.form-box` L201、`.list-head` L217、`.log-list` L243）；样式 L15-166（`:host` 底色 `--bg0` L15、`.form-box/.form-head` L19-29、`.list-head` L35、`.log-list/.log-card` L87-88、`.trend-box/.trend-head` L102-104、`.trend-body` L125）；交互 `setTrendOpen` L526-528、`renderTrend` L558 起、`renderLogList` L625 起。
+- 现状根因：顶栏 `--surface-deep #181512/#F8F2E8`（`layout.css:210`）与 `.form-box` 同色、与 `.trend-box` 的 `--bg2 #171411/#F7F0E4` 明度差极小，三条通栏 + 两条 `border-bottom` 糊成一带；卡片化后改为 bg0 上的 raised 卡片流。
+- 规范：`UI_DESIGN_SPEC.md` §5.4 L441-458（重点修订 L443「不合并外框」、L450 标题 x=36、L454-455 趋势行 / 分享按钮底色）。
+
+**任务 5（设置键对齐）**
+
+- 节拍器：`js/components/metronome.js` `.main-inner` L33-40（`padding:12px 16px calc(16px + safe)`）、`.bottom-area/.bottom-row` L93-94（`space-between`，设置在左、TAP 在右）、按钮模板 L364-371。
+- 调音器：`js/components/tuner.js` `.container` 基础 L65（`padding:16px 20px`）被 L138 覆盖为 `padding:48px 20px max(28px, safe)`（横向 20、底部 max(28,safe)），≤340px 才降到 16（L155-158）；`.action-row` L143（`max-width:460` 居中、`position:relative`）、`.settings-btn` L144（`position:absolute;left:0`）、模板 L303-308。
+- 全局：`css/layout.css` `.app-header` 左右 20（L207）、`.app-tabbar` 流式子项占位（规范 §3.1.1 L273：底栏是 body 流式子项，主区自动让位，页面内不必再加底部安全区留白——需实测 metronome/tuner/records 内 `env(safe-area-inset-bottom)` 与固定底距是否重复）。
+- 规范：`UI_DESIGN_SPEC.md` §2.3 L163（页面左右边距：乐谱12/节拍器16/调音器20/记录16/设置12）、§5.2 L416-417（节拍器 x=16、底距 28+安全区）、§5.3 L430/L436（调音器 20、设置 72×44）。
+
+**任务 6（齿轮音）**
+
+- `js/services/audio/audio.js`：`class AudioEngine` L40、`ensure()` L64-75（单 AudioContext + `this.master` gain L67-70）、`click(when,{freq,type,level,dur,bus})` L89 起（合成器参考）、`startMetronome` L360 起（lookahead 调度，L394-479）、单例 `export const audioEngine` L566；新增 `dialTick()` 复用 `this.ctx/this.master/ensure()`。
+- `js/components/metronome.js`：唯一入口 `setBpm(v,isSync)` L1622-1636（clamp → `this.bpm` → `drawKnob()` → `metronomeHandle.setBpm`）；拖拽 `pointerdown/move` L2206-2235（`pointerToBpm` L2196-2203、`angleBpm` L702-709、MIN/MAX L685）；± 按钮 L2151；设置弹层模板 L375-427（加开关的位置，复用 `.switch` 与 `.settings-group` 样式）；`this.metronomeHandle` 由 `audioEngine.startMetronome` 产生。
+- 原型：`lab/audio-lab.template.html`（同任务 1.3）。
+
+## 风险与回退
+
+- **任务 3/4/5 同属视觉统一，建议在同一轮截图结论下一起改、一起回归**，避免三页各改一版导致口径反复；纯样式改动可按文件独立 revert，不碰数据与播放逻辑。
+- **任务 4 卡片化**会改变记录页首屏结构与滚动容器（趋势 / 表单固定、列表内部滚动的现状），需重点回归折叠展开、趋势图 / 日历高度、筛选浮层与删除确认；若卡片化后趋势图被压窄，优先用卡内 padding 补偿，不缩图表字号。
+- **任务 5 调音器边距 20→16** 触及「v1.1 冻结的仪器页基准」，表盘 / 弦位行 / 标题行在 320 宽可能变挤，必须以 1.2 截图与 320 边界回归为准；若不成立则保留 20、改为把节拍器对齐到 20（需用户重新拍板）。
+- **任务 2 触原生壳判定**：`isNativeShell` 上移 / body 类方案要保证网页与 dev 壳零行为变化；release 壳隐藏后确认品牌行与齿轮位置不塌。
+- **任务 6 音频**：齿轮音与节拍器点击音频段 / 音量要错开，避免播放中调 BPM 时糊成一片；节流与「仅用户手势」是防误触发关键；音频改动先过 lab，不直接进 dev 包。
+- **横屏专项（下一阶段）**风险另立：fit-height 缩放会改变播放跟随坐标，需与 `score-viewport.js` 整对居中联动；连音线问题属渲染算法，不能只靠缩放掩盖。
 
 ## 边界
 
@@ -37,13 +98,13 @@
   5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
 - **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
 - 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改。
+- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改；`lab/audio-lab.html` 由 `npm run build:audio-lab` 生成，不手改。
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §10）。
-- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包（见上一档归档）。
-- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **253 项**）必须通过。
-- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，再重建空的 `CURRENT_TASK.md`。
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；**任务 2 触及原生壳判定、任务 3/4/5 触及三页布局与主题 token**，升级到两组（360×900/deep + 浅色或 320 宽边界），并切节拍器 / 调音器 / 记录三 Tab 截图核对；任务 5 额外看 320 宽调音器。
+- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §10）；本档不改编排 / 渲染算法，横屏与连音线在下一阶段专项处理。
+- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B（本档为 A/B/C 三音色）卡，用户亲耳通过后才出 dev 包（见上一档归档）。
+- 每完成一个任务立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **253 项**）必须通过。
+- 只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
+- 本档全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound.md`，再重建空的 `CURRENT_TASK.md`；横屏专项在其后单独开档。
