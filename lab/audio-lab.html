@@ -17,6 +17,9 @@
   --surface-hover: #2F2822;
   --surface-active: #33291F;
   --viewer: #0F0D0B;
+  /* GP-lite 播放页谱纸底色：必须与 gp-lite/engine/proto/tab-render-svg.js 的
+     THEMES.dark.surface 一致；viewer 与谱纸同色，窗口化渲染未铺满的缝隙才不会露出对比色框（F1） */
+  --score-paper: #171411;
   --grad-end: #14110F;
   --drawer-a: #1E1B18;
   --drawer-b: #151210;
@@ -103,6 +106,8 @@ html[data-theme="light"] {
   --surface-hover: #F2E7D6;
   --surface-active: #EDDFC9;
   --viewer: #DED2C0;
+  /* 与 tab-render-svg.js THEMES.light.surface 一致，见深色色板同名注释（F1） */
+  --score-paper: #FFFFFF;
   --grad-end: #F3EDE3;
   --drawer-a: #FCF8F1;
   --drawer-b: #F2E9DB;
@@ -287,6 +292,30 @@ pre {
   </div>
 
   <div id="scenes"></div>
+
+  <h3>旋钮齿轮音（任务 1.3 · 待选定）</h3>
+  <div class="card" id="dialCard">
+    <h2>节拍器旋钮 · 齿轮 / 刻度音原型</h2>
+    <p class="note">拖动滑杆（真机上即转圆盘）时，每跨过一个整数 BPM 触发一记短「嗒」；高速拖动按 30ms 节流，与真机 setBpm 同口径。先点 A / B / C 单点对比，再拖滑杆或「自动快转 / 慢速逐格」听连续手感。无震动；真机设置弹层会加「旋钮音效」开关，默认开。</p>
+    <div class="row" id="dialKindRow">
+      <button type="button" class="dial-kind primary" data-kind="A">A 金属齿轮</button>
+      <button type="button" class="dial-kind" data-kind="B">B 塑料棘轮</button>
+      <button type="button" class="dial-kind" data-kind="C">C 轻刻度嗒</button>
+      <span class="spacer"></span>
+      <button type="button" id="dialClickRef" class="ghost">节拍声参考</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <label for="dialBpm">模拟 BPM</label>
+      <input type="range" id="dialBpm" min="40" max="240" step="1" value="120" style="width:200px">
+      <span id="dialBpmVal" style="min-width:52px;font-variant-numeric:tabular-nums">120</span>
+      <button type="button" id="dialAuto">自动快转</button>
+      <button type="button" id="dialStep">慢速逐格</button>
+      <label style="display:inline-flex;align-items:center;gap:4px;margin-left:4px">
+        <input type="checkbox" id="dialEnabled" checked> 旋钮音效
+      </label>
+    </div>
+    <pre id="dialDump">（未播放）</pre>
+  </div>
 
   <h3>音色对照</h3>
   <div class="card">
@@ -2993,6 +3022,182 @@ const {
     };
     tick();
   }
+
+  // ---- 任务 1.3：节拍器旋钮齿轮音原型（A 金属齿轮 / B 塑料棘轮 / C 轻刻度嗒）----
+  // 与真机规划一致：极短带通噪声脉冲 + 更轻的高频短「嗒」，干声进 bus.input（同 click），
+  // 音量约为节拍 click 的 0.15–0.25；仅在整数 BPM 实际变化时触发，高速拖动 30ms 节流。
+  const DIAL_THROTTLE_MS = 30;
+  const DIAL_TIMBRES = {
+    A: {
+      label: 'A 金属齿轮',
+      noiseHz: 3600, noiseQ: 7, noiseDecay: 0.012, noisePeak: 0.075,
+      toneHz: 0, tonePeak: 0, toneDecay: 0,
+      partials: [{ f: 3150, g: 0.034, d: 0.010 }, { f: 4750, g: 0.020, d: 0.008 }]
+    },
+    B: {
+      label: 'B 塑料棘轮',
+      noiseHz: 2400, noiseQ: 4, noiseDecay: 0.007, noisePeak: 0.070,
+      toneHz: 1900, tonePeak: 0.030, toneDecay: 0.006,
+      partials: []
+    },
+    C: {
+      label: 'C 轻刻度嗒',
+      noiseHz: 1900, noiseQ: 5, noiseDecay: 0.006, noisePeak: 0.045,
+      toneHz: 1650, tonePeak: 0.030, toneDecay: 0.008,
+      partials: []
+    }
+  };
+  let dialKind = 'A';
+  let dialEnabled = true;
+  let dialLastTick = 0;
+  let dialLastBpm = 120;
+  let dialRaf = 0;
+  let dialStepTimer = 0;
+  let dialNoiseBuf = null;
+
+  function dialNoiseBuffer() {
+    if (dialNoiseBuf) return dialNoiseBuf;
+    const len = Math.floor(ctx.sampleRate * 0.05);
+    dialNoiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = dialNoiseBuf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+    return dialNoiseBuf;
+  }
+
+  function playDialTick(kind) {
+    if (!dialEnabled) return;
+    ensureAudio();
+    const cfg = DIAL_TIMBRES[kind] || DIAL_TIMBRES.A;
+    const t0 = ctx.currentTime + 0.001;
+    const out = bus && bus.input ? bus.input : master;
+
+    // 1) 带通噪声脉冲：齿轮 / 棘轮的摩擦颗粒
+    const src = ctx.createBufferSource();
+    src.buffer = dialNoiseBuffer();
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = cfg.noiseHz;
+    bp.Q.value = cfg.noiseQ;
+    const ng = ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, t0);
+    ng.gain.exponentialRampToValueAtTime(cfg.noisePeak, t0 + 0.0006);
+    ng.gain.exponentialRampToValueAtTime(0.0001, t0 + cfg.noiseDecay);
+    src.connect(bp); bp.connect(ng); ng.connect(out);
+    src.start(t0); src.stop(t0 + cfg.noiseDecay + 0.01);
+
+    // 2) 高频短「嗒」主体（塑料 / 轻刻度）
+    if (cfg.toneHz) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = cfg.toneHz;
+      const tg = ctx.createGain();
+      tg.gain.setValueAtTime(0.0001, t0);
+      tg.gain.exponentialRampToValueAtTime(cfg.tonePeak, t0 + 0.0005);
+      tg.gain.exponentialRampToValueAtTime(0.0001, t0 + cfg.toneDecay);
+      osc.connect(tg); tg.connect(out);
+      osc.start(t0); osc.stop(t0 + cfg.toneDecay + 0.01);
+    }
+
+    // 3) 金属泛音（A 专用：两个非谐和高频短振铃，出「金属」感）
+    (cfg.partials || []).forEach((p) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = p.f;
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(0.0001, t0);
+      pg.gain.exponentialRampToValueAtTime(p.g, t0 + 0.0005);
+      pg.gain.exponentialRampToValueAtTime(0.0001, t0 + p.d);
+      osc.connect(pg); pg.connect(out);
+      osc.start(t0); osc.stop(t0 + p.d + 0.01);
+    });
+
+    dialLastTick = performance.now();
+    statusText.textContent = '旋钮音 · ' + cfg.label;
+    const dialDumpEl = $('dialDump');
+    if (dialDumpEl) {
+      dialDumpEl.textContent = JSON.stringify({
+        kind,
+        label: cfg.label,
+        throttleMs: DIAL_THROTTLE_MS,
+        noise: { hz: cfg.noiseHz, Q: cfg.noiseQ, decayS: cfg.noiseDecay, peak: cfg.noisePeak },
+        tone: cfg.toneHz ? { hz: cfg.toneHz, peak: cfg.tonePeak, decayS: cfg.toneDecay } : null,
+        partials: cfg.partials,
+        route: 'bus.input (dry, 同节拍 click)'
+      }, null, 2);
+    }
+  }
+
+  function dialSetKind(kind) {
+    dialKind = kind;
+    document.querySelectorAll('.dial-kind').forEach((b) => {
+      b.classList.toggle('primary', b.dataset.kind === kind);
+    });
+    playDialTick(kind);
+  }
+
+  // 模拟真机 setBpm：整数 BPM 变化才触发，高速拖动按 30ms 节流（跳过的步不排队）
+  function dialHandleBpm(bpm) {
+    const b = Math.round(bpm);
+    const valEl = $('dialBpmVal');
+    if (valEl) valEl.textContent = String(b);
+    if (b === dialLastBpm) return;
+    dialLastBpm = b;
+    const now = performance.now();
+    if (now - dialLastTick >= DIAL_THROTTLE_MS) playDialTick(dialKind);
+  }
+
+  function dialStopAuto() {
+    if (dialRaf) { cancelAnimationFrame(dialRaf); dialRaf = 0; }
+    if (dialStepTimer) { clearInterval(dialStepTimer); dialStepTimer = 0; }
+  }
+
+  document.querySelectorAll('.dial-kind').forEach((b) => {
+    b.addEventListener('click', () => dialSetKind(b.dataset.kind));
+  });
+  const dialSlider = $('dialBpm');
+  dialSlider.addEventListener('input', () => {
+    dialStopAuto();
+    dialHandleBpm(Number(dialSlider.value));
+  });
+  $('dialEnabled').addEventListener('change', (e) => {
+    dialEnabled = e.target.checked;
+    if (!dialEnabled) dialStopAuto();
+  });
+  $('dialClickRef').addEventListener('click', () => playClick(false));
+  $('dialAuto').addEventListener('click', () => {
+    dialStopAuto();
+    ensureAudio();
+    const start = Number(dialSlider.value) || 60;
+    const end = 200;
+    const dur = 1500;
+    const tStart = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - tStart) / dur);
+      const bpm = Math.round(start + (end - start) * k);
+      dialSlider.value = String(bpm);
+      dialHandleBpm(bpm);
+      if (k < 1) dialRaf = requestAnimationFrame(step);
+      else dialRaf = 0;
+    };
+    dialRaf = requestAnimationFrame(step);
+  });
+  $('dialStep').addEventListener('click', () => {
+    dialStopAuto();
+    ensureAudio();
+    let bpm = Number(dialSlider.value) || 120;
+    dialStepTimer = setInterval(() => {
+      bpm += 1;
+      if (bpm > 240) { dialStopAuto(); return; }
+      dialSlider.value = String(bpm);
+      dialHandleBpm(bpm);
+    }, 130);
+  });
+  window.__dialLabReady = true;
+  window.__dialLab = {
+    play: playDialTick,
+    setKind: dialSetKind,
+    state: () => ({ kind: dialKind, enabled: dialEnabled, lastBpm: dialLastBpm })
+  };
 })();
 </script>
 </body>
