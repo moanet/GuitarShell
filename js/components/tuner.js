@@ -135,16 +135,19 @@ const tunerCSS = `
 
   /* 0.1.21：顶部状态、底部动作行与调音设置 */
   :host { position: relative; }
-  .container { flex: 1 1 auto; padding: 48px 20px max(28px, env(safe-area-inset-bottom, 0px)); gap: 12px; }
+  .container { flex: 1 1 auto; padding: 48px 16px calc(16px + env(safe-area-inset-bottom, 0px)); gap: 12px; }
   .head-block { width: 100%; max-width: 460px; display: flex; flex-direction: column; gap: 0; padding: 0 2px; flex: none; }
   .tuning-head { width: 100%; display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: none; }
   .tuning-head .tuning-name { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; font-weight: 700; color: var(--heading); line-height: 1.25; }
   .tuning-a4 { flex: none; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.25; }
   .action-row { position: relative; width: 100%; max-width: 460px; height: 46px; display: flex; align-items: center; justify-content: center; flex: none; }
-  .settings-btn { position: absolute; left: 0; top: 50%; transform: translateY(-50%); width: 72px; height: 44px; border-radius: 14px; border: 1px solid var(--line-warm); background: var(--surface-raised); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.6px; cursor: pointer; transition: 0.2s; -webkit-tap-highlight-color: transparent; }
+  .settings-btn { width: 72px; height: 44px; border-radius: 14px; border: 1px solid var(--line-warm); background: var(--surface-raised); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.6px; cursor: pointer; transition: 0.2s; -webkit-tap-highlight-color: transparent; flex: 0 0 auto; }
   .settings-btn span { white-space: nowrap; }
-  .settings-btn:active { transform: translateY(-50%) scale(0.95); background: rgba(var(--primary-rgb), 0.10); }
+  .settings-btn:active { transform: scale(0.95); background: rgba(var(--primary-rgb), 0.10); }
   .settings-btn:focus-visible, .string-btn:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
+  /* 任务5：设置键单独沉到左下，与节拍器底行同 x16 / 底距 44；开始调音主按钮留在原 action-row 居中不动 */
+  .bottom-area { width: 100%; max-width: 460px; flex: 0 0 auto; margin-top: auto; margin-bottom: 28px; display: flex; flex-direction: column; }
+  .bottom-row { display: flex; align-items: center; justify-content: flex-start; gap: 8px; width: 100%; height: 44px; flex: 0 0 auto; }
   .string-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 7px 0 6px; line-height: 1.1; min-width: 0; min-height: 44px; white-space: nowrap; }
   .string-note { font-size: 16px; font-weight: 700; line-height: 1.05; }
   .string-num { font-size: 10px; font-weight: 600; color: var(--muted-soft); line-height: 1.05; }
@@ -301,10 +304,14 @@ const tunerHTML = `
     </div>
 
     <div class="action-row">
-      <button class="settings-btn" id="openSettings" type="button" aria-haspopup="dialog" aria-controls="settingsMask">
-        ${icon('settings', 15)}<span>设置</span>
-      </button>
       <button class="btn-toggle start" id="btnToggle">${icon('mic', 18)} 开始调音</button>
+    </div>
+    <div class="bottom-area">
+      <div class="bottom-row">
+        <button class="settings-btn" id="openSettings" type="button" aria-haspopup="dialog" aria-controls="settingsMask">
+          ${icon('settings', 15)}<span>设置</span>
+        </button>
+      </div>
     </div>
   </div>
 
