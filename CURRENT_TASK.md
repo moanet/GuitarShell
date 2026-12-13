@@ -1,107 +1,86 @@
-# CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound
+# CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell
 
-- **状态**：**任务 1–6 代码全部完成并推 dev；dev 包 1647 经用户本人真机验收「任务 1–6 总体通过」，反馈 3 项修复（齿轮音音量偏小、三页顶栏通栏线未统一、节拍器底色偏浅）；①②已修复并在 1713 包经用户复测「两个都对」（UI `7e5a38f`、音量 `7f50475`），③节拍器底色按推荐方案 B 修复（宿主统一平 `--bg0`，`b1a4f8e`）；最新 dev 包 `GuitarShell-dev-20261213-1747-b1a4f8e.apk`（versionName `0.3.5-dev.20261213-1747` / code 156 / 4.98MB）已于 2026-12-13 17:47 覆盖安装到用户真机（小米 23049RAD8C / Android 13，`adb install -r` 保留数据），待用户复测节拍器底色；未当轮明确「发布」不推 main / 不打 tag / 不建 Release**。新阶段「三页 UI 统一 + 节拍器旋钮齿轮音」，任务 1–6 见下表，真机反馈修复见下文「真机验收反馈修复」；横屏双轨适配 / 谱面拥挤与连音线专项**不进本档**，已移至下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
-- **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）
-- **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若阶段范围变化再按 VERSIONING.md 决定是否进 0.4.x）
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md](docs/archive/0.3.X/CURRENT_TASK-0.3.4-dev-score-playback-ui.md)
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **状态**：**2026-12-13 立项，任务 1–7 待开始；任务 1 验证件先行，未拍板不改主代码**。本档由配色讨论（用户上传「木吉他结构图」参考 + token 对比板 + A/B1/B2/C 五套样片，用户拍板 **B1**）与外壳/底栏统一诉求立项。本轮仅完成立项文档、`TASK.md` §4 登记与上一档归档，**未改任何应用源码**。
+- **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`，asset `870701705`）
+- **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若范围再变按 VERSIONING.md 决定是否进 0.4.x）
+- **版本范围（2026-12-13 用户明确，合并发布）**：本档与已归档的上一档 `0.3.5-dev-ui-unify-dial-sound` **同属 `0.3.5` 稳定版之后的 dev 累积，统一随 `0.3.6` 发布**——`0.3.6` 不仅含本档配色/外壳/底栏/原生壳/谱面改动，还包含上一档全部已由用户本人真机验收通过的 dev 改动（任务 1–6 + 齿轮音量 `7f50475`、顶栏去线 `7e5a38f`、节拍器底色 `b1a4f8e`，最新包 `GuitarShell-dev-20261213-1747-b1a4f8e.apk` / code 156）。Release Note 与 CHANGELOG 以 `0.3.5` 为基线，按「新增 / 修复 / 变更」三段覆盖**两阶段**，不得只写本档。
+- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound.md](docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound.md)（本地归档，`docs/` 被 `.gitignore` 忽略、不入库）
+- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节；配色讨论稿与对比板在 `%TEMP%\guitarshell\token-compare\`（阶段末清理，权威 B1 色值已抄录到本档[附录 A](#附录-a-b1-讨论稿色值落地前-cdp-实测微调)，不依赖 TEMP）。
 
 > `docs/GP_AUDIO_ISSUES.md` 已于 2026-12-12 冻结，只作历史口径参考；新的音频改动另起任务档，并把口径写进本文件。
 
 ## 本档目标
 
-把真机讨论定下的一组「三页 UI 统一 + 一个微交互」收掉：① 节拍器 / 调音器 / 记录三页的边框细线与间隔线按 F2 原则统一；② 记录页「练习趋势 / 记录练习 / 练习列表」从三套表面 + 重复横线改为方案 A 全卡片化（列表用 A2：趋势与记录表单为卡，练习列表保留统一小标题 + 独立小卡流，不做卡中卡），解决与顶部 logo 栏层次不分的问题；③ 节拍器与调音器的「设置」按钮统一到同一左下位置与底距（先出 20 vs 16 截图对比再定最终值）；④ 顶部版本胶囊仅在 release 正式壳隐藏、网页与 dev 壳保留；⑤ 节拍器圆弧旋钮转动时加齿轮 / 棘轮音效（无震动、开关默认开，先在试音台出 3 个音色原型试听选定）。横屏双轨显示不全与连音线问题移到下一阶段专项（TASK §4），本档不碰播放页横屏布局与谱面渲染算法。
+把讨论拍板的一组「木色主题 + 外壳统一 + 底栏导航升级」落地，共五件事：① 全局主题 token 切换到 **B1 参考式双强调**（深色木铜金 + 蜂蜜金、浅色玫瑰木棕 + 近白卡），全套 `--*-rgb` 与派生值同步，**保留语义色与调音器红色指针**；② 三位置外壳（顶栏 logo 栏 / 中间页面宿主 / 底栏）底色统一到 `--bg0`，不再用不同颜色区分位置——顶栏维持无下边框，**底栏恢复顶部 1px `--line` 细线**作为唯一通栏分隔，页面内卡片仍保留 surface 填充 + 圆角描边分层；③ 底栏由「纯文字 + 16×2 居中短横」升级为「线性图标 + 文字 + 主色短杠」，几何先出真实 App CDP 对比图拍板；④ 原生壳状态栏 / 导航栏 / 启动屏同步 `--bg0`，消除真机系统栏色差带；⑤ 谱面 token 最小联动（`--score-paper` + `tab-render-svg.js` 的 `THEMES.surface` + 深色 accent 金）。横屏双轨 / 连音线专项**不进本档**，仍在 [TASK.md](TASK.md) §4 单独登记、单独开档；五线 / 音符整体暖化与浅色砖红 `#C8562A` 留播放页 / 横屏专项。
 
-**推进顺序**：任务 1 验证件（效果图 / 截图 / lab 原型）先行，未拍板不改主代码；任务 2 最小独立可先做；任务 3–5 为同一轮 UI 视觉统一，按截图结论落地；任务 6 待试听选定后集成。代码按任务完成即推 `dev`，不攒批量；音频原型先过 lab，UI 改动跑 360×900/deep 固定组回归，出 dev 包后由用户本人真机验收，未验收不发正式版。
+**推进顺序**：任务 1 验证件（真实 App CDP 注入对比图，不改主代码）先行拍板 → 任务 2 全局 token → 任务 3 外壳底色 → 任务 4 底栏图标短杠 → 任务 5 原生壳 → 任务 6 谱面联动 → 任务 7 回归 + dev 包真机验收。代码按任务完成即推 `dev`，不攒批量；UI 改动跑 360×900/deep 固定组回归，因触及主题 token / 外壳 / 原生壳升级深 + 浅 × 四 Tab + 320 边界；出 dev 包后由用户本人真机验收，未当轮明确「发布」不推 main / 不打 tag / 不建 Release。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 验证件先行（不改主代码）：1.1 记录页 A 方案效果图；1.2 调音器设置键 20 vs 16 截图对比；1.3 齿轮音 3 音色 lab 原型 | P0 | 视觉与音色在动主代码前由用户拍板，避免返工 | ① 1.1 出 360×900 深 / 浅效果图，记录页三模块卡片化、列表按 A2（趋势 / 表单为卡，列表小标题 + 独立 `.log-card` 流），并附 A1 卡中卡对照；② 1.2 出调音器现状 20 与统一 16 的深 / 浅对比，含与节拍器设置键同屏左缘 / 底距对齐、底部安全区实测；③ 1.3 在 `lab/audio-lab` 出 A 金属齿轮 / B 塑料棘轮 / C 轻刻度嗒三个可试听原型 + 连续拖动节流模拟，用户亲耳选定；④ 效果图 / 原型放 `%TEMP%\guitarshell\ui-unify-dial\` 或 lab，不污染 `dist/` 与正式目录 | 已完成（6f504b3）：用户拍板 ①记录页 A2 整体通过、列表小标题沿用 x32 现方案；②调音器设置键 16+沉底对齐节拍器，「开始调音」按钮保持原 action-row 原位不动；③齿轮音选 A 金属齿轮、开关默认开。验证件：A2 深/浅 + A1 对照样机、调音器 20/16/节拍器三栏深/浅对比、lab A/B/C + 节流模拟（lab 提交 6f504b3） |
-| 2 | 版本胶囊仅 release 正式壳隐藏（原讨论④） | P1 | 手机正式包不再显示版本胶囊，网页与 dev 包保留构建号识别 | ① 判定 `isNativeShell() && !isDev` 时 `#appVersion` 隐藏（`display:none` 或不绘制），网页 / WinPC 浏览器（非壳）始终显示；② Android dev 壳（`BUILD_STAMP` 非空、`isDev=true`）保留 `dev HHmm` 胶囊，release 壳（`BUILD_STAMP=''`、`isDev=false`）隐藏；③ release 壳同时跳过 `readLiveVersion()` 静默检查，dev / 网页行为不变；④ 隐藏后品牌行布局不塌（齿轮 `margin-left:auto` 仍贴右），设置→关于页 `v<APP_VERSION>` 不变；⑤ 触原生壳判定，回归升两组（360×900/deep + 浅色或 320 边界） | 已完成（`2a7f4c6`，已推 dev）：`isNativeShell() && !isDev` 时隐藏 `#appVersion`，dev 壳 / 网页 / WinPC 保留；release 壳同时跳过 `readLiveVersion()`；品牌行齿轮 `margin-left:auto` 不塌，关于页版本行不变。`npm run check` 过；原生壳判定待 dev/release 包真机复核 |
-| 3 | 节拍器 / 调音器 / 记录三页边框与间隔线统一（原讨论①，F2 原则延伸） | P1 | 三页与乐谱库 F2 同一套描边语言：实心填充控件不叠描边、选中 / 聚焦才留主色边；通栏重复分隔线改间距 / 底色差；浮层线与浅色低对比边界线保留 | ① 先出逐元素审计表（元素 / 现状线色填充 / 保留·去线·改底色差）+ 360×900 深 / 浅截图；② 节拍器 `.knob-step`、`.bottom-settings/.tap-btn`、设置弹层 `.ts-btn/.timbre-btn/.pattern-chip` 等填充控件默认去 `--line-strong/--line-warm` 描边，选中 / 激活留 `--primary` 边；③ 调音器 `.string-btn` 默认去线（选中保留 primary 边 + 下沉面）、`.step-btn` 的 `--scroll` 线色归并到标准 token、`.ref-btn/.feedback-btn/.settings-btn` 同口径；④ 记录页 `.trend-box/.form-box` 通栏 `border-bottom` 与顶栏底边重复的部分改间距 / 底色差（与任务 4 联动）；⑤ 列表卡 `.log-card`、日历格 `.heat-cell`、筛选触发条、设置底弹层 `.settings-head/.settings-footer/.sheet-head` 等边界 / 浮层线保留；⑥ 不新增线色 token，统一用 `--line/--line-strong/--line-warm`；⑦ `npm run check` + 253 单测过，360×900/deep 固定组 + 三 Tab 切换截图核对 | 已完成（`157e4c6`，已推 dev）：先出逐元素审计表（`%TEMP%\guitarshell\ui-unify-dial\task3-audit.md`）+ 深/浅注入预览，用户拍板 **C 方案＝深色去默认边、浅色保留边界**，且**底部暖边保留**（任务书②字面含 `.bottom-settings/.tap-btn` 去 `--line-warm`，2026-12-13 决策 2 改判保留，以用户拍板为准）。落地：节拍器 `.knob-step/.ts-btn/.sub-btn/.timbre-btn/.accent-btn/.timer-chip/.pattern-chip/.follow-btn` 与调音器 `.string-btn/.mini-chip/.step-btn/.note-option` 在 `html[data-theme="deep"]` 下 `border-color:transparent`（只改色、保留 1px 透明边占位防位移），用 `:not(.on/.active/.t-accent/.t-sub/.t-mute)` 排除选中/状态格，选中态继续走 primary/accent；`.step-btn` 误用的 `--scroll` 归并为 `--line-strong`；`.follow-btn.ghost` 冗余边框声明删除（边框交基类+主题覆盖）；底部 设置/TAP/调音器设置 暖边 `--line-warm` 保留；输入框/开关轨道/弹层框头脚/完成钮/卡片/记录卡/热力格/字段触发钮等结构边保留；记录页任务 4 已卡片化、本任务无改动；`.ref-btn/.feedback-btn/.a4-box/.tools-row` 为全仓无引用死样式，本次不动；不新增线色 token。证据：`npm run check` + 253 单测过；`verify3.mjs` 枚举全部实例计算边色（深色未选透明、选中 primary/accent、暖边与结构边保留；浅色全部维持 `--line-strong/--line`），并出深/浅×三 Tab＋弹层滚动区（定时/节奏型/跟练）＋调音器自定义编辑/音高弹层＋320 宽截图（`shots/v3-*.png`）。UI 规范 §2.1 主题感知细则随文档更新 |
-| 4 | 记录页方案 A 全卡片化，列表用 A2（原讨论②） | P1 | 趋势 / 记录练习 / 练习列表三模块层次清晰，不再与顶部 logo 栏糊成一条；列表不做卡中卡 | ① 页面底色 `--bg0`，趋势、记录练习统一为左右 12–16 外边距、圆角 14、`--surface-raised` 填充 + 1px `--line`（浅色保留作边界）的卡片，折叠态为 48 高卡片头（图标 + 标题 + peek + 箭头，趋势卡右侧保留「分享卡片」），展开为卡内 body；② 练习列表用 A2：统一 14/700 小标题（图标 14、间距 6、文字起点对齐）+ 右侧筛选，下方保留现有独立 `.log-card` 小卡流（不把列表项收进大卡、不做卡中卡）；③ 模块间距统一 12，logo 栏与第一张卡之间留 12 呼吸；趋势图展开时横向内边距补偿，图表不被压窄；④ 趋势 / 表单不再用通栏 `--bg2`/`--surface-deep` 条 + 下边框，去掉与顶栏同色造成的「第二条顶栏」；⑤ 折叠 / 展开、分享、筛选、日历 / 趋势双视图、日期下钻、删除等既有交互不回退；⑥ 深 / 浅 360×900 + 393 宽截图核对，更新 `UI_DESIGN_SPEC.md` §5.4（修订 L443「不合并外框」、L450 标题 x=36 等）与 §2.3 间距 | 已完成（`74b215c`，已推 dev）：A2 卡片化落地——`.trend-box/.form-box` 改 bg0 上 raised 卡（左右 16、圆角 14、1px `--line`、48 高折叠头），去掉通栏 `border-bottom`；练习列表用 A2：统一 14/700 小标题（图标列 x32 / 文字 x52，与趋势/表单卡标题、日志卡标题同网格）＋右侧筛选，下方保留独立 `.log-card` 小卡流（不做卡中卡）；模块间距统一 12、logo 栏与首卡留 12；折叠/展开、分享、筛选、日历/趋势双视图、日期下钻、删除等交互未回退。深/浅 360×900 + 393 宽截图核对过；`UI_DESIGN_SPEC.md` §5.4/§2.3 文档更新待补（本地 docs，随任务 3/5 一起补） |
-| 5 | 节拍器 / 调音器「设置」按钮统一到左下（原讨论③，方案 A + 截图对比） | P1 | 两页设置键同一屏幕左缘、同一底距、同一 72×44 规格，与各自页面内容对齐 | ① 已拍板（2026-12-13）：调音器 `.container` 左右内边距 20→16（与节拍器 / 记录一致），设置键与节拍器同 x16 / y764 / 72×44 / 底 808；「开始调音」主按钮保持原 action-row 位置不动（见已定口径 9）；② 统一底部动作行几何：左缘 = 页面内容边距、底距口径一致（理顺底栏为流式子项后视图内 `env(safe-area-inset-bottom)` 是否重复叠加，按实测）、行高 44/46、设置键 72×44 / 圆角 14 / `--line-warm` + `--surface-raised` + `--accent-text` / 14·700；③ 节拍器保留底行 `[设置 / TAP]` 与圆盘内主播放，调音器保留居中主按钮 + 左侧设置，不强行改结构；④ 调音器表盘 / 弦位行 / 标题行在 16 边距下不挤、不跳，320 宽边界回归；⑤ 更新 `UI_DESIGN_SPEC.md` §2.3 间距表 L163、§5.2 L416-417、§5.3 L430/L436 | 已完成（`7a056a3`，已推 dev）：调音器 `.container` 左右内边距 20→16，设置键移出 `.action-row`、单独沉到左下 `.bottom-area/.bottom-row`，与节拍器同 x16 / 72×44 / 圆角 14 / `--line-warm`+`--surface-raised`+`--accent-text` / 底距 28＋安全区；「开始调音」`#btnToggle` 留在原 `.action-row`（弦位行下方居中）原位不动；节拍器底行 `[设置 / TAP]` 结构不变。320 宽回归不挤不跳；`UI_DESIGN_SPEC.md` §2.3/§5.2/§5.3 文档更新待补（本地 docs，随任务 3 一起补） |
-| 6 | 节拍器旋钮齿轮音效集成（原讨论⑤，待 1.3 试听选定） | P2 | 转动圆弧旋钮 / 点 ± 时发出克制的齿轮棘轮声，可开关、默认开、无震动，不与节拍器点击音混淆 | ① `audioEngine` 新增 `dialTick()`，复用同一 AudioContext + master gain（不新建上下文）：极短带通噪声脉冲（约 2.5–4 kHz、Q 较高、衰减 8–12 ms）+ 更轻高频短「嗒」（约 1.6–2.2 kHz、衰减约 10 ms），音量约为节拍声 0.15–0.25 倍；② 仅用户手势来源（拖拽 / ± / 输入，`isSync===false`）且 BPM 整数实际变化时触发，外部同步（`isSync=true`）与变速 ramp 自动变化不响；高速拖动节流约 25–35 ms 且值确实 +1；③ 节拍器设置弹层加「旋钮音效」开关，默认开，无 `navigator.vibrate`；± 按钮点击同响，键盘输入仅提交时一声；④ AudioContext 不可用 / 未解锁时静默降级，视觉数字 + 旋钮仍是主反馈；⑤ 音色以 1.3 试听选定为准，先过 lab 再进 dev 包；`npm run check` + 253 单测过 | 已完成（`c73c9ea`，已推 dev）：`audio.js` 新增 `dialTick()`（A 金属齿轮：3.6kHz 带通噪声 Q7/衰减 12ms/峰值 0.075 + 3150/4750Hz 两个非谐和金属泛音、无主体音；复用单例 ctx/master，走 master 不进节拍 bus，停节拍不被掐断；AudioContext 不可用静默降级；专用 `getDialNoise` 平直白噪声缓冲）。`metronome.js` 在唯一入口 `setBpm(v,isSync,opts)` 加触发：仅 `!isSync` 用户手势且整数 BPM 实际变化、30ms 节流（`requestDialTick`，跳过的步不排队），覆盖拖拽 / ± / TAP，外部同步 / ramp / 音频分析（`isSync=true`）不响；键盘逐键 `input` 走 `silentDial` 静默更新表盘、`change` 提交按 `_dialLastTickedBpm` 去重补一声。设置弹层「重音与反馈」新增「旋钮音效」开关（默认开、持久化 `dialSound`、旧档缺省保持开、开启时试听一声、无 `navigator.vibrate`）。证据：`npm run check` 过、253 单测全过；CDP 探针 `verify6.mjs` 16 项断言全过（默认开 / 用户变化响 / 30ms 节流 / 同值不响 / isSync 不响 / 开关关闭持久化且静音 / 开启试听 / 键盘逐键静默 + change 一声 / 同值提交不响 / 多键输入 / 刷新恢复关闭 / 无未捕获异常），截图 `shots/v6-dial-switch-{deep,light}.png`。音色以 lab A 为准，真机听感待 dev 包验收 |
+| 1 | 验证件先行（不改主代码）：真实 App CDP 注入 B1 + 外壳统一 + 底栏图标短杠对比图 | P0 | 动主代码前由用户在**真实 App DOM** 上拍板图标 / 短杠几何与外壳范围，避免返工；不直接照搬 mock 像素 | ① 起 dev 静态服务，用 CDP 向真实页面注入 B1 token 与外壳 / 底栏候选样式，出深 / 浅 × 四 Tab（乐谱 / 节拍器 / 调音器 / 记录）整页截图；② 外壳三位置同 `--bg0` + 底栏 1px 顶线效果，含乐谱库搜索筛选栏是否随 header 改色、调音器宿主 `--bg2→--bg0` 渐变是否改平的对照；③ 底栏「图标 + 文字 + 短杠」2–3 个几何方案（短杠跟文字居中 vs 贴底栏下缘；4 个线性图标选型，复用现有图标风格）；④ 原生壳系统栏色差模拟条 + 谱面纸色联动预览 + 调音器红指针保持不变对照；⑤ 截图 / 探针放 `%TEMP%\guitarshell\theme-wood-b1\`，不污染 `dist/` 与正式目录；⑥ 用户拍板结论写回本档「已定口径」后才进任务 2–6 | 待开始 |
+| 2 | B1 全局主题 token 落地（含全套 rgb / 派生，保留语义色与红指针） | P0 | 深 / 浅两套主题切到附录 A 的 B1 值，所有 `rgba(var(--x-rgb),α)` 同步，语义色不被木色带偏 | ① `css/layout.css` 深 / 浅 token 块按附录 A 替换，CDP 枚举关键 token 计算值与附录 A 一致；② 同步 `RGB_MAP` 派生：`bg1-rgb←bg1`、`bg2-rgb←bg2`、`deep-rgb←surface-deep`（命名特殊）、`primary-rgb←primary`、`accent-rgb←accent`、`secondary-rgb←secondary`、`heading-rgb←heading`、`txt-rgb←txt`、`muted-rgb←muted`、`danger-rgb←danger`、`success-rgb←success`、`shadow-rgb←shadow-color` 的 rgb 部分；③ **显式不覆盖** `--danger` / `--success` / `--tuner-needle` / `--tuner-needle-shadow`（红指针与语义色保留），CDP 断言调音器指针仍为 `--danger` 红、调准变 `--success` 绿、停止钮 / 音高提示语义红不变；④ 对比度实测：正文 ≥4.5:1、大字 / 图标 ≥3:1，深色 `muted` 11px 与 1px 线可读性不达标则微调并记录；⑤ `npm run check` + 253 单测过；⑥ 不新增 token 命名，沿用现有变量名只改值 / 补 rgb | 待开始 |
+| 3 | 外壳三位置统一 `--bg0` + 底栏恢复 1px 顶线 | P1 | 顶栏 / 页面宿主 / 底栏同色，消除通栏色块差；仅底栏一条细线分隔，卡片层次靠 surface + 描边 | ① `.app-header` / `.app-tabbar` 背景由 `--surface-deep` 改 `--bg0`，CDP 断言 header / 宿主 / tabbar 三者计算背景同为 `--bg0`（深 `rgb(23,17,8)` / 浅 `rgb(244,241,234)`）；② header 维持 `border-bottom:0`（沿用 `7e5a38f`），tabbar 恢复 `border-top:1px solid var(--line)`（0.3.5 F2 曾去线，本档按用户最新拍板加回，作为唯一通栏分隔）；③ 页面宿主统一：乐谱 / 记录 / 节拍器已平 `--bg0`，调音器 `--bg2→--bg0` 渐变按任务 1 拍板改平或保留；乐谱库 `.filter-bar` 是否随 header 改 `--bg0` 按任务 1 拍板；④ 页面内卡片（节拍器信息卡 / 设置·TAP / 记录卡 / 调音器仪表卡 / 各弹层）surface 填充 + 圆角描边不动，截图确认层次不糊；⑤ 320 宽与安全区不塌，与任务 4 底栏同屏不挤；⑥ 深 / 浅 × 四 Tab 截图 + 计算样式复核 | 待开始 |
+| 4 | 底栏导航升级为线性图标 + 文字 + 主色短杠 | P1 | 四 Tab 有统一线性图标，选中主色 + 短杠，几何按任务 1 拍板，不破坏既有切换 / 全屏隐藏 / 安全区 | ① `index.html` 约 L67–72 四个 `.tab-btn` 内加线性 SVG 图标（乐谱 / 节拍器 / 调音器 / 记录，21–22px、描边风格与现有图标一致），图标直接写 HTML 或由 `js/main.js` 渲染二选一、全仓一致；② `js/main.js` 约 L13–46 的 tab 切换同步 active 图标态，不改变切换逻辑；③ `css/layout.css` `.tab-btn`（约 L273–286）改图标 + 文字纵向排列，`.tab-btn.active` 用 `--heading`/`--primary`，`::before` 短横（约 L290–294，现 16×2 随文字居中）改为拍板几何（样片参考 22×3 / 圆角 2，位置跟文字居中或贴底栏下缘按任务 1）；④ 热区 ≥44px、`env(safe-area-inset-bottom)` 保留、320 宽四格单行不溢出、阅读全屏 / GP-lite 播放页隐藏底栏与返回恢复逻辑不变；⑤ 深 / 浅截图 + CDP 计算样式，切 Tab / 全屏沉浸 / 底部弹层不冲突 | 待开始 |
+| 5 | 原生壳状态栏 / 导航栏 / 启动屏同步 `--bg0`（用户明确纳入） | P1 | 真机顶部系统栏与 logo 栏、底部系统导航栏与 tabbar 同色，冷启动无跳色，深浅图标明暗正确 | ① 同步 `ThemeBarsPlugin.java`（状态栏 / 导航栏底色与图标明暗）、`android/app/src/main/res/values/styles.xml`（启动主题 / 状态栏底色）、`MainActivity.java`（window 背景 / 系统栏）、`res/layout/activity_main.xml`、`android/app/src/main/assets/splash.html` 与 splash WebView 背景（`android/app/build/intermediates/...` 为构建产物，不手改）；② 深 / 浅主题切换时系统栏跟随 B1 `--bg0`（深 `#171108` / 浅 `#F4F1EA`），浅底深图标、深底浅图标；③ 真机（用户本人）核对顶部无系统栏色差带 / 台阶、底部导航栏与 tabbar 同色、冷启动 splash→主界面无跳色；④ 不影响 BackGuard / KeepAwake / Orientation / GalleryPicker 等既有插件；⑤ 助手 CDP / 截图 / 日志不算真机验收，最终以用户本人真机为准 | 待开始 |
+| 6 | 谱面 token 最小联动：谱纸底 + 深色 accent 金（用户明确纳入） | P1 | 谱面纸色与 B1 同源，深主题强调金对齐；不碰五线 / 音符整体配色与渲染算法 | ① `--score-paper`（深 `#1C1409` / 浅 `#FFFFFF`，见附录 A）与 `gp-lite/engine/proto/tab-render-svg.js` 的 `THEMES`（L15 起，浅 `surface #ffffff` L17 / 深 `#171411` L33）同步为 B1 谱纸底，二者同源一致；② 深主题谱面强调（播放头 / 当前行 / 谱面 accent 金）随 B1 `--accent #E8B96A` / `--primary #C98F4E` 对齐；③ **本档不做**五线 / 音符整体暖化、不改浅色砖红 `#C8562A`（留播放页 / 横屏专项）；④ `gp-lite/player.html`、`editor.html` 由 `npm run build:gp-lite` 生成，不手改；⑤ 深 / 浅谱面截图确认纸底与 App `--bg0` 层次正确（深谱纸略亮于底、浅谱纸纯白浮于米纸底），播放跟随坐标 / 滚动 / 双轨不回归，253 单测（含谱面渲染断言）过 | 待开始 |
+| 7 | 全量回归 + dev 包真机验收 + 0.3.6 合并发布口径 | P0 | 深 / 浅 × 四 Tab + 320 回归通过，出 dev 包由用户本人验收；发布时两阶段内容都进 0.3.6 | ① 固定组 360×900/deep 起步，因触及主题 token / 外壳 / 原生壳升级深 + 浅 × 四 Tab（含弹层 / 乐谱 / 图表 / 底栏 / 原生壳 / 谱面）+ 320 边界，谱面按 393dp 出样张；② 重点真机核对：木色整体、卡片层次、三位置无割裂、底栏图标短杠、调音器红指针与语义色不变、系统栏无色差、谱纸层次；③ `npm run check` + 253 单测过；④ dev 包 versionName `0.3.5-dev.<YYYYMMDD-HHmm>`、versionCode 156（沿用上一稳定快照，构建前不锁 0.3.6），`adb install -r` 覆盖安装并告知用户验收清单，设备接管 / 交还按偏好明确告知；⑤ 未经用户本人真机验收 + 当轮明确「发布」，不推 main / 不打 tag / 不建 Release；⑥ 发布时 CHANGELOG `[Unreleased]` 与 GitHub Release Note 以 `0.3.5` 为基线、按「新增 / 修复 / 变更」三段覆盖上一档 + 本档，Release 标题 `v0.3.6`（若最终锁定该号），note 不放验收情况 / 测试结果 / APK 校验信息 | 待开始 |
 
 > 规则：一行一个可独立验收的任务；验收列必须写成可观察的现象或可跑的断言，不写「优化一下」「看着顺」；完成即在状态列写「已完成」并附提交 hash 与关键证据。
 
-## 真机验收反馈修复（2026-12-13 晚，dev 包 1647 验收后）
-
-用户本人真机验收 `0.3.5-dev.20261213-1647`：**任务 1–6 总体通过**，先后提出 3 项修复，均属本阶段验收循环、不另开新阶段；①②在 1713 包经用户复测「两个都对」，③节拍器底色在 1747 包待复测。
-
-| 反馈 | 修复提交 | 改动与证据 |
-| --- | --- | --- |
-| ① 节拍器旋钮齿轮音音量太小，可调大但**不能大过节拍器声音**（对应任务 6） | `7f50475` | `audio.js` `dialTick()` 整体抬升约 2.7 倍、保持已拍板 A 金属齿轮音色比例：噪声峰 0.075→0.20、金属泛音 0.034/0.020→0.09/0.055（约 +8.5dB）。CDP AnalyserNode 接 master 实测真实输出峰值：齿轮 0.133 vs 普通节拍点击（level 0.55）0.492 / 重音（0.8）0.695，占 27% / 19%；RMS 0.0075 vs 0.071 / 0.101（约普通拍 1/10），且时长短得多，不盖节拍器。`npm run check` 过、253 单测全过。最终听感以用户真机复测为准；若仍偏小，可在不超普通拍前提下继续上调（噪声峰上限约 0.30）。 |
-| ② 节拍器 / 调音器 / 记录三页顶部 logo 栏与下方之间的通栏「间隔线」没处理，要统一成乐谱页那样（无该线）（对应任务 3 / 外壳） | `7e5a38f` | `css/layout.css` `.app-header` 删 `border-bottom:1px solid var(--line)`、改 `border-bottom:0`；删除仅服务该线的 `body.tab-reader .app-header` 规则、`js/main.js` 的 `tab-reader` toggle、`index.html` 默认 `class="tab-reader"`（全仓仅这三处引用，无其他依赖）。四 Tab 统一无 header 底边，靠 `--surface-deep` 与各页宿主底色差 + 内容卡片自身圆角描边分层（同底栏去顶线口径），节拍器信息卡 / 记录卡 / 调音器仪表卡等结构边保留。360×900 深 / 浅 × 四 Tab CDP 截图 + 计算样式复核：8 组 `headerBorderWidth=0px`、`bodyClass` 为空；重点核对调音器宿主顶部 `--bg2` 与 header `--surface-deep` 色差最弱，去线后靠「标准调弦」标题留白与下方仪表卡分层、不糊。`npm run check` 过、253 单测全过。 |
-| ③ 节拍器主界面底色偏浅、与其他 Tab 明显不同；用户指定「正确底色＝拍速/拍号/细分栏的底色」（对应任务 3 / 外壳） | `b1a4f8e` | 排查：节拍器宿主 `:host` 用 `linear-gradient(var(--bg1), var(--grad-end))`，起点 `--bg1` 是最亮表面色（深 `#1E1B18` / 浅 `#FCF8F1`），而乐谱 / 记录为平 `--bg0`（深 `#121110` / 浅 `#F3EDE3`）、调音器为 `--bg2→--bg0`（深 `#171411→#121110` / 浅 `#F7F0E4→#F3EDE3`），节拍器顶部被提亮一档形成浅带；信息栏 `.info-cell` 底色为 `--surface-deep`（深 `#181512` / 浅 `#F8F2E8`）。先 CDP 注入 A 整页 `--surface-deep`（字面同信息栏色）/ B 平 `--bg0`（对齐记录乐谱，推荐）/ C 调音器同款 `--bg2→--bg0` 三候选深 / 浅对比，用户「按推荐」选 **B**。落地：`metronome.js` `:host` 背景改平 `var(--bg0)`（删渐变），信息栏仍为 `--surface-deep` 填充卡、靠底色差分层，设置底弹层 `--bg1` 表面不变。CDP 复核深 / 浅 host 计算背景均为 `--bg0`（`rgb(18,17,16)` / `rgb(243,237,227)`）、信息栏仍 `--surface-deep`；`npm run check` 过、253 单测全过。 |
-
-- 规范同步（本地 `docs/` 整个 gitignore，不入库）：`UI_DESIGN_SPEC.md` §3.1 头部下边框条款改为「四 Tab 统一无通栏线」并记录 `tab-reader` 机制移除与调音器弱色差注意事项、宿主底色枚举更新为「乐谱 / 记录 / 节拍器平 `--bg0`、调音器 `--bg2→--bg0`」；§0 决策摘要 D1 补一句；§5.2 旋钮音效补电平上限实测值，并新增「节拍器宿主统一平 `--bg0`」条款。
-- 新包：最新 `dist/dev/GuitarShell-dev-20261213-1747-b1a4f8e.apk`（4.98MB，versionName `0.3.5-dev.20261213-1747` / code 156），2026-12-13 17:47 `adb -s ca14b16 install -r` 成功（同签名同 code 覆盖、数据保留），dumpsys 核对 versionName / lastUpdateTime 正确；构建后 `gp-lite/player.html`、`editor.html` 又现 LF/CRLF 纯行尾漂移（`git diff --numstat` 为空），已 `git restore` 还原、未提交。上一版 1713（`7f50475`）用户已确认齿轮音与顶栏线「两个都对」。
-- 待用户真机复测：仅节拍器页底色是否与其余 Tab 一致、信息栏卡片层次是否正常（深 / 浅各看一眼）；齿轮音音量与四页顶栏线已在 1713 包确认通过。复测通过且当轮明确「发布」后才走正式版流程。
-
 ## 已定口径
 
-1. **（2026-12-13，新阶段编号）**：本阶段弃用旧档 A–F（含口头提过的 G）字母序号，改用数字任务 1–6；横屏双轨 / 连音线专项不进本档，移到下一阶段并写入 [TASK.md](TASK.md) 第 4 节。
-2. **（2026-12-13，① 边框总原则）**：把 0.3.5 F2 方案 A 的四条原则延伸到节拍器 / 调音器 / 记录三页——填充与描边不叠加（有 `--surface-raised` 等填充的控件默认不叠 1px 实线，聚焦 / 选中 / 展开才用 `--primary` 描边）；相邻区域底色不同优先靠底色差分层，同色或差不足才保留分隔线；浮层（设置抽屉 / 底弹 / 下拉）1px 边与阴影保留；浅色下填充面与 `--bg0` 明度差极小的（列表卡、日历格、筛选触发条、版本胶囊等）描边是边界主要来源，保留不删。先出审计表 + 深浅截图再改，不做全局去线。
-3. **（2026-12-13，② 记录页方案 A + 列表 A2）**：三模块全卡片化；练习列表采用 **A2**——趋势、记录练习做成卡片，练习列表保留统一小标题 + 现有独立 `.log-card` 小卡流，**不做卡中卡**（A1 三块都收进大卡的方案仅在效果图里作对照，不采用）。
-4. **（2026-12-13，③ 设置键方案 A + 先截图）**：调音器与节拍器设置键统一到同一左下位置；先出「调音器 20 现状 vs 16 统一」深浅对比与两键同屏对齐图，用户看图拍板最终边距（倾向调音器 20→16）；统一按钮规格与底距，不强行改两页底行结构。
-5. **（2026-12-13，④ 版本胶囊显示规则）**：仅 **release 正式壳**隐藏，**dev 壳保留**（方便看 `dev HHmm` 构建号），网页 / WinPC 浏览器始终显示。判定 `isNativeShell() && !isDev`；release 壳同时跳过静默线上版本检查；设置→关于页版本行维持 `v<APP_VERSION>` 不变，不迁移 dev 构建号。
-6. **（2026-12-13，⑤ 齿轮音口径）**：**不要震动**；节拍器设置弹层加「旋钮音效」开关、**默认开**；先在 `lab/audio-lab` 出 3 个音色原型（金属齿轮 / 塑料棘轮 / 轻刻度嗒）+ 连续拖动节流模拟，用户亲耳选定后才集成；触发只认用户手势且 BPM 整数变化，外部同步 / ramp 不响，高速拖动节流。
-7. **（2026-12-13，⑥ 横屏移下一阶段）**：横屏双轨同屏显示不全与已登记的「横屏太靠下 + 《难忘的一天》19/20 小节连音线」合并为一个横屏专项，**下一阶段单独开档**，按「先量化复现 → 压缩顶部 chrome + fit-height / 紧凑度量适配 → 同专项验证连音线」两步走；本档不碰播放页横屏布局与谱面渲染。
-8. **（2026-12-13，流程）**：验证件（效果图 / 截图 / lab 原型）先行，未拍板不改主代码；每完成一个任务立即提交并推 `dev`，不攒批量；音频 / 音色类先过 `lab/audio-lab.html` 试听，UI 改动跑 360×900/deep 固定组回归（触及原生壳 / 主题 token / 三页布局升级两组）；出 dev 包后由用户本人真机验收，未当轮明确「发布」不推 `main`、不打 tag、不建 Release。
-9. **（2026-12-13，任务 1 拍板）**：① 记录页 A2 卡片化整体通过，列表小标题沿用现方案（图标列 x32 / 文字 x52，与趋势 / 表单卡标题、日志卡标题同一网格），不做 x16 外缘对齐；② 调音器设置键采用「左右 16 + 沉底」与节拍器同 x16 / y764 / 72×44 / 底 808，但**「开始调音」主按钮留在原 `.action-row`（弦位行下方居中）位置不动**——仅把设置键移出 action-row、单独沉到左下，开始调音仍居中于原行；③ 齿轮音选定 **A 金属齿轮**（3.6kHz 带通噪声 + 3150/4750Hz 金属泛音、无主体音），音效开关默认开、无震动；④ 任务 1 验证件与 lab 原型提交 `6f504b3` 已推 dev，样机 / 对比图在 `%TEMP%\guitarshell\ui-unify-dial\`（任务结束清理）。
+1. **（2026-12-13，方向）** 选 **B1 参考式双强调**，不选 A / B2 / C；浅色卡片用「近白卡浮起 + 灰米描边」（`surface-deep #FBF8F1` / `line #E2DDD2` / `line-strong #CFC6B4`），不用暖卡略深于纸底。
+2. **（2026-12-13，红指针硬约束）** 调音器红色指针保持不变：`--tuner-needle: var(--danger)`（`css/layout.css` 约 L177），B1 不覆盖 `--danger` / `--success` / `--tuner-needle` / `--tuner-needle-shadow`；调准变绿、停止按钮与音高偏差提示的语义红一并保留，不被木色带偏。
+3. **（2026-12-13，外壳三位置同色）** 顶栏 logo 栏 / 中间页面宿主 / 底栏统一到 `--bg0`，不再用不同颜色区分位置；顶栏维持无下边框，底栏恢复 1px `--line` 顶线作为唯一通栏分隔；页面内卡片仍保留 surface 填充 + 圆角描边分层（用户确认此理解一致）。
+4. **（2026-12-13，底栏导航）** 吸收对比板样片的「线性图标 + 文字 + 主色短杠」；先在真实 App 出 CDP 对比图、由用户拍板图标选型与短杠几何（跟文字居中 vs 贴底），不直接照搬 mock 像素。
+5. **（2026-12-13，范围）** 原生壳与谱面 token 联动**纳入本阶段**；谱面只同步谱纸底 + 深色 accent 金，五线 / 音符整体暖化与浅色砖红留播放页 / 横屏专项。
+6. **（2026-12-13，版本与合并发布）** 阶段独立、目标 `0.3.6`（构建前锁定、不预占）；**0.3.6 合并包含已验收的 `0.3.5-dev-ui-unify-dial-sound` 档全部 dev 改动**（任务 1–6 + `7f50475` / `7e5a38f` / `b1a4f8e`，最新包 1747）；Release Note 以 `0.3.5` 为基线、三段覆盖两阶段；横屏专项仍按 [TASK.md](TASK.md) §4 单独开档，不并入本档。
+7. **（2026-12-13，流程）** 验证件先行、未拍板不改主代码；每完成一个任务立即提交并推 `dev`，不攒批量；UI 回归 360×900/deep 固定组起步，触及主题 token / 外壳 / 原生壳升级深 + 浅 × 四 Tab + 320；出 dev 包后由用户本人真机验收，未当轮明确「发布」不推 main / 不打 tag / 不建 Release。
 
 ## 技术落点
 
 **任务 1（验证件）**
 
-- 效果图 / 对比图：浏览器静态服务 + 360×900 深 / 浅（必要时 393 宽）截图，临时文件放 `%TEMP%\guitarshell\ui-unify-dial\`，任务结束删除；用浏览器自动化前先读对应 Skill。
-- 齿轮音原型：`lab/audio-lab.template.html`（卡片框架为 `a`/`b` 两变体，已有 `playClick(false/true)` 节拍点击卡可参考）新增「旋钮齿轮音」分组，做 3 个音色 + 连续拖动模拟；改模板后 `npm run build:audio-lab` 生成 `lab/audio-lab.html`，**不手改产物**；`lab/README.md` 规定新实验也可放 `lab/dial-tick/`，本任务优先并入现有试听台。
+- 真实 App 静态服务 + CDP 注入截图，临时目录 `%TEMP%\guitarshell\theme-wood-b1\`（任务结束清理）；可复用 `%TEMP%\guitarshell\token-compare\shot-preview.mjs` 的 CDP 范式（Edge headless、端口、DSF2、元素 clip + `captureBeyondViewport`）与 `build-preview.mjs` 的 B1 色值；旧 `ui-unify-dial/serve.mjs` 端口可能已失效，需重启或新起。
+- 注入方式：页面加载后向 `document.documentElement` 写入 B1 变量覆盖（或注入一段 `<style>` 覆盖 `:root` / `[data-theme]`），不改磁盘源码；底栏图标 / 短杠候选同样以注入 DOM + CSS 实现，截图后丢弃。
 
-**任务 2（版本胶囊）**
+**任务 2（全局 token）**
 
-- `index.html:40`：品牌行 `<button class="version-chip" id="appVersion">`。
-- `js/main.js`：`badge` 取值 L191、`isDev` L200、`paintBadge()` L219-234、徽标点击与静默检查 L236-290；`isNativeShell()` 定义在 L295（const 箭头，晚于 L236 的立即 `paintBadge()`，直接前置调用会撞 TDZ——执行时把定义上移到徽标逻辑之前，或用 `body.is-native` 类 + CSS 隐藏）。
-- 构建注入链（确认 dev/release 判定来源）：`scripts/build-apk.mjs:86-92`（dev 包 `GS_BUILD_STAMP=<base>-dev.<stamp>`，release 为空）、`scripts/build-www.mjs:31-39`（只写打包副本 `www/.../version.js`，源码 `js/services/app/version.js` 的 `BUILD_STAMP=''` 保持不变）。
-- `js/components/settings.js:382`：关于页 `#appVer` 只写 `v${APP_VERSION}`，本任务不改。
+- `css/layout.css`：深色 token 块（`:root, html[data-theme="deep"]`，约 L4–9 起）、浅色块（`html[data-theme="light"]`，约 L94–98 起）；调音器指针 `--tuner-needle-width/left/needle/shadow` 约 L175–179（**不动**）。
+- `--*-rgb` 同步映射见附录 A 末；`card-bg` / `mask` / `shadow-color` / `page-glow-primary` 等非 hex 派生值按附录 A 同步。
 
-**任务 3（三页边框 / 间隔线）**
+**任务 3（外壳底色）**
 
-- 节拍器 `js/components/metronome.js`（Shadow DOM 内联样式）：`.knob-step` L83、`.bottom-settings/.tap-btn` L95-99、设置弹层 `.ts-btn` L153、`.timbre-btn` L181、`.pattern-chip` L188、拍号 / 细分等选择格 L202-224；`.info-bar/.info-cell` L42-43（分段轨道，外框与内缝保留但可简化）；浮层 `.settings-head/.settings-footer` L119/L129 保留。
-- 调音器 `js/components/tuner.js`：`.string-btn` L90（选中态 L92）、`.step-btn` L114（误用 `--scroll` 线色，归并）、`.ref-btn` L117-118、`.feedback-btn` L123-125、`.settings-btn` L144；浮层 `.sheet-head/.settings-footer` L166/L171 保留。
-- 记录 `js/components/practice-log.js`：`.trend-box` L102（`background:var(--bg2);border-bottom`）、`.form-box` L19（`background:var(--surface-deep);border-bottom`）、`.seg` L122、`.log-card` L88（保留）、`.heat-cell` L146（保留）、`.stats-line` L16（`border-top`，展开内分隔，可保留或改间距）。
-- 全局 token / 外壳：`css/layout.css` 主题 token L4-9（深）/ L94-98（浅）、`.app-header` L204-213（`--surface-deep` + 下边框，`body.tab-reader` 去线 L216）、`.view-section` L308-311。
-- 规范：`docs/Standard/UI_DESIGN_SPEC.md` §2.1 描边四原则（约 L126）、§2.3 间距表 L161-168、§5.2/5.3/5.4 三页细则。
+- `css/layout.css`：`.app-header` 约 L204–215（现 `background:var(--surface-deep)`、`border-bottom:0`）、`.app-tabbar` 约 L257–263（现 `--surface-deep`、`padding` 含安全区、当前无顶线）、`.view-section` 约 L308–311。
+- 调音器宿主渐变在 `js/components/tuner.js` 的 `:host`（`--bg2→--bg0`）；乐谱库 `.filter-bar` 在 `js/components/sheet-reader.js` 内联样式；节拍器宿主已在 `b1a4f8e` 改平 `--bg0`（`js/components/metronome.js`），记录页宿主为 `--bg0`（`js/components/practice-log.js`）。
 
-**任务 4（记录页卡片化 A2）**
+**任务 4（底栏图标短杠）**
 
-- `js/components/practice-log.js`：模板 `logHTML` L169-243（`.trend-box` L170、`.form-box` L201、`.list-head` L217、`.log-list` L243）；样式 L15-166（`:host` 底色 `--bg0` L15、`.form-box/.form-head` L19-29、`.list-head` L35、`.log-list/.log-card` L87-88、`.trend-box/.trend-head` L102-104、`.trend-body` L125）；交互 `setTrendOpen` L526-528、`renderTrend` L558 起、`renderLogList` L625 起。
-- 现状根因：顶栏 `--surface-deep #181512/#F8F2E8`（`layout.css:210`）与 `.form-box` 同色、与 `.trend-box` 的 `--bg2 #171411/#F7F0E4` 明度差极小，三条通栏 + 两条 `border-bottom` 糊成一带；卡片化后改为 bg0 上的 raised 卡片流。
-- 规范：`UI_DESIGN_SPEC.md` §5.4 L441-458（重点修订 L443「不合并外框」、L450 标题 x=36、L454-455 趋势行 / 分享按钮底色）。
+- `index.html` 约 L67–72：`<nav class="app-tabbar tabs">` 内 4 个 `<button class="tab-btn" data-target="view-reader|view-metronome|view-tuner|view-log">`，现仅文字、无图标。
+- `js/main.js` 约 L13–46：`querySelectorAll('.tab-btn')` 切 active，不注入图标（图标需在 HTML 或本任务新增渲染）。
+- `css/layout.css`：`.tab-btn` 约 L273–286（透明底、`--muted` 14px/500；`.active` 透明底、`--heading` 700）、`.tab-btn::before` 约 L290–294（`content:'';order:1;flex:none;width:16px;height:2px;margin-top:3px;border-radius:1px;background:var(--primary);visibility:hidden`，`.active::before` 可见，作为 flex 子项随文字居中）。
+- 全屏隐藏：阅读沉浸 `reader-immersive` 与 GP-lite 播放页对 `.app-tabbar` 的 `display:none` 规则，改动后必须回归。
 
-**任务 5（设置键对齐）**
+**任务 5（原生壳）**
 
-- 节拍器：`js/components/metronome.js` `.main-inner` L33-40（`padding:12px 16px calc(16px + safe)`）、`.bottom-area/.bottom-row` L93-94（`space-between`，设置在左、TAP 在右）、按钮模板 L364-371。
-- 调音器：`js/components/tuner.js` `.container` 基础 L65（`padding:16px 20px`）被 L138 覆盖为 `padding:48px 20px max(28px, safe)`（横向 20、底部 max(28,safe)），≤340px 才降到 16（L155-158）；`.action-row` L143（`max-width:460` 居中、`position:relative`）、`.settings-btn` L144（`position:absolute;left:0`）、模板 L303-308。
-- 全局：`css/layout.css` `.app-header` 左右 20（L207）、`.app-tabbar` 流式子项占位（规范 §3.1.1 L273：底栏是 body 流式子项，主区自动让位，页面内不必再加底部安全区留白——需实测 metronome/tuner/records 内 `env(safe-area-inset-bottom)` 与固定底距是否重复）。
-- 规范：`UI_DESIGN_SPEC.md` §2.3 L163（页面左右边距：乐谱12/节拍器16/调音器20/记录16/设置12）、§5.2 L416-417（节拍器 x=16、底距 28+安全区）、§5.3 L430/L436（调音器 20、设置 72×44）。
+- `android/app/src/main/java/com/guitarshell/ThemeBarsPlugin.java`（状态栏 / 导航栏颜色与图标明暗）、`MainActivity.java`、`android/app/src/main/res/values/styles.xml`、`res/layout/activity_main.xml`、`android/app/src/main/assets/splash.html`；`android/app/build/intermediates/assets/{debug,release}/splash.html` 为构建产物，不手改。
 
-**任务 6（齿轮音）**
+**任务 6（谱面）**
 
-- `js/services/audio/audio.js`：`class AudioEngine` L40、`ensure()` L64-75（单 AudioContext + `this.master` gain L67-70）、`click(when,{freq,type,level,dur,bus})` L89 起（合成器参考）、`startMetronome` L360 起（lookahead 调度，L394-479）、单例 `export const audioEngine` L566；新增 `dialTick()` 复用 `this.ctx/this.master/ensure()`。
-- `js/components/metronome.js`：唯一入口 `setBpm(v,isSync)` L1622-1636（clamp → `this.bpm` → `drawKnob()` → `metronomeHandle.setBpm`）；拖拽 `pointerdown/move` L2206-2235（`pointerToBpm` L2196-2203、`angleBpm` L702-709、MIN/MAX L685）；± 按钮 L2151；设置弹层模板 L375-427（加开关的位置，复用 `.switch` 与 `.settings-group` 样式）；`this.metronomeHandle` 由 `audioEngine.startMetronome` 产生。
-- 原型：`lab/audio-lab.template.html`（同任务 1.3）。
+- `gp-lite/engine/proto/tab-render-svg.js`：`const THEMES` L15 起，浅 `surface:'#ffffff'` L17、深 `surface:'#171411'` L33；`surface` 用于谱纸底 rect（L72）、播放头 / 标签衬底等（L192/L200/L1062/L1215）。
+- `css/layout.css` 的 `--score-paper`（现深 `#171411` / 浅 `#FFFFFF`，F1 引入）；`gp-lite/player.template.html` 经 `npm run build:gp-lite` 生成 `player.html`，不手改产物。
 
 ## 风险与回退
 
-- **任务 3/4/5 同属视觉统一，建议在同一轮截图结论下一起改、一起回归**，避免三页各改一版导致口径反复；纯样式改动可按文件独立 revert，不碰数据与播放逻辑。
-- **任务 4 卡片化**会改变记录页首屏结构与滚动容器（趋势 / 表单固定、列表内部滚动的现状），需重点回归折叠展开、趋势图 / 日历高度、筛选浮层与删除确认；若卡片化后趋势图被压窄，优先用卡内 padding 补偿，不缩图表字号。
-- **任务 5 调音器边距 20→16** 触及「v1.1 冻结的仪器页基准」，表盘 / 弦位行 / 标题行在 320 宽可能变挤，必须以 1.2 截图与 320 边界回归为准；若不成立则保留 20、改为把节拍器对齐到 20（需用户重新拍板）。
-- **任务 2 触原生壳判定**：`isNativeShell` 上移 / body 类方案要保证网页与 dev 壳零行为变化；release 壳隐藏后确认品牌行与齿轮位置不塌。
-- **任务 6 音频**：齿轮音与节拍器点击音频段 / 音量要错开，避免播放中调 BPM 时糊成一片；节流与「仅用户手势」是防误触发关键；音频改动先过 lab，不直接进 dev 包。
-- **横屏专项（下一阶段）**风险另立：fit-height 缩放会改变播放跟随坐标，需与 `score-viewport.js` 整对居中联动；连音线问题属渲染算法，不能只靠缩放掩盖。
+- **全局 token 高影响面**：B1 改的是全套底色 / 线 / 文字 / 强调，四 Tab + 弹层 + 图表 + 谱面 + 原生壳都受影响；严格按「任务 1 注入预览 → 任务 2 只改 token 不碰结构」推进，token 改动可按 `css/layout.css` 单文件 revert。
+- **三位置同 bg0 后的分层风险**：原靠 `surface-deep` 与 `bg0` 色差分层的位置（调音器弱色差、乐谱筛选栏、弹层、底栏）可能糊；任务 3 必须逐 Tab 截图核对卡片描边 / 阴影是否补足，必要时微调 `surface-raised` / `--line`，**不回退到通栏色块**。
+- **底栏加图标改变高度与布局**：320 宽、安全区、全屏隐藏、热区都要回归；图标风格不统一会显乱，优先复用现有线性图标系统，不新造一套。
+- **原生壳与 Web 必须同源**：系统栏色值若与 Web `--bg0` 不一致，真机必出色差带；ThemeBars 对深 / 浅主题切换的监听需真机实测。
+- **谱面同源与耦合**：`THEMES.surface` 必须与 `--score-paper` 同源，否则播放页 / 谱纸框回归；本档不碰渲染算法与五线颜色，避免与横屏专项（`tab-layout.js` / `score-viewport.js` / 播放页横屏媒体查询）耦合。
+- **红指针 / 语义色硬约束**：token 批量替换若全量覆盖会误伤 `danger` / `success` / `--tuner-needle`，必须显式排除并加 CDP 断言（任务 2 验收③）。
+- **合并发布口径**：0.3.6 含上一档，CHANGELOG / Release Note 不能只写本档；发布前确认两阶段提交都在 `dev` 历史、装机包为最新，避免漏带 `7f50475` / `7e5a38f` / `b1a4f8e`。
 
 ## 边界
 
@@ -117,9 +96,64 @@
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；**任务 2 触及原生壳判定、任务 3/4/5 触及三页布局与主题 token**，升级到两组（360×900/deep + 浅色或 320 宽边界），并切节拍器 / 调音器 / 记录三 Tab 截图核对；任务 5 额外看 320 宽调音器。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §10）；本档不改编排 / 渲染算法，横屏与连音线在下一阶段专项处理。
-- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B（本档为 A/B/C 三音色）卡，用户亲耳通过后才出 dev 包（见上一档归档）。
-- 每完成一个任务立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **253 项**）必须通过。
-- 只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 本档全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-ui-unify-dial-sound.md`，再重建空的 `CURRENT_TASK.md`；横屏专项在其后单独开档。
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；**本档触及主题 token、外壳、底栏、原生壳**，升级到深 + 浅 × 四 Tab（含弹层 / 乐谱 / 图表 / 底栏 / 原生壳 / 谱面）+ 320 宽边界，切节拍器 / 调音器 / 记录 / 乐谱四 Tab 截图核对；谱面相关按真机宽度 `393dp` 出样张，不用窄画布判断观感。
+- 提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **253 项**）必须通过。
+- 每完成一个任务立即推 `dev`，不攒批量；只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
+- **0.3.6 合并发布**：发布时 CHANGELOG `[Unreleased]` 与 GitHub Release Note 以 `0.3.5` 为基线，按「新增 / 修复 / 变更」三段覆盖 `0.3.5-dev-ui-unify-dial-sound`（任务 1–6 + 三修复）与本档（B1 主题 / 外壳统一 / 底栏图标短杠 / 原生壳 / 谱面联动）；Release 标题统一 `vX.Y.Z`（如 `v0.3.6`），不加副标题或描述，note 不放验收情况、测试结果或 APK 校验信息；GitHub 操作固定走 API、网页用 Edge。
+- 本档全部完成并发布后，按 TASK.md 规则 15 归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell.md` 并重建空的 `CURRENT_TASK.md`；横屏专项在其后单独开档。
+
+## 附录 A：B1 讨论稿色值（落地前 CDP 实测微调）
+
+> 抄自讨论稿 `%TEMP%\guitarshell\token-compare\build-preview.mjs` 的 `PLANS.B1`（L107–134，2026-12-13），为**讨论预览值、非终值**；落地时以真实 App CDP 对比度 / 计算样式实测微调。未在下表列出的 token（`--danger` / `--success` / `--tuner-needle` 等语义色与指针）**保持 `css/layout.css` 现值，不被 B1 覆盖**。
+
+| Token | 深色 deep | 浅色 light |
+| --- | --- | --- |
+| `--bg0` | `#171108` | `#F4F1EA` |
+| `--bg1` | `#211809` | `#FCFAF4` |
+| `--bg2` | `#1B1307` | `#F6F2E9` |
+| `--surface-deep` | `#221809` | `#FBF8F1` |
+| `--surface-raised` | `#2C2110` | `#FCFAF4` |
+| `--surface-sunken` | `#261C0D` | `#EFE9DB` |
+| `--surface-hover` | `#352813` | `#F4EFE3` |
+| `--surface-active` | `#3D2E15` | `#EDE4D0` |
+| `--viewer` | `#120D05` | `#E3DCCB` |
+| `--score-paper` | `#1C1409` | `#FFFFFF` |
+| `--grad-end` | `#140E06` | `#F4F1EA` |
+| `--drawer-a` | `#221809` | `#FCFAF4` |
+| `--drawer-b` | `#171108` | `#F4EFE4` |
+| `--drawer-border` | `#3D2C12` | `#D8D0BE` |
+| `--heading` | `#F7EBD2` | `#262320` |
+| `--txt` | `#EBDFC6` | `#262320` |
+| `--txt-soft` | `#D3C4A4` | `#5C5347` |
+| `--muted` | `#B39A72` | `#6C655B` |
+| `--muted-soft` | `#8A7350` | `#8C8579` |
+| `--line` | `#3A2B14` | `#E2DDD2` |
+| `--line-soft` | `#2E2210` | `#EFEAE0` |
+| `--line-strong` | `#543D1B` | `#CFC6B4` |
+| `--line-warm` | `#7A5426` | `#B08E5E` |
+| `--scroll` | `#5C4522` | `#C2AC82` |
+| `--primary` | `#C98F4E` | `#5E4032` |
+| `--secondary` | `#F7EBD2` | `#FFFDF9` |
+| `--brand-tile` | `#1A1206` | `#FFFFFF` |
+| `--brand-mark` | `#C98F4E` | `#5E4032` |
+| `--brand-cream` | `#F7EBD2` | `#FFFDF9` |
+| `--accent` | `#E8B96A` | `#B07E35` |
+| `--accent-text` | `#E8B96A` | `#5E4032` |
+| `--on-primary` | `#241705` | `#FFFDF9` |
+| `--on-accent` | `#241705` | `#2A2520` |
+| `--dot-accent` | `#4A3517` | `#ECE4D4` |
+| `--dot-beat` | `#33260F` | `#EFEAE0` |
+| `--dot-sub` | `#4A3818` | `#E7E1D4` |
+| `--dot-sub-line` | `#A07A2E` | `#B07E35` |
+| `--chart-current` | `#F7EBD2` | `#5E4032` |
+| `--chart-bar` | `#C98F4E` | `#B07E35` |
+| `--tap-a` | `#33260F` | `#F4EFE3` |
+| `--tap-b` | `#241A0B` | `#EFE9DB` |
+| `--edge-warm` | `#A07A2E` | `#B07E35` |
+| `--edge-handle` | `#A8844E` | `#8C6A44` |
+| `--card-bg` | `rgba(34,24,9,.72)` | `rgba(252,250,244,.9)` |
+| `--mask` | `rgba(10,6,2,.6)` | `rgba(42,37,32,.38)` |
+| `--shadow-color` | `rgba(0,0,0,.5)` | `rgba(74,52,24,.18)` |
+| `--page-glow-primary` | `.14` | `.08` |
+
+**RGB 派生同步映射**（改基础 hex 后同步所有 `rgba(var(--x-rgb),α)`，源自 `build-preview.mjs` 的 `RGB_MAP`）：`bg1-rgb←bg1`、`bg2-rgb←bg2`、`deep-rgb←surface-deep`（命名特殊）、`primary-rgb←primary`、`accent-rgb←accent`、`secondary-rgb←secondary`、`heading-rgb←heading`、`txt-rgb←txt`、`muted-rgb←muted`、`danger-rgb←danger`、`success-rgb←success`；`shadow-rgb←shadow-color` 的 rgb 部分。`--tint-rgb` 等其余固定派生按 `css/layout.css` 现值保留。
