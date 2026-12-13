@@ -208,12 +208,11 @@ body { display: flex; flex-direction: column; }
   /* 不透明纯底色：与原生状态栏（deep #181512 / light #F8F2E8）、
      乐谱库搜索筛选栏（--surface-deep）三段同色，避免光晕透过来形成色差带 */
   background: var(--surface-deep);
-  border-bottom: 1px solid var(--line);
+  /* 2026-12-13 真机反馈：顶栏下边框四 Tab 统一去掉（与乐谱页一致），
+     靠 --surface-deep 与各页宿主底色（--bg0 / 渐变）的色差分层，同底栏去顶线口径 */
+  border-bottom: 0;
   position: relative; z-index: 20;
 }
-/* 乐谱库页：头部与搜索/筛选栏同色连成一条顶栏，去掉中间分隔线；
-   其他 Tab（节拍器/调音器/记录）没有筛选栏，保留头部下边框作分界 */
-body.tab-reader .app-header { border-bottom-color: transparent; }
 .brand { flex: 1 1 auto; font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 9px; color: var(--heading); letter-spacing: .3px; }
 .brand-icon { width: 26px; height: 26px; object-fit: contain; border-radius: 7px; flex-shrink: 0; display: block; }
 /* W6：品牌图标改内联 SVG，颜色走 token，切主题/返回时不再换图重绘 */
