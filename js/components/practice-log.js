@@ -16,8 +16,8 @@ const logCSS = `
   .stats-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; margin: 10px 4px 0; padding: 10px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
   .stats-line .stat-val { font-size: 14px; font-weight: 700; color: var(--accent-text); }
   .stats-line .stats-sep { color: var(--muted-soft); margin: 0 3px; }
-  .form-box { padding: 0 16px; background: var(--surface-deep); border-bottom: 1px solid var(--line); flex-shrink: 0; }
-  .form-head { width: 100%; min-height: 48px; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
+  .form-box { margin: 12px 16px 0; padding: 0; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; flex-shrink: 0; }
+  .form-head { width: 100%; min-height: 48px; padding: 0 16px; border: 0; background: transparent; color: inherit; font-family: inherit; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
   .form-title { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 700; color: var(--heading); letter-spacing: .3px; flex-shrink: 0; }
   .form-title svg { display: block; color: currentColor; }
   .form-peek { margin-left: auto; min-width: 0; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
@@ -25,14 +25,14 @@ const logCSS = `
   .form-chevron { flex: 0 0 auto; width: 16px; display: grid; place-items: center; color: var(--muted); transition: transform .2s; }
   .form-chevron svg { display: block; }
   .form-box:not(.collapsed) .form-chevron { transform: rotate(90deg); }
-  .form-body { display: flex; flex-direction: column; gap: 8px; padding: 0 0 10px; }
+  .form-body { display: flex; flex-direction: column; gap: 8px; padding: 0 16px 16px; }
   .form-box.collapsed .form-body { display: none; }
   .form-hint { margin: -2px 2px 0; font-size: 11px; color: var(--muted); }
   .input-row { display: flex; gap: 8px; }
   .inp { flex: 1; min-width: 0; box-sizing: border-box; height: 44px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt); font-size: 14px; outline: none; transition: 0.2s; }
   .inp:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(var(--primary-rgb),.12); }
   .btn-submit { width: 100%; height: 46px; padding: 0 18px; background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); border: 0; border-radius: 16px; font-size: 16px; font-weight: 700; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 16px rgba(var(--primary-rgb),.18); display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 16px 12px; font-size: 14px; font-weight: 700; color: var(--heading); flex-shrink: 0; }
+  .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 16px 10px 32px; font-size: 14px; font-weight: 700; color: var(--heading); flex-shrink: 0; }
   .list-head-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
   .list-head-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
   .list-head-label svg { display: block; color: currentColor; flex: none; }
@@ -99,12 +99,12 @@ const logCSS = `
   .empty-tip { text-align: center; color: var(--muted); font-size: 14px; margin-top: 28px; }
   .toast { position: absolute; left: 50%; bottom: 30px; transform: translate(-50%, 10px); background: rgba(var(--accent-rgb), 0.92); color: var(--on-accent); padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
-  .trend-box { background: var(--bg2); border-bottom: 1px solid var(--line); flex-shrink: 0; }
-  .trend-head { display: flex; align-items: center; gap: 4px; min-height: 48px; background: var(--bg2); }
+  .trend-box { margin: 12px 16px 0; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; flex-shrink: 0; }
+  .trend-head { display: flex; align-items: center; gap: 4px; min-height: 48px; background: transparent; }
   .trend-toggle-row { flex: 1; min-width: 0; min-height: 48px; border: none; background: transparent; display: flex; align-items: center; gap: 6px; padding: 0 0 0 16px; cursor: pointer; color: var(--txt); font-family: inherit; text-align: left; }
   .share-btn {
-    position: relative; box-sizing: border-box; flex: 0 0 auto; height: 32px; min-height: 32px; margin: 0 12px 0 4px; padding: 0 9px; border-radius: 10px;
-    border: 1px solid rgba(var(--primary-rgb), .42); background: var(--bg2); box-shadow: none;
+    position: relative; box-sizing: border-box; flex: 0 0 auto; height: 32px; min-height: 32px; margin: 0 16px 0 4px; padding: 0 9px; border-radius: 10px;
+    border: 1px solid rgba(var(--primary-rgb), .42); background: var(--surface-deep); box-shadow: none;
     color: var(--accent-text); font-size: 12px; font-weight: 700; font-family: inherit;
     white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
     -webkit-appearance: none; appearance: none;
@@ -122,7 +122,7 @@ const logCSS = `
   .seg { display: flex; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; padding: 2px; box-sizing: border-box; }
   .seg-btn { box-sizing: border-box; height: 30px; min-height: 30px; border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 0 9px; border-radius: 6px; cursor: pointer; }
   .seg-btn.active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
-  .trend-body { max-height: 56vh; overflow-y: auto; padding: 0 12px 12px; }
+  .trend-body { max-height: 56vh; overflow-y: auto; padding: 0 16px 16px; }
   .trend-box.collapsed .trend-body { display: none; }
   .trend-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 8px; }
   .trend-controls .seg { flex: 0 0 auto; }
