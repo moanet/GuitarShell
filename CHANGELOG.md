@@ -9,7 +9,9 @@
 
 ## [0.3.6] — 2026-12-14
 
-> 版本号 `0.3.6` / `versionCode 157`。从 `0.3.5` 之后做的是**三阶段 dev 累积合并发布**：先收「三页 UI 统一 + 节拍器旋钮齿轮音」（`0.3.5-dev-ui-unify-dial-sound`），再做「木色 B1 双强调配色 + 三位置外壳统一 + 底栏线性图标」（`0.3.5-dev-theme-wood-b1-shell`），最后收口真机验收遗留的 F1–F7（`0.3.5-dev-theme-accept-fixes`）。以下按 `0.3.5 → 0.3.6` 的净变化归纳；完整验收、提交与发布证据在发布后回填到本段。
+> 版本号 `0.3.6` / `versionCode 157`。从 `0.3.5` 之后做的是**三阶段 dev 累积合并发布**：先收「三页 UI 统一 + 节拍器旋钮齿轮音」（`0.3.5-dev-ui-unify-dial-sound`），再做「木色 B1 双强调配色 + 三位置外壳统一 + 底栏线性图标」（`0.3.5-dev-theme-wood-b1-shell`），最后收口真机验收遗留的 F1–F7（`0.3.5-dev-theme-accept-fixes`）。以下按 `0.3.5 → 0.3.6` 的净变化归纳。
+> 发布：tag `v0.3.6`，Release ID `480662018`，asset `GuitarShell-0.3.6.apk`（asset ID `875716758`），本地 `dist/GuitarShell-0.3.6.apk`（`5,224,932` 字节，SHA-256 `BF5AC7E0D4D31015C8F4E48160E264A865463B1444C330B4E00C2DD5A93AE945`）。上传走 Node fetch（`--use-system-ca` 走 Windows 证书库）一次成功，远端 digest 与本地一致。
+> 验证：全量单测 **254 项**通过（66 个测试文件：gp-lite 引擎 65 + 根 `tests` 1；F6 记录的 253 为仅 gp-lite 口径），`npm run check` 通过（v0.3.6，46 个 JS 文件，SW 缓存一致）；浏览器回归 F6 全量 27 项矩阵 14 PASS / 13 FAIL，13 项 FAIL 经基线 worktree `01a1ad7` 复跑证实为预存测试脚本 / 规格债务（另立「浏览器回归债务清理」档 D1–D8，只建档不开工）；真机验收分三批 dev 包由用户本人完成——ui-unify 包 `1647/1713/1747`、wood-b1 包 `2125-6012562`、accept-fixes 包 `20261214-0022-79b4a5b`（F1–F5）与 `20261214-0106-cb827a3`（F7）；正式包按用户当轮指示「这次也不实机验证了，cb827a3 这一版验证过可以了」豁免真机复测，相对已验收 `cb827a3` dev 包仅 CHANGELOG / CURRENT_TASK 文档与版本号 / BUILD_STAMP 差异、无功能代码改动；APK v1/v2 签名有效，证书 SHA-256 `CA6D27B2…15AC4E`（完整 `ca6d27b23e55e5009b6e27c3918ed08c87ce4ed2aec7fff65e3c2f461715ac4e`）与 0.3.5 一致。
 
 **新增**
 
