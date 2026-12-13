@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.5-dev-theme-accept-fixes
 
-- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；F1 设置按钮字体统一（`07739b0`）、F2 品牌 logo 回退（`baf888c`）、F3 开始/停止按钮居中（`f92615d`）已完成并推 dev，F4–F6 待续**。F1–F6 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
+- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；F1 设置按钮字体统一（`07739b0`）、F2 品牌 logo 回退（`baf888c`）、F3 开始/停止按钮居中（`f92615d`）、F4 外观色板胶囊双色 + palette 存档/B1 同步（代码 `7cdaf3f`，palette 本地 docs 不入库）、F5 标签扁条化（`64210ed`）均已完成并推 dev，仅剩 F6 全量回归 + dev 包交用户本人真机复验**。F1–F6 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
 - **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）；当前 dev 包 `GuitarShell-dev-20261213-2125-6012562.apk`（code156，用户已真机验收配色档主体通过）。
 - **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若范围再变按 VERSIONING.md 决定是否进 0.4.x）。
 - **版本范围**：本档 F1–F6 + 已归档的 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档 dev 改动，统一随 0.3.6 发布；Release Note 以 `0.3.5` 为基线、按「新增 / 修复 / 变更」三段覆盖三阶段。
@@ -13,7 +13,7 @@
 
 把配色专项真机验收后用户逐条拍板的 5 项遗留收掉：① 节拍器 / 调音器底部「设置」按钮字体统一（含切换 Tab 时字体明显跳变的排查）；② 深 / 浅品牌 logo 色回退 v0.3.5 旧值，并立「品牌 logo 色不随主题 token 改」口径；③ 节拍器「开始 / 停止」按钮文字视觉居中；④ 设置-外观色板改胶囊状、仅留背景 + 主色两色，palette 旧版整体存档并把根目录 palette 同步到 B1；⑤ 乐谱库顶部筛选标签由椭圆胶囊改扁条。修完跑升级回归、出 dev 包交用户本人真机复验，通过后随 0.3.6 与前两档合并发布。
 
-**推进顺序**：F2 是已拍板的回归修复（色值确定，可直接改 + 同步 gp-lite 模板）；F1 / F3 / F5 属组件样式微调，先 CDP 实测或出深 / 浅截图拍板数值再定稿；F4 分 settings.js 色板（代码）与 palette 本地资产（docs，不入库）两条线；F6 最后统一回归出包。每完成一个任务立即提交并推 `dev`，不攒批量；F4 色板几何与 F5 标签数值先出截图给用户拍板再定稿；未真机复验通过不发正式版。
+**推进顺序**：F2 是已拍板的回归修复（色值确定，可直接改 + 同步 gp-lite 模板）；F1 / F3 / F5 属组件样式微调，先 CDP 实测或出深 / 浅截图拍板数值再定稿；F4 分 settings.js 色板（代码）与 palette 本地资产（docs，不入库）两条线；F6 最后统一回归出包。每完成一个任务立即提交并推 `dev`，不攒批量；F4 / F5 已出候选板并由用户拍板 A（F4 胶囊双色高 36、F5 扁条 32）后落地；未真机复验通过不发正式版。
 
 ## 阶段任务表
 
@@ -22,8 +22,8 @@
 | F1 | 节拍器 / 调音器底部「设置」按钮字体统一（排查切 Tab 字体跳变） | P1 | 两 Tab 齿轮「设置」按钮字体规格一致，切换 Tab 无字体变化 | CDP 实测两按钮及 `:host` 的 font-family / weight / size / letter-spacing 并统一；深 / 浅截图两按钮视觉一致、切 Tab 无跳变 | 已完成（`07739b0`） |
 | F2 | 品牌 logo 深 / 浅色回退 v0.3.5（含 gp-lite 同步、保护口径） | P0 | 顶部 logo 恢复 v0.3.5 深 / 浅品牌色，确立品牌色不随 token 改 | 深 / 浅 header logo 计算色与 v0.3.5 一致（深 `#131216/#B0763F/#FBEACE`，浅 `#FFFFFF/#A46B40/#FBEACE`）；gp-lite player 同步重建；其余 token 不变 | 已完成（`baf888c`） |
 | F3 | 节拍器「开始 / 停止」按钮文字居中 | P1 | 消除文字左偏，开始 / 停止两态均视觉居中 | 去手写空格 + flex 居中 + 负 margin 抵消字距尾距；CDP 墨迹中心与按钮中心偏差 0，深 / 浅 + 320 截图无左偏 | 已完成（`f92615d`） |
-| F4 | 外观色板改胶囊双色 + palette 旧版存档 / B1 同步 | P1 | 色板仅背景 + 主色两色胶囊；palette 旧档存档、新档换 B1 色值版式不动 | 两色板为胶囊双色（深 `#171108/#C98F4E`、浅 `#F4F1EA/#5E4032`）；旧 5 文件在 `archive-v0.3.5-legacy/`，新 HTML / PNG / guide 为 B1 且版式不变 | 待开始 |
-| F5 | 乐谱库顶部筛选标签扁条化 | P2 | 标签由椭圆改扁条胶囊，触控热区不缩水 | 高约 32px / 13px / 两端全弧 999px，伪元素扩热区约 44px；深 / 浅截图拍板，320 宽不溢出；谱卡 badge 与标签弹层不动 | 待开始 |
+| F4 | 外观色板改胶囊双色 + palette 旧版存档 / B1 同步 | P1 | 色板仅背景 + 主色两色胶囊；palette 旧档存档、新档换 B1 色值版式不动 | 两色板为胶囊双色（深 `#171108/#C98F4E`、浅 `#F4F1EA/#5E4032`）；旧 5 文件在 `archive-v0.3.5-legacy/`，新 HTML / PNG / guide 为 B1 且版式不变 | 已完成（代码 `7cdaf3f`；palette 本地 docs） |
+| F5 | 乐谱库顶部筛选标签扁条化 | P2 | 标签由椭圆改扁条胶囊，触控热区不缩水 | 高约 32px / 13px / 两端全弧 999px，伪元素扩热区约 44px；深 / 浅截图拍板，320 宽不溢出；谱卡 badge 与标签弹层不动 | 已完成（`64210ed`） |
 | F6 | 全量回归 + dev 包真机复验 + 0.3.6 合并发布口径 | P0 | 回归全绿、出 dev 包交用户本人复验 5 项，通过后随 0.3.6 发布 | check + 253 单测 + 深 / 浅×四 Tab + 320 + 谱面 393dp 全过；dev 包交付、用户真机复验 5 项通过；未当轮明确「发布」不推 main / tag / Release | 待开始 |
 
 > 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，完整验收标准原文、CDP 断言与数值、对比度 / 色值数据、截图清单、踩坑细节、真机验收结论一律放表后「执行记录」；「状态」列只写简短结论 + 提交 hash，不塞长文。
@@ -61,13 +61,13 @@
 - `js/components/metronome.js`：`.play-in-knob` 约 L93（`padding:0 28px;min-width:140px;height:46px;border-radius:16px;font-size:16px;font-weight:700;letter-spacing:5px`，无 flex，靠 UA text-align:center）；HTML 约 L372 `>开 始</button>`（手写空格）；JS 约 L900 reset 为 `'开 始'`、约 L1752 running 为 `'停 止'`。
 - 改三处文案去空格 + 按钮 flex 居中 + 文字 span 负 margin 抵消尾距；不碰约 L2168 的 onclick 播放逻辑；开始 / 停止两态与 320 宽都要验证不溢出、按钮宽度不跳。
 
-**F4（色板胶囊 + palette 存档同步）**
+**F4（色板胶囊 + palette 存档同步）——已完成，见执行记录 F4（代码 `7cdaf3f`；palette 本地 docs）**
 
 - `js/components/settings.js`：`THEME_OPTIONS` 约 L26–28（deep「深夜琴房」/ light「暖纸日光」）、模板 `.swatch` 约 L32–34（现 4 个 `<i>`）、样式约 L186–212（`.swatch{height:42px;border-radius:9px;display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line-strong)}`，8 个硬编码旧色：深 `#121110/#B87B4C/#F3E8D6/#6B8E23`、浅 `#F3EDE3/#8F552C/#FCF8F1/#C7863F`）。
 - 模板改 2 个 `<i>`（背景 bg0 + 主色 primary），样式改胶囊（`border-radius:999px`、两列两段、保留 `--line-strong` 边框），深 / 浅色值见附录 A.2；两段比例与高度截图拍板。
 - palette 资产（本地 docs）：`docs/Standard/palette/` 现有 5 文件 `guitarshell-palette.html` / `.png`（深 1200×1040）、`guitarshell-palette-light.html` / `.png`（浅）、`palette-guide.md`；新建 `archive-v0.3.5-legacy/` 把 5 文件整体移入（同目录相对引用保持有效）；根目录 2 个 HTML 只换 B1 色值、版式不动，Edge headless 重导 2 张 1200×1040 PNG，重写 guide（B1 色值 / 派生 / Android 映射 / 对比度，对比度可复用配色档执行记录任务 2 实测）；核对 `docs/Standard/BRAND.md` §3.1。
 
-**F5（筛选标签扁条化）**
+**F5（筛选标签扁条化）——已完成，见执行记录 F5（`64210ed`）**
 
 - `js/components/sheet-reader.js`：`.tag-bar` 约 L153（gap 6 横滑）、`.tag-chip` 约 L155（现 `height/min-height:44px;padding:0 12px;border-radius:999px;font-size:14px`）、`.tag-chip.active` 约 L156；渲染约 L1427–1430。
 - 改尺寸（建议高 32px / 13px / padding 0 14–16px / radius 999px / gap 8px）+ `::before` 伪元素外扩热区至约 44px；不动 `.tag-badge` 约 L194、`.quick-tag` 约 L407、`.tag-mode-btn` 约 L409；先出深 / 浅截图拍板数值，再改主代码。
@@ -137,7 +137,31 @@
 - **门禁 / 提交**：`npm run check` 通过（v0.3.5，46 JS，SW 一致，工作区检查通过）；代码提交 `f92615d`（1 file changed, 6 insertions, 4 deletions）已推 origin/dev，首次 push 成功。
 - **遗留**：同 F1 观察，metronome 内 `.tap-btn` / `.play-in-knob` 等其他按钮仍未显式 `font-family`（F3 只解决居中，不涉字体族）；垂直 1.5px 待真机字体复核。
 
-（F4–F6 执行记录待对应任务完成后按小节追加。）
+### 任务 F4：外观色板胶囊双色 + palette 旧版存档 / B1 同步（代码 `7cdaf3f`；palette 本地 docs 不入库）
+
+- **用户拍板（候选板 `preview-f4-swatch.png`，F4=A，2026-12-13）**：设置-外观主题色板不要旧 4 段方块，改胶囊状、只保留**背景 `--bg0` + 主色 `--primary`** 两色（成功绿出现频率太低、基本没见过，去掉）；高 36、两段 1:1、`border-radius:999px`、保留 1px `--line-strong` 描边（浅色背景段靠描边与卡片底区分，改色后不糊）。palette 旧 5 文件整体移入新建 `docs/Standard/palette/archive-v0.3.5-legacy/`（留作以后当新 UI 外观参考）；根目录新 HTML **只换 B1 色值、版式不动**，Edge headless 重导 2 张 1200×1040 PNG，重写 `palette-guide.md`，核对 `BRAND.md` §3.1。
+- **代码改动（`js/components/settings.js`，提交 `7cdaf3f`）**：模板 L33 由 4 个 `<i>` 改为 2 个（左背景 bg0、右主色 primary）；`.swatch` L197–201 高 42→36、圆角 9px→999px、`grid-template-columns:1fr 1fr`、`overflow:hidden`、保留 `border:1px solid var(--line-strong)`；8 条旧硬编码色删成 4 条 B1（L204–207：深 `#171108`/`#C98F4E`，浅 `#F4F1EA`/`#5E4032`）。同步 `tests/browser/gs_027.py:187` 主题色板高度断言 42→36（F4 胶囊双色）。
+- **CDP 验证（`%TEMP%\guitarshell\theme-accept-fixes\verify-f4-f5.mjs` v2，端口 9430，独立 profile，360×900 / DSF2；与 F5 合计 27 项断言全 PASS）**：深 / 浅色板均 h36、w94.5、radius 999、两列等宽、恰 2 个 `<i>`；色块 computed 背景精确为深 `rgb(23,17,8)` / `rgb(201,143,78)`、浅 `rgb(244,241,234)` / `rgb(94,64,50)`；主题卡走真实 `.theme-choice.click()`（`setTheme()` 完整路径，抽屉关闭也可点）切换正确。截图 `shots/f4-deep-appearance.png`、`shots/f4-light-appearance.png` 目检：深底近黑 + 金棕胶囊、浅底米白 + 深棕胶囊，全弧双色在各自背景下清晰可辨。
+- **浏览器回归**：`gs_027.py`（端口 9371）**50/50 通过**（含 F4 高 36/36、两列等宽 114.5/115、主题命名不变）。
+- **palette 本地资产（`docs/` 被 `.gitignore:62 docs/*` 忽略，不入库）**：旧 5 文件（深 / 浅 HTML+PNG、`palette-guide.md`）整体移入 `archive-v0.3.5-legacy/`；新 `guitarshell-palette.html`（深）/ `guitarshell-palette-light.html`（浅）按 9 卡结构 / 尺寸 / 文案不变、仅换 B1 色值写好（深色 Muted 卡因 B1 `#B39A72` 比旧 `#8A8075` 亮很多，其 role/hex 文字由 `on-dark` 浅字改为 `on-light` 深字 `#241705` 保对比，其余 class 保持旧版）；Edge headless `--headless=new --window-size=1200,1040 --force-device-scale-factor=1 --virtual-time-budget=2500` 重导两张 PNG，System.Drawing 校验均精确 **1200×1040**（73KB / 71KB，与旧版 74/72KB 体量一致），Read 目检 9 卡完整无裁切、标签文字对比清晰。重写 `palette-guide.md`：文件清单（根目录新版 5 文件 + archive 存档说明）、9 角色主 token 对照表、派生 / 文字变量表、Web 与 Android `values`/`values-night` 映射、按相对亮度公式重算的 WCAG 对比度表、使用规则、品牌 logo 不随 token 口径、「改 token 同步 layout.css / BRAND §3.1 / guide 三处」。
+- **对比度实测（node 相对亮度公式，B1）**：深色 正文 on 主背景 14.20 / on 面板 13.26、标题 15.86、次要文字 6.95 / 6.49（AA）、强调 on 面板 9.65、主色上字 `#241705` on `#C98F4E` 6.27（AA）、成功上字 4.50、危险上字 4.31（近 AA 下限，仅大字 / 按钮）；浅色 正文 13.86 / 14.97、标题 13.86、次要 5.10 / 5.51（AA）、强调 `#B07E35` on 面板 3.42（仅大字 / 图标 / 焦点，不承载正文）、主色上字 `#FFFDF9` on `#5E4032` 9.16（AAA）、成功 4.83、危险 5.15。
+- **BRAND.md 同步（本地 docs）**：§3.1 色值表由旧 token 更新到 B1（暗 primary/accent `#C98F4E`/`#E8B96A`、底色 `#171108`/`#2C2110`、标题/辅助 `#F7EBD2`/`#B39A72`；亮 `#5E4032`/`#B07E35`、底色 `#F4F1EA`/`#FCFAF4`、字 `#262320`/`#6C655B`）；§3.2 新增「品牌色固定，不随主题 token 切换」条（F2 口径：Logo 轨道 G + 奶白蜗牛为固定品牌资产，深 / 浅物料与应用内顶部 Logo 同色，`--brand-*` 仅服务 Logo 资源）。
+- **门禁 / 提交**：pre-commit 工作区检查通过（dist 仅 APK/7z、docs 仅 6 张 README 截图、测试未引用 dist）；代码提交 `7cdaf3f`（`js/components/settings.js` + `tests/browser/gs_027.py`）已推 origin/dev，首次 push 成功。palette / BRAND / UI_DESIGN_SPEC 均在 `docs/` 下被 gitignore，仅本地保留。
+- **遗留**：`UI_DESIGN_SPEC.md` 正文若干 hex 注释（如 §3.1 头部 `#181512/#F8F2E8`、§5.2 节拍器 `#1E1B18/#121110/#F3EDE3` 等）仍为 B1 重构前旧 token 举例值，属 B1 配色档文档债务、不影响代码（色值以 `css/layout.css` 为准），建议 F6 后或下一阶段统一刷新；本档只同步 F4/F5 直接相关规格（见 F5 记录）。
+
+### 任务 F5：乐谱库顶部筛选标签扁条化（代码 `64210ed`）
+
+- **用户拍板（候选板 `preview-f5-tags.png`，F5=A，2026-12-13）**：标签缩小、扁一点更像条状、两端保持弧状（旧 44px 高太像椭圆）；定稿视觉高 32、字号 13、`padding:0 15px`、`gap:8`、两端全弧 999、非选 500 / 选中 600，`::before` 伪元素把触控热区上下外扩到约 44。
+- **代码改动（`js/components/sheet-reader.js`，提交 `64210ed`）**：`.tag-bar` L153 `gap:6→8` 并加 `padding:6px 0`（chip 32 + 上下 padding 12 = 行高 44，与 `.manage-btn` min-height 44 等高、中心对齐不跳）；`.tag-chip` L155 height/min-height 44→32、`padding:0 12→0 15`、font-size 14→13、加 `font-weight:500;position:relative`；`.tag-chip.active` L156 加 `font-weight:600`；新增 `.tag-chip::before{content:'';position:absolute;top:-6px;bottom:-6px;left:0;right:0}`（热区落在 `.tag-bar` 的 6px 纵向 padding 内，不被横滑 `overflow-x:auto` 裁剪；横向不外扩避免首尾溢出）。JS 点击绑定在 L1432–1439，伪元素点击冒泡到 chip，无需改 JS。未动 `.tag-badge`（谱卡角标 L194–200）、`.quick-tag`、`.tag-mode-btn`、`.manage-btn`（仍 min-height 44）。
+- **CDP 验证（同 `verify-f4-f5.mjs` v2，27 项断言全 PASS）**：chip h32 / font 13 / padding 0 15 / radius 999 / 非选 500·选中 600；`::before` absolute、top/bottom -6；用 `shadowRoot.elementFromPoint` 测得 chip 上方 3px 与下方 3px 均命中 chip、上方 9px 落到 `.filter-bar`（证明热区边界精确且未被裁剪）；`.tag-bar` 高 44、`.manage-btn` 高 44、**中心差 cyDiff=0**（top 差 6 正是 32 vs 44 居中偏移）；360 与 320 均无页面级横向溢出（320 时 tag-row right=308<320，横滑末尾半 chip 为正常 affordance）。
+- **浏览器回归**：`gs_024.py`（端口 9367）首跑仅 1 项 FAIL「书架边距与卡片规格」——核实为**预存测试债务、与 F5 无关**：实际 `.filter-bar` computed padding=`8px 12px 10px`，旧断言 L364 写死 `12px`；该值由 `2eb7107 feat(shell): E 批顶栏三段同色…`（2026-12-12）引入（commit 说明「筛选栏收紧 8/12/10 gap6 让出列表空间」），`UI_DESIGN_SPEC.md:284` 明确记载且 §13 记录 E 批真机验收通过、随 0.3.5 发布。遂同步修正 L364 期望值为 `8px 12px 10px`（check 名加注「为 0.3.5 E 批收紧规格」），并把 F5 两条断言同步：L363 由「search/sort/tag/manage 均 44」改为「search/sort/manage 44、tag chip 视觉 32」；L371 由「顶部对齐 top 差≤1」改为**中心对齐**（tagCenter / manageCenter 取中心、容差≤1，实测 125.0=125.0）。重跑 `gs_024.py` 全绿（exit=0、无 FAIL、宽度 360 通过）。`tests/browser/README.md:154` U2 规格同步为「搜索/排序/管理 44；标签 chip 32 扁条胶囊（13px、全弧、`::before` 热区约 44、与管理钮中心对齐）」。
+- **截图（`%TEMP%\guitarshell\theme-accept-fixes\shots\`）**：`f5-deep-filterbar.png`、`f5-light-filterbar.png`（真主题：深 / 浅扁条胶囊 + 右侧管理钮居中）、`f5-320-deep-filterbar.png`（320 横滑裁剪正常、管理钮固定右侧、无页面溢出）；候选板 `preview-f5-tags.png`（A/B/C，用户拍板 A）。
+- **UI_DESIGN_SPEC 同步（本地 docs）**：§3.2（L284）与 §5.1（L408）把「筛选 chips 与搜索行同一水平节奏」更新为 F5 口径（chip 视觉 32 / 13px / 全弧 / `::before` 热区约 44 / 与管理钮中心对齐，搜索·排序·管理仍 44）；§3.3 补「外观主题选择」条目记录 F4 胶囊双色规格。
+- **门禁 / 提交**：pre-commit 工作区检查通过；代码提交 `64210ed`（`js/components/sheet-reader.js` + `tests/browser/gs_024.py` + `tests/browser/README.md`）已推 origin/dev，首次 push 成功。
+- **踩坑（测量口径，供后续复用）**：① Shadow DOM 内命中测试必须用 `shadowRoot.elementFromPoint(x,y)`，`document.elementFromPoint` 跨边界只返回宿主 `GUITAR-SHEET-READER`；② 切主题走真实主题卡 `.click()`（`setTheme()` 完整路径），不要只改 `dataset.theme`（绕过 theme 服务、易被初始化 / 同步覆盖）——v1 曾因直接改 dataset 且 F4 末尾切 light 后 F5 开头未切回，导致 `f5-deep` 实际拍成 light；③ 含 `letter-spacing` 文字居中用 margin-box 中心或字符级墨迹（末字符 right 减 letterSpacing）；④ 状态测量后立即截图，勿在多次点击后才截；⑤ headless Windows 雅黑 1–2px 垂直度量差异不硬补偿，以截图目检 + 真机为准。
+- **遗留**：管理钮仍为 44 高、与 32 扁 chip 并排，CDP 中心对齐 cyDiff=0，待 F6 真机目检；320 宽横滑时末尾半 chip 为正常可滑动提示（affordance），非溢出。
+
+（F6 执行记录待全量回归、dev 出包与用户本人真机复验后按小节追加。）
 
 ## 附录 A：本档直接用到的色值速查
 
@@ -160,4 +184,4 @@
 ### A.3 完整 B1 token 与 F5 建议几何
 
 - 完整 B1 token（bg0 / bg1 / surface / line / primary / accent / heading / txt / muted / danger / success 及 `--*-rgb` 派生）以归档档 `docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell.md` 附录 A 与 `css/layout.css` 为准，本档不复制全表。
-- F5 标签建议几何（**待深 / 浅截图拍板**）：高 32px、字号 13px、`padding:0 14–16px`、`border-radius:999px`、`gap:8px`、`::before` 热区外扩至约 44px。
+- F5 标签定稿几何（用户拍板 F5=A，已落地 `64210ed`）：视觉高 32px、字号 13px、`padding:0 15px`、`border-radius:999px`、`gap:8px`、非选 500 / 选中 600；`.tag-bar` 纵向 `padding:6px 0` 撑 44 行高，`::before` 上下外扩 6px 把热区补到约 44，与管理钮中心对齐（实测 cyDiff=0）。
