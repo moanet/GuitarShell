@@ -70,6 +70,8 @@ const tunerCSS = `
   .note-name.in-tune { color: var(--success); text-shadow: var(--tuner-note-shadow-in-tune); }
   .freq-val { display: flex; align-items: baseline; justify-content: center; gap: 5px; margin-top: 8px; color: var(--txt); font-size: 20px; font-weight: 600; line-height: 1; letter-spacing: 0.3px; font-variant-numeric: tabular-nums; }
   .freq-unit { font-size: 11px; font-weight: 400; color: var(--muted); letter-spacing: 1px; }
+  /* 左侧隐形等宽占位：与右侧 Hz 同字号/字重/字距且不可见，使中间数字 #freqNum 精确居中（小数点落在屏幕中轴），Hz 不挤占居中 */
+  .freq-spacer { font-size: 11px; font-weight: 400; letter-spacing: 1px; visibility: hidden; }
   .status-text { width: 100%; text-align: center; font-size: 14px; color: var(--muted); margin: 8px 0 0; height: 19px; font-weight: 700; line-height: 19px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* 仪表盘 */
@@ -272,7 +274,7 @@ const tunerHTML = `
 
     <div class="display-area">
       <div class="note-name" id="noteName">--</div>
-      <div class="freq-val" id="freqVal"><span id="freqNum">0.0</span><span class="freq-unit">Hz</span></div>
+      <div class="freq-val" id="freqVal"><span class="freq-spacer" aria-hidden="true">Hz</span><span id="freqNum">0.0</span><span class="freq-unit">Hz</span></div>
       <div class="status-text" id="statusText"></div>
     </div>
 
