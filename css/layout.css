@@ -32,9 +32,9 @@
 
   --primary: #C98F4E;
   --secondary: #F7EBD2;
-  --brand-tile: #1A1206;
-  --brand-mark: #C98F4E;
-  --brand-cream: #F7EBD2;
+  --brand-tile: #131216;
+  --brand-mark: #B0763F;
+  --brand-cream: #FBEACE;
   --accent: #E8B96A;
   --accent-text: #E8B96A;
   /* 语义色（成功/危险）与调音器红指针不被木色主题覆盖，保持原值 */
@@ -123,8 +123,8 @@ html[data-theme="light"] {
   --primary: #5E4032;
   --secondary: #FFFDF9;
   --brand-tile: #FFFFFF;
-  --brand-mark: #5E4032;
-  --brand-cream: #FFFDF9;
+  --brand-mark: #A46B40;
+  --brand-cream: #FBEACE;
   --accent: #B07E35;
   --accent-text: #5E4032;
   /* 语义色（成功/危险）与调音器红指针不被木色主题覆盖，保持原值 */
