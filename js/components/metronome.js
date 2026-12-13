@@ -90,7 +90,8 @@ const metronomeCSS = `
   .knob-num { width:64px;border:none;outline:none;background:transparent; text-align:center; font-size:34px;font-weight:700;color: var(--heading); font-variant-numeric:tabular-nums;padding:0; caret-color:var(--primary); pointer-events:auto; touch-action: manipulation; }
   .knob-unit { font-size:10px;letter-spacing:2px;color:var(--muted); margin-top:2px; }
   
-  .play-in-knob { margin-top:10px; padding:0 28px; min-width:140px; height:46px; border-radius:16px; border:0; cursor:pointer; font-size:16px; font-weight:700; letter-spacing:5px; color:var(--on-primary); background:linear-gradient(180deg,var(--accent),var(--primary)); box-shadow:0 6px 16px rgba(var(--primary-rgb),.18); pointer-events:auto; }
+  .play-in-knob { margin-top:10px; padding:0 28px; min-width:140px; height:46px; border-radius:16px; border:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; letter-spacing:5px; color:var(--on-primary); background:linear-gradient(180deg,var(--accent),var(--primary)); box-shadow:0 6px 16px rgba(var(--primary-rgb),.18); pointer-events:auto; }
+  .play-in-knob #playBtnLabel { margin-right:-5px; }
   .play-in-knob.running { color:var(--on-danger); background:var(--danger); box-shadow:0 6px 16px rgba(var(--danger-rgb),.18); }
 
   .bottom-area { flex:0 0 auto; display:flex; flex-direction:column; gap:0; padding-top:0; margin-top:12px; margin-bottom:28px; }
@@ -370,7 +371,7 @@ const metronomeHTML = `
         <button class="knob-step" id="knobPlus" type="button" aria-label="升高 1 BPM">${icon('plus', 16)}</button>
       </div>
       <div class="knob-unit">BPM</div>
-      <button class="play-in-knob" id="playBtn">开 始</button>
+      <button class="play-in-knob" id="playBtn"><span id="playBtnLabel">开始</span></button>
     </div>
   </div>
 
@@ -639,6 +640,7 @@ class GuitarMetronome extends HTMLElement {
     const stripTimerFill = $('stripTimerFill'), stripRampFill = $('stripRampFill');
     const stripFlash = $('stripFlash');
     const playBtn    = $('playBtn');
+    const playLabel  = $('playBtnLabel');
     const tapBtn     = $('tapBtn');
     const tapHint    = $('tapHint');
     
@@ -898,7 +900,7 @@ class GuitarMetronome extends HTMLElement {
 
     // 音频与调度都交给全局引擎：组件只负责“给参数 + 收节拍回调”
     const resetPlayUI = () => {
-      playBtn.textContent = '开 始';
+      playLabel.textContent = '开始';
       playBtn.classList.remove('running');
       this.dotEls.forEach(d => d.classList.remove('on'));
       stripFlash.classList.remove('flash');
@@ -1750,7 +1752,7 @@ class GuitarMetronome extends HTMLElement {
       this.rafId = requestAnimationFrame(this.drawLoop);
       startCountdown();
       wakeLock.acquire('metronome');
-      playBtn.textContent = '停 止';
+      playLabel.textContent = '停止';
       playBtn.classList.add('running');
 
       // 音频跟练：仅 follow 模式与节拍器首拍同一个 startTime 起跑；测速/未启用不播
