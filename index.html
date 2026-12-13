@@ -65,10 +65,22 @@
 
   <!-- 底部导航：四个主 Tab 固定在底栏，阅读全屏 / GP-lite 播放页自动隐藏 -->
   <nav class="app-tabbar tabs" aria-label="主导航">
-    <button class="tab-btn active" data-target="view-reader">乐谱</button>
-    <button class="tab-btn" data-target="view-metronome">节拍器</button>
-    <button class="tab-btn" data-target="view-tuner">调音器</button>
-    <button class="tab-btn" data-target="view-log">记录</button>
+    <button class="tab-btn active" data-target="view-reader">
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l10-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="16" r="3"/></svg>
+      <span class="tab-label">乐谱</span>
+    </button>
+    <button class="tab-btn" data-target="view-metronome">
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l4 18H5z"/><path d="M12 6.5l3.2 9.2"/><circle cx="15.6" cy="16.8" r="1.4" fill="currentColor" stroke="none"/></svg>
+      <span class="tab-label">节拍器</span>
+    </button>
+    <button class="tab-btn" data-target="view-tuner">
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3v7a5 5 0 0 0 10 0V3"/><path d="M12 15v6"/><path d="M9 21h6"/></svg>
+      <span class="tab-label">调音器</span>
+    </button>
+    <button class="tab-btn" data-target="view-log">
+      <svg class="tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V11"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+      <span class="tab-label">记录</span>
+    </button>
   </nav>
 
   <!-- 唯一入口：module 天然 defer，写在 body 末尾即可 -->

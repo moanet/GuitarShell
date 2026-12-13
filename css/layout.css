@@ -257,7 +257,10 @@ body { display: flex; flex-direction: column; }
 /* 底部导航：等分四格，安全区自己垫，主区不再往下伸 */
 .app-tabbar {
   flex: none;
-  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  /* 配色专项任务4（口径8① A 版）：四格等分、图标上/文字下、短杠绝对定位浮于下缘；
+     padding-bottom 13px 给短杠留位，安全区自垫；gap:0 覆盖通用 .tabs 的 8px */
+  display: flex; align-items: stretch; gap: 0;
+  padding: 8px 12px calc(13px + env(safe-area-inset-bottom, 0px));
   /* 配色专项任务3：底栏与顶栏/宿主统一纯 --bg0；恢复顶部 1px --line 作为唯一通栏分隔（用户拍板，替代 F2 去线） */
   background: var(--bg0);
   border-top: 1px solid var(--line);
@@ -265,16 +268,20 @@ body { display: flex; flex-direction: column; }
 }
 .app-tabbar .tab-btn {
   flex: 1 1 0; min-width: 0;
-  /* F3：文字 + 短横作为一个整体在按钮内垂直居中；短横常驻占位（未选中隐藏），
-     不再绝对定位贴底，避免整组视觉偏下 */
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  padding: 7px 0; text-align: center;
+  /* 配色专项任务4（口径8① A 版）：图标 21×21 在上、文字 11.5px/600 在下，纵向顶对齐；
+     短杠改绝对定位（见 ::before）不占流，故 justify-content 用 flex-start */
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
+  gap: 3px; padding: 0; margin: 0; text-align: center;
+  background: transparent; border: 0; border-radius: 0;
+  color: var(--muted); font-size: 11.5px; font-weight: 600; line-height: 1.2; white-space: nowrap;
 }
+.app-tabbar .tab-btn .tab-ico { width: 21px; height: 21px; flex: none; display: block; }
+.app-tabbar .tab-btn .tab-label { line-height: 1.2; }
 /* 阅读全屏时整条消失，不占位：全屏由阅读器自身 fixed 承载 */
 body.reader-immersive .app-tabbar { display: none; }
 .tab-btn {
   position: relative;
-  /* 0.3.5 E 批：去描边 / 去填充胶囊，默认 muted 500，选中 heading 700 + 文字下短横 */
+  /* 0.3.5 E 批：去描边 / 去填充胶囊基础重置；底栏字号字重与短杠几何由 .app-tabbar .tab-btn 与 ::before（配色专项任务4 A 版）覆盖 */
   background: transparent; border: 0; color: var(--muted);
   border-radius: 0; cursor: pointer; transition: color .2s;
   font-family: inherit; font-size: 14px; font-weight: 500; line-height: 1.2; letter-spacing: normal; white-space: nowrap;
@@ -284,18 +291,20 @@ body.reader-immersive .app-tabbar { display: none; }
 .tab-btn:hover { color: var(--heading); }
 .tab-btn.active {
   color: var(--heading); border-color: transparent;
-  background: transparent; box-shadow: none; font-weight: 700;
+  background: transparent; box-shadow: none; font-weight: 800;
 }
-/* 短横槽：所有 Tab 都占位（未选中 visibility:hidden），切换时文字不上下跳；
-   16×2 accent、居中、与文字间距 3px，作为 flex 子项随文字整体居中（F3）。
-   order:1 让 ::before 排在匿名文字项（order:0）之后，即短横在文字下方 */
+/* 配色专项任务4（口径8① A 版）：短杠 22×3、圆角 2、主色，绝对定位浮于按钮下缘
+   （bottom:-11px，落在 tabbar 13px 底部内边距区内、贴近底栏下缘）；未选中 visibility:hidden、
+   不占流，切换时文字不跳动；选中由 .active::before 显示 */
 .tab-btn::before {
-  content: ''; order: 1; flex: none; width: 16px; height: 2px; margin-top: 3px;
-  border-radius: 1px; background: var(--primary); visibility: hidden;
+  content: ''; position: absolute; left: 50%; bottom: -11px; transform: translateX(-50%);
+  width: 22px; height: 3px; margin: 0; flex: none;
+  border-radius: 2px; background: var(--primary); visibility: hidden;
 }
 .tab-btn.active::before { visibility: visible; }
 @media (max-width: 380px) {
-  .tabs { gap: 6px; }
+  /* 底栏四格等分、gap 固定 0（A 版）；覆盖通用 .tabs 的窄屏 gap 调整，避免 ≤380px 出现格间间隙 */
+  .app-tabbar { gap: 0; }
 }
 .version-chip:focus-visible, .settings-chip:focus-visible, .tab-btn:focus-visible {
   outline: 2px solid var(--accent) !important; outline-offset: 2px;
