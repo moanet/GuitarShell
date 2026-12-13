@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.5-dev-theme-accept-fixes
 
-- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；代码一行未改，待用户审阅本档并明确「开始」后动工**。F1–F6 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
+- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；F2 品牌 logo 回退（代码 `baf888c`）、F1 设置按钮字体统一（代码 `07739b0`）已完成并推 dev，F3–F6 待续**。F1–F6 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
 - **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）；当前 dev 包 `GuitarShell-dev-20261213-2125-6012562.apk`（code156，用户已真机验收配色档主体通过）。
 - **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若范围再变按 VERSIONING.md 决定是否进 0.4.x）。
 - **版本范围**：本档 F1–F6 + 已归档的 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档 dev 改动，统一随 0.3.6 发布；Release Note 以 `0.3.5` 为基线、按「新增 / 修复 / 变更」三段覆盖三阶段。
@@ -19,20 +19,20 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| F1 | 节拍器 / 调音器底部「设置」按钮字体统一（排查切 Tab 字体跳变） | P1 | 两 Tab 齿轮「设置」按钮字体规格一致，切换 Tab 无字体变化 | CDP 实测两按钮及 `:host` 的 font-family / weight / size / letter-spacing 并统一；深 / 浅截图两按钮视觉一致、切 Tab 无跳变 | 待开始 |
-| F2 | 品牌 logo 深 / 浅色回退 v0.3.5（含 gp-lite 同步、保护口径） | P0 | 顶部 logo 恢复 v0.3.5 深 / 浅品牌色，确立品牌色不随 token 改 | 深 / 浅 header logo 计算色与 v0.3.5 一致（深 `#131216/#B0763F/#FBEACE`，浅 `#FFFFFF/#A46B40/#FBEACE`）；gp-lite player 同步重建；其余 token 不变 | 待开始 |
+| F1 | 节拍器 / 调音器底部「设置」按钮字体统一（排查切 Tab 字体跳变） | P1 | 两 Tab 齿轮「设置」按钮字体规格一致，切换 Tab 无字体变化 | CDP 实测两按钮及 `:host` 的 font-family / weight / size / letter-spacing 并统一；深 / 浅截图两按钮视觉一致、切 Tab 无跳变 | 已完成（`07739b0`） |
+| F2 | 品牌 logo 深 / 浅色回退 v0.3.5（含 gp-lite 同步、保护口径） | P0 | 顶部 logo 恢复 v0.3.5 深 / 浅品牌色，确立品牌色不随 token 改 | 深 / 浅 header logo 计算色与 v0.3.5 一致（深 `#131216/#B0763F/#FBEACE`，浅 `#FFFFFF/#A46B40/#FBEACE`）；gp-lite player 同步重建；其余 token 不变 | 已完成（`baf888c`） |
 | F3 | 节拍器「开始 / 停止」按钮文字居中 | P1 | 消除文字左偏，开始 / 停止两态均视觉居中 | 去手写空格 + flex 居中 + 负 margin 抵消字距尾距；CDP 文字中心与按钮中心偏差 <0.5px，深 / 浅截图无左偏 | 待开始 |
 | F4 | 外观色板改胶囊双色 + palette 旧版存档 / B1 同步 | P1 | 色板仅背景 + 主色两色胶囊；palette 旧档存档、新档换 B1 色值版式不动 | 两色板为胶囊双色（深 `#171108/#C98F4E`、浅 `#F4F1EA/#5E4032`）；旧 5 文件在 `archive-v0.3.5-legacy/`，新 HTML / PNG / guide 为 B1 且版式不变 | 待开始 |
 | F5 | 乐谱库顶部筛选标签扁条化 | P2 | 标签由椭圆改扁条胶囊，触控热区不缩水 | 高约 32px / 13px / 两端全弧 999px，伪元素扩热区约 44px；深 / 浅截图拍板，320 宽不溢出；谱卡 badge 与标签弹层不动 | 待开始 |
 | F6 | 全量回归 + dev 包真机复验 + 0.3.6 合并发布口径 | P0 | 回归全绿、出 dev 包交用户本人复验 5 项，通过后随 0.3.6 发布 | check + 253 单测 + 深 / 浅×四 Tab + 320 + 谱面 393dp 全过；dev 包交付、用户真机复验 5 项通过；未当轮明确「发布」不推 main / tag / Release | 待开始 |
 
-> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，完整验收标准原文、CDP 断言与数值、对比度 / 色值数据、截图清单、踩坑细节、真机验收结论一律放表后「执行记录」；「状态」列只写简短结论 + 提交 hash（如「已完成（`abc1234`）」），不塞长文。
+> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，完整验收标准原文、CDP 断言与数值、对比度 / 色值数据、截图清单、踩坑细节、真机验收结论一律放表后「执行记录」；「状态」列只写简短结论 + 提交 hash，不塞长文。
 
 ## 已定口径
 
 1. **（2026-12-13 晚，立项来源）** 本档承接配色专项 `0.3.5-dev-theme-wood-b1-shell` 真机验收（包 `2125-6012562`，主体通过）后的 5 项遗留反馈 F1–F5；只做这 5 项 + F6 回归发布，不扩范围，不碰播放 / 音频 / 数据逻辑。
 2. **（品牌 logo 保护，用户拍板）** `--brand-tile` / `--brand-mark` / `--brand-cream` 为品牌资产，**不纳入主题 token 换色范围**；深 / 浅分别锁定 v0.3.5 旧值（深 `#131216 / #B0763F / #FBEACE`，浅 `#FFFFFF / #A46B40 / #FBEACE`），后续主题迭代不得改动，除非用户明确要求换品牌；gp-lite 播放页同名副本随源模板同步。
-3. **（F1 设置按钮，用户线索）** 用户明确「切换两个 Tab，底部齿轮 + 设置按钮这个地方明显会有变化」，根因优先怀疑两组件字体族 / 结构差异（节拍器裸文本 vs 调音器 `<span>`、图标 14 vs 15、节拍器未显式 `font-family`）；F1 先 CDP 实测 computed 字体再定统一方式，**不预设把节拍器单独加粗到 800**（两按钮代码字重同为 700，以实测为准；若都 700 仍显细，两按钮一起评估）。
+3. **（F1 设置按钮，用户线索）** 用户明确「切换两个 Tab，底部齿轮 + 设置按钮这个地方明显会有变化」，根因优先怀疑两组件字体族 / 结构差异（节拍器裸文本 vs 调音器 `<span>`、图标 14 vs 15、节拍器未显式 `font-family`）；F1 先 CDP 实测 computed 字体再定统一方式，**不预设把节拍器单独加粗到 800**（两按钮代码字重同为 700，以实测为准；若都 700 仍显细，两按钮一起评估）。**已实测收口（`07739b0`）：根因是节拍器按钮未声明 font-family 命中 UA 默认 Arial，非字重差异，故不加粗，改为继承全局字体栈并对齐结构，详见执行记录 F1。**
 4. **（F3 开始按钮，用户拍板）** 去掉「开 始 / 停 止」手写空格，按钮改 inline-flex 居中、文字包 `<span>` 并加 `margin-right:-5px` 抵消 `letter-spacing:5px` 的末字尾距；开始 / 停止两态统一；不碰播放 onclick 逻辑。
 5. **（F4 色板形态，用户拍板）** 外观色板改胶囊状（`border-radius:999px`）、仅 2 个色块＝背景 `bg0` + 主色 `primary`，去掉低频成功绿（及 accent / heading 等多余色）；保留 `--line-strong` 边框以区分浅色背景段；两段比例与高度在修复时出截图拍板。
 6. **（F4 palette 存档，用户拍板）** 旧 palette 5 个文件整体移入 `docs/Standard/palette/archive-v0.3.5-legacy/`（留作以后当新 UI 外观参考）；根目录 2 个 palette HTML **只换 B1 色值、版式不动**，Edge headless 重导 2 张 1200×1040 PNG，重写 `palette-guide.md`；`docs/` 整个 gitignore、仅本地，`settings.js` 色板代码随 dev 提交。
@@ -42,19 +42,19 @@
 
 ## 技术落点
 
-**F1（设置按钮字体统一）**
+**F1（设置按钮字体统一）——已完成，见执行记录 F1（`07739b0`）**
 
 - `js/components/metronome.js`：`.bottom-settings` 约 L101（14px / 700 / letter-spacing .6px / gap 4 / flex-row；共享 L98 72×44 / radius14 / flex-column），HTML 约 L380 为图标 `${icon('settings',14)}` + **裸文本「设置」无 span**；Shadow DOM 约 L531 / L604。
 - `js/components/tuner.js`：`.settings-btn` 约 L144（14px / 700 / .6px / 显式 `font-family:inherit` / inline-flex），HTML 约 L317–318 为图标 15 + `<span>设置</span>`；Shadow DOM 约 L429。
 - 先 CDP 量两按钮及各自 `:host` 的 `font-family / font-weight / font-size / letter-spacing` 与文字 Range 包围盒，定位「切 Tab 字体跳变」根因（字体族继承差异 / 裸文本与 span 结构差异 / 图标尺寸），再统一：建议文字都包 span、图标同尺寸、显式继承同一字体族、字重字距一致；改动严格限定在这两个按钮（或抽共享类），不扩散到其他组件。
 
-**F2（品牌 logo 回退）**
+**F2（品牌 logo 回退）——已完成，见执行记录 F2（`baf888c`）**
 
 - `css/layout.css`：深色块约 L35–37、浅色块约 L125–127 的 `--brand-tile / --brand-mark / --brand-cream` 恢复 v0.3.5 值（见附录 A.1）。
-- `gp-lite/player.template.html`：对应深 / 浅 brand 变量块（源，约 L49–51 / L138–140 区域，以实际为准）改后执行 `npm run build:gp-lite` 重建 `gp-lite/player.html`，**不手改产物**。
+- 构建链（2026-12-13 核实，纠正旧档误记路径）：模板实为 `gp-lite/engine/pages/player.template.html`（另有 `editor.template.html`），**模板内不含任何 `--brand-` 硬编码**；`gp-lite/engine/proto/build-player.mjs` 从项目根 `css/layout.css` 用 `extractBlock()` 抽取 `:root, html[data-theme="deep"]` 与 `html[data-theme="light"]` 两块、替换模板 `/*__TOKENS__*/` 生成 `gp-lite/player.html`（色值唯一来源是 layout.css）。故只改 layout.css 后执行 `npm run build:gp-lite`（= build-player + build-editor）重建产物，**不手改 player.html**；editor.html 不含 brand，重建后无 diff。
 - `lab/audio-lab.html` 本就是旧品牌值、不动；`index.html:40` 顶部内联 SVG `.brand-mark` 仅引用变量、结构不改。
 - 关于页 logo 是图片（`js/components/settings.js` 约 L354 `icon-gShell-192.png` / `icon-gShell-light-192.png`，由 `js/services/app/theme.js` 约 L22–25 / L70–74 `syncThemeImages` 切换），本档未改、不在 F2。
-- 本地 docs：`docs/Standard/BRAND.md` §3.1 与 `palette-guide.md` 记录「品牌色不随主题 token 改」口径（docs 不入库）。
+- 本地 docs：`docs/Standard/BRAND.md` §3.1 与 `palette-guide.md` 记录「品牌色不随主题 token 改」口径（docs 不入库），随 F4 本地 docs 线一并补。
 
 **F3（开始 / 停止居中）**
 
@@ -74,18 +74,18 @@
 
 **F6（回归与发布）**
 
-- 回归脚本复用 `%TEMP%\guitarshell\theme-wood-b1\`（`verify-shell.mjs` 端口 9422 / `verify-tabbar.mjs` 9423 / `verify-score-tokens.mjs` 29406，各自 spawn Edge + CDP + 独立 profile；`shots\` 目录）；8123 静态服务（node serve 项目根 no-store，PID 13912，失效用 `%TEMP%\guitarshell\ui-unify-dial\serve.mjs` 重启）；Edge 路径 `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`。
+- 回归脚本复用 `%TEMP%\guitarshell\theme-wood-b1\`（`verify-shell.mjs` 端口 9422 / `verify-tabbar.mjs` 9423 / `verify-score-tokens.mjs` 29406，各自 spawn Edge + CDP + 独立 profile；`shots\` 目录）；本档新增 `%TEMP%\guitarshell\theme-accept-fixes\`（`diag-f1-f2.mjs` 端口 9424、`verify-f1.mjs` 端口 9425，截图在 `shots\`）；8123 静态服务（node serve 项目根 no-store，PID 13912，失效用 `%TEMP%\guitarshell\ui-unify-dial\serve.mjs` 重启）；Edge 路径 `C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe`。
 - 单测基线 **253**；`npm run check`（46 个 JS、SW 一致、dist 规范）；dev 包 `npm run apk:dev`（versionName `0.3.5-dev.<MMDD-HHMM>` / code156，release 同证书可 `adb install -r` 覆盖保数据）；真机 `ca14b16`（小米 23049RAD8C / Android 13 / marble），adb `I:\Tools\android-sdk\platform-tools\adb.exe`。
 
 ## 风险与回退
 
 - **F2 品牌色回退**：属用户明确要求的回归修复；深 / 浅旧 brand 色与 B1 新背景（深 `#171108`）并置观感可能略异，但以用户拍板为准；回退即恢复变量（可按配色档任务 2 对 `--brand-*` 的改动 git revert）。
-- **F1 字体统一**：若涉及字体族继承，严格限定在两个设置按钮（或抽共享类），不扩散到其他组件；先 CDP 定位再改，避免盲改字重导致两按钮一起变粗。
+- **F1 字体统一**：若涉及字体族继承，严格限定在两个设置按钮（或抽共享类），不扩散到其他组件；先 CDP 定位再改，避免盲改字重导致两按钮一起变粗。**已落地（`07739b0`）：仅改 metronome 设置按钮，未动其他按钮。**
 - **F3 居中**：负 margin 抵消尾距需在开始 / 停止两态、深 / 浅、320 宽都验证不溢出、按钮宽度不跳；`min-width:140px` 保持。
 - **F4 色板与 palette**：`settings.js` 色板改动随代码提交、可 git 回退；palette 是 docs 本地资产（gitignore），存档 / 重导不影响构建；旧 palette 整体移入同一子目录，HTML 间相对引用仍有效，即便失效也只影响存档浏览、不影响 App。
 - **F5 标签扁化**：触控热区靠伪元素补足，需 CDP / 真机确认点击热区与横滑不冲突；320 宽标签横滑不溢出。
 - **合并发布口径**：0.3.6 含三阶段，CHANGELOG / Release Note 不能只写本档；发布前确认三阶段提交都在 `dev` 历史、装机包为最新，避免漏带前两档改动。
-- 本档全部为 UI / 资产 / 文档改动，无播放 / 音频 / 数据 / 原生壳逻辑变更（F2 仅 CSS 变量 + gp-lite 模板，F4 仅设置页样式 + 本地 docs），回退成本低。
+- 本档全部为 UI / 资产 / 文档改动，无播放 / 音频 / 数据 / 原生壳逻辑变更（F2 仅 CSS 变量 + gp-lite 重建，F1 仅组件样式 / 模板字符串，F4 仅设置页样式 + 本地 docs），回退成本低。
 
 ## 边界
 
@@ -110,7 +110,24 @@
 
 > 随任务完成追加：每个任务一个 `### 任务 Fx` 小节，写完整验收标准原文、CDP 断言与数值、对比度 / 色值数据、截图清单、踩坑细节、真机验收结论；任务表只留摘要与 hash。
 
-（暂无，待 F1 动工后按任务追加。）
+### 任务 F1：节拍器 / 调音器底部「设置」按钮字体统一（代码 `07739b0`）
+
+- **根因（CDP 实测，脚本 `diag-f1-f2.mjs`，端口 9424，360×900 / DSF2）**：节拍器 `.bottom-settings`（`js/components/metronome.js` L101）只声明 `font-size / font-weight / letter-spacing`，**未声明 `font-family`**，命中 Chromium 对 `<button>` 的 UA 默认字体（computed `Arial`，UA 默认 `padding:1px 6px`）；调音器 `.settings-btn`（`js/components/tuner.js` L144）显式 `font-family:inherit` + `padding:0`，继承 `:host`（tuner.js L63）的全局中文字体栈。两按钮字重同为 **700**、字号 14px、字距 .6px，**并非节拍器更细，故不采用「单独加粗到 800」**；真实差异在字体族（Arial vs 全局栈）、结构（裸文本节点带前导空格 vs `<span>`）、图标（14 vs 15）、padding（UA `1px 6px` vs 0），使中文回退字体的行高 / 基线 / 包围盒不同（修复前节拍器文字盒 h16、中心比按钮中心低约 1px；调音器 h19、精确居中），切 Tab 时观感跳变。
+- **改动（仅 `metronome.js` 两处，严格限定设置按钮，不扩散到 TAP / 播放 / 步进等其他按钮）**：① L101 `.bottom-settings` 补 `font-family:inherit; padding:0;`，并新增 `.bottom-settings span { white-space:nowrap; }`；② L380 HTML 由 `${icon('settings', 14)} 设置`（图标 14 + 裸文本 + 前导空格）改为 `${icon('settings', 15)}<span>设置</span>`（图标 15 + span 包裹、去空格），与 tuner L317–318 结构对齐。
+- **CDP 复测（`verify-f1.mjs`，端口 9425，深 / 浅 × 两 Tab）14 项断言全 PASS**：修复后两按钮 computed 完全一致——`fontFamily` 均为 `"PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif`、`fontWeight 700 / fontSize 14px / letterSpacing 0.6px / padding 0px`；图标均 15×15；文字 span 均 29.2×19、中心 (61.5, 774.2)；内容整体居中 `dx=-0.01 / dy=0`；外框同为 x16 y752.2、72×44、中心 (52, 774.2)。
+- **截图（`%TEMP%\guitarshell\theme-accept-fixes\shots\`）**：`f1v-deep-metronome-bottom.png`、`f1v-deep-tuner-bottom.png`、`f1v-light-metronome-bottom.png`、`f1v-light-tuner-bottom.png`（另各有 `-full.png` 整页）；目检深 / 浅两主题下两按钮外观一致（齿轮大小、字重、位置、描边、底色统一），无换行 / 溢出 / 偏移。
+- **门禁 / 提交**：`npm run check` 通过（v0.3.5，46 JS，SW 一致，工作区检查通过）；代码提交 `07739b0`（1 file changed, 3 insertions, 2 deletions）已推 origin/dev，首次 push 即成功。
+- **遗留观察（不在本任务范围，仅记录）**：metronome 组件内 `.tap-btn` / `.play-in-knob` / `.knob-step` / `.knob-num` 等其他按钮同样未显式声明 `font-family`、仍走 UA 默认字体；用户本次只反馈「设置」按钮，故未一并改动；若后续要做整个节拍器组件字体统一可另开任务（F3 仅处理播放按钮居中，不涉字体族）。
+
+### 任务 F2：品牌 logo 深 / 浅回退 v0.3.5（代码 `baf888c`）
+
+- **改动**：`css/layout.css` 深块 3 个 brand 变量回退（`--brand-tile #1A1206→#131216`、`--brand-mark #C98F4E→#B0763F`、`--brand-cream #F7EBD2→#FBEACE`）；浅块 2 个（`--brand-mark #5E4032→#A46B40`、`--brand-cream #FFFDF9→#FBEACE`；浅 `--brand-tile #FFFFFF` 本就不变）。`npm run build:gp-lite` 重建 `gp-lite/player.html` 同步，numstat 各 5/5、diff 仅两个 brand hunk、无行尾漂移（git autocrlf 的 LF→CRLF warning 为常规提示）；`gp-lite/editor.html` 不含 brand，重建后无 diff。
+- **CDP 运行时验证（`diag-f1-f2.mjs`，端口 9424，360×900 / DSF2；探针 `color:var(--brand-*)` 读 computed rgb）深 / 浅三项全部 PASS**：深 `rgb(19,18,22) / rgb(176,118,63) / rgb(251,234,206)`，浅 `rgb(255,255,255) / rgb(164,107,64) / rgb(251,234,206)`，与 v0.3.5 一致；header 截图 `shots/f2-deep-header.png`、`shots/f2-light-header.png` 目检 logo 已回退（深：近黑 tile + 古铜金 G + 米黄弧线；浅：白 tile + 古铜金 G + 米黄弧线）。
+- **门禁 / 提交**：`npm run check` 通过（v0.3.5，46 JS，SW 一致），pre-commit 工作区检查通过；代码提交 `baf888c`（2 files changed, 10 insertions, 10 deletions）已推 origin/dev（首次 push 遇 GitHub HTTP 502 / RPC failed，重试第二次成功）。
+- **口径落地**：`--brand-tile / --brand-mark / --brand-cream` 为品牌资产，深 / 浅分别锁定 v0.3.5 旧值，不纳入主题 token 换色（已定口径 2）；本地 `docs/Standard/BRAND.md` §3.1 与 `palette-guide.md` 的品牌保护说明随 F4 本地 docs 线一并补（docs 不入库）。
+- **踩坑（构建链）**：旧档技术落点误记模板路径 `gp-lite/player.template.html`（不存在）；真实模板在 `gp-lite/engine/pages/player.template.html`（另有 `editor.template.html`）且**不含任何 `--brand-` 硬编码**，brand 由 `gp-lite/engine/proto/build-player.mjs` 从项目根 `css/layout.css` 抽取注入，故只改 layout.css 再 `npm run build:gp-lite`，勿手改 player.html 产物（该产物入库，重建后的真实变化须提交）。
+
+（F3–F6 执行记录待对应任务完成后按小节追加。）
 
 ## 附录 A：本档直接用到的色值速查
 
