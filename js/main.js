@@ -185,6 +185,12 @@ const promptCloudExit = () => {
 
 window.addEventListener('gs-cloud-exit-request', promptCloudExit);
 
+// 原生壳判定（Capacitor）。提前到版本徽标逻辑之前：徽标隐藏与静默检查都要用，
+// 不能放在文件后部的 const（立即执行的 paintBadge 会撞 TDZ）。
+const isNativeShell = () => Boolean(
+  window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()
+);
+
 // ==================== 版本徽标 ====================
 // 目的：一眼看出「现在跑的是哪版」，并区分「线上已有新版」与「本机缓存没换」
 const CACHE_PREFIX = 'guitar-shell-v';
@@ -198,6 +204,8 @@ const devLabel = devMode
   ? (devStamp === '1' ? 'dev' : `dev ${devStamp.slice(-4)}`)
   : devBuildLabel;
 const isDev = Boolean(devLabel);
+// 任务2：仅 release 正式壳（原生壳且非 dev）隐藏版本胶囊；dev 壳保留 dev 构建号，网页 / WinPC 浏览器始终显示
+const isReleaseShell = isNativeShell() && !isDev;
 
 // 线上 sw.js 里写的版本号（带时间戳绕开 CDN 缓存，只看内容不看响应头）
 const readLiveVersion = async () => {
@@ -234,8 +242,11 @@ const paintBadge = (liveVersion) => {
 };
 
 if (badge) {
+  // release 正式壳不显示版本胶囊（dev 壳 / 网页 / WinPC 照常）；inline display:none 优先级最高
+  if (isReleaseShell) badge.style.display = 'none';
   paintBadge();
   badge.addEventListener('click', async () => {
+    if (isReleaseShell) return;
     if (badge.disabled) return;
     if (isDev) {
       showToast(devBuildLabel
@@ -281,8 +292,8 @@ if (badge) {
     }
   });
 
-  // 进页面后静默查一次：线上有新版就把徽标染色，但不打断操作；dev 构建不查
-  if (!isDev) {
+  // 进页面后静默查一次：线上有新版就把徽标染色，但不打断操作；dev 构建与 release 正式壳不查
+  if (!isDev && !isReleaseShell) {
     window.addEventListener('load', () => {
       setTimeout(() => { readLiveVersion().then(paintBadge).catch(() => {}); }, 1500);
     });
@@ -292,9 +303,7 @@ if (badge) {
 // 注册 PWA 离线缓存 (Service Worker)
 // APK / Capacitor 内资源已本地打包，SW 只会多一层缓存风险；壳内跳过注册。
 // dev 构建（包括壳内）必须清掉旧 SW / cache，避免设置页和实验入口读到旧版本。
-const isNativeShell = () => Boolean(
-  window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()
-);
+// isNativeShell 已上移到版本徽标逻辑之前（见文件前部）。
 if ('serviceWorker' in navigator) {
   if (isDev) {
     console.log('Guitar Shell 开发模式：跳过 SW 注册并清理本机缓存');
