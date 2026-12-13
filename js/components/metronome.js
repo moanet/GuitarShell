@@ -430,6 +430,10 @@ const metronomeHTML = `
           <span class="switch-copy"><span class="switch-name">震动反馈</span><span class="switch-desc">重音 40ms · 次重音 30ms · 普通 18ms</span></span>
           <div class="switch" id="vibrationSwitch" role="switch" aria-checked="false" tabindex="0"></div>
         </div>
+        <div class="switch-row">
+          <span class="switch-copy"><span class="switch-name">旋钮音效</span><span class="switch-desc">转动圆盘或点 ± 时的齿轮声</span></span>
+          <div class="switch on" id="dialSoundSwitch" role="switch" aria-checked="true" tabindex="0"></div>
+        </div>
       </div>
     </section>
 
@@ -555,6 +559,9 @@ class GuitarMetronome extends HTMLElement {
     // B 批：节奏型 / 音频跟练 / 震动
     this.patterns = [];
     this.vibrationEnabled = false;
+    this.dialSoundEnabled = true;   // 旋钮齿轮音默认开（任务6，lab A 金属齿轮）
+    this._dialLastTickAt = 0;       // 上次齿轮音时间戳（30ms 节流）
+    this._dialLastTickedBpm = null; // 上次响齿轮音时的整数 BPM（键盘提交去重）
     this.audioMode = 'off';
     this.followAudio = {
       buffer: null,
@@ -666,6 +673,7 @@ class GuitarMetronome extends HTMLElement {
     const meterGuess = $('meterGuess');
     const flashSwitch = $('flashSwitch');
     const vibrationSwitch = $('vibrationSwitch');
+    const dialSoundSwitch = $('dialSoundSwitch');
 
     // Swing 启用与数值分开：关闭时保留滑杆值，但引擎实际收到 0
     const swingAmount = () => (this.swingEnabled ? this.swing : 0);
@@ -694,6 +702,7 @@ class GuitarMetronome extends HTMLElement {
     };
 
     const MIN_BPM = 30, MAX_BPM = 250;
+    const DIAL_THROTTLE_MS = 30; // 旋钮齿轮音高速拖动节流（lab 1.3 锁定 30ms）
     const START_ANG = 0.75 * Math.PI, SWEEP_ANG = 1.5 * Math.PI;
     // 非线性锚点：120 在顶部中心，60–180 占约 75% 弧长，两端压缩。
     const BPM_ANCHORS = [
@@ -782,6 +791,7 @@ class GuitarMetronome extends HTMLElement {
           accents: Array.isArray(p.accents) ? p.accents.slice() : null
         })),
         vibration: this.vibrationEnabled,
+        dialSound: this.dialSoundEnabled,
         audioMode: this.audioMode,
         followAudio: {
           loop: this.followAudio.loop,
@@ -847,6 +857,8 @@ class GuitarMetronome extends HTMLElement {
           if (!this.patterns.length) this.patterns = makeDefaultPatterns();
 
           if (typeof d.vibration === 'boolean') this.vibrationEnabled = d.vibration;
+          // 旧存档没有该字段时保持默认开
+          if (typeof d.dialSound === 'boolean') this.dialSoundEnabled = d.dialSound;
           if (d.audioMode === 'follow' || d.audioMode === 'tempo') this.audioMode = d.audioMode;
 
           if (d.followAudio && typeof d.followAudio === 'object') {
@@ -1616,6 +1628,27 @@ class GuitarMetronome extends HTMLElement {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleVibration(); }
     };
 
+    // 旋钮齿轮音开关（默认开；开启时给一声试听，直接走引擎、不受拖动节流限制）
+    const updateDialSoundUI = () => {
+      dialSoundSwitch.classList.toggle('on', this.dialSoundEnabled);
+      dialSoundSwitch.setAttribute('aria-checked', this.dialSoundEnabled ? 'true' : 'false');
+    };
+    const toggleDialSound = () => {
+      this.dialSoundEnabled = !this.dialSoundEnabled;
+      updateDialSoundUI();
+      saveSettings();
+      if (this.dialSoundEnabled) {
+        audioEngine.dialTick();
+        showToast('旋钮音效已开启');
+      } else {
+        showToast('旋钮音效已关闭');
+      }
+    };
+    dialSoundSwitch.onclick = toggleDialSound;
+    dialSoundSwitch.onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDialSound(); }
+    };
+
     // 整行可点：点标题/描述也能切换，开关本体不重复触发
     settingsContent.querySelectorAll('.switch-row').forEach((row) => {
       row.addEventListener('click', (e) => {
@@ -1628,9 +1661,21 @@ class GuitarMetronome extends HTMLElement {
     updateFollowAudioUI();
     updateVibrationUI();
     updateFlashUI();
+    updateDialSoundUI();
 
 
-    this.setBpm = (v, isSync) => {
+    // 旋钮齿轮音：仅用户手势且整数 BPM 实际变化时响；30ms 节流，高速拖动跳过的步不排队。
+    // 键盘逐键实时输入走 silentDial（不响），提交（change）时再按 _dialLastTickedBpm 补一声。
+    this.requestDialTick = (bpm) => {
+      if (!this.dialSoundEnabled) return;
+      const now = performance.now();
+      if (now - (this._dialLastTickAt || 0) < DIAL_THROTTLE_MS) return;
+      this._dialLastTickAt = now;
+      this._dialLastTickedBpm = (bpm == null ? this.bpm : bpm);
+      audioEngine.dialTick();
+    };
+
+    this.setBpm = (v, isSync, opts = {}) => {
       v = Math.round(v);
       if (!isFinite(v)) return;
       v = Math.min(MAX_BPM, Math.max(MIN_BPM, v));
@@ -1649,6 +1694,8 @@ class GuitarMetronome extends HTMLElement {
       // 如果不是同步过来的（是用户手动改的），就向全局发广播
       if (!isSync) {
         window.dispatchEvent(new CustomEvent('bpm-changed', { detail: { bpm: this.bpm } }));
+        // 外部同步 / 变速 ramp / 音频分析走 isSync=true 不响；键盘实时输入 silentDial 不响
+        if (!opts.silentDial) this.requestDialTick(v);
       }
     };
 
@@ -2119,7 +2166,16 @@ class GuitarMetronome extends HTMLElement {
     
     bpmInput.addEventListener('input', () => {
       const v = parseInt(bpmInput.value.replace(/[^\d]/g, ''), 10);
-      if (isFinite(v)) this.setBpm(v, false); // 来自用户输入
+      // 逐键实时更新表盘，但不响齿轮音（提交时才补一声）
+      if (isFinite(v)) this.setBpm(v, false, { silentDial: true });
+    });
+    // 键盘提交（Enter / 失焦）：若相对上次齿轮音的 BPM 确实变了，补一声
+    bpmInput.addEventListener('change', () => {
+      const v = parseInt(bpmInput.value.replace(/[^\d]/g, ''), 10);
+      if (isFinite(v)) this.setBpm(v, false, { silentDial: true });
+      if (this.dialSoundEnabled && this.bpm !== this._dialLastTickedBpm) {
+        this.requestDialTick(this.bpm);
+      }
     });
     bpmInput.addEventListener('blur', () => bpmInput.value = this.bpm);
 

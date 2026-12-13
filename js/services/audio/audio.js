@@ -45,6 +45,7 @@ class AudioEngine {
     this._chimeBuffer = null;
     this._chimeLoading = null;
     this._woodNoise = null;
+    this._dialNoise = null;
   }
 
   isReady() {
@@ -229,6 +230,70 @@ class AudioEngine {
     }
     this._woodNoise = buffer;
     return buffer;
+  }
+
+  // 旋钮齿轮音专用的平直白噪声缓冲（与木鱼的衰减噪声分开，避免改变 A 音色的颗粒感）
+  getDialNoise(ctx) {
+    if (this._dialNoise && this._dialNoise.sampleRate === ctx.sampleRate) return this._dialNoise;
+    const len = Math.floor(ctx.sampleRate * 0.05);
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i += 1) data[i] = Math.random() * 2 - 1;
+    this._dialNoise = buffer;
+    return buffer;
+  }
+
+  /**
+   * 节拍器旋钮齿轮音（lab 任务 1.3 选定 A「金属齿轮」，2026-12-13 拍板）：
+   * 3.6kHz 带通噪声脉冲（Q7 / 衰减 12ms / 峰值 0.075）+ 3150 / 4750Hz 两个非谐和高频金属泛音，
+   * 无主体音。纯 UI 反馈，走 master（不进节拍 bus，节拍停止时不会被一起掐断）；
+   * AudioContext 不可用 / 未解锁时静默降级，视觉数字与旋钮仍是主反馈。
+   */
+  dialTick() {
+    let ctx;
+    try {
+      ctx = this.ensure();
+    } catch (err) {
+      return;
+    }
+    if (!ctx) return;
+    const t0 = ctx.currentTime + 0.001;
+    const out = this.master || ctx.destination;
+
+    // 1) 带通噪声脉冲：齿轮 / 棘轮的摩擦颗粒
+    const noise = this.getDialNoise(ctx);
+    if (noise) {
+      const src = ctx.createBufferSource();
+      src.buffer = noise;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.value = 3600;
+      bp.Q.value = 7;
+      const ng = ctx.createGain();
+      ng.gain.setValueAtTime(0.0001, t0);
+      ng.gain.exponentialRampToValueAtTime(0.075, t0 + 0.0006);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.012);
+      src.connect(bp);
+      bp.connect(ng);
+      ng.connect(out);
+      src.start(t0);
+      src.stop(t0 + 0.022);
+    }
+
+    // 2) 金属泛音：两个非谐和高频短振铃，出「金属」感
+    [[3150, 0.034, 0.010], [4750, 0.020, 0.008]].forEach(([f, peak, decay]) => {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = f;
+      const pg = ctx.createGain();
+      pg.gain.setValueAtTime(0.0001, t0);
+      pg.gain.exponentialRampToValueAtTime(peak, t0 + 0.0005);
+      pg.gain.exponentialRampToValueAtTime(0.0001, t0 + decay);
+      osc.connect(pg);
+      pg.connect(out);
+      osc.start(t0);
+      osc.stop(t0 + decay + 0.01);
+    });
   }
 
   // 预加载自定义调准音效：开麦时调用一次，避免第一次“叮”来不及取文件
