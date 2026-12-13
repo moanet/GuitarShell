@@ -1,13 +1,13 @@
 # CURRENT_TASK-0.3.5-dev-theme-accept-fixes
 
-- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；F1 设置按钮字体统一（`07739b0`）、F2 品牌 logo 回退（`baf888c`）、F3 开始/停止按钮居中（`f92615d`）、F4 外观色板胶囊双色 + palette 存档/B1 同步（代码 `7cdaf3f`，palette 本地 docs 不入库）、F5 标签扁条化（`64210ed`）均已完成并推 dev；F6 全量回归定性完成（本档矩阵全绿，13 项 FAIL 经基线 worktree 复跑验证全为前两档预存测试债务，用户 2026-12-14 拍板方案 A 另立债务任务），dev 包 `GuitarShell-dev-20261214-0022-79b4a5b.apk` 已出，**仅剩用户本人真机复验 F1–F5**（真机当前未连，待装）**。F1–F6 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
-- **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）；最新 dev 包 `GuitarShell-dev-20261214-0022-79b4a5b.apk`（`0.3.5-dev.20261214-0022`/code156，含 F1–F5，待用户真机复验）；上一 dev 包 `GuitarShell-dev-20261213-2125-6012562.apk`（配色档，用户已真机验收主体通过，保留勿删）。
+- **状态**：**2026-12-13 晚立项建档（承接配色专项真机验收后的 5 项遗留）；F1 设置按钮字体统一（`07739b0`）、F2 品牌 logo 回退（`baf888c`）、F3 开始/停止按钮居中（`f92615d`）、F4 外观色板胶囊双色 + palette 存档/B1 同步（代码 `7cdaf3f`，palette 本地 docs 不入库）、F5 标签扁条化（`64210ed`）均已完成并推 dev；F6 全量回归定性完成（本档矩阵全绿，13 项 FAIL 经基线 worktree 复跑验证全为前两档预存测试债务，用户 2026-12-14 拍板方案 A 另立债务任务），F1–F5 已由用户本人真机验收通过（2026-12-14 凌晨：F1–F4 第一轮「均正常」、F5 第二轮「正常」），三个预存疑点（gs_026② 仪表位置 / gs_029 阅读器工具栏 / gs_016 PDF 拆分）均定性关闭；真机另提 F7（调音器「0.0 Hz」读数视觉居中，建议以小数点为中心），代码已改并推 dev（`cb827a3`），含 F7 的新 dev 包 `GuitarShell-dev-20261214-0106-cb827a3.apk` 待用户真机目检。F1–F7 见下表，完整验收证据随执行记入后文「执行记录」；目标 `0.3.6`（构建前锁定、不预占），与 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档合并发布；未真机复验通过 + 当轮明确「发布」不推 main / 不打 tag / 不建 Release。
+- **基线**：`0.3.5` / `versionCode 156`（2026-12-12 已发布，tag `v0.3.5`，Release `479598492`）；最新 dev 包 `GuitarShell-dev-20261214-0106-cb827a3.apk`（`0.3.5-dev.20261214-0106`/code156，含 F1–F7，F7 待用户真机目检）；F1–F5 真机验收包 `GuitarShell-dev-20261214-0022-79b4a5b.apk`（`0.3.5-dev.20261214-0022`，用户本人真机验收 F1–F5 通过）；上一 dev 包 `GuitarShell-dev-20261213-2125-6012562.apk`（配色档，用户已真机验收主体通过，保留勿删）。
 - **目标版本**：`0.3.6`（默认末位 +1，**构建前锁定、不预占**；若范围再变按 VERSIONING.md 决定是否进 0.4.x）。
-- **版本范围**：本档 F1–F6 + 已归档的 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档 dev 改动，统一随 0.3.6 发布；Release Note 以 `0.3.5` 为基线、按「新增 / 修复 / 变更」三段覆盖三阶段。
+- **版本范围**：本档 F1–F7（F7 为 F6 真机验收追加的调音器读数居中微调）+ 已归档的 `0.3.5-dev-ui-unify-dial-sound`、`0.3.5-dev-theme-wood-b1-shell` 两档 dev 改动，统一随 0.3.6 发布；Release Note 以 `0.3.5` 为基线、按「新增 / 修复 / 变更」三段覆盖三阶段。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell.md](docs/archive/0.3.X/CURRENT_TASK-0.3.5-dev-theme-wood-b1-shell.md)（2026-12-13 晚按规则 15 归档，`docs/` 本地不入库；其前一档 `0.3.5-dev-ui-unify-dial-sound` 同目录）。
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 / 6 节、配色档归档（含附录 A 完整 B1 色值与任务 2 对比度实测）、2026-12-13 晚用户真机验收反馈（包 `2125-6012562`）。
 
-> 本档只修真机验收遗留的 5 项 UI / 资产反馈（F1–F5）并完成回归发布（F6）；播放 / 音频 / 双轨 / 谱面渲染算法 / 原生壳不在本档，横屏双轨专项仍在 [TASK.md](TASK.md) §4 单独待立项、不并入。
+> 本档修真机验收遗留的 5 项 UI / 资产反馈（F1–F5）、完成回归发布（F6），并在 F6 真机验收中追加一项调音器读数居中微调（F7）；播放 / 音频 / 双轨 / 谱面渲染算法 / 原生壳不在本档，横屏双轨专项仍在 [TASK.md](TASK.md) §4 单独待立项、不并入。
 
 ## 本档目标
 
@@ -24,7 +24,8 @@
 | F3 | 节拍器「开始 / 停止」按钮文字居中 | P1 | 消除文字左偏，开始 / 停止两态均视觉居中 | 去手写空格 + flex 居中 + 负 margin 抵消字距尾距；CDP 墨迹中心与按钮中心偏差 0，深 / 浅 + 320 截图无左偏 | 已完成（`f92615d`） |
 | F4 | 外观色板改胶囊双色 + palette 旧版存档 / B1 同步 | P1 | 色板仅背景 + 主色两色胶囊；palette 旧档存档、新档换 B1 色值版式不动 | 两色板为胶囊双色（深 `#171108/#C98F4E`、浅 `#F4F1EA/#5E4032`）；旧 5 文件在 `archive-v0.3.5-legacy/`，新 HTML / PNG / guide 为 B1 且版式不变 | 已完成（代码 `7cdaf3f`；palette 本地 docs） |
 | F5 | 乐谱库顶部筛选标签扁条化 | P2 | 标签由椭圆改扁条胶囊，触控热区不缩水 | 高约 32px / 13px / 两端全弧 999px，伪元素扩热区约 44px；深 / 浅截图拍板，320 宽不溢出；谱卡 badge 与标签弹层不动 | 已完成（`64210ed`） |
-| F6 | 全量回归 + dev 包真机复验 + 0.3.6 合并发布口径 | P0 | 本档回归全绿、出 dev 包交用户本人复验 5 项，通过后随 0.3.6 发布 | check+253 单测过；本档深/浅×四 Tab+320+393dp 样张过；dev 包已出，待用户本人真机复验 F1–F5；未明确「发布」不推 main/tag/Release | 进行中：回归/出包完成（dev 包 `20261214-0022-79b4a5b`），待真机；预存 13 项 FAIL 另立债务任务（方案 A） |
+| F6 | 全量回归 + dev 包真机复验 + 0.3.6 合并发布口径 | P0 | 回归定性、出 dev 包交用户本人复验，通过后随 0.3.6 发布 | check+253 单测过；27 项矩阵 14 PASS/13 FAIL 经基线复跑证为预存债务；F1–F5 用户真机全部通过；未明确「发布」不推 main/tag/Release | 已完成（回归 `69ae36e`；F1–F5 真机通过）；13 项债务另立任务（方案 A） |
+| F7 | 调音器「0.0 Hz」读数视觉居中（以小数点为中心） | P2 | 无度数仅「0.0 Hz」时数字不左偏，小数点对齐屏幕中轴 | 数字左侧加等宽隐形占位平衡右侧 Hz，三栏对称；`npm run check` 过；小改不跑全程回归，待用户真机目检 | 已改待真机（`cb827a3`） |
 
 > 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，完整验收标准原文、CDP 断言与数值、对比度 / 色值数据、截图清单、踩坑细节、真机验收结论一律放表后「执行记录」；「状态」列只写简短结论 + 提交 hash，不塞长文。
 
@@ -104,9 +105,9 @@
 - 小修回归固定先跑 360×900 / deep 一组（四抽一）；**本档触及 token（F2 brand）、组件样式（F1 / F3 / F5）、设置页（F4）**，升级到深 + 浅 × 四 Tab（含设置弹层 / 外观色板 / 节拍器 / 调音器 / 乐谱筛选）+ 320 宽边界，谱面相关按真机宽度 `393dp` 出样张，不用窄画布判断观感。
 - 提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（当前基线 **253 项**）必须通过。
 - 每完成一个任务立即推 `dev`，不攒批量；只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- **0.3.6 合并发布**：发布时 CHANGELOG `[Unreleased]` 与 GitHub Release Note 以 `0.3.5` 为基线，按「新增 / 修复 / 变更」三段覆盖 `0.3.5-dev-ui-unify-dial-sound`（任务 1–6 + 三修复）、`0.3.5-dev-theme-wood-b1-shell`（任务 1–7）与本档（F1–F6）；Release 标题统一 `vX.Y.Z`（如 `v0.3.6`），不加副标题或描述，note 不放验收情况、测试结果或 APK 校验信息；GitHub 操作固定走 API、网页用 Edge。
+- **0.3.6 合并发布**：发布时 CHANGELOG `[Unreleased]` 与 GitHub Release Note 以 `0.3.5` 为基线，按「新增 / 修复 / 变更」三段覆盖 `0.3.5-dev-ui-unify-dial-sound`（任务 1–6 + 三修复）、`0.3.5-dev-theme-wood-b1-shell`（任务 1–7）与本档（F1–F7）；Release 标题统一 `vX.Y.Z`（如 `v0.3.6`），不加副标题或描述，note 不放验收情况、测试结果或 APK 校验信息；GitHub 操作固定走 API、网页用 Edge。
 
-## 执行记录（F1–F6 验收证据）
+## 执行记录（F1–F7 验收证据）
 
 > 随任务完成追加：每个任务一个 `### 任务 Fx` 小节，写完整验收标准原文、CDP 断言与数值、对比度 / 色值数据、截图清单、踩坑细节、真机验收结论；任务表只留摘要与 hash。
 
@@ -161,7 +162,7 @@
 - **踩坑（测量口径，供后续复用）**：① Shadow DOM 内命中测试必须用 `shadowRoot.elementFromPoint(x,y)`，`document.elementFromPoint` 跨边界只返回宿主 `GUITAR-SHEET-READER`；② 切主题走真实主题卡 `.click()`（`setTheme()` 完整路径），不要只改 `dataset.theme`（绕过 theme 服务、易被初始化 / 同步覆盖）——v1 曾因直接改 dataset 且 F4 末尾切 light 后 F5 开头未切回，导致 `f5-deep` 实际拍成 light；③ 含 `letter-spacing` 文字居中用 margin-box 中心或字符级墨迹（末字符 right 减 letterSpacing）；④ 状态测量后立即截图，勿在多次点击后才截；⑤ headless Windows 雅黑 1–2px 垂直度量差异不硬补偿，以截图目检 + 真机为准。
 - **遗留**：管理钮仍为 44 高、与 32 扁 chip 并排，CDP 中心对齐 cyDiff=0，待 F6 真机目检；320 宽横滑时末尾半 chip 为正常可滑动提示（affordance），非溢出。
 
-### 任务 F6：全量回归 + dev 出包（真机复验待用户本人）
+### 任务 F6：全量回归 + dev 出包 + F1–F5 真机验收（用户本人已通过）
 
 - **门禁（2026-12-14 凌晨）**：`npm run check` EXIT=0（v0.3.5，46 个 JS，SW 缓存与版本一致，pre-commit 工作区检查通过）；`node --test` 65 个测试文件 **253/253 pass、0 fail**（约 7.9s）。
 - **浏览器矩阵（`%TEMP%\guitarshell\theme-accept-fixes\f6-regression\run_f6.py`，串行 27 项＝16 默认组 + 7 个 light360 + 4 个 320 边界，每项独立 GS_CDP_PORT 9501+ 与临时 profile；日志 `f6-regression.log`、汇总 `f6-summary.md`）**：**14 PASS / 13 FAIL**（13 个 FAIL 行对应 7 个脚本，部分在 light/320 组合重复）。
@@ -175,16 +176,29 @@
   5. `gs_030`（外壳）：内联 JS 早期对 null 元素 `getBoundingClientRect` 崩溃（仅出 drawer/header 两张截图）；截图目检书架 / 头部 / 底部 4 Tab 视觉正常，属外壳重构后**选择器失效**。
   6. `gs_031`：内联 JS L100 `getComputedStyle` 作用于 null 元素崩溃，**选择器失效**（脚本较新，需核对其覆盖模块）。
   7. `gs_016`（PDF 拆分）：`#btnSplit` visible 且 inViewport，但中心点 `elementFromPoint` 命中非按钮本身（`hit=False`），其余 modal / 分页 / 预览 / 确认钮全正常；疑似「更多」菜单未展开时测量隐藏菜单项、或严格 `id===` 未考虑按钮内 svg/span 子元素（应改 `closest('#btnSplit')` / `contains`），**也可能真遮挡，需专项复核**，建议真机顺带点 PDF 拆分入口。
-  - 说明：`gs_029/030/031` 脚本崩溃与 `gs_016` 命中判定均属测试脚本维护问题，不代表产品功能失效；`gs_026②`、`gs_029 尺寸`、`gs_016 命中` 三处建议用户真机目检。
+  - 说明：`gs_029/030/031` 脚本崩溃与 `gs_016` 命中判定均属测试脚本维护问题，不代表产品功能失效；`gs_026②`、`gs_029 尺寸`、`gs_016 命中` 三处验收前建议真机目检，**均已由用户本人真机确认（结论见下方「真机验收结论」）**。
 - **393dp 真机宽度样张（F6 口径 L104，不用窄画布判断观感）**：
   - `gs_024.py GS_WIDTH=393 GS_THEME=deep/light` 两组均 **RC=0「宽度 393：通过」**，各出 6 张全视口截图（`%TEMP%\gs_024_393_{deep,light}_{settings_open,reader,metronome,metronome_settings,tuner,log}.png`）；目检：书架 F5 扁条「全部」胶囊（32 高 / 全弧 / 选中加粗）与 44 高「管理」钮中心对齐、393 无溢出，浅色描边清晰；节拍器「开始」居中（F3）、左下设置钮与调音器同规格（F1）；调音器流式布局观感正常。
   - 专用脚本 `verify-393-score.mjs`（端口 9432，全新独立 profile、不 clearAllData，393×852 / DSF2）打开内置「示例-两页和弦图.pdf」（5 张内置示例中按 PDF 优先选中 idx=3），深 / 浅均渲染 2 页 canvas（viewer 393×808），截 `shots/f6-393-deep-reader-score.png` / `f6-393-light-reader-score.png`：C/G/Am/F 四和弦图、指法 / 根音、练习提示、页码 1/2、第二页和弦进行均清晰，两列布局无横向溢出，深 / 浅主题正确；右下浮动 `+/−/锁` 与左下播放条为阅读器既有悬浮控件（叠加第二页内容、可滚动避开），归入 gs_029 观察项。
 - **dev 包（2026-12-14 00:23）**：`npm run apk:dev` 成功（JDK 21 `~/.jdks/jbr-21.0.11`；build-www 30 模块 → cap sync android 11.5s → `assembleRelease` 18s BUILD SUCCESSFUL），输出 `dist/dev/GuitarShell-dev-20261214-0022-79b4a5b.apk`（4.98 MB，`versionName=0.3.5-dev.20261214-0022` / `versionCode=156`，release 同证书可 `adb install -r` 覆盖保数据；文件名带 HEAD `79b4a5b`、无 `-dirty`，构建前后 `git status` 均干净，www / android 生成文件均被 gitignore）。
-- **安装 / 真机**：`adb devices` 当前**无设备在线**（ca14b16 未连接，连 unauthorized 都无），未执行安装；待用户连上 USB 调试后由助手 `adb install -r`（或用户自行安装）。**真机验收必须用户本人操作，助手 ADB/CDP 不算验收**。
-- **请用户真机复验 F1–F5（验收清单）**：① 节拍器底部「设置」与调音器「设置」字体 / 字号 / 字重 / 图标一致，切 Tab 不跳变（F1）；② 深 / 浅顶部 logo 恢复 v0.3.5 旧品牌色、不随主题变（F2）；③ 节拍器「开始 / 停止」文字视觉居中、不左偏（F3）；④ 设置-外观：深 / 浅两主题色板均为胶囊双色（背景+主色、高 36 全弧）、选中态正确（F4）；⑤ 乐谱库顶部标签为扁条胶囊（32 高 / 13px / 全弧）、与管理钮居中、触控热区不缩水、320 宽不溢出（F5）。顺带目检三个预存疑点：调音器仪表垂直位置观感（gs_026②）、阅读器工具栏 / 浮动工具组尺寸与遮挡（gs_029）、PDF 拆分入口能否正常点开（gs_016）。
+- **安装 / 真机验收（2026-12-14 凌晨，用户本人）**：用户自行安装 dev 包 `GuitarShell-dev-20261214-0022-79b4a5b.apk`（release 同证书覆盖保数据）完成真机验收；助手侧 `adb devices` 全程无设备在线，未走助手 ADB 安装 / 验收。**真机验收以用户本人操作为准，助手 ADB/CDP 不算验收**。
+- **真机验收结论（用户本人，2026-12-14 凌晨）**：
+  - **F1–F4 第一轮反馈「1，2，3，4，均正常」**；**F5 第二轮反馈「2，正常」**（对应最后追问的 F5 标签扁条）——**F1–F5 全部通过**。
+  - **gs_026② 调音器仪表垂直位置**：用户确认「布局自然」，疑点关闭；但指出初始无度数、仅显示「0.0 Hz」时读数位置视觉不正，建议把「0.0」中的小数点作为中心调整 → 引出 **F7**（见下小节）。
+  - **gs_029 阅读器工具栏 / 浮动按钮**：经标注图（`annotate-reader-toolbar.png` 红框）与源码核实，「阅读器工具栏」即打开谱子后屏幕最顶那条 `#readerToolbar`（左返回 / 中谱名 / 右 `···`，高 44）；旧版五段带字按钮（打卡 / 书签 / 拆分 / 存进度 / GP-lite）已重构收进 `#readerMore` 更多菜单（txt 谱显示「打卡 / 存进度」，PDF 才额外显示「书签 / 拆分」，按谱型显隐），gs_029 仍按旧五段断言故报尺寸不符，属**测试 + 规格滞后、非产品 bug**；用户用 `···` 成功拆分 PDF，恰好验证更多菜单正常。右下浮动 `+/−/锁` 用户明确「不遮挡」。
+  - **gs_016 PDF 拆分**：用户确认「pdf 拆分入口可以点开，也可以拆分」，**功能正常**；脚本 `elementFromPoint` 严格 `id===` 未考虑按钮内 svg/span 子元素导致误报，债务任务改 `closest/contains`。
+  - 标注图（本地 TEMP，不入库）：`%TEMP%\guitarshell\theme-accept-fixes\shots\annotate-tuner-meter.png`（红框圈 `.meter-wrap` 频差刻度条）、`annotate-reader-toolbar.png`（红框圈 `#readerToolbar`）、`annotate-reader-more.png`（绿框圈 `#readerMore` 菜单）。
 - **后续任务（方案 A，下一档「浏览器回归债务清理」候选，本档不做）**：① gs_025 版本号断言改为动态 / 当前版本；② gs_026 布局断言对齐 L434/L439 新规格、仪表居中断言按流式布局重写（或先确认规格）；③ gs_028 间距期望改 12；④ gs_029 先核对 L338 规格与 44/8/40 实现谁滞后，再同步断言并修选择器 null；⑤ gs_030 / gs_031 按重构后 DOM 修选择器使脚本可跑完；⑥ gs_016 命中判定改 `closest/contains` 并复核是否真遮挡；⑦ 顺手补 `tests/browser/README.md` 运行清单漏列 gs_027 / gs_031（文档债）。另：`UI_DESIGN_SPEC.md` 正文若干 hex 注释仍为 B1 前旧值（F4 记录已记），建议同档统一刷新。
 - **清理**：更早会话遗留的 git worktree `%TEMP%\gs-head-check d2e2f3e`（目录已不存在、`.git/worktrees/gs-head-check` 元数据残留且 `prune` 不清除）经用户同意已移除元数据并 `prune`，`git worktree list` 仅剩主工作区；F6 临时脚本 / 日志 / 截图在 `%TEMP%\guitarshell\theme-accept-fixes\`（阶段末发布后再清，8123 服务 PID 13912 暂留）。
-- **提交**：本执行记录随 CURRENT_TASK.md 文档提交推 dev（代码基线 `79b4a5b`，dev 包即该 commit 构建）；真机复验通过且用户当轮明确「发布」前，不推 main / 不打 tag / 不建 Release，版本保持 dev 号。
+- **提交**：F6 回归定性与本执行记录随文档提交 `69ae36e` 推 dev（代码基线 `79b4a5b`，首个真机包 `20261214-0022-79b4a5b` 即该 commit 构建）；F7 代码 `cb827a3`、含 F7 的 dev 包 `20261214-0106-cb827a3`。真机复验通过且用户当轮明确「发布」前，不推 main / 不打 tag / 不建 Release，版本保持 dev 号。
+
+### 任务 F7：调音器「0.0 Hz」读数视觉居中（代码 `cb827a3`，待真机目检）
+
+- **真机来源（2026-12-14 凌晨，用户本人）**：F6 真机验收时用户确认调音器仪表垂直位置布局自然，但指出初始无度数、仅显示「0.0 Hz」时读数位置视觉不正，建议把「0.0」中的小数点作为中心来调整。属小范围视觉微调，用户明确「只是一个小改动，不需要跑全程测试」，故不跑 27 项浏览器矩阵 / 测量脚本，仅 `npm run check` 门禁 + 出 dev 包交真机目检。
+- **根因（`js/components/tuner.js`）**：`.freq-val{display:flex;justify-content:center;gap:5px}` 把「数字 `#freqNum` + 单位 `.freq-unit`（Hz，11px）」作为整体居中；右侧 Hz 单位占据宽度且字号 / 字重与数字不同，使数字盒子相对容器中心左移；初始读数「0.0」最短，右侧 Hz 挤占比例最大，故最明显。
+- **改动（仅 `tuner.js`，1 file changed, 3 insertions / 1 deletion；未改 JS 赋值逻辑、未改测试）**：在 `#freqNum` 左侧新增一个与右侧 `.freq-unit` 同字号 / 字重 / 字距（11px / 400 / letter-spacing:1px）但 `visibility:hidden` 的隐形占位 `<span class="freq-spacer" aria-hidden="true">Hz</span>`，形成「隐形 Hz ｜ 数字 ｜ 真实 Hz」三栏对称，左右等宽使数字几何中心 = 容器中心；数字用 `tabular-nums` 等宽，小数点在数字盒正中，故小数点对齐屏幕中轴。CSS 新增 `.freq-spacer{font-size:11px;font-weight:400;letter-spacing:1px;visibility:hidden;}`（紧随 `.freq-unit` 规则），HTML 改 `.freq-val` 模板（`#freqNum` 前加占位 span）。`#freqNum.textContent` 三处赋值（初始 `'0.0'` 与 `freq.toFixed(1)`）不变；spacer 用独立 class，`gs_026` 的 `querySelector('.freq-unit')` 仍只命中真实单位，不影响既有断言。
+- **门禁 / 构建**：`npm run check` EXIT=0；`npm run apk:dev` 成功，产物 `dist/dev/GuitarShell-dev-20261214-0106-cb827a3.apk`（4.98 MB，`0.3.5-dev.20261214-0106`/code156，文件名带 `cb827a3`、无 `-dirty`）；已核验构建产物 `www/js/components/tuner.js` 含 `freq-spacer` 两处（CSS L74、HTML L277）。
+- **待真机目检（用户本人，助手 CDP 不算验收）**：① 初始「0.0 Hz」小数点是否落在屏幕中轴、数字不再左偏；② 调音过程中多位读数（如「123.4 Hz」）与 Hz 单位的间距 / 居中是否自然、有无跳动；③ 深 / 浅主题下隐形占位不可见、不产生多余空白。通过后 F7 关闭、本档可归档；若仍有偏差再按真机反馈微调（必要时改占位宽度或改绝对定位居中）。
 
 ## 附录 A：本档直接用到的色值速查
 
