@@ -12,7 +12,7 @@
   --viewer: #120D05;
   /* GP-lite 播放页谱纸底色：必须与 gp-lite/engine/proto/tab-render-svg.js 的
      THEMES.dark.surface 一致；viewer 与谱纸同色，窗口化渲染未铺满的缝隙才不会露出对比色框（F1） */
-  --score-paper: #171411;
+  --score-paper: #1C1409;
   --grad-end: #140E06;
   --drawer-a: #221809;
   --drawer-b: #171108;

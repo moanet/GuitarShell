@@ -30,7 +30,11 @@ const THEMES = {
     diagramLabel: '#6b7280'
   },
   dark: {
-    surface: '#171411',
+    /* 配色专项任务6：谱纸底与 layout.css --score-paper 同源 #1C1409（B1 深谱纸，略亮于 bg0 #171108）；
+       accent 对齐 B1 --accent #E8B96A，与播放页动态播放头 var(--playhead)=var(--accent) 同源，
+       使静态 SVG 播放头/当前行/导航记号与动态播放头无色差。五线/音符/和弦图等其余颜色不做整体暖化；
+       浅色 accent #c8562a 砖红按用户拍板保留，不在本档改动。 */
+    surface: '#1C1409',
     chord: '#EAE3D9',
     lyric: '#CFC6BA',
     staffLine: '#5A5046',
@@ -39,7 +43,7 @@ const THEMES = {
     modifier: '#B8AA9A',
     barline: '#8A7663',
     muted: '#9A8C7D',
-    accent: '#D99E6A',
+    accent: '#E8B96A',
     diagramLine: '#6B5C4D',
     diagramDot: '#EAE3D9',
     diagramMark: '#A89683',

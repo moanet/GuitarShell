@@ -152,7 +152,7 @@ async function main() {
         hasWhite: fills.includes('#ffffff') || strokes.includes('#ffffff')
       };
     })()`);
-    expect('GTM 暗色使用暖黑底与浅色谱面', darkTab.theme === 'dark' && darkTab.surface === '#171411' && darkTab.staff === '#5A5046' && darkTab.fills.includes('#EAE3D9') && darkTab.fills.includes('#CFC6BA'), JSON.stringify(darkTab));
+    expect('GTM 暗色使用暖黑底与浅色谱面', darkTab.theme === 'dark' && darkTab.surface === '#1C1409' && darkTab.staff === '#5A5046' && darkTab.fills.includes('#EAE3D9') && darkTab.fills.includes('#CFC6BA'), JSON.stringify(darkTab));
     expect('GTM 暗色无残留蓝黑 / 白底', darkTab.hasBlueBlack === false && darkTab.hasWhite === false, JSON.stringify(darkTab));
 
     const darkShot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
@@ -181,7 +181,7 @@ async function main() {
         surface: svg?.querySelector(':scope > rect')?.getAttribute('fill') || ''
       };
     })()`);
-    expect('切回暗色后谱面重绘为暖黑底', backToDark.theme === 'dark' && backToDark.surface === '#171411', JSON.stringify(backToDark));
+    expect('切回暗色后谱面重绘为暖黑底', backToDark.theme === 'dark' && backToDark.surface === '#1C1409', JSON.stringify(backToDark));
 
     const panel = await evaluate(cdp, `(() => {
       document.getElementById('more').click();
@@ -231,7 +231,7 @@ async function main() {
     })()`);
     console.log('  focus probe', JSON.stringify({ tapFocus, keyboardFocus }));
     expect('点按音量滑杆不出现焦点环', tapFocus.active === true && tapFocus.focusVisible === false && tapFocus.outlineStyle === 'none' && tapFocus.tapHighlight === 'rgba(0, 0, 0, 0)', JSON.stringify(tapFocus));
-    expect('键盘 Tab 到音量滑杆保留暖色 2px 焦点环', keyboardFocus.active === true && keyboardFocus.focusVisible === true && keyboardFocus.outlineStyle === 'solid' && keyboardFocus.outlineWidth === '2px' && keyboardFocus.outlineColor === 'rgb(58, 42, 28)', JSON.stringify(keyboardFocus));
+    expect('键盘 Tab 到音量滑杆保留暖色 2px 焦点环', keyboardFocus.active === true && keyboardFocus.focusVisible === true && keyboardFocus.outlineStyle === 'solid' && keyboardFocus.outlineWidth === '2px' && keyboardFocus.outlineColor === 'rgb(232, 185, 106)', JSON.stringify(keyboardFocus));
 
     const values = await evaluate(cdp, `(() => {
       const input = document.getElementById('note-volume');
