@@ -244,9 +244,10 @@ class AudioEngine {
   }
 
   /**
-   * 节拍器旋钮齿轮音（lab 任务 1.3 选定 A「金属齿轮」，2026-12-13 拍板）：
-   * 3.6kHz 带通噪声脉冲（Q7 / 衰减 12ms / 峰值 0.075）+ 3150 / 4750Hz 两个非谐和高频金属泛音，
+   * 节拍器旋钮齿轮音（lab 任务 1.3 选定 A「金属齿轮」，2026-12-13 拍板；真机反馈音量偏小，同日整体抬升）：
+   * 3.6kHz 带通噪声脉冲（Q7 / 衰减 12ms / 峰值 0.20）+ 3150 / 4750Hz 两个非谐和高频金属泛音（0.09 / 0.055），
    * 无主体音。纯 UI 反馈，走 master（不进节拍 bus，节拍停止时不会被一起掐断）；
+   * 电平上限：噪声峰 0.20 约为普通节拍点击 level 0.55 的 36%、重音 0.8 的 25%，且时长短得多，保证不盖过节拍器；
    * AudioContext 不可用 / 未解锁时静默降级，视觉数字与旋钮仍是主反馈。
    */
   dialTick() {
@@ -271,7 +272,7 @@ class AudioEngine {
       bp.Q.value = 7;
       const ng = ctx.createGain();
       ng.gain.setValueAtTime(0.0001, t0);
-      ng.gain.exponentialRampToValueAtTime(0.075, t0 + 0.0006);
+      ng.gain.exponentialRampToValueAtTime(0.20, t0 + 0.0006);
       ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.012);
       src.connect(bp);
       bp.connect(ng);
@@ -281,7 +282,7 @@ class AudioEngine {
     }
 
     // 2) 金属泛音：两个非谐和高频短振铃，出「金属」感
-    [[3150, 0.034, 0.010], [4750, 0.020, 0.008]].forEach(([f, peak, decay]) => {
+    [[3150, 0.09, 0.010], [4750, 0.055, 0.008]].forEach(([f, peak, decay]) => {
       const osc = ctx.createOscillator();
       osc.type = 'sine';
       osc.frequency.value = f;
