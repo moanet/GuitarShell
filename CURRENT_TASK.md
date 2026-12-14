@@ -22,7 +22,7 @@
 | D3 | gs_028 记录页模块间距期望改 12 | P2 | 对齐卡片化「模块间距统一 12」新规格 | 间距期望由旧值改为 12.0，脚本 rc=0 | 已完成（`90a5b9d`） |
 | D4 | gs_029 阅读器工具栏规格 / 断言同步 | P1 | 顶栏 `#readerToolbar`（44/8/40）与 `#readerMore` 更多菜单口径一致，修选择器 null 崩溃 | 先核对 `UI_DESIGN_SPEC.md` L338 旧五段规格与实现谁滞后并同步；断言对齐顶栏 + 更多菜单；脚本不再 `parameter is not of type 'Element'` 崩溃 | 已完成（`62e6cc6`） |
 | D5 | gs_030 外壳选择器修复 | P1 | 按重构后 DOM 修 null `getBoundingClientRect` 崩溃 | 脚本可跑完全部检查并出齐截图，无 null 崩溃；截图目检书架 / 头部 / 底栏正常 | 已完成（`307a042`） |
-| D6 | gs_031 选择器修复 | P1 | 修内联 JS L100 `getComputedStyle` 作用于 null | 脚本可跑完；先核对其覆盖模块与选择器是否仍存在 | 待开始 |
+| D6 | gs_031 选择器修复 | P1 | 修内联 JS L100 `getComputedStyle` 作用于 null | 脚本可跑完；先核对其覆盖模块与选择器是否仍存在 | 已完成（`019db01`） |
 | D7 | gs_016 PDF 拆分命中判定改 closest / contains | P2 | 消除按钮内 svg / span 子元素导致的误报 | 命中判定由严格 `id===` 改为 `closest('#btnSplit')` / `contains`；真机已确认拆分功能正常，脚本应转绿 | 待开始 |
 | D8 | 测试 / 规格文档债 | P3 | 补 README 漏列、刷新规格旧色值注释 | `tests/browser/README.md` 补列 gs_027 / gs_031；`UI_DESIGN_SPEC.md` 正文 B1 前旧 hex 注释统一刷新（色值以 `css/layout.css` 为准） | 待开始 |
 
@@ -98,6 +98,14 @@
 - 规格核对（`index.html` L39-87、`css/layout.css` L206-311、`js/components/settings.js` L48-156/L240-339、`js/main.js` L131-142）：①品牌图标 W6 改内联 SVG，实际类名 `.brand-mark`（26×26），旧 `.brand-icon` 仅剩遗留 CSS、DOM 无元素；②Tab 已从头部移到底部 `.app-tabbar`，头部只剩单行 `.brand`（实测高 45＝padding 9×2＋最高子项设置钮 27），旧「头部两行 91.2」过时；③底栏 Tab 实际 `font-size:11.5px`、普通 weight 600、active 经后定义 `.tab-btn.active` 覆盖为 800（旧断言 14px / active700 过时），按钮内容高约 37.8（旧 37±2 仍成立），文案包在 `.tab-label` span（直接取 button.textContent 会混入换行缩进空白）；④版本胶囊 23.6 高 / 11px、设置钮视觉 27 / `::after inset -9` 热区约 45、抽屉宽 80vw≤360（360 视口实测 288）/ 左上圆角 0、h2 20、close 32 / `::after -6`、`.fold-head/.act::after inset -2px 0`、`.cloud-field input` 高 44、`.body` padding 12 均与旧断言一致，仅补 null 兜底。
 - 改法：`.brand-icon`→`.brand-mark`；cs/rect/hit 全量 null 兜底（hit 判空、contains 可选链）；头部断言改为「单行约 45±3 且头部内无 .tab-btn」＋「底栏 Tab 在头部下方」两条；Tab 断言对齐 11.5px / 高 38±2 / active800·普通600，文案改取 `.tab-label`；抽屉 shadowRoot 缺失时记 FAIL 并 return（不再被外层 catch 吞成一条「脚本完成」）；`::after` inset 改分别断言 top/bottom（规避 shorthand 序列化差异）；Python 截图关闭抽屉加可选链。
 - 验证：360/deep 复跑 rc=0、**17 项全 PASS**（`d5-gs_030-after.log`），实测 headerH=45.0、Tab 37.8/11.5px/800·600、抽屉 288.0/圆角 0、close 32、input 44；截图 `gs_030_360_deep_drawer.png`（抽屉四折叠卡＋关于卡）与 `gs_030_360_deep_header.png`（单行头部＋五示例谱两列书架＋底部四 Tab）目检正常；fix 提交 `307a042`。
+
+### D6 执行记录（2026-12-14，gs_031 内置样谱）
+
+- 现象：基线在注入行 100（Python L202）`getComputedStyle(gtmCard.querySelector('.card-source-btn'))` 对 null 崩溃（`parameter 1 is not of type 'Element'`）；TEST 无 try/catch，`cdp.ev` 整体抛错、out 不返回，L213-261 数据层五段（删除不补 / 清空重现 / 中断补缺 / 老用户不塞 / 备份恢复）与 Python 全部 assert 均未执行。
+- 覆盖模块核对（`builtin-samples.js`、`backup.js`、`db.js`、`sheet-reader.js`、`score-format.js`）：①种子 key `gs-builtin-samples-seeded`、5 样谱顺序 / 标签 / 格式 / 页数与 Python 断言一致，`seedBuiltinSamples()` 返回 `{added, skipped}`（done→0/`done`、非空老用户→0/`not-empty`、否则播种）；②`clearAllData()` 只清三个 IndexedDB store、不动 localStorage 标记；③`buildBackupPayload().scores` 为数组、`restoreBackup()` 内部先 clearAllData 再 bulkImport 并返回 `{scores: 数量}`，与断言吻合；④`.card-source-btn` 在整个 `js/` 已 0 匹配——git 历史确认该按钮由 `add470b`（内置样谱）引入，后在 GP-lite V3-05 书架正式入口 `f623215` 引入 `openGpLiteFromScore`、并由 `908bf59`「移除卡片格式标签」有意移除：现行卡片 onclick（L1393-1407）对 playable 谱（`PLAYABLE_EXTENSIONS` 含 gtm/cho/chordpro/pro/gp/gpx）直接 `openGpLiteFromScore`，.gtm 走 `openGpLiteDraft`（L2534-2543）写 localStorage 后**整页跳转 `gp-lite/player.html?draft=1`**，不再经 `openScore`（故 L2585 的 `#btnGpLite` 显隐不会执行）。**属有意入口重构、测试滞后，非产品缺陷**（`gp-lite/player.html` 存在）。
+- 改法：GTM 段不实际点击（整页导航会销毁本页上下文、阻断后续数据层），改为不导航的静态验证——卡片 meta=GT、`isGpLiteScore('…gtm')===true`、旧 `.card-source-btn` 确已移除；PNG/PDF 段保留并对 `#readerToolbar` 等加 null 兜底；DOM 交互段与数据层段分别 try/catch 隔离、异常入 `out.errors` 不阻断后续；Python 29 条 assert 改收集式 check（字段 `.get` 兜底、一次跑完打印全部、有 FAIL 才 `sys.exit(1)`；runner 只按 rc 判定），判定语义不变。
+- 验证：360/deep 复跑 rc=0、**31/31 项全 PASS**（`d6-gs_031-after.log`，`errors=[]`）：种子 / 顺序 / 标签 / 格式 / 页数 / hash、5 卡片与封面、PNG（image/1 页、全屏单页、宿主高 800=视口、图宽 1080）、PDF（pdf/2 页、全屏非单页、顶栏 flex/44）、GTM 静态三项，以及数据层五段（noReseed 0/0、reseed 5/5、retry 1/5、existingUser 0/1 且仅用户谱、backup 5→5 名称一致且 afterRestore 0/`done`）全过；fix 提交 `019db01`。
+- **覆盖缺口登记（需用户确认是否另开任务）**：旧脚本曾端到端覆盖「GTM 卡片 → 源码钮 → 阅读器内 GP-lite 按钮」，该路径已随重构移除；现行「点 GTM 卡片 → 整页跳转 `gp-lite/player.html?draft=1` 并加载草稿」的端到端跳转目前**无浏览器脚本覆盖**（gs_022/023/024 均非 GP-lite 专项，GP-lite 引擎另有 65 个单测）。本档不擅自扩范围新增跨页冒烟，是否补一个独立的 gp-lite 跳转 / 草稿加载回归，待用户定夺。
 
 ### 开工前检查清单（用户确认开工后再做）
 
