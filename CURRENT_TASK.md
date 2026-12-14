@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；**UI-2 / UI-4 代码已完成**（`5245482` / `bfa8895`，CDP 18/18、64/64 + 253 单测，待真机目检）；下一步第 2 波 UI-3（普通阅读器标题栏对齐）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；**UI-2 / UI-4 代码已完成**（`5245482` / `bfa8895`，CDP 18/18、64/64 + 253 单测，待真机目检）；**UI-3 代码已完成**（`ace4af3`，CDP 107/107，待真机目检）。至此本档 7 项代码全部完成并推 dev：T1 为入库测试脚本、无需视觉验收，其余 6 项视觉 / 浏览器项均待用户本人真机与浏览器 / PWA 目检，验收通过前保持 dev 版号、不发版 / 不打 tag / 不建 Release / 不合 main。每任务完成立即提交推 dev。
 - **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
 - **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
@@ -24,7 +24,7 @@
 | T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 已完成（`f4967a5`，26/26） |
 | UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 代码已完成（`5245482`，待真机目检） |
 | UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 代码已完成（`bfa8895`，待真机目检） |
-| UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 待开工 |
+| UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 代码已完成（`ace4af3`，CDP 107/107，待真机目检） |
 
 > 规则：一行一个可独立验收任务；「验收」列只写一两句可观察现象或关键断言，完整根因 / CDP 断言 / 截图 / 踩坑 / 真机结论放表后「执行记录」；「状态」列只写简短结论 + 提交 hash。
 
@@ -146,4 +146,9 @@
 
 ### 任务 UI-3：普通阅读器标题栏对齐
 
-（待执行）
+- **现象 / 根因**：打开 pdf / 图片 / txt / md 后，普通阅读器（`<guitar-sheet-reader>`，`js/components/sheet-reader.js`，Shadow DOM 内联 `readerCSS`）标题栏与下方内容区间有一条通栏细线，返回 /「…」两个纯图标钮也带细框与填充，与 gp/gt/cho 的 GP-lite 播放页顶栏（UI-2 定稿的干净样式）不一致。根因：`.toolbar#readerToolbar` 用 `background:var(--viewer)` + `border-bottom:1px solid var(--line)`；`.tool-btn.icon-only`（全文件仅 `#btnBack` / `#btnMore` 使用）只覆盖了 40×40 尺寸，继承 `.tool-btn` 的 `border:1px solid var(--line-strong)` 与 `background:var(--surface-raised)`，故图标钮有框有底。
+- **方案（对齐 UI-2 定稿 / GP-lite `.icon-btn`）**：只改 `readerCSS` 两处，HTML 与 JS 逻辑不动：① `.toolbar` 背景 `var(--viewer)` → `var(--bg0)`（与 UI-2 的 GP-lite 顶栏、主 App `.app-header` 同色）、`border-bottom:1px solid var(--line)` → `border-bottom:0`，靠 `--bg0` 标题栏与 `--viewer` 内容底的底色差分层；② `.tool-btn.icon-only` 补 `border:0;background:transparent;border-radius:12px`，新增 `.tool-btn.icon-only:active{background:var(--surface-hover);border-color:transparent}`（特异性 0,3,0 覆盖 `.tool-btn:active` 的 0,2,0，保证按下浅底反馈），对齐 GP-lite `.icon-btn`（透明底 / 无边框 / 圆角 12 / 按下 `--surface-hover`）。视觉尺寸保留 40×40、`::after` 热区（`inset:-2px 0`）不引入布局 / 触摸回归；更多弹层 `.reader-more .tool-btn` 本就 `border:0`，不动。
+- **CDP 自检（助手侧，不算真机验收）**：临时脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui3.py`（不入库，端口 9415、独立 profile、393×852、deep/light 双主题、`?dev=1` 干净加载），直接调实例 `r.openScore(blob,name,id,tags,scoreData)` 打开四类内置样本（`示例-两页和弦图.pdf` 2 页 / `示例-单页和弦图.png` 1080×1440 / `示例-小星星.txt` / `samples/trial-scores/试用-送别.md`），**107/107 PASS**：deep toolbar `rgb(23,17,8)`=bg0、`border-bottom-width=0px`、rect 0,0,393×44；back/more 均透明底、四边 `0px`、40×40（back left 8 / more right 345）；hostBg=viewerBg=`rgb(18,13,5)`=--viewer（与 bg0 微差分层）；viewerTop=44=toolbarBottom（间隙 0）。light toolbar `rgb(244,241,234)`=bg0、viewer `rgb(227,220,203)`。渲染：PDF 2 页、图片 complete、txt 16 个 `.text-block`、md 22 个；更多弹层 deep/pdf 可开（`#readerMore` hidden=false、display flex、220×188，含打卡 / 存进度 / 书签 / 拆分）。
+- **截图目检**：`shots/ui3_{deep,light}_{pdf,image,txt,md}_top.png`、`ui3_deep_pdf_more.png` 及全视口 `ui3b_*`：toolbar 去框去线、bg0 分层、深浅均协调，弹层卡片正常，四类内容渲染正常。PDF / 图片截图中 toolbar 下方那条全宽橙棕横条经 `elementFromPoint`（y=44–62 全为透明 `#contentContainer`，`#viewer` 自 y=44 起、`.content-container` 有 `padding:20px 0`，首个 `.page-box` 自 y=64 起）与全视口图确认为**内置样本自身的页眉装饰色带（PDF canvas / PNG 像素内容；图片样本顶部同款橙条、深浅主题颜色一致）**，非 App 分隔线 / 按钮，不在 UI-3 范围；早前 light PDF 顶部一度显灰绿为 PDF 懒渲染未完成的中间态，渲染完成后与 deep 同为样本橙条。
+- **提交**：`ace4af3`（`js/components/sheet-reader.js` + CHANGELOG `[Unreleased]` 修复条；pre-commit `npm run check` 通过；已推 dev `4ddf32a..ace4af3`）。
+- **真机结论**：待用户本人在 ca14b16 真机目检四类格式标题栏（去线 / 去框 / 底色 / 按下反馈 / 与 GP-lite 一致性）；助手 CDP / 截图不算验收；验收通过前保持 dev 版号、不发版。
