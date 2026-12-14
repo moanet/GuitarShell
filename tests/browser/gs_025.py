@@ -24,6 +24,7 @@ except ImportError:
     sys.exit(2)
 
 ROOT = Path(__file__).resolve().parents[2]
+EXPECT_VERSION = json.loads((ROOT / "package.json").read_text(encoding="utf-8"))["version"].split("-")[0]
 BASE = os.environ.get("GS_BASE_URL", "http://127.0.0.1:8123/").rstrip("/") + "/"
 PORT = int(os.environ.get("GS_CDP_PORT", "9368"))
 WIDTH = int(os.environ.get("GS_WIDTH", "360"))
@@ -249,7 +250,7 @@ def main():
 })()
 """)
 
-        assert out["version"] == "v0.1.27", out
+        assert out["version"] == f"v{EXPECT_VERSION}", (out["version"], f"v{EXPECT_VERSION}", out)
         assert out["canvas"]["w"] > 200, out
         for bpm, deg in out["anchors"]:
             assert abs(out["at"][str(bpm)] - bpm) <= 1, (bpm, out["at"], out)
