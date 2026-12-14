@@ -123,8 +123,11 @@ TEST = r"""
   const checks = [];
   const check = (name, pass, detail) => checks.push({ name, pass: !!pass, detail });
   try {
-    const settings = document.querySelector('guitar-settings');
-    await sleep(700);
+    const settings = await waitFor(() => {
+      const el = document.querySelector('guitar-settings');
+      return el && el.shadowRoot ? el : null;
+    }, 12000);
+    if (!settings) throw new Error('guitar-settings shadowRoot 12s 内未就绪');
     const sRoot = settings.shadowRoot;
     await waitFor(() => sRoot.querySelector('.mask.show'), 8000);
     await waitFor(() => {
@@ -281,13 +284,37 @@ def main():
 
         cdp = CDP(target["webSocketDebuggerUrl"])
         cdp.cmd("Runtime.enable")
+        # 与 gs_016 对齐：冷启动 / 串行高负载下导航会重建执行上下文，缺 Page domain
+        # 时 evaluate 可能落在旧上下文（target 已匹配 BASE 但探针长期为 false）。
+        cdp.cmd("Page.enable")
         cdp.cmd("Emulation.setDeviceMetricsOverride", {
             "width": WIDTH, "height": 800, "deviceScaleFactor": 1, "mobile": True,
         })
-        for _ in range(80):
-            if cdp.ev("!!document.querySelector('#btnGlobalSettings') && !!document.querySelector('guitar-settings')?.shadowRoot"):
-                break
+        settings_probe = (
+            "JSON.stringify({rs:document.readyState,href:location.href,"
+            "btn:!!document.querySelector('#btnGlobalSettings'),"
+            "has:!!document.querySelector('guitar-settings'),"
+            "shadow:!!(document.querySelector('guitar-settings')||{}).shadowRoot,"
+            "ce:!!customElements.get('guitar-settings')})"
+        )
+        settings_ready = False
+        last_probe = None
+        last_err = None
+        for _ in range(240):  # 60s：串行高负载 / 冷启动就绪余量（非断言阈值）
+            try:
+                probe = json.loads(cdp.ev(settings_probe))
+                last_probe = probe
+                if probe.get("btn") and probe.get("shadow"):
+                    settings_ready = True
+                    break
+            except Exception as e:
+                last_err = repr(e)
             time.sleep(0.25)
+        if not settings_ready:
+            raise RuntimeError(
+                "guitar-settings 未在 60s 内就绪（#btnGlobalSettings / shadowRoot 缺失）；"
+                f"last_probe={last_probe!r} last_err={last_err!r}"
+            )
         time.sleep(1.2)
 
         cdp.ev("""
@@ -307,7 +334,18 @@ document.querySelector('#btnGlobalSettings').click();
 
         print("截图：")
         print(" ", cdp.shot("settings_top"))
-        cdp.ev("document.querySelector('guitar-settings').shadowRoot.getElementById('btnToggleAppearance').click(); true")
+        cdp.ev("""
+(async () => {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < 50; i++) {
+    const s = document.querySelector('guitar-settings');
+    const btn = s && s.shadowRoot && s.shadowRoot.getElementById('btnToggleAppearance');
+    if (btn) { btn.click(); return true; }
+    await sleep(100);
+  }
+  throw new Error('btnToggleAppearance 等待超时（shadowRoot 未就绪）');
+})()
+""")
         time.sleep(0.25)
         print(" ", cdp.shot("settings_appearance"))
         cdp.ev("document.querySelector('guitar-settings').shadowRoot.querySelector('.body').scrollTop = document.querySelector('guitar-settings').shadowRoot.querySelector('.body').scrollHeight; true")

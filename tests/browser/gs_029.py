@@ -117,8 +117,13 @@ TEST = r"""
   try {
     const db = await import('/js/services/storage/db.js');
     await db.dbService.clearAllData();
-    const reader = document.querySelector('guitar-sheet-reader');
-    if (!reader?.shadowRoot) throw new Error('乐谱组件未就绪');
+    let reader = null;
+    for (let i = 0; i < 60; i++) {
+      reader = document.querySelector('guitar-sheet-reader');
+      if (reader && reader.shadowRoot) break;
+      await sleep(200);
+    }
+    if (!reader || !reader.shadowRoot) throw new Error('乐谱组件未就绪（12s 轮询后 shadowRoot 仍缺失）');
     document.querySelector('.tab-btn[data-target="view-reader"]').click();
     await sleep(250);
     const r = reader.shadowRoot;
@@ -276,13 +281,36 @@ def main():
 
         cdp = CDP(target["webSocketDebuggerUrl"])
         cdp.cmd("Runtime.enable")
+        # 与 gs_016/gs_027 对齐：冷启动 / 串行高负载下导航会重建执行上下文，缺 Page
+        # domain 时 evaluate 可能落在旧上下文；轮询详细探针、不吞异常、超时 fail-fast。
+        cdp.cmd("Page.enable")
         cdp.cmd("Emulation.setDeviceMetricsOverride", {
             "width": WIDTH, "height": HEIGHT, "deviceScaleFactor": 1, "mobile": True,
         })
-        for _ in range(80):
-            if cdp.ev("!!document.querySelector('guitar-sheet-reader')?.shadowRoot"):
-                break
+        reader_probe = (
+            "JSON.stringify({rs:document.readyState,href:location.href,"
+            "has:!!document.querySelector('guitar-sheet-reader'),"
+            "shadow:!!(document.querySelector('guitar-sheet-reader')||{}).shadowRoot,"
+            "ce:!!customElements.get('guitar-sheet-reader')})"
+        )
+        reader_ready = False
+        last_probe = None
+        last_err = None
+        for _ in range(240):  # 60s：串行高负载 / 冷启动就绪余量（非断言阈值）
+            try:
+                probe = json.loads(cdp.ev(reader_probe))
+                last_probe = probe
+                if probe.get("shadow"):
+                    reader_ready = True
+                    break
+            except Exception as e:
+                last_err = repr(e)
             time.sleep(0.25)
+        if not reader_ready:
+            raise RuntimeError(
+                "guitar-sheet-reader 未在 60s 内就绪（shadowRoot 缺失）；"
+                f"last_probe={last_probe!r} last_err={last_err!r}"
+            )
         cdp.ev(f"document.documentElement.dataset.theme = '{THEME}'; true")
         time.sleep(0.3)
 
@@ -300,7 +328,7 @@ window.addEventListener('unhandledrejection', e => window.__gsErrs029.push(Strin
                 failed += 1
 
         print("截图：")
-        cdp.ev(f"document.documentElement.dataset.theme = '{THEME}'; document.querySelector('guitar-sheet-reader').shadowRoot.getElementById('toast').classList.remove('show'); true")
+        cdp.ev(f"document.documentElement.dataset.theme = '{THEME}'; var __r=document.querySelector('guitar-sheet-reader'); var __t=__r&&__r.shadowRoot&&__r.shadowRoot.getElementById('toast'); if(__t)__t.classList.remove('show'); true")
         time.sleep(0.25)
         print(" ", cdp.shot("reader"))
 

@@ -149,20 +149,33 @@ def main():
         })
         # 等自定义元素升级且 initLogic 完成（loadShelf 已挂到实例）。仅等 shadowRoot
         # 会在冷启动慢 / 执行上下文重建时抢在组件初始化前，TEST 里报 loadShelf 不是函数。
+        # 串行全量 / Edge 冷启动高负载下早期 CDP 上下文可能重建：不吞异常，记录最后一次
+        # 探针与异常，超时把现场带进错误，避免只得到一句无诊断的「30s 不可用」。
+        reader_probe = (
+            "JSON.stringify({rs:document.readyState,href:location.href,"
+            "ce:!!customElements.get('guitar-sheet-reader'),"
+            "has:!!document.querySelector('guitar-sheet-reader'),"
+            "shadow:!!(document.querySelector('guitar-sheet-reader')||{}).shadowRoot,"
+            "ls:typeof (document.querySelector('guitar-sheet-reader')||{}).loadShelf})"
+        )
         reader_ready = False
-        for _ in range(120):
+        last_probe = None
+        last_err = None
+        for _ in range(240):  # 60s：给串行高负载 / 冷启动留就绪余量（非断言阈值）
             try:
-                if cdp.ev(
-                    "!!(document.querySelector('guitar-sheet-reader')"
-                    " && typeof document.querySelector('guitar-sheet-reader').loadShelf === 'function')"
-                ):
+                probe = json.loads(cdp.ev(reader_probe))
+                last_probe = probe
+                if probe.get("ls") == "function":
                     reader_ready = True
                     break
-            except Exception:
-                pass
+            except Exception as e:
+                last_err = repr(e)
             time.sleep(0.25)
         if not reader_ready:
-            raise RuntimeError("guitar-sheet-reader 未在 30s 内完成初始化（loadShelf 不可用）")
+            raise RuntimeError(
+                "guitar-sheet-reader 未在 60s 内完成初始化（loadShelf 不可用）；"
+                f"last_probe={last_probe!r} last_err={last_err!r}"
+            )
 
         out1 = cdp.ev(r"""
 (async () => {
