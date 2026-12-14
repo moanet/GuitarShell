@@ -1,7 +1,7 @@
 # CURRENT_TASK-0.3.7-dev-theme-neutral-orange
 
-- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`e286e6d`，`npm run check` + CDP 自检全绿）并经用户本人真机验收通过（2026-12-14「实测可以，继续」）；T4 已完成（`7d06de4`，元数据 / 胶囊 / 原生壳 / splash，check + Gradle 编译过）；T5 已完成（`b150dc7`，谱面同源 + gp-lite 重建，253 单测 + probe-v4-03 过）；T6 已完成（文档同步，hash 收口回填），T7 待开始（全量回归 + dev 包 + 用户本人真机验收）**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
-- **基线**：`0.3.7` / `versionCode 158`（2026-12-14 已发布，tag `v0.3.7`，Release `481451815`，asset `879069676`）；当前 `dev` HEAD `95c06af`、工作区干净，`main` 在 `c8e3ffe`。
+- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`e286e6d`，`npm run check` + CDP 自检全绿）并经用户本人真机验收通过（2026-12-14「实测可以，继续」）；T4 已完成（`7d06de4`，元数据 / 胶囊 / 原生壳 / splash，check + Gradle 编译过）；T5 已完成（`b150dc7`，谱面同源 + gp-lite 重建，253 单测 + probe-v4-03 过）；T6 已完成（`c689157`）；T7 自动化回归全绿（T7 CDP 回归 0 failure、gp-lite probe 全 ok、253 单测通过），dev 包 `0.3.7-dev.20261214-2159`（`c689157`，code 158）已 `adb install -r` 装到 ca14b16，**待用户本人真机验收**，通过前不发布**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
+- **基线**：`0.3.7` / `versionCode 158`（2026-12-14 已发布，tag `v0.3.7`，Release `481451815`，asset `879069676`）；当前 `dev` 代码基线 `c689157`（T6；dev 包 `0.3.7-dev.20261214-2159` 基于此）、工作区干净，`main` 在 `c8e3ffe`。
 - **目标版本**：不预占；默认末位 +1 为 `0.3.8`，构建前按 VERSIONING.md 锁定。本档只出 `apk:dev` 开发包，未获用户本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md)（本地归档，`docs/` 不入库）
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md) §2.1 / §6、[docs/Standard/palette/palette-guide.md](docs/Standard/palette/palette-guide.md)、[docs/Standard/BRAND.md](docs/Standard/BRAND.md) §3.1–3.2、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
@@ -23,8 +23,8 @@
 | 3 | 12 处主 CTA 按钮去渐变改纯色 `--primary`（8 个文件） | P0 | 主按钮统一纯色，保留其余声明与暖色投影；保留的微渐变不误伤 | 12 处渐变清零、保留微渐变仍在；CDP 可见按钮 `background-image:none` 且底色＝`--primary`；check 守护清单同步；用户真机确认。 | 已完成（`e286e6d`，真机通过） |
 | 4 | 主题元数据 + 外观胶囊 + Android 原生壳 / splash 背景同步 | P1 | meta / manifest / theme.js / 设置胶囊 / 系统栏 / 冷启动 / splash 背景层全部对齐新 bg0 / primary | 三处 meta 色一致；胶囊两段＝新 bg0+primary；Gradle 资源 / Java 编译过；splash 深 / 浅背景无色差（装饰色保留，真机冷启动待验）。 | 已完成（`7d06de4`） |
 | 5 | 谱面同源最小联动 + 重建 gp-lite | P1 | 深谱纸 / 深 accent 与新 token 同源，重建 player/editor，探针断言同步 | `tab-render-svg.js` dark surface/accent 同步、浅砖红例外保留；gp-lite 单测全过（基线 253）、probe 过；`build:gp-lite` 产物注入新 token；播放页深 / 浅核查无阻断色差。 | 已完成（`b150dc7`） |
-| 6 | 文档同批同步（UI 规范 / palette / BRAND / CHANGELOG / TASK） | P1 | 规范、色板、品牌表、变更日志、长期手册与代码一致 | UI 规范渐变口径改纯色；palette 对照表 / 对比度 / 资产更新并归档旧 B1 色板；BRAND §3.1 更新；CHANGELOG `[Unreleased]` 变更段（正式 Release 再按三段式）；TASK 当前阶段 + 圆盘弧待办精简。 | 已完成（hash 收口回填） |
-| 7 | 回归 + dev 包 + 用户本人真机验收 | P0 | 深 / 浅 × 四 Tab + 320 + 弹层 / 播放页回归通过，出 dev 包交真机 | `check` + 253 单测 + CDP 回归全过；`apk:dev` 出包（code 158、不碰正式版本字段）；明确告知开始真机验收，用户本人通过前不发布。 | 待开始 |
+| 6 | 文档同批同步（UI 规范 / palette / BRAND / CHANGELOG / TASK） | P1 | 规范、色板、品牌表、变更日志、长期手册与代码一致 | UI 规范渐变口径改纯色；palette 对照表 / 对比度 / 资产更新并归档旧 B1 色板；BRAND §3.1 更新；CHANGELOG `[Unreleased]` 变更段（正式 Release 再按三段式）；TASK 当前阶段 + 圆盘弧待办精简。 | 已完成（`c689157`） |
+| 7 | 回归 + dev 包 + 用户本人真机验收 | P0 | 深 / 浅 × 四 Tab + 320 + 弹层 / 播放页回归通过，出 dev 包交真机 | `check` + 253 单测 + CDP 回归全过；`apk:dev` 出包（code 158、不碰正式版本字段）；明确告知开始真机验收，用户本人通过前不发布。 | 自动化全绿（`c689157`），dev 包 2159 已装机，待真机验收 |
 
 > 规则：验收列只写一两句可观察现象 / 关键断言；完整验收标准原文、CDP 断言、对比度、截图清单、踩坑、真机结论放表后「执行记录」；状态列只写简短结论 + 提交 hash。
 
@@ -169,8 +169,15 @@
 
 ### 任务 7 · 回归 + dev 包 + 真机验收
 
-- **验收标准（立项原文）**：待 T7 开工时补。
-- **完成证据**：待开始。
+- **验收标准（立项原文）**：深 / 浅 × 四 Tab（乐谱 / 节拍器 / 调音器 / 记录）+ 320 宽边界 + 三弹层（乐谱排序下拉、全局设置抽屉 / 外观胶囊、调音器设置 / A4 卡）+ gp-lite 播放页回归通过；`npm run check` + gp-lite 253 单测 + CDP 回归全过；`npm run apk:dev` 出包（code 158、不 bump 五处正式版本字段）；明确告知开始真机验收，用户本人通过前不发布。
+- **完成证据（2026-12-14，自动化 + 出包装机部分）**：
+  - 门禁：T6 提交前 `npm run check` 通过；gp-lite 单测 `node --test gp-lite/engine/tests/*.test.mjs` **253/253**（65 文件）；出包后 `git status` 干净（无 gp-lite 行尾 / version.js 注入抖动）。
+  - T7 CDP 回归脚本 `%TEMP%\guitarshell\theme-direction-ac\regress-t7.mjs`（TEMP 不入库；复用 9422 Edge CDP + 8123 静态服务，每主题清 SW/Cache/localStorage 后注入 `gs_theme`）：360×900 深 / 浅 × 四 Tab（`data-theme`、`--bg0`/`--primary` computed、横向溢出 `sw=360`、底栏 4 Tab `bottom=887` 在视口内）+ 三弹层 + 320×720 深 / 浅 × 四 Tab（`sw=320`、底栏可见），全程 **0 runtime error**。
+  - **首轮 4 FAIL 排查（踩坑，非产品回归）**：调音器设置弹层深 / 浅各 2 项 FAIL（`#settingsMask` `hidden=false` 但 `show=false`、A4 文本未检出）。CDP 结构探查（`diag2/diag3`）定位：全页仅 **1 个** `<guitar-tuner>`、其 shadowRoot 内仅 1 个 `#settingsMask`，且该 mask 已正确 `show=true / opacity=1`；另一个同名 `#settingsMask` 来自 **`<guitar-metronome>`**（`metronome.js` L391，无 `hidden` 属性、纯 `.show` 控制，默认 `hidden=false/show=false`）。穿透式 `dq('#settingsMask')` 按 DOM 顺序先命中排在前面的 metronome mask，造成误判；A4 断言还因 `textContent.slice(0,200)` 截断、关闭断言 `show===false` 被 metronome 默认态绕过。**修复**：调音器段一律限定 `document.querySelector('guitar-tuner').shadowRoot` 内 `getElementById`；A4 改断言 `.a4-line` + `#a4SheetVal`（440）+ `#settingsMain .sheet-section` 三卡标题（调弦 / A4 校准 / 调准反馈）；点 `#settingsDone` 后等 650ms（`closeSettings` L738–740 退场 220ms 后才置 `hidden=true`）严格断言 `hidden===true && show===false`。重跑 **0 failure**。
+  - gp-lite `probe-v4-03.mjs` 复跑**全 ok、exit 0**：深 surface `#1B1814`（staff `#5A5046`、无蓝黑 / 白底残留）、浅 `#ffffff`、切回深 `#1B1814` 重绘；音量面板 360 宽不溢出、触控高度可用；点按滑杆无焦点环、键盘 Tab 保留暖色 2px 焦点环 `rgb(242,194,110)`；音量增益 / 持久化 / ChordPro 隐藏音量行 / 音符总线 / `errors=0`。
+  - 出包：`npm run apk:dev` **BUILD SUCCESSFUL in 16s**，产出 `dist/dev/GuitarShell-dev-20261214-2159-c689157.apk`（4.98 MB；`versionName=0.3.7-dev.20261214-2159`、`versionCode=158`，未 bump 正式字段）。
+  - 装机：`adb install -r` 到 ca14b16（23049RAD8C / marble / Android 13）返回 **Success**；`pm list packages` 确认 `com.guitarshell` 为 `versionName=0.3.7-dev.20261214-2159` / `versionCode=158`。**已交还设备，待用户本人真机验收**（助手 ADB / CDP 不算真机验收）。
+  - **真机验收重点（交用户）**：① 冷启动 starting window → splash → 主界面深 / 浅无色差台阶（T4 遗留）；② gp-lite 播放页深 / 浅谱面底色与键盘焦点环（T5 遗留）；③ 调音器设置 / A4 校准卡在新配色下观感（结构 UI-5 已在 0.3.7 真机通过，本次只看配色）；④ 整体深 A 中性暗室金 / 浅 A 暖底 + 橙红、12 处纯色主按钮，有无灰 / 闷 / 土 / 违和；⑤ 320 小屏边界 CDP 已覆盖，真机顺带看。真机结论待回填；用户本人通过且当轮明确「发布」前停在 dev，不碰 main / tag / Release。
 
 ## 附录 A：定稿 token（落地权威值，源自 shoot2.mjs finalize）
 
