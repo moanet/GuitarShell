@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；**UI-2 代码已完成**（`5245482`，CDP 深/浅 18/18，待真机目检）；下一步 UI-4（BPM 紧凑化）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；**UI-2 / UI-4 代码已完成**（`5245482` / `bfa8895`，CDP 18/18、64/64 + 253 单测，待真机目检）；下一步第 2 波 UI-3（普通阅读器标题栏对齐）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
 - **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
 - **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
@@ -23,7 +23,7 @@
 | M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | theme.js 常量 + index.html 静态/内联 meta + manifest 同步为 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制 | 已完成（`b5ba141`，浏览器/PWA 目检待用户） |
 | T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 已完成（`f4967a5`，26/26） |
 | UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 代码已完成（`5245482`，待真机目检） |
-| UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 待开工 |
+| UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 代码已完成（`bfa8895`，待真机目检） |
 | UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 待开工 |
 
 > 规则：一行一个可独立验收任务；「验收」列只写一两句可观察现象或关键断言，完整根因 / CDP 断言 / 截图 / 踩坑 / 真机结论放表后「执行记录」；「状态」列只写简短结论 + 提交 hash。
@@ -136,7 +136,13 @@
 
 ### 任务 UI-4：BPM 条紧凑化
 
-（待执行）
+- **现象 / 根因**：GP-lite 播放页顶部 BPM 胶囊整条偏长，未调速时不可见的「原速」按钮仍空占 26px、右侧留一截空白。0.3.5 为修「BPM 位数变化、原速出现 / 消失导致 −/+ 漂移」（CHANGELOG 0.3.5 修复条），把 `#meta-bpm-text` 定宽 50px + 等宽数字、并把 `.meta-bpm-reset` 改为 `visibility:hidden` 常驻占位 26px；占位保证了 −/+ 坐标不动，却在常态（原速隐藏）留下空槽。
+- **方案（最小改法，保留防漂移核心）**：只改 `player.template.html` 三处（CSS 两处 + JS 注释，逻辑不变）：① `.meta-bpm-reset` 未激活由 `visibility:hidden` 改为 `display:none`（不占位），`.is-on` 由 `visibility:visible` 改为 `display:inline-block`（flex 子项被 blockify 为 block，渲染一致）；② `#meta-bpm-text` 固定 `width:50px` 改为 `width:4.9em`——CDP 实测 393dp / 10px / 600 字重下最长整数「240 BPM」自然宽 48.17px（4.82em），取 4.9em 留亚像素余量，`em` 随 10/11px 字号缩放（顺带修正桌面 11px 档固定 50px 偏窄）；③ 同步更新 `syncBpmControl` 内注释（逻辑仍 toggle `is-on` + `aria-hidden`，未改）。
+- **防漂移论证**：DOM 顺序为 `文本 → − → + → 原速`，「原速」在 −/+ 右侧，其 `display` 切换不移动 −/+ 自身；文本框定宽（em）+ `tabular-nums` 保证 84→100 位数变化时框宽恒定。代价：调速瞬间「原速」展开会让 BPM 胶囊变宽、右侧相邻 chip 让位 26px（仅第一次调速发生一次，不影响连续点按，因为 + 按钮坐标不变）；复位后完全恢复。极端小数 BPM（加速 ramp，实测「239.9 BPM」57.2px / 5.72em）超出定宽时按旧策略在框内 `nowrap` 溢出但不推布局（顶部 −/+ 为整数步进，手动不会产生小数）。
+- **构建 / 测试**：`npm run build:gp-lite` 重生成 `player.html`（698696 字节，三处改动均命中产物 L331 / L376 / L14553）；`editor.html` 再次仅 LF/CRLF stat 假修改、`git checkout` 还原不入库。gp-lite 65 个测试文件 **253/253 通过**（含读模板正则的 `sheet-u3-touch.test.mjs`，其断言的 `.meta-bpm::after` / `.meta-bpm-btn` 尺寸与热区均未改动）。
+- **CDP 自检（助手侧，不算真机验收）**：临时脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui4.py`（不入库，端口 9414、393×852、deep/light），**64/64 PASS**：初始（84 BPM）`reset display:none / width=0`、chip 宽 **145→118px**、相邻 `#meta-chips` 起点 160→133；定宽探针 84/99/100/240 下文本框恒 49px、`+` 按钮 x 恒 94；连点 `+` 三次到 87，每次文本框 49、`+` x=94 零漂移，首次后「原速」`display:block`（flex blockify）宽 26、chip 118→144、相邻 chip 让位 26px 后稳定；更多面板打开后 `#bpm` input=87、其 `#bpm-reset` 由 hidden 转显示（与顶部同步）；点顶部「原速」复位后文本回 84、reset 重新 none、chip 恢复 118、`+` x 仍 94、更多面板复位钮重新 hidden；全程无异常。截图 `ui4_{deep,light}_{initial,adjusted,more,reset}.png` 目检：初始胶囊无空槽、调速后「原速」金 / 棕金展开正常、深浅主题均协调。
+- **提交**：`bfa8895`（template + player.html + CHANGELOG `[Unreleased]` 修复条；pre-commit `npm run check` 通过；已推 dev `8b1a203..bfa8895`）。
+- **真机结论**：待用户本人在 ca14b16 真机目检 BPM 条紧凑度与连续点按 / 复位手感（助手 CDP / 截图不算验收）；验收通过前保持 dev 版号、不发版。
 
 ### 任务 UI-3：普通阅读器标题栏对齐
 
