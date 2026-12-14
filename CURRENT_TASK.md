@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；三波推进，第 0 波进行中——UI-1 已完成（`40ed590`，真实触摸 CDP 红绿对照通过，待真机目检），剩 UI-5 / M1。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；三波推进，第 0 波进行中——UI-1（`40ed590`）、UI-5（`e968949`）已完成（CDP 验证通过，待真机目检），剩 M1。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
 - **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
 - **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
@@ -19,7 +19,7 @@
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | UI-1 | 〔第0波〕书架排序下拉二次点击收回（修 scrim/按钮 toggle 穿透） | P1 | 菜单打开后再点触发钮、点遮罩、选选项都能可靠关闭，不闪关重开 | 深/浅 360×900：三种关闭方式均正常、无重开；`aria-expanded` 与 `hidden` 同步；320 宽不溢出 | 已完成（`40ed590`，待真机目检） |
-| UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 待开工 |
+| UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 已完成（`e968949`，待真机目检） |
 | M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | 3 个代码位置同步为新两套色 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制不受影响 | 待开工 |
 | T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 待开工 |
 | UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 待开工 |
@@ -94,7 +94,16 @@
 
 ### 任务 UI-5：A4 校准卡片化
 
-（待执行）
+- **根因**：A4 区块 HTML 为 `class="sheet-section a4-section"`，而 `.a4-section{padding:0;border:none;background:transparent}`（tuner.js 原 L207）把 `.sheet-section`（L182：`surface-deep` 底 / `--line` 1px 边 / radius12 / padding9 / gap6）的卡片外壳全覆盖成透明无框，导致它在「调音」「调准反馈」等卡片之间无底色、无边框、风格割裂。
+- **改动**：`js/components/tuner.js` 删除该归零规则（原 L207，留一行注释说明沿用 `.sheet-section`），并把 HTML L358 的冗余 `a4-section` class 移除（全项目 grep 确认无测试 / JS 引用，仅 CSS+HTML 两处）；A4 区块完全沿用标准 `.sheet-section`，内部 `.a4-line` 布局不动。diff +2/−2。
+- **CDP 证据（360×900/mobile，深+浅双主题；脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui5.py`，临时不入库）**：
+  - 深 / 浅各跑一次，A4 section 与相邻标准卡片（「调准反馈」）的 21 项外壳 computed style（底色 / 四边宽样式色 / 圆角 / 四向内边距 / display / flex / gap）**0 差异**；deep 底 `rgb(34,24,9)`=#221809、边 `rgb(58,43,20)`=#3A2B14，light 底 `rgb(251,248,241)`=#FBF8F1、边 `rgb(226,221,210)`=#E2DDD2，均 radius12 / padding9。
+  - 无横向溢出（section 与 `.a4-line` 的 scrollWidth−clientWidth=0），`−`/`+`/440/442 均在卡片边界内（deep 卡片 x=35..325，minus 左 45、442 右 315）。
+  - A4 功能冒烟：独立 profile 默认 440 且 440 chip 高亮 → 点 442 变 442 且 442 高亮 → `+` 变 443 → 点 440 复位 440；运行期无异常。
+  - 现成回归 `tests/browser/gs_026.py`（调音器设置，360×900/deep 一组）EXIT=0 全过（A4 442/440、Drop D、点弦试听、自定义编辑器、返回键层级、持久化等），无 FAIL。
+- **截图**：`%TEMP%\guitarshell\ui-consistency\shots\ui5_deep_settings_top.png`、`ui5_deep_a4_card.png`、`ui5_light_a4_card.png`（深 / 浅 A4 卡片与相邻卡片同款）。
+- **提交**：`e968949`（代码 + CHANGELOG `[Unreleased]` 修复条目；pre-commit `npm run check` 通过；已推 dev `9f8bcdd..e968949`）。
+- **真机结论**：待用户本人真机目检调音器设置弹层（助手 CDP/截图不算）；通过前保持 dev 版号。
 
 ### 任务 M1：meta theme-color 同步
 
