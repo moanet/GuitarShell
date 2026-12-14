@@ -37,7 +37,7 @@
 | Android 包      | `com.guitarshell`，`minSdk 22` / `targetSdk 34`                                                                                                                                                                                                       |
 | 签名证书 SHA-256   | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`                                                                                                                                                                                   |
 | 验证基线           | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）                                                                                                                                                                                                     |
-| 当前阶段           | v0.3.8 已发布（2026-12-14）；当前空闲，下一轮方向待定；横屏双轨 / 连音线、GP-lite 外壳统一仍待立项（见 §4）。                                                                                                                         |
+| 当前阶段           | v0.3.8 已发布（2026-12-14）；当前空闲，下一轮方向待定；横屏双轨 / 连音线、GP-lite 播放页去渐变小修仍待立项（见 §4）。                                                                                                                         |
 | 历史入口           | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)                                                                                                                                                                  |
 | 并入关系           | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -223,7 +223,7 @@
   * 远期可选（本轮不做）：双轨横屏左右分栏（A 左 B 右），最利用宽屏但改动最大。
   * 代码落点：`gp-lite/engine/pages/player.template.html`（横屏媒体查询 `(orientation:landscape) and (max-height:520px)` 约 L1167–1214、`.viewer` 约 L959、`currentWidth()` / `layoutTabPair` 约 L4257 / L4269、resize 监听约 L5247）、`gp-lite/engine/proto/tab-layout.js`（`layoutTabPair`、`laneGap=10` / `pairGap=18`）、`gp-lite/engine/proto/score-viewport.js`（整对跟随，缩放后坐标换算）；规范同步 `TAB_RENDER_SPEC.md` 播放跟随 / 视口章节与 `UI_DESIGN_SPEC.md` 播放页横屏例外。谱文件可在 App 谱库按名定位。
 
-* 待立项专项「GP-lite 外壳统一」（2026-12-14 拍板）：播放页 `gp-lite/player.html` `#topbar` 对齐全局 `--bg0` 已随 v0.3.7 发布（UI-2，`5245482`，真机验收通过）；专项剩余外壳项（其余顶栏 / 安全区 / 面板统一）仍待立项，spec §6 独立例外口径保留。
+* 待立项小修「GP-lite 播放页去强调渐变」（2026-12-14 拍板，替代原「GP-lite 外壳统一」专项）：`gp-lite/engine/pages/player.template.html` 4 处 `accent→primary` 纵向渐变（约 L334 主 CTA、L395/L412 圆形控件、L580 面板按钮）改纯色填充（对齐 0.3.8 主 App 去渐变口径 + 对比文字）；浅色播放页砖红 `#C8562A` 保留为**纯色**强调（去渐变，深色仍走全局暖金）。不做体检 / 对比图。标准口径：砖红不再作 UI_DESIGN_SPEC §6 独立例外，按 0.3.8 定稿转正进 §2.1 颜色规则（纯色、无渐变），播放页控件纯色填充同步写入标准；§6 顶栏条目同步更新为 UI-2（`5245482`，0.3.7）已对齐 `--bg0` 的现状。立项时改模板 → `npm run build:gp-lite` → 真机验收（浅色主控件具体取色变量 `--accent` / `--primary` 与对比文字按实际 token 核对）。
 
 * 待优化「调音器圆盘弧 Canvas 渐变观感」（2026-12-14 配色重构拍板暂不改、仅记录）：圆盘弧三停渐变本档保留现状，后续观感优化；现状与备选见配色重构任务档附录 C（归档后见 `docs/archive/0.3.X/`）。
 
