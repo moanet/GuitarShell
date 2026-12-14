@@ -32,7 +32,7 @@ const readerCSS = `
   :host(.reader-fullscreen) {
     position: fixed; inset: 0; z-index: 1000;
     width: 100vw; height: 100vh; height: 100dvh;
-    background: var(--viewer);
+    background: var(--bg0); /* UI-6：全屏阅读 host 与标题栏/内容区统一 --bg0，消除底色分界 */
   }
   :host(.reader-fullscreen) .toolbar { display: flex; }
   :host(.reader-fullscreen) .content-container {
@@ -47,7 +47,7 @@ const readerCSS = `
   :host, * { -webkit-tap-highlight-color: transparent !important; }
   
   /* UI-3：标题栏对齐 GP-lite 播放页顶栏（UI-2 定稿）——纯 --bg0 底、无下边框，
-     与下方阅读内容区（--viewer 内容底）靠底色差分层，不再用通栏细线分隔。 */
+     UI-6：阅读内容区 .viewer 与全屏 host 同步由 --viewer 改为 --bg0，标题栏与页面底色统一；内容层次改由 PDF/图片纸张 + 投影、txt/md 章节高亮与分隔线承担。 */
   .toolbar { display: none; gap: 4px; padding: 1px 8px; background: var(--bg0); border-bottom: 0; align-items: center; z-index: 10; flex-wrap: nowrap; min-height: 44px; box-sizing: border-box; }
   :host(.reading) .toolbar { display: flex; }
   .tool-btn {
@@ -250,7 +250,7 @@ const readerCSS = `
   .batch-btn:disabled { opacity: .4; cursor: not-allowed; }
   .batch-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 
-  .viewer { flex: 1; overflow: auto; position: relative; background: var(--viewer); cursor: grab; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; display: none; }
+  .viewer { flex: 1; overflow: auto; position: relative; background: var(--bg0); cursor: grab; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; display: none; }
   .viewer:active { cursor: grabbing; }
   .content-container { display: flex; flex-direction: column; align-items: center; min-width: 100%; width: 100%; padding: 20px 0; box-sizing: border-box; }
   .page-box { width: 100%; margin-bottom: 15px; background: var(--surface-deep); box-shadow: 0 4px 12px rgba(var(--shadow-rgb),0.5); display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative; }
