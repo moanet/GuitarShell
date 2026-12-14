@@ -9,6 +9,10 @@
 
 ## [0.3.7] — 2026-12-14
 
+> 版本号 `0.3.7` / `versionCode 158`。本版为 `0.3.6` 发布后的 dev 累积（`0.3.6-dev-ui-consistency` 档，UI-1~6 + M1 + T1 共 8 项），按 `0.3.6 → 0.3.7` 净变化归纳：7 项用户可见的 UI 一致性修复 / 优化；T1 为入库浏览器回归脚本（`gs_032`，无用户可见变化）。
+> 发布：tag `v0.3.7`（指向版本提交 `c8e3ffe`），Release ID `481451815`，asset `GuitarShell-0.3.7.apk`（asset ID `879069676`），本地 `dist/GuitarShell-0.3.7.apk`（`5,226,090` 字节，SHA-256 `9F3BB8F075FADE4BE094ECBF1D9D7ECBEE7E94417E89EC730021668D5BA4C78F`）；Node fetch（`--use-system-ca` 走 Windows 证书库）上传一次成功，远端 digest 与本地一致。
+> 验证：`npm run check` 通过（v0.3.7，46 个 JS 文件，SW 缓存与版本一致）；T1 新增 `tests/browser/gs_032.py` 跨页冒烟 26/26；UI-1~6 与 M1 均经用户本人真机 / 浏览器验收通过（dev 候选包 `0.3.6-dev.20261214-1723`、`0.3.6-dev.20261214-1757`，用户原话「真机，1-5 都没有问题。m1 也没有问题」「没有问题，都验证通过了」）；正式包 `0.3.7`/158 已覆盖安装真机 `ca14b16`（release 同签名，证书 SHA-256 `CA6D27B2…15AC4E` 与 0.3.6 一致），按用户当轮指示「这次不再安排真机测试，可以直接发布」豁免正式包复测；相对已验收 dev 包仅版本号 / BUILD_STAMP 与文档差异，无功能代码改动。
+
 **修复**
 
 - 乐谱库排序下拉在菜单展开后再点触发按钮或遮罩无法收回、表现为闪关重开：全屏遮罩 `#sortScrim` 原先在 `pointerdown` 阶段立即隐藏，真机触摸的兼容 click 在遮罩移除后穿透到刚露出的 `#sortBtn`，按钮见菜单已关又重新打开（鼠标合成事件因 `preventDefault` 抑制兼容 click 不复现，触摸路径必现）；改用项目统一的 `bindBackdrop`，仅在 pointerdown/pointerup 都落在遮罩、click 阶段才关闭，整个手势期间遮罩保持为 click 目标，从根因消除穿透。
