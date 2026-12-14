@@ -1,12 +1,12 @@
 # CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；**UI-2 / UI-4 代码已完成**（`5245482` / `bfa8895`，CDP 18/18、64/64 + 253 单测，待真机目检）；**UI-3 代码已完成**（`ace4af3`，CDP 107/107，待真机目检）。至此本档 7 项代码全部完成并推 dev：T1 为入库测试脚本、无需视觉验收，其余 6 项视觉 / 浏览器项均待用户本人真机与浏览器 / PWA 目检，验收通过前保持 dev 版号、不发版 / 不打 tag / 不建 Release / 不合 main。每任务完成立即提交推 dev。
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**UI-1~UI-5 + M1 已由用户本人真机 / 浏览器验收通过（2026-12-14，dev 包 `0.3.6-dev.20261214-1723`，用户原话「真机，1-5 都没有问题。m1 也没有问题」）**；T1 为入库测试脚本（`f4967a5`，gs_032 跨页冒烟 26/26），无需视觉验收。真机验收时用户另发现 **UI-6**（普通阅读器阅读区底色与标题栏不一致；经「先讨论、对齐意见、不改代码」后拍板方案 A，「页面底色」指阅读区背景 viewer 而非 PDF / 图片纸张本身），代码已完成并推 dev（`72fab5b`，CDP 96/96），待出新 dev 包由用户本人真机复验。验收通过前保持 dev 版号、不发版 / 不打 tag / 不建 Release / 不合 main。每任务完成立即提交推 dev。
 - **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
 - **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节、2026-12-14 用户 UI 反馈与拍板（推进顺序 + 两个拍板点）。
 
-> 本档收 5 项 UI 反馈（UI-1~UI-5）+ 2 项已拍板遗留（M1 meta theme-color、T1 gs_032 跨页冒烟）；其中 **UI-2 合并遗留 c 的顶栏部分**（GP-lite 外壳对齐 bg0）。不碰播放 / 音频 / 双轨 / 谱面渲染算法 / 原生壳；横屏双轨 / 连音线专项仍在 TASK.md §4 待立项、不并入。
+> 本档收 5 项 UI 反馈（UI-1~UI-5）+ 2 项已拍板遗留（M1 meta theme-color、T1 gs_032 跨页冒烟），真机验收时追加 **UI-6**（普通阅读器阅读区底色对齐标题栏）；其中 **UI-2 合并遗留 c 的顶栏部分**（GP-lite 外壳对齐 bg0）。不碰播放 / 音频 / 双轨 / 谱面渲染算法 / 原生壳；横屏双轨 / 连音线专项仍在 TASK.md §4 待立项、不并入。
 
 ## 本档目标
 
@@ -18,13 +18,14 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| UI-1 | 〔第0波〕书架排序下拉二次点击收回（修 scrim/按钮 toggle 穿透） | P1 | 菜单打开后再点触发钮、点遮罩、选选项都能可靠关闭，不闪关重开 | 深/浅 360×900：三种关闭方式均正常、无重开；`aria-expanded` 与 `hidden` 同步；320 宽不溢出 | 已完成（`40ed590`，待真机目检） |
-| UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 已完成（`e968949`，待真机目检） |
-| M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | theme.js 常量 + index.html 静态/内联 meta + manifest 同步为 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制 | 已完成（`b5ba141`，浏览器/PWA 目检待用户） |
+| UI-1 | 〔第0波〕书架排序下拉二次点击收回（修 scrim/按钮 toggle 穿透） | P1 | 菜单打开后再点触发钮、点遮罩、选选项都能可靠关闭，不闪关重开 | 深/浅 360×900：三种关闭方式均正常、无重开；`aria-expanded` 与 `hidden` 同步；320 宽不溢出 | 真机通过（`40ed590`，2026-12-14） |
+| UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 真机通过（`e968949`，2026-12-14） |
+| M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | theme.js 常量 + index.html 静态/内联 meta + manifest 同步为 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制 | 浏览器/PWA 通过（`b5ba141`，2026-12-14） |
 | T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 已完成（`f4967a5`，26/26） |
-| UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 代码已完成（`5245482`，待真机目检） |
-| UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 代码已完成（`bfa8895`，待真机目检） |
-| UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 代码已完成（`ace4af3`，CDP 107/107，待真机目检） |
+| UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 真机通过（`5245482`，2026-12-14） |
+| UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 真机通过（`bfa8895`，2026-12-14） |
+| UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 真机通过（`ace4af3`，2026-12-14） |
+| UI-6 | 〔第3波〕普通阅读器阅读区底色对齐标题栏（.viewer / 全屏 host 统一 --bg0） | P2 | 标题栏与下方阅读区、全屏底同色，无色带 | 深/浅 × pdf/图片/txt/md：toolbar/viewer/host 三底色均=--bg0 且两两相等、间隙 0；纸张投影 / 章节高亮 / 悬浮钮不回归 | 代码已完成（`72fab5b`，CDP 96/96，待真机目检） |
 
 > 规则：一行一个可独立验收任务；「验收」列只写一两句可观察现象或关键断言，完整根因 / CDP 断言 / 截图 / 踩坑 / 真机结论放表后「执行记录」；「状态」列只写简短结论 + 提交 hash。
 
@@ -90,7 +91,7 @@
   - 踩坑：触摸 GREEN 前两次在页面就绪阶段偶发 `state not ready`（连续启动 headless Edge 的环境抖动，非代码问题——同份代码鼠标通过、清理残留进程并干净重跑后触摸全过）。
 - **截图**：`%TEMP%\guitarshell\ui-consistency\shots\ui1_1_open.png`（菜单展开、按钮中心被 scrim 覆盖）、`ui1_2_closed_reclick.png`（再点后稳定关闭）。
 - **提交**：`40ed590`（代码 + CHANGELOG `[Unreleased]` 修复条目；pre-commit `npm run check` 通过；已推 dev `f11838e..40ed590`）。
-- **真机结论**：待用户本人真机点按验收（助手 CDP/截图不算）；通过前保持 dev 版号。
+- **真机结论**：✅ 2026-12-14 用户本人真机验收通过（dev 包 `0.3.6-dev.20261214-1723`）。
 
 ### 任务 UI-5：A4 校准卡片化
 
@@ -103,7 +104,7 @@
   - 现成回归 `tests/browser/gs_026.py`（调音器设置，360×900/deep 一组）EXIT=0 全过（A4 442/440、Drop D、点弦试听、自定义编辑器、返回键层级、持久化等），无 FAIL。
 - **截图**：`%TEMP%\guitarshell\ui-consistency\shots\ui5_deep_settings_top.png`、`ui5_deep_a4_card.png`、`ui5_light_a4_card.png`（深 / 浅 A4 卡片与相邻卡片同款）。
 - **提交**：`e968949`（代码 + CHANGELOG `[Unreleased]` 修复条目；pre-commit `npm run check` 通过；已推 dev `9f8bcdd..e968949`）。
-- **真机结论**：待用户本人真机目检调音器设置弹层（助手 CDP/截图不算）；通过前保持 dev 版号。
+- **真机结论**：✅ 2026-12-14 用户本人真机验收通过（同上 dev 包）。
 
 ### 任务 M1：meta theme-color 同步
 
@@ -112,7 +113,7 @@
 - **CDP 证据（360×900/mobile；脚本 `%TEMP%\guitarshell\ui-consistency\verify_m1.py`，临时不入库）**：全新 profile 默认 deep 首屏 `meta=#171108`（静态 meta + 内联 + theme.js 默认三处一致）；切 light 运行时 `meta=#F4F1EA`；切回 deep `meta=#171108`；`fetch('./manifest.json')` 读到 `theme_color/background_color` 均 `#171108`；运行期无异常。静态 grep 确认三文件旧色零残留、新色 6 处就位；`npm run check` 通过（SW 缓存与版本一致，manifest 改动不影响）。
 - **截图**：`%TEMP%\guitarshell\ui-consistency\shots\m1_deep_top.png`（仅页面视口；headless 不渲染浏览器地址栏 chrome）。
 - **提交**：`b5ba141`（代码 + CHANGELOG `[Unreleased]` 修复条目；已推 dev `d103e7c..b5ba141`）。
-- **待人工目检**：浏览器地址栏 / PWA 安装后的地址栏与启动屏实际显色（headless CDP 截不到浏览器 chrome，助手断言只证明 meta / manifest 取值正确）；真机状态栏 / 导航栏由原生 `ThemeBarsPlugin` + `styles.xml` 控制（配色专项任务 5 已同步 `#171108/#F4F1EA`），不受本次网页 meta 改动影响。
+- **人工验收结论**：✅ 2026-12-14 用户本人浏览器 / PWA 目检通过（M1 无问题）；headless CDP 截不到浏览器 chrome，助手断言只证明 meta / manifest 取值正确；真机状态栏 / 导航栏由原生 `ThemeBarsPlugin` + `styles.xml` 控制（配色专项任务 5 已同步 `#171108/#F4F1EA`），不受本次网页 meta 改动影响。
 
 ### 任务 T1：gs_032 跨页冒烟
 
@@ -132,7 +133,7 @@
 - **构建**：`npm run build:gp-lite` 重新生成 `gp-lite/player.html`（698065 字节，仅对应两处 CSS 改动，diff 14 行）；`editor.html` 被 build 重写但内容 0 差异（LF/CRLF stat 假修改），已 `git checkout` 还原、不入库。
 - **CDP 自检（助手侧，不算真机验收）**：临时脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui2.py`（不入库），393×852、deep/light 双主题、直接打开内置 `first-study.gtm` 样本（无 draft），18/18 PASS：deep 下 body/shell/`#topbar` computed background 均 `rgb(23,17,8)`、light 均 `rgb(244,241,234)`；`shell.backgroundImage=none`（渐变已移除）；`#topbar border-bottom-width=0px/style=none`；`.meta` 背景 `rgba(0,0,0,0)` 透明露出 shell bg0；无未捕获异常。顶部 200px @2x 截图 `ui2_deep_top.png` / `ui2_light_top.png` 目检：标题栏 → BPM / 调号 / 拍号等 meta 行连续同色、无色带，返回 / 更多图标与标题布局正常，chips 与 transport 卡片分层保留。
 - **提交**：`5245482`（template + player.html + CHANGELOG `[Unreleased]` 修复条；pre-commit `npm run check` 通过；已推 dev `be4ab79..5245482`）。
-- **真机结论**：待用户本人在 ca14b16 真机目检「状态栏 → 安全区 → 顶栏 → meta」是否还有色带（助手 CDP / 截图不算验收）；验收通过前保持 dev 版号、不发版。
+- **真机结论**：✅ 2026-12-14 用户本人真机验收通过（dev 包 `0.3.6-dev.20261214-1723`），「状态栏 → 安全区 → 顶栏 → meta」无色带。
 
 ### 任务 UI-4：BPM 条紧凑化
 
@@ -142,7 +143,7 @@
 - **构建 / 测试**：`npm run build:gp-lite` 重生成 `player.html`（698696 字节，三处改动均命中产物 L331 / L376 / L14553）；`editor.html` 再次仅 LF/CRLF stat 假修改、`git checkout` 还原不入库。gp-lite 65 个测试文件 **253/253 通过**（含读模板正则的 `sheet-u3-touch.test.mjs`，其断言的 `.meta-bpm::after` / `.meta-bpm-btn` 尺寸与热区均未改动）。
 - **CDP 自检（助手侧，不算真机验收）**：临时脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui4.py`（不入库，端口 9414、393×852、deep/light），**64/64 PASS**：初始（84 BPM）`reset display:none / width=0`、chip 宽 **145→118px**、相邻 `#meta-chips` 起点 160→133；定宽探针 84/99/100/240 下文本框恒 49px、`+` 按钮 x 恒 94；连点 `+` 三次到 87，每次文本框 49、`+` x=94 零漂移，首次后「原速」`display:block`（flex blockify）宽 26、chip 118→144、相邻 chip 让位 26px 后稳定；更多面板打开后 `#bpm` input=87、其 `#bpm-reset` 由 hidden 转显示（与顶部同步）；点顶部「原速」复位后文本回 84、reset 重新 none、chip 恢复 118、`+` x 仍 94、更多面板复位钮重新 hidden；全程无异常。截图 `ui4_{deep,light}_{initial,adjusted,more,reset}.png` 目检：初始胶囊无空槽、调速后「原速」金 / 棕金展开正常、深浅主题均协调。
 - **提交**：`bfa8895`（template + player.html + CHANGELOG `[Unreleased]` 修复条；pre-commit `npm run check` 通过；已推 dev `8b1a203..bfa8895`）。
-- **真机结论**：待用户本人在 ca14b16 真机目检 BPM 条紧凑度与连续点按 / 复位手感（助手 CDP / 截图不算验收）；验收通过前保持 dev 版号、不发版。
+- **真机结论**：✅ 2026-12-14 用户本人真机验收通过（同上 dev 包），BPM 条紧凑、未调速「原速」不占位、连续点按 / 复位正常。
 
 ### 任务 UI-3：普通阅读器标题栏对齐
 
@@ -151,4 +152,13 @@
 - **CDP 自检（助手侧，不算真机验收）**：临时脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui3.py`（不入库，端口 9415、独立 profile、393×852、deep/light 双主题、`?dev=1` 干净加载），直接调实例 `r.openScore(blob,name,id,tags,scoreData)` 打开四类内置样本（`示例-两页和弦图.pdf` 2 页 / `示例-单页和弦图.png` 1080×1440 / `示例-小星星.txt` / `samples/trial-scores/试用-送别.md`），**107/107 PASS**：deep toolbar `rgb(23,17,8)`=bg0、`border-bottom-width=0px`、rect 0,0,393×44；back/more 均透明底、四边 `0px`、40×40（back left 8 / more right 345）；hostBg=viewerBg=`rgb(18,13,5)`=--viewer（与 bg0 微差分层）；viewerTop=44=toolbarBottom（间隙 0）。light toolbar `rgb(244,241,234)`=bg0、viewer `rgb(227,220,203)`。渲染：PDF 2 页、图片 complete、txt 16 个 `.text-block`、md 22 个；更多弹层 deep/pdf 可开（`#readerMore` hidden=false、display flex、220×188，含打卡 / 存进度 / 书签 / 拆分）。
 - **截图目检**：`shots/ui3_{deep,light}_{pdf,image,txt,md}_top.png`、`ui3_deep_pdf_more.png` 及全视口 `ui3b_*`：toolbar 去框去线、bg0 分层、深浅均协调，弹层卡片正常，四类内容渲染正常。PDF / 图片截图中 toolbar 下方那条全宽橙棕横条经 `elementFromPoint`（y=44–62 全为透明 `#contentContainer`，`#viewer` 自 y=44 起、`.content-container` 有 `padding:20px 0`，首个 `.page-box` 自 y=64 起）与全视口图确认为**内置样本自身的页眉装饰色带（PDF canvas / PNG 像素内容；图片样本顶部同款橙条、深浅主题颜色一致）**，非 App 分隔线 / 按钮，不在 UI-3 范围；早前 light PDF 顶部一度显灰绿为 PDF 懒渲染未完成的中间态，渲染完成后与 deep 同为样本橙条。
 - **提交**：`ace4af3`（`js/components/sheet-reader.js` + CHANGELOG `[Unreleased]` 修复条；pre-commit `npm run check` 通过；已推 dev `4ddf32a..ace4af3`）。
-- **真机结论**：待用户本人在 ca14b16 真机目检四类格式标题栏（去线 / 去框 / 底色 / 按下反馈 / 与 GP-lite 一致性）；助手 CDP / 截图不算验收；验收通过前保持 dev 版号、不发版。
+- **真机结论**：✅ 2026-12-14 用户本人真机验收通过（同上 dev 包），四类格式标题栏去线 / 去框 / 底色 / 按下反馈 / 与 GP-lite 一致性均无问题。
+
+### 任务 UI-6：普通阅读器阅读区底色对齐标题栏
+
+- **现象 / 根因**：UI-3 把标题栏 `.toolbar#readerToolbar` 统一到 `--bg0`（深 `#171108` / 浅 `#F4F1EA`）后，标题栏下方内容滚动区 `.viewer`（`sheet-reader.js` L253）与全屏态 host `:host(.reader-fullscreen)`（L35）仍沿用旧 `--viewer`（深 `#120D05` / 浅 `#E3DCCB`），标题栏底边压出一条底色分界，浅色主题最明显。该问题由用户真机验收 UI-1~5 时发现，原话「普通阅读器-页面的底色与标题栏的底色不一致」，并澄清「页面底色」指**阅读区背景 viewer**，而非 PDF / 图片纸张本身（纸张像素不改色，反色 / 滤镜是另一功能）。`--viewer` 在主 App 仅这两处 `var()` 引用；`gp-lite/player.html`、`lab/audio-lab.html` 各有独立 token 副本，改局部引用不波及。
+- **方案（用户拍板 A，先讨论后改码）**：只把 L35 / L253 两处 `var(--viewer)` 改为 `var(--bg0)` 并更新 L50 注释，不动 `css/layout.css` 的 `--viewer` token 定义、不碰 gp-lite / lab。分层保留：PDF 页仍由 `.page-box`（`--surface-deep` 底 + `box-shadow`）浮于统一底色；图片格式在 `openScore` 图片分支（L2652-2655）直接 `appendChild(<img>)`、本就不包 `.page-box`，靠不透明 PNG 自身纸面分层；txt / md 靠透明 `.text-block` + 章节 `.section` / `.current` 淡主色底 + `.divider` 暖橙线；悬浮 `.zoom-btn` / `.mm-panel` 用 bg1 半透明，不受影响。备选 B（直接改 `--viewer` token 值，波及 gp-lite / lab 副本与全局）、C（调近但不彻底）均不采用。
+- **CDP 自检（助手侧，不算真机验收）**：临时脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui6.py`（不入库，端口 9419、独立 profile、393×852、deep / light、`?dev=1`），直接调实例 `r.openScore` 打开四类内置样本，**96/96 PASS**：8 个主题×格式组合的 toolbar / `.viewer` / 全屏 host 三 computed 底色均 = `--bg0`（deep `rgb(23,17,8)`、light `rgb(244,241,234)`）且两两相等、`viewerTop−toolbarBottom=0`；PDF 2 页且 `.page-box` 仍为 `--surface-deep`（deep `rgb(34,24,9)` / light `rgb(251,248,241)`）+ 投影，图片 complete 1080×1440（直出无 page-box，属预期），txt 16 / md 22 个文本块；`.zoom-btn` / `.mm-panel` 仍为 bg1 半透明独立底色。首跑 94/96，2 个 FAIL 均为脚本对图片格式的错误假设（图片无 `.page-box`、`querySelector` 为 null），按 L2652-2655 实际结构修正断言后 96/96，非产品缺陷。
+- **截图目检**：`shots/ui6_{deep,light}_{pdf,image,txt,md}_{top,full}.png`——light txt 标题栏与内容区米白同色、原卡其灰分界消失，章节高亮 / 暖橙分隔线保留；light PDF 纸张以更亮卡片底 + 投影浮于统一米白、层次清晰；light 图片不透明纸面 + 橙条边界清楚（图上方留白为单页全屏居中布局，既有行为，非本次引入）；deep txt 深暖黑统一、章节 / 当前行 / 悬浮钮层次正常。
+- **提交**：`72fab5b`（`js/components/sheet-reader.js` + CHANGELOG `[Unreleased]` 修复条；pre-commit `npm run check` 通过；已推 dev `db2eb0d..72fab5b`）。
+- **真机结论**：待用户本人在 ca14b16 真机复验普通阅读器四类格式阅读区与标题栏是否同色（助手 CDP / 截图不算验收）；验收通过前保持 dev 版号、不发版。
