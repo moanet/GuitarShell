@@ -46,7 +46,9 @@ const readerCSS = `
   button, label, input, select { outline: none !important; -webkit-tap-highlight-color: transparent !important; }
   :host, * { -webkit-tap-highlight-color: transparent !important; }
   
-  .toolbar { display: none; gap: 4px; padding: 1px 8px; background: var(--viewer); border-bottom: 1px solid var(--line); align-items: center; z-index: 10; flex-wrap: nowrap; min-height: 44px; box-sizing: border-box; }
+  /* UI-3：标题栏对齐 GP-lite 播放页顶栏（UI-2 定稿）——纯 --bg0 底、无下边框，
+     与下方阅读内容区（--viewer 内容底）靠底色差分层，不再用通栏细线分隔。 */
+  .toolbar { display: none; gap: 4px; padding: 1px 8px; background: var(--bg0); border-bottom: 0; align-items: center; z-index: 10; flex-wrap: nowrap; min-height: 44px; box-sizing: border-box; }
   :host(.reading) .toolbar { display: flex; }
   .tool-btn {
     position: relative; flex: 1 1 0; min-width: 0; height: 40px; padding: 0 2px; box-sizing: border-box;
@@ -68,7 +70,10 @@ const readerCSS = `
     font-size: 10px; font-weight: 700; line-height: 14px; text-align: center;
   }
   .tool-btn .tl { font-size: 11px; font-weight: 700; line-height: 1.1; white-space: nowrap; }
-  .tool-btn.icon-only { flex: 0 0 40px; width: 40px; min-width: 40px; height: 40px; padding: 0; }
+  /* UI-3：返回 / 更多等纯图标钮去细框与填充，对齐 GP-lite .icon-btn（透明底、无边框、按下浅底反馈）；
+     视觉尺寸保留 40×40，::after 热区仍外扩到约 44。 */
+  .tool-btn.icon-only { flex: 0 0 40px; width: 40px; min-width: 40px; height: 40px; padding: 0; border: 0; background: transparent; border-radius: 12px; }
+  .tool-btn.icon-only:active { background: var(--surface-hover); border-color: transparent; }
   .reader-title {
     flex: 1 1 auto; min-width: 0; padding: 0 2px;
     font-size: 14px; font-weight: 700; line-height: 1.2;
