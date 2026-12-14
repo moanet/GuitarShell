@@ -223,7 +223,7 @@
   * 远期可选（本轮不做）：双轨横屏左右分栏（A 左 B 右），最利用宽屏但改动最大。
   * 代码落点：`gp-lite/engine/pages/player.template.html`（横屏媒体查询 `(orientation:landscape) and (max-height:520px)` 约 L1167–1214、`.viewer` 约 L959、`currentWidth()` / `layoutTabPair` 约 L4257 / L4269、resize 监听约 L5247）、`gp-lite/engine/proto/tab-layout.js`（`layoutTabPair`、`laneGap=10` / `pairGap=18`）、`gp-lite/engine/proto/score-viewport.js`（整对跟随，缩放后坐标换算）；规范同步 `TAB_RENDER_SPEC.md` 播放跟随 / 视口章节与 `UI_DESIGN_SPEC.md` 播放页横屏例外。谱文件可在 App 谱库按名定位。
 
-* 待立项小修「GP-lite 播放页去强调渐变」（2026-12-14 拍板，替代原「GP-lite 外壳统一」专项）：`gp-lite/engine/pages/player.template.html` 4 处 `accent→primary` 纵向渐变（约 L334 主 CTA、L395/L412 圆形控件、L580 面板按钮）改纯色填充（对齐 0.3.8 主 App 去渐变口径 + 对比文字）；浅色播放页砖红 `#C8562A` 保留为**纯色**强调（去渐变，深色仍走全局暖金）。不做体检 / 对比图。标准口径：砖红不再作 UI_DESIGN_SPEC §6 独立例外，按 0.3.8 定稿转正进 §2.1 颜色规则（纯色、无渐变），播放页控件纯色填充同步写入标准；§6 顶栏条目同步更新为 UI-2（`5245482`，0.3.7）已对齐 `--bg0` 的现状。立项时改模板 → `npm run build:gp-lite` → 真机验收（浅色主控件具体取色变量 `--accent` / `--primary` 与对比文字按实际 token 核对）。
+* 待立项小修「GP-lite 播放页去强调渐变」（2026-12-14 拍板，替代原「GP-lite 外壳统一」专项）：`gp-lite/engine/pages/player.template.html` 4 处 `accent→primary` 纵向渐变（约 L334 主 CTA、L395/L412 圆形控件、L580 面板按钮）统一改为纯色 `var(--primary)` 填充（有文字的配 `var(--on-primary)`，与主 App 主 CTA 同口径：浅色橙红、深色暖金）；浅色播放页砖红 `#C8562A`（`--accent`）保留，但只用于选中态 / 活动态 / 短数值等强调元素，不用于主 CTA 填充。不做体检 / 对比图。标准口径：砖红不再作 UI_DESIGN_SPEC §6 独立例外，按 0.3.8 定稿转正进 §2.1 颜色规则（纯色、无渐变），播放页控件纯色填充同步写入标准；§6 顶栏条目同步更新为 UI-2（`5245482`，0.3.7）已对齐 `--bg0` 的现状。立项时改模板 → `npm run build:gp-lite` → 真机验收（取色已拍板：主控件统一 `--primary`，砖红 `--accent` 仅作选中态 / 短数值强调；顺带核对模板内其余 `var(--accent)` 用法均为 accent 角色、无残留主按钮填充）。
 
 * 待优化「调音器圆盘弧 Canvas 渐变观感」（2026-12-14 配色重构拍板暂不改、仅记录）：圆盘弧三停渐变本档保留现状，后续观感优化；现状与备选见配色重构任务档附录 C（归档后见 `docs/archive/0.3.X/`）。
 
