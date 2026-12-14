@@ -11,6 +11,7 @@
 
 - 乐谱库排序下拉在菜单展开后再点触发按钮或遮罩无法收回、表现为闪关重开：全屏遮罩 `#sortScrim` 原先在 `pointerdown` 阶段立即隐藏，真机触摸的兼容 click 在遮罩移除后穿透到刚露出的 `#sortBtn`，按钮见菜单已关又重新打开（鼠标合成事件因 `preventDefault` 抑制兼容 click 不复现，触摸路径必现）；改用项目统一的 `bindBackdrop`，仅在 pointerdown/pointerup 都落在遮罩、click 阶段才关闭，整个手势期间遮罩保持为 click 目标，从根因消除穿透。
 - 调音器设置「A4 校准」区块恢复为与相邻设置项一致的标准卡片：此前 `.a4-section` 用 `padding:0;border:none;background:transparent` 把 `.sheet-section` 卡片外壳归零，使 A4 区块在「调音」「调准反馈」等卡片之间无底色、无边框、风格割裂；删除该归零覆盖并移除冗余 class，A4 区块沿用标准卡片（`surface-deep` 底、1px `--line` 细边、12px 圆角、9px 内边距），深/浅主题下与相邻卡片 computed style 完全一致，步进器与 440/442 快捷档功能不变。
+- 浏览器 / PWA 主题色同步到木色 B1 的 `--bg0`：`meta[name=theme-color]` 运行时常量（`theme.js`）、`index.html` 静态 meta 与首屏内联脚本、`manifest.json` 的 `theme_color` / `background_color` 原仍为旧暖黑 / 旧米白（`#121110` / `#F3EDE3`），与配色专项后的 `--bg0`（deep `#171108` / light `#F4F1EA`）不一致，浏览器地址栏与 PWA 安装 / 启动屏会沿用旧色；现连同 PWA manifest 一并同步为新两套色（manifest 为静态单套，固定 deep `#171108`）。真机状态栏 / 导航栏由原生 `ThemeBarsPlugin` 与 `styles.xml` 控制，不受网页 meta 改动影响。
 
 ## [0.3.6] — 2026-12-14
 
