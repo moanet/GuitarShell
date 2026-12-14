@@ -37,7 +37,7 @@
 | Android 包      | `com.guitarshell`，`minSdk 22` / `targetSdk 34`                                                                                                                                                                                                       |
 | 签名证书 SHA-256   | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`                                                                                                                                                                                   |
 | 验证基线           | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）                                                                                                                                                                                                     |
-| 当前阶段           | v0.3.8 已发布（2026-12-14）；当前空闲，下一轮方向待定；§4 待立项池含横屏双轨 / 连音线、GP-lite 去渐变，及 2026-12-15 梳理的 10 项体验 / 音频想法。                                                                                                                         |
+| 当前阶段           | v0.3.8 已发布（2026-12-14）；阶段一（1c 去渐变最先单独清）待发令；阶段二外观配色批、阶段三播放页专项、阶段二后 base-sheet 底座档均已在 §4 排期、未立项。                                                                                                                         |
 | 历史入口           | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)                                                                                                                                                                  |
 | 并入关系           | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -221,6 +221,7 @@
 * **阶段一 · 小步体验修复（累积 v0.3.9 dev）**：执行顺序 **1c 去渐变最先单独清** → 1b 预备拍 / 勾选记忆 → 1d 倍速＋双轨归位（gp-lite 同文件连续小步），1a 书架滚动可穿插；**1e 滑音噪声音频专项排阶段一最后**（#6 归入阶段一，不并行）。
 * **阶段二 · 外观视觉定稿（建议 v0.3.10 或紧随）**：2a 外观下拉＋跟随系统＋改名（#4）、2b 节拍四档配色（#5）、2d 节拍器 BPM 圆盘弧渐变主题化（原「不排期」项，2026-12-15 并入）合并为「外观配色批」（同主题 token 体系、同在节拍器页，一次真机验收；跟随系统原生联动卡住时 2b 先行）→ 2c README 6 图重拍（依赖 UI 定稿后统一拍）。
 * **阶段三 · 播放页大专项（单独 dev 阶段，可能 v0.4.0）**：3 横屏双轨 / 连音线（原专项，#3 悬浮控制条并入其 chrome 方案，不独立做）。
+* **阶段二之后 · 样式基线底座加固（base-sheet，独立待立项档）**：8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；2026-12-15 拍板整体后置到阶段二后，分享卡 / 裁剪器导出画布豁免色值门禁、全仓数值体检移出、立项先出冲突裁决表；预制任务书见 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库）。
 
 ### 阶段一 · 小步体验修复（v0.3.9 dev 累积）
 
@@ -270,6 +271,14 @@
   * 远期可选（本轮不做）：双轨横屏左右分栏（A 左 B 右），最利用宽屏但改动最大。
   * 代码落点：`gp-lite/engine/pages/player.template.html`（横屏媒体查询 `(orientation:landscape) and (max-height:520px)` 约 L1167–1214、`.viewer` 约 L959、`currentWidth()` / `layoutTabPair` 约 L4257 / L4269、resize 监听约 L5247）、`gp-lite/engine/proto/tab-layout.js`（`layoutTabPair`、`laneGap=10` / `pairGap=18`）、`gp-lite/engine/proto/score-viewport.js`（整对跟随，缩放后坐标换算）；规范同步 `TAB_RENDER_SPEC.md` 播放跟随 / 视口章节与 `UI_DESIGN_SPEC.md` 播放页横屏例外。谱文件可在 App 谱库按名定位。
   * 2026-12-15 并入：#3 GP-lite 悬浮控制条（播放时自动隐藏，悬浮条可控播放 / 停止 / 节拍器 / 速度，为谱面腾空间）不独立立项，作为本专项「顶部 chrome 压缩 / 播放中自动隐藏 + 轻触唤出 / toolbar 悬浮不占文档流」的统一方案一并设计；待 1d 控件集稳定后启动，横竖屏统一评估。
+
+### 阶段二之后 · 样式基线底座加固（base-sheet，待立项，阶段二完成后启动）
+
+**base-sheet｜Shadow DOM 样式基线层抽取（2026-12-15 评审拍板，整体后置；与阶段三先后届时再定）**
+
+* 待立项专项：把 8 个 Web Component（sheet-reader / tuner / metronome / practice-log / settings / share-preview / share-bg-crop / app-dialog）重复的基线层抽到新增 `js/ui/base-sheet.js`，用 `adoptedStyleSheets` 共享注入，组件私有样式留原处；`scripts/check.mjs` 加「色值 + 基线重复」两项门禁，`UI_DESIGN_SPEC.md` 补「样式分层归属」（本机不入库）。
+* 拍板口径：① 整体放阶段二后、S0–S6 一次立项，启动时重核代码漂移与行号、文件名按当时起始稳定版改名（规则 12）；② share-preview / share-bg-crop 为导出分享图画布、颜色不跟主题，豁免色值门禁（走专用固定 token 或保留，S0 定）；③ 原全仓字号 / 圆角 / 间距体检（规则 3）移出本档；④ 立项第一步先出《基线取值与冲突裁决表》（弹层圆角 16/18、主 / 次按钮 46/44、开关 42×24→44×26、表单控件、`:host` 等）交用户拍板冻结后再动 S2。
+* 完整预制任务书（S0–S6、技术落点、验收断言，及 sw 缓存 / 老 WebView 降级 / 层叠顺序 / 规则 2 豁免 / 30 处色值拆分 / 风险回退）：`docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库；启动时复制为根 `CURRENT_TASK.md` 按规则 11/12 启用）。
 
 用户自测项（不进助手任务队列）：
 
