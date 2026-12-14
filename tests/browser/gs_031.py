@@ -114,10 +114,13 @@ TEST = r"""
   const reader = document.querySelector('guitar-sheet-reader');
   const $ = (id) => reader.shadowRoot.getElementById(id);
   const out = {};
+  const errors = [];
   const db = await import('/js/services/storage/db.js');
   const bs = await import('/js/services/storage/builtin-samples.js');
   const bk = await import('/js/services/storage/backup.js');
 
+  // DOM / 阅读器交互段：整段容错，任一交互失败不阻断后面的数据层回归
+  try {
   await waitFor(async () => (await db.dbService.getScoreCount()) === 5, 20000);
   out.seedState = localStorage.getItem(bs.BUILTIN_SAMPLES_SEED_KEY);
   out.initialTab = document.querySelector('.tab-btn.active')?.getAttribute('data-target') || '';
@@ -194,22 +197,27 @@ TEST = r"""
   };
   await closeReader();
 
+  // GTM 属可播放谱（PLAYABLE_EXTENSIONS 含 gtm）：现行交互是点卡片直接
+  // openGpLiteFromScore → 整页跳转 gp-lite/player.html（sheet-reader.js L1393-1407、
+  // L2534-2569）；旧 .card-source-btn 已在 f623215 / 908bf59 重构中移除、不再经 openScore，
+  // 故这里不实际点击（会销毁本页上下文、阻断数据层），只验证卡片 meta 与可播放识别。
   const gtmCard = Array.from(reader.shadowRoot.querySelectorAll('.score-card'))
     .find((item) => item.querySelector('.score-name')?.textContent === '示例-八小节弹唱骨架.gtm');
+  const gtmPlayable = await import('/js/services/score/score-format.js')
+    .then((m) => m.isGpLiteScore('示例-八小节弹唱骨架.gtm'))
+    .catch(() => false);
   out.gtmCard = {
     meta: gtmCard?.querySelector('.score-meta')?.textContent || '',
-    source: getComputedStyle(gtmCard.querySelector('.card-source-btn')).display
+    hasCard: !!gtmCard,
+    playableRecognized: gtmPlayable,
+    sourceBtnRemoved: !gtmCard?.querySelector('.card-source-btn')
   };
-  gtmCard.querySelector('.card-source-btn').click();
-  await waitFor(() => reader.classList.contains('reading'), 8000);
-  await sleep(500);
-  out.gtmReader = {
-    format: reader.currentFormat,
-    playable: getComputedStyle($('btnGpLite')).display,
-    fullscreen: reader.fullscreen
-  };
-  await closeReader();
+  } catch (e) {
+    errors.push('dom: ' + (e && e.stack || e));
+  }
 
+  // 数据层状态机 / 备份恢复：整段容错，异常记入 errors，不影响 out 返回
+  try {
   // 删除后不再自动补：标记仍是 done 时，空库也不注入
   await db.dbService.clearAllData();
   const afterDelete = await bs.seedBuiltinSamples();
@@ -259,7 +267,11 @@ TEST = r"""
     afterRestore,
     marker: localStorage.getItem(bs.BUILTIN_SAMPLES_SEED_KEY)
   };
+  } catch (e) {
+    errors.push('data: ' + (e && e.stack || e));
+  }
 
+  out.errors = errors;
   return out;
 })()
 """
@@ -304,41 +316,67 @@ def main():
         out = cdp.ev(TEST)
         print(json.dumps(out, ensure_ascii=False, indent=2))
 
-        assert out["seedState"] == "done", out
-        assert out["initialTab"] == "view-reader", out
-        assert out["count"] == 5, out
-        assert out["names"] == [
+        checks = []
+
+        def check(name, cond, detail=""):
+            checks.append((name, bool(cond), detail))
+
+        names_expected = [
             "示例-八小节弹唱骨架.gtm",
             "示例-晨练和弦.cho",
             "示例-小星星.txt",
             "示例-两页和弦图.pdf",
             "示例-单页和弦图.png",
-        ], out
-        assert all(item["tags"] == ["示例"] for item in out["scores"]), out
-        assert [item["format"] for item in out["scores"]] == ["text", "text", "text", "pdf", "image"], out
-        assert [item["pageCount"] for item in out["scores"]] == [0, 0, 0, 2, 1], out
-        assert all(item["hash"] in ("sha256", "fnv1a64") for item in out["scores"]), out
-        assert len(out["cards"]) == 5, out
-        assert all(item["tag"] == "#示例" for item in out["cards"]), out
-        assert out["hasCovers"] is True, out
-        assert out["pngReader"]["format"] == "image" and out["pngReader"]["pages"] == 1, out
-        assert out["pngReader"]["fullscreen"] is True and out["pngReader"]["single"] is True, out
-        assert abs(out["pngReader"]["hostHeight"] - out["pngReader"]["viewportHeight"]) <= 1, out
-        assert out["pngReader"]["imageWidth"] > 200, out
-        assert out["pdfReader"]["format"] == "pdf" and out["pdfReader"]["pages"] == 2, out
-        assert out["pdfReader"]["fullscreen"] is True and out["pdfReader"]["single"] is False, out
-        assert out["pdfReader"]["toolbar"] == "flex" and out["pdfReader"]["toolbarHeight"] == 44, out
-        assert out["gtmCard"]["meta"] == "GT" and out["gtmCard"]["source"] != "none", out
-        assert out["gtmReader"]["playable"] == "flex" and out["gtmReader"]["fullscreen"] is True, out
-        assert out["noReseed"]["result"]["added"] == 0 and out["noReseed"]["count"] == 0, out
-        assert out["reseed"]["result"]["added"] == 5 and out["reseed"]["count"] == 5, out
-        assert out["retry"]["result"]["added"] == 1 and out["retry"]["count"] == 5, out
-        assert out["existingUser"]["result"]["added"] == 0 and out["existingUser"]["count"] == 1, out
-        assert out["existingUser"]["names"] == ["用户自己的谱.txt"], out
-        assert out["existingUser"]["marker"] == "done", out
-        assert out["backup"]["scores"] == 5 and out["backup"]["restored"] == 5, out
-        assert out["backup"]["count"] == 5 and out["backup"]["names"] == out["names"], out
-        assert out["backup"]["afterRestore"]["added"] == 0 and out["backup"]["marker"] == "done", out
+        ]
+        scores = out.get("scores") or []
+        cards = out.get("cards") or []
+        png = out.get("pngReader") or {}
+        pdf = out.get("pdfReader") or {}
+        gtm = out.get("gtmCard") or {}
+        no_reseed = out.get("noReseed") or {}
+        reseed = out.get("reseed") or {}
+        retry = out.get("retry") or {}
+        existing = out.get("existingUser") or {}
+        backup = out.get("backup") or {}
+
+        check("种子标记 done", out.get("seedState") == "done", out.get("seedState"))
+        check("初始 Tab 为乐谱", out.get("initialTab") == "view-reader", out.get("initialTab"))
+        check("首次播种 5 份", out.get("count") == 5, out.get("count"))
+        check("样谱名称顺序", out.get("names") == names_expected, out.get("names"))
+        check("标签均为示例", all(i.get("tags") == ["示例"] for i in scores), [i.get("tags") for i in scores])
+        check("格式顺序 text/text/text/pdf/image", [i.get("format") for i in scores] == ["text", "text", "text", "pdf", "image"], [i.get("format") for i in scores])
+        check("页数顺序 0/0/0/2/1", [i.get("pageCount") for i in scores] == [0, 0, 0, 2, 1], [i.get("pageCount") for i in scores])
+        check("文件哈希算法合法", all(i.get("hash") in ("sha256", "fnv1a64") for i in scores), [i.get("hash") for i in scores])
+        check("书架渲染 5 张卡片", len(cards) == 5, len(cards))
+        check("卡片标签均为 #示例", all(c.get("tag") == "#示例" for c in cards), [c.get("tag") for c in cards])
+        check("PDF/PNG 封面加载完成", out.get("hasCovers") is True, out.get("hasCovers"))
+        check("PNG 阅读器 image/1 页", png.get("format") == "image" and png.get("pages") == 1, png)
+        check("PNG 全屏单页", png.get("fullscreen") is True and png.get("single") is True, png)
+        check("PNG 宿主高=视口高", abs((png.get("hostHeight") or 0) - (png.get("viewportHeight") or 0)) <= 1, png)
+        check("PNG 图宽>200", (png.get("imageWidth") or 0) > 200, png.get("imageWidth"))
+        check("PDF 阅读器 pdf/2 页", pdf.get("format") == "pdf" and pdf.get("pages") == 2, pdf)
+        check("PDF 全屏非单页", pdf.get("fullscreen") is True and pdf.get("single") is False, pdf)
+        check("PDF 顶栏 flex/44", pdf.get("toolbar") == "flex" and pdf.get("toolbarHeight") == 44, pdf)
+        check("GTM 卡片 meta=GT", gtm.get("meta") == "GT", gtm)
+        check("GTM 卡片存在且识别为可播放", gtm.get("hasCard") is True and gtm.get("playableRecognized") is True, gtm)
+        check("旧 .card-source-btn 已移除", gtm.get("sourceBtnRemoved") is True, gtm)
+        check("删除后不自动补(added0/count0)", (no_reseed.get("result") or {}).get("added") == 0 and no_reseed.get("count") == 0, no_reseed)
+        check("清标记后重新播种 5", (reseed.get("result") or {}).get("added") == 5 and reseed.get("count") == 5, reseed)
+        check("seeding 中断只补缺 1", (retry.get("result") or {}).get("added") == 1 and retry.get("count") == 5, retry)
+        check("老用户不塞示例(added0/count1)", (existing.get("result") or {}).get("added") == 0 and existing.get("count") == 1, existing)
+        check("老用户仅保留自己的谱", existing.get("names") == ["用户自己的谱.txt"], existing.get("names"))
+        check("老用户标记 done", existing.get("marker") == "done", existing.get("marker"))
+        check("备份 5 份/恢复 5 份", backup.get("scores") == 5 and backup.get("restored") == 5, backup)
+        check("恢复后 5 份且名称一致", backup.get("count") == 5 and backup.get("names") == out.get("names"), backup)
+        check("恢复后不重复且标记 done", (backup.get("afterRestore") or {}).get("added") == 0 and backup.get("marker") == "done", backup)
+        check("JS 分段无异常", not out.get("errors"), out.get("errors"))
+
+        for name, ok, detail in checks:
+            print(("[PASS] " if ok else "[FAIL] ") + name + ("" if ok else f" — {json.dumps(detail, ensure_ascii=False)[:300]}"))
+        n_fail = sum(1 for _, ok, _ in checks if not ok)
+        print(f"\n{len(checks) - n_fail}/{len(checks)} 通过")
+        if n_fail:
+            sys.exit(1)
     finally:
         if cdp:
             cdp.close()
