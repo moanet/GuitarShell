@@ -24,7 +24,7 @@
 | D5 | gs_030 外壳选择器修复 | P1 | 按重构后 DOM 修 null `getBoundingClientRect` 崩溃 | 脚本可跑完全部检查并出齐截图，无 null 崩溃；截图目检书架 / 头部 / 底栏正常 | 已完成（`307a042`） |
 | D6 | gs_031 选择器修复 | P1 | 修内联 JS L100 `getComputedStyle` 作用于 null | 脚本可跑完；先核对其覆盖模块与选择器是否仍存在 | 已完成（`019db01`） |
 | D7 | gs_016 PDF 拆分命中判定改 closest / contains | P2 | 消除按钮内 svg / span 子元素导致的误报 | 命中判定由严格 `id===` 改为 `closest('#btnSplit')` / `contains`；真机已确认拆分功能正常，脚本应转绿 | 已完成（`850acf4`） |
-| D8 | 测试 / 规格文档债 | P3 | 补 README 漏列、刷新规格旧色值注释 | `tests/browser/README.md` 补列 gs_027 / gs_031；`UI_DESIGN_SPEC.md` 正文 B1 前旧 hex 注释统一刷新（色值以 `css/layout.css` 为准） | 已完成（README `f76a086`；spec 本地刷新不入库，见 D8 执行记录） |
+| D8 | 测试 / 规格文档债 | P3 | 补 README 漏列、刷新规格旧色值注释 | `tests/browser/README.md` 补列 gs_027 / gs_031；`UI_DESIGN_SPEC.md` 正文 B1 前旧 hex 注释统一刷新（色值以 `css/layout.css` 为准） | 已完成（README `f76a086`；最终矩阵 27/27、flaky 加固 `10bab6b`；spec 本地不入库，见执行记录） |
 
 > 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，完整失败现象、基线复跑证据、选择器 / 行号、规格核对结论放表后「执行记录」；「状态」列只写简短结论 + 提交 hash，不塞长文。
 
@@ -134,11 +134,19 @@
   2. **浏览器 meta theme-color 遗留**：`js/services/app/theme.js` L12-15 与 `index.html` L9/L24 仍是更老 `#121110/#F3EDE3`，未随 B1 任务5 同步为 `#171108/#F4F1EA`；真机状态栏由原生 `MainActivity` / `ThemeBarsPlugin` 控制（已是新 bg0）不受影响，主要影响浏览器 / PWA 地址栏与 WebView 兜底。建议另立小修复档（改 2 处 meta + 浏览器目检）。
   3. **GP-lite 播放页顶栏未随 B1 统一**：见上第 8 条，是否对齐 `--bg0` 留待 GP-lite 外壳专项。
 - **验证**：spec 为本地文档不入库、无自动化测试；Grep 复核当前规格章节已无残留旧 hex / 旧口径（仅历史归档 §10.2/§13 与保留例外 `#C8562A`）；对比度 Python 重算如上。README 已随 `f76a086` 提交推送。
-- **D8 结论**：文档债本体完成；D1–D8 任务全部完成，剩最终 27 项矩阵 + `npm run check`（开工清单末项），全绿并经用户本人验收后再把 dev 合 main（不打 tag、不发版）。
+- **D8 结论**：文档债本体完成；D1–D8 任务全部完成，最终 27 项矩阵与 `npm run check` 亦已收口（见下「最终全量回归与 flaky 加固」），待用户本人验收后再把 dev 合 main（不打 tag、不发版）。
+
+### 最终全量回归与 flaky 加固（2026-12-14，27/27 全绿，加固 `10bab6b`）
+
+- **三轮 27 项矩阵**（runner 副本 `%TEMP%\guitarshell\browser-debt\run_f6_final.py`，OUT `final-d8/`；首轮/二轮日志备份为 `f6-regression.25of27-before-hardening.log`、`f6-regression.26of27-gs029-flaky.log`）：首轮 25/27，`default/gs_016` 等 loadShelf 30s 超时（33.1s，旧循环吞异常无现场）、`w320deep/gs_027` 链式访问 shadowRoot 为 null 崩溃（25.0s），干净复跑分别 58/58、50/50 PASS 且 `git diff 850acf4 HEAD -- js index.html css` 为空，定性串行/冷启动 flaky、非产品回归；加固 gs_016/gs_027 后二轮 26/27，新暴露 `light360/gs_029` 同类 flaky（23.4s，TEST「乐谱组件未就绪」+ 截图前 shadowRoot null 崩溃；该脚本首轮同配置 PASS 5.3s、单独复跑 PASS）；再加固 gs_029 后三轮 **27/27 PASS（rc=0，4m35s）**，三个点分别 8.0s、8.5/8.5s、5.4/5.3s（对比首轮 33.1/25.0/23.4s）。
+- **加固 `10bab6b`（仅 `tests/browser/gs_016.py`、`gs_027.py`、`gs_029.py` 的等待/容错层；不改任何断言、不 skip、不放宽阈值，60s 仅为元素就绪余量）**：三脚本统一补 `Page.enable`（对齐 gs_016，避免缺 Page domain 时 evaluate 落在导航重建前的旧上下文）；就绪等待改详细探针（readyState/href/元素/shadowRoot/CE，gs_016 另含 loadShelf 类型）并记录最后异常、超时把现场带进 RuntimeError fail-fast；TEST 内一次性 shadowRoot 快照改 12s 轮询（gs_027/gs_029）；gs_027 首个外观按钮点击改 JS 内 50×100ms 轮询、gs_029 截图前 toast 链式访问加空值短路。
+- **单独验证**：gs_016 默认 320 58/58；gs_027 w320 连续两次（端口 9628/9629）均 50/50；gs_029 light360 加固前后各一次 PASS。
+- **门禁与环境**：`npm run check` rc=0（v0.3.6，46 个 JS，SW 缓存一致，工作区检查通过）；清理 TEMP 下历史泄漏的 117 个 `gs-browser-*` profile（5494.5MB，各脚本 finally 只 terminate 进程不删 profile）及三轮新增 27 个（1028.8MB），当前无 headless Edge / 8123 / 95xx 残留。
+- **结论**：D1–D8 任务与最终矩阵全部收口；待用户本人验收后将 dev 合入 main（不打 tag、不发版）。
 
 ### 开工前检查清单（用户确认开工后再做）
 
 - [x] 确认本档目标版本与是否随版发布（口径 5：不产版本号，D1–D8 验收后 dev 合 main）。
 - [x] 重新跑一次 F6 同套矩阵取最新失败清单（2026-12-14 已重跑，见上「开工基线重跑」；7 债务脚本与 F6 一致，另 gs_027 一次 flaky）。
 - [x] 每个 D 任务先在 `%TEMP%\guitarshell\browser-debt\` 留复现脚本 / 日志 / 截图，再改 `tests/browser/`（D1–D7 留 before/after 日志；D8 为文档债，spec 改前备份 `UI_DESIGN_SPEC.before-d8.md`）。
-- [ ] 全部完成后重跑 27 项矩阵 + `npm run check`，更新本档状态列与执行记录，按规则提交推 dev。
+- [x] 全部完成后重跑 27 项矩阵 + `npm run check`，更新本档状态列与执行记录，按规则提交推 dev（27/27、check rc=0；脚本加固 `10bab6b`，文档回填见本次提交）。
