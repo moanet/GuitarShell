@@ -204,7 +204,7 @@ const tunerCSS = `
   .custom-entry-name { font-size: 13px; font-weight: 600; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .custom-entry-hint { font-size: 10px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .custom-entry-icon { flex: none; color: var(--muted); }
-  .a4-section { padding: 0; border: none; background: transparent; }
+  /* A4 校准沿用 .sheet-section 标准卡片外壳（底/边/圆角/内边距），不再归零去卡片化（UI-5） */
   .a4-line { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; width: 100%; }
   .a4-stepper { display: flex; align-items: center; gap: 4px; flex: none; }
   .a4-value { min-width: 52px; text-align: center; font-size: 17px; font-weight: 700; color: var(--heading); font-variant-numeric: tabular-nums; line-height: 1; }
@@ -355,7 +355,7 @@ const tunerHTML = `
           </button>
         </section>
 
-        <section class="sheet-section a4-section">
+        <section class="sheet-section">
           <div class="section-title">${icon('gauge', 14)} A4 校准</div>
           <div class="a4-line">
             <div class="a4-stepper">
