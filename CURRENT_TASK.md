@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.7-dev-theme-neutral-orange
 
-- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`e286e6d`，`npm run check` + CDP 自检全绿）并经用户本人真机验收通过（2026-12-14「实测可以，继续」）；T4 已完成（元数据 / 外观胶囊 / Android 原生壳 / splash 背景，`npm run check` + Gradle 编译过），T5–T7 推进中**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
+- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`e286e6d`，`npm run check` + CDP 自检全绿）并经用户本人真机验收通过（2026-12-14「实测可以，继续」）；T4 已完成（`7d06de4`，元数据 / 胶囊 / 原生壳 / splash，check + Gradle 编译过）；T5 已完成（谱面同源 + gp-lite 重建，253 单测 + probe-v4-03 过），T6–T7 推进中**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
 - **基线**：`0.3.7` / `versionCode 158`（2026-12-14 已发布，tag `v0.3.7`，Release `481451815`，asset `879069676`）；当前 `dev` HEAD `95c06af`、工作区干净，`main` 在 `c8e3ffe`。
 - **目标版本**：不预占；默认末位 +1 为 `0.3.8`，构建前按 VERSIONING.md 锁定。本档只出 `apk:dev` 开发包，未获用户本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md)（本地归档，`docs/` 不入库）
@@ -22,7 +22,7 @@
 | 2 | 全局主题 token 落地（`css/layout.css` 深 / 浅两块，全套 rgb / 派生） | P0 | 深 A、浅 A+LC 全套替换，品牌三色 / 语义色 / 红指针不动 | CDP computed 25 项 token 与附录 A 一致；品牌 / 语义 / 指针不变；`npm run check` 过；用户真机确认。 | 已完成（`e286e6d`，真机通过） |
 | 3 | 12 处主 CTA 按钮去渐变改纯色 `--primary`（8 个文件） | P0 | 主按钮统一纯色，保留其余声明与暖色投影；保留的微渐变不误伤 | 12 处渐变清零、保留微渐变仍在；CDP 可见按钮 `background-image:none` 且底色＝`--primary`；check 守护清单同步；用户真机确认。 | 已完成（`e286e6d`，真机通过） |
 | 4 | 主题元数据 + 外观胶囊 + Android 原生壳 / splash 背景同步 | P1 | meta / manifest / theme.js / 设置胶囊 / 系统栏 / 冷启动 / splash 背景层全部对齐新 bg0 / primary | 三处 meta 色一致；胶囊两段＝新 bg0+primary；Gradle 资源 / Java 编译过；splash 深 / 浅背景无色差（装饰色保留，真机冷启动待验）。 | 已完成（hash 收口回填） |
-| 5 | 谱面同源最小联动 + 重建 gp-lite | P1 | 深谱纸 / 深 accent 与新 token 同源，重建 player/editor，探针断言同步 | `tab-render-svg.js` dark surface/accent 同步、浅砖红例外保留；gp-lite 单测全过（基线 253）、probe 过；`build:gp-lite` 产物注入新 token；播放页深 / 浅核查无阻断色差。 | 待开始 |
+| 5 | 谱面同源最小联动 + 重建 gp-lite | P1 | 深谱纸 / 深 accent 与新 token 同源，重建 player/editor，探针断言同步 | `tab-render-svg.js` dark surface/accent 同步、浅砖红例外保留；gp-lite 单测全过（基线 253）、probe 过；`build:gp-lite` 产物注入新 token；播放页深 / 浅核查无阻断色差。 | 已完成（hash 收口回填） |
 | 6 | 文档同批同步（UI 规范 / palette / BRAND / CHANGELOG / TASK） | P1 | 规范、色板、品牌表、变更日志、长期手册与代码一致 | UI 规范渐变口径改纯色；palette 对照表 / 对比度 / 资产更新并归档旧 B1 色板；BRAND §3.1 更新；CHANGELOG `[Unreleased]` 三段；TASK 当前阶段 + 圆盘弧待办精简。 | 待开始 |
 | 7 | 回归 + dev 包 + 用户本人真机验收 | P0 | 深 / 浅 × 四 Tab + 320 + 弹层 / 播放页回归通过，出 dev 包交真机 | `check` + 253 单测 + CDP 回归全过；`apk:dev` 出包（code 158、不碰正式版本字段）；明确告知开始真机验收，用户本人通过前不发布。 | 待开始 |
 
@@ -154,8 +154,9 @@
 
 ### 任务 5 · 谱面同源 + gp-lite 重建
 
-- **验收标准（立项原文）**：待 T5 开工时补。
-- **完成证据**：待开始。
+- **验收标准**：① `tab-render-svg.js` `THEMES.dark` surface `#1C1409→#1B1814`（＝新 `--score-paper`）、accent `#E8B96A→#F2C26E`（＝新 `--accent`，与播放头 `var(--playhead)=var(--accent)` 同源），浅色 surface `#ffffff` 与砖红 accent `#c8562a` 例外保留，其余五线 / 音符 / 和弦图中性色不整体暖化；② `probe-v4-03.mjs` L155/L184 surface 断言、L234 焦点环 `rgb(232,185,106)→rgb(242,194,110)` 同步；③ `npm run build:gp-lite` 重建 player/editor（不手改产物），产物内新值就位、旧值清零、砖红例外仍在；④ gp-lite 单测 253 全过、probe-v4-03 全过。
+- **完成证据（2026-12-14）**：`tab-render-svg.js` 深色块 surface/accent + L33–36 注释同步（浅色 `#c8562a` 与 `#ffffff` 未动）；`probe-v4-03.mjs` 三处断言同步。`npm run build:gp-lite` 重建 player.html（698788 B）/ editor.html（442275 B），两产物均有实质 diff（共享模块内联，各 5 增 5 删）。Grep 产物：旧 `#1C1409/#E8B96A` 0 命中，新 `#1B1814/#F2C26E` + 砖红 `#c8562a` 共 11 处。`node --test gp-lite/engine/tests/*.test.mjs` **253/253 通过**（65 个测试文件）。`node gp-lite/bench/probe-v4-03.mjs` 自启 headless Edge（端口 29403、独立 profile、file:// 加载产物）**全部 ok、exit 0**：深色 surface `#1B1814`（staff `#5A5046`、chord/lyric fills 保留）、浅色 `#ffffff`、切回深色 `#1B1814`、键盘焦点环 `rgb(242,194,110)`，音量 / 面板 / 音符总线 / ChordPro / 运行期无异常（errors=0）。
+- **范围说明**：`gp-lite/bench/probe-v3-02c.mjs` L271 仍含旧浅色 `rgb(244,241,234)` 断言，但它是 README 列出的历史手动探针（v3 系列），不被 `npm run check`、`engine/tests` 单测或 v4-03 回归链路引用，本档按最小范围不维护；若日后清理历史探针另立专项。
 
 ### 任务 6 · 文档同步
 
