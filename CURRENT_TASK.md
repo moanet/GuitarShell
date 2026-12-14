@@ -23,7 +23,7 @@
 | D4 | gs_029 阅读器工具栏规格 / 断言同步 | P1 | 顶栏 `#readerToolbar`（44/8/40）与 `#readerMore` 更多菜单口径一致，修选择器 null 崩溃 | 先核对 `UI_DESIGN_SPEC.md` L338 旧五段规格与实现谁滞后并同步；断言对齐顶栏 + 更多菜单；脚本不再 `parameter is not of type 'Element'` 崩溃 | 已完成（`62e6cc6`） |
 | D5 | gs_030 外壳选择器修复 | P1 | 按重构后 DOM 修 null `getBoundingClientRect` 崩溃 | 脚本可跑完全部检查并出齐截图，无 null 崩溃；截图目检书架 / 头部 / 底栏正常 | 已完成（`307a042`） |
 | D6 | gs_031 选择器修复 | P1 | 修内联 JS L100 `getComputedStyle` 作用于 null | 脚本可跑完；先核对其覆盖模块与选择器是否仍存在 | 已完成（`019db01`） |
-| D7 | gs_016 PDF 拆分命中判定改 closest / contains | P2 | 消除按钮内 svg / span 子元素导致的误报 | 命中判定由严格 `id===` 改为 `closest('#btnSplit')` / `contains`；真机已确认拆分功能正常，脚本应转绿 | 待开始 |
+| D7 | gs_016 PDF 拆分命中判定改 closest / contains | P2 | 消除按钮内 svg / span 子元素导致的误报 | 命中判定由严格 `id===` 改为 `closest('#btnSplit')` / `contains`；真机已确认拆分功能正常，脚本应转绿 | 已完成（`850acf4`） |
 | D8 | 测试 / 规格文档债 | P3 | 补 README 漏列、刷新规格旧色值注释 | `tests/browser/README.md` 补列 gs_027 / gs_031；`UI_DESIGN_SPEC.md` 正文 B1 前旧 hex 注释统一刷新（色值以 `css/layout.css` 为准） | 待开始 |
 
 > 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，完整失败现象、基线复跑证据、选择器 / 行号、规格核对结论放表后「执行记录」；「状态」列只写简短结论 + 提交 hash，不塞长文。
@@ -106,6 +106,13 @@
 - 改法：GTM 段不实际点击（整页导航会销毁本页上下文、阻断后续数据层），改为不导航的静态验证——卡片 meta=GT、`isGpLiteScore('…gtm')===true`、旧 `.card-source-btn` 确已移除；PNG/PDF 段保留并对 `#readerToolbar` 等加 null 兜底；DOM 交互段与数据层段分别 try/catch 隔离、异常入 `out.errors` 不阻断后续；Python 29 条 assert 改收集式 check（字段 `.get` 兜底、一次跑完打印全部、有 FAIL 才 `sys.exit(1)`；runner 只按 rc 判定），判定语义不变。
 - 验证：360/deep 复跑 rc=0、**31/31 项全 PASS**（`d6-gs_031-after.log`，`errors=[]`）：种子 / 顺序 / 标签 / 格式 / 页数 / hash、5 卡片与封面、PNG（image/1 页、全屏单页、宿主高 800=视口、图宽 1080）、PDF（pdf/2 页、全屏非单页、顶栏 flex/44）、GTM 静态三项，以及数据层五段（noReseed 0/0、reseed 5/5、retry 1/5、existingUser 0/1 且仅用户谱、backup 5→5 名称一致且 afterRestore 0/`done`）全过；fix 提交 `019db01`。
 - **覆盖缺口登记（需用户确认是否另开任务）**：旧脚本曾端到端覆盖「GTM 卡片 → 源码钮 → 阅读器内 GP-lite 按钮」，该路径已随重构移除；现行「点 GTM 卡片 → 整页跳转 `gp-lite/player.html?draft=1` 并加载草稿」的端到端跳转目前**无浏览器脚本覆盖**（gs_022/023/024 均非 GP-lite 专项，GP-lite 引擎另有 65 个单测）。本档不擅自扩范围新增跨页冒烟，是否补一个独立的 gp-lite 跳转 / 草稿加载回归，待用户定夺。
+
+### D7 执行记录（2026-12-14，gs_016 PDF 拆分）
+
+- 现象：基线仅 L263 `toolbar.hit is True` 失败（`{visible:true, hit:false, inViewport:true}`），其余 open/preview/picker 数据全对；L263 失败即中断，out2 整段（拆分建卡 / pdf-lib 页数 / 重开 / 书签 / 进度 / 二次拆分 / 图片隐藏 / 坏 PDF）基线从未执行。
+- 根因核对（`sheet-reader.js` L555-575、L78-91、L981-998、L2584）：`#btnSplit` 在默认 `hidden` 的 `#readerMore` 下拉菜单内，CSS `.reader-more[hidden]{display:none}`（L85）——菜单收起时按钮不参与命中测试、rect 全 0；旧脚本在菜单未展开时用 `elementFromPoint(按钮中心)` 且严格 `btnHit.id==='btnSplit'`，既测不到隐藏菜单项，也未兼容按钮内 `<span class="ti"><svg>` / `<span class="tl">` 子元素；而 L206 `btnSplit.click()` 是 JS 直接派发、绕过可见性，故 modal 照常打开（造成「hit 假失败、功能正常」）。**真机口径③用户本人已确认拆分可点开、可拆分，属测试误报，非产品缺陷。**
+- 改法：①命中判定按真实用户路径——先点 `#btnMore` 展开菜单（等 `!readerMore.hidden` + 180ms 布局），再对 `#btnSplit` 中心 `elementFromPoint`，用 `btnSplit.contains(btnHit)` 兼容 svg/span 子元素；记录 `menuHiddenBefore/menuOpen/rect/hitTag` 诊断；`visible` 拆为「按钮自身 display 非 none」「菜单已展开」「rect 非零且在视口内」三条（修正旧 `getComputedStyle` 对祖先 hidden 仍返回自身 display 的误判）。②修两个启动竞态（复跑中暴露，均为测试脚本健壮性、非产品缺陷）：a. 脚本裸 `indexedDB.open('GuitarShellDB')` 省略 version，全新临时 profile 抢建无 `scores` store 的 version-1 空库，`transaction('scores')` 抛 NotFoundError（首跑 9539）；改用 App `dbService`（`openDB` 固定 version 4 并在 upgrade 建表），并先等 `gs-builtin-samples-seeded==='done'`（App `boot()` 内 `await seedBuiltinSamples()`，main.js L99）再 `clearAllData()+addScore`，避免清空后启动播种又插回样谱。b. Python 端原只等 `shadowRoot`，冷启动慢 / 执行上下文重建时抢在 `initLogic` 同步挂 `this.loadShelf`（L1421）前执行，报 `r.loadShelf is not a function`（9540）；改为轮询等 `typeof el.loadShelf==='function'`（120×250ms=30s，超时明确报错，evaluate 异常容错）。③out1+out2 共 58 条 assert 改收集式 check（`.get` 兜底、一次跑完、有 FAIL 才 `sys.exit(1)`，runner 按 rc 判定），判定语义不变。
+- 验证：320 窄屏（脚本设计宽度，验证弹窗不溢出）复跑 rc=0、**58/58 项全 PASS**（`d7-gs_016-after3.log`，PYEXIT=0）；toolbar 实测 `menuHiddenBefore=true → menuOpen=true`、rect `{left:99,top:189,206×42}`、`hitTag="button#btnSplit.tool-btn"`、hit/inViewport 均 true；out2 首次完整执行全过——建卡 2 条、原谱 3 页 / 拆分卡 2 页、标签沿用 `["练习","待练"]`、`splitHashLength=71`（`hashBlob` 返回 `sha256:`+64hex，file-hash.js L49）、toast「已建卡…2 页」、重开 2 页、书签 1、进度第 2 页、二次拆分 `P2-3 · P1` 1 页、图片谱 `splitDisplay=none`、坏 PDF 报错、最终 4 条。截图 `gs_016_320_split.png`（拆分弹窗：起止 2/2、P2 双预览、范围提示、新卡名、标签、取消/建卡）与 `gs_016_320_picker.png`（选择起始页：当前 P2、1/2/3 选中 2、返回）目检无溢出无重叠；fix 提交 `850acf4`。
 
 ### 开工前检查清单（用户确认开工后再做）
 
