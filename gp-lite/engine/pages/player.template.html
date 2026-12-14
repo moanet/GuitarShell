@@ -57,11 +57,11 @@
     display: flex;
     flex-direction: column;
     overflow: hidden;
-    /* 顶部内边距条与 #topbar 同色，和原生状态栏 surface-deep 连成一体，不留 bg0 台阶 */
-    background: linear-gradient(to bottom,
-      var(--surface-deep) 0,
-      var(--surface-deep) var(--shell-top-pad),
-      transparent var(--shell-top-pad));
+    /* 2026-12-14 UI-2：顶部安全区条与 #topbar / .meta / 原生状态栏统一纯 --bg0，
+       不再铺 --surface-deep 通栏色块（对齐主 App .app-header 配色专项任务3 范式），
+       消除「系统状态栏 → 安全区 → 顶栏 → 功能栏」之间的色差条带；shell 整体 bg0，
+       下半部原本透明处露出的 body 底色也是 --bg0，视觉等价。 */
+    background: var(--bg0);
   }
   #topbar {
     flex: none;
@@ -73,7 +73,9 @@
     margin-left: calc(-1 * var(--shell-pad-x));
     margin-right: calc(-1 * var(--shell-pad-x));
     padding: 0 calc(var(--shell-pad-x) + 2px) 6px;
-    background: var(--surface-deep);
+    /* UI-2：顶栏底色与 shell / .meta / 原生状态栏统一 --bg0；本就无下边框，显式保持（对齐 .app-header） */
+    background: var(--bg0);
+    border-bottom: 0;
   }
   #topbar h1 {
     flex: 1 1 auto;
