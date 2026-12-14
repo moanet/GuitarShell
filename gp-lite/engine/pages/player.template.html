@@ -157,7 +157,9 @@
   }
   #meta-bpm-text {
     display: inline-block;
-    width: 50px;
+    /* 按最长整数 BPM「240 BPM」校准（实测约 4.82em）并留亚像素余量；用 em 随 10/11px 字号缩放。
+       定宽 + 等宽数字保证 84→100 位数变化时 −/+ 不位移；极端小数（加速 ramp）允许文本在框内溢出但不推布局。 */
+    width: 4.9em;
     padding-right: 3px;
     text-align: right;
     font-variant-numeric: tabular-nums;
@@ -197,10 +199,12 @@
     font: inherit;
     font-size: 10px;
     text-align: center;
-    visibility: hidden;
+    /* 未调速时不占位（不再用 visibility 常驻 26px 空槽）；激活由 .is-on 展开。
+       该钮在 −/+ 右侧，显隐不移动 −/+ 自身，仅让 chip 宽度随复位钮展开 / 收起。 */
+    display: none;
     cursor: pointer;
   }
-  .meta-bpm-reset.is-on { visibility: visible; }
+  .meta-bpm-reset.is-on { display: inline-block; }
   .meta-bpm-reset::after {
     content: '';
     position: absolute;
@@ -2215,7 +2219,8 @@ function syncBpmControl() {
   if (metaBpmDown) metaBpmDown.disabled = current <= BPM_MIN;
   if (metaBpmUp) metaBpmUp.disabled = current >= BPM_MAX;
   if (metaBpmReset) {
-    // 用 visibility 占位而不是 display 切换：原速按钮出现/消失不能挤动 −/+ 与相邻 chip
+    // 未激活 display:none 不占空槽（UI-4 紧凑化，调整 0.3.5 的 visibility 常驻占位）；
+    // 复位钮在 −/+ 右侧，显隐不移动 −/+ 自身，仅 chip 宽度随其展开 / 收起、右侧相邻 chip 让位。
     metaBpmReset.classList.toggle('is-on', !resetHidden);
     metaBpmReset.setAttribute('aria-hidden', resetHidden ? 'true' : 'false');
     metaBpmReset.title = `回到曲谱原速 ${bpmText(base)} BPM`;
