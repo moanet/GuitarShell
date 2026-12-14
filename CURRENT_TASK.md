@@ -24,7 +24,7 @@
 | D5 | gs_030 外壳选择器修复 | P1 | 按重构后 DOM 修 null `getBoundingClientRect` 崩溃 | 脚本可跑完全部检查并出齐截图，无 null 崩溃；截图目检书架 / 头部 / 底栏正常 | 已完成（`307a042`） |
 | D6 | gs_031 选择器修复 | P1 | 修内联 JS L100 `getComputedStyle` 作用于 null | 脚本可跑完；先核对其覆盖模块与选择器是否仍存在 | 已完成（`019db01`） |
 | D7 | gs_016 PDF 拆分命中判定改 closest / contains | P2 | 消除按钮内 svg / span 子元素导致的误报 | 命中判定由严格 `id===` 改为 `closest('#btnSplit')` / `contains`；真机已确认拆分功能正常，脚本应转绿 | 已完成（`850acf4`） |
-| D8 | 测试 / 规格文档债 | P3 | 补 README 漏列、刷新规格旧色值注释 | `tests/browser/README.md` 补列 gs_027 / gs_031；`UI_DESIGN_SPEC.md` 正文 B1 前旧 hex 注释统一刷新（色值以 `css/layout.css` 为准） | 待开始 |
+| D8 | 测试 / 规格文档债 | P3 | 补 README 漏列、刷新规格旧色值注释 | `tests/browser/README.md` 补列 gs_027 / gs_031；`UI_DESIGN_SPEC.md` 正文 B1 前旧 hex 注释统一刷新（色值以 `css/layout.css` 为准） | 已完成（README `f76a086`；spec 本地刷新不入库，见 D8 执行记录） |
 
 > 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，完整失败现象、基线复跑证据、选择器 / 行号、规格核对结论放表后「执行记录」；「状态」列只写简短结论 + 提交 hash，不塞长文。
 
@@ -114,9 +114,31 @@
 - 改法：①命中判定按真实用户路径——先点 `#btnMore` 展开菜单（等 `!readerMore.hidden` + 180ms 布局），再对 `#btnSplit` 中心 `elementFromPoint`，用 `btnSplit.contains(btnHit)` 兼容 svg/span 子元素；记录 `menuHiddenBefore/menuOpen/rect/hitTag` 诊断；`visible` 拆为「按钮自身 display 非 none」「菜单已展开」「rect 非零且在视口内」三条（修正旧 `getComputedStyle` 对祖先 hidden 仍返回自身 display 的误判）。②修两个启动竞态（复跑中暴露，均为测试脚本健壮性、非产品缺陷）：a. 脚本裸 `indexedDB.open('GuitarShellDB')` 省略 version，全新临时 profile 抢建无 `scores` store 的 version-1 空库，`transaction('scores')` 抛 NotFoundError（首跑 9539）；改用 App `dbService`（`openDB` 固定 version 4 并在 upgrade 建表），并先等 `gs-builtin-samples-seeded==='done'`（App `boot()` 内 `await seedBuiltinSamples()`，main.js L99）再 `clearAllData()+addScore`，避免清空后启动播种又插回样谱。b. Python 端原只等 `shadowRoot`，冷启动慢 / 执行上下文重建时抢在 `initLogic` 同步挂 `this.loadShelf`（L1421）前执行，报 `r.loadShelf is not a function`（9540）；改为轮询等 `typeof el.loadShelf==='function'`（120×250ms=30s，超时明确报错，evaluate 异常容错）。③out1+out2 共 58 条 assert 改收集式 check（`.get` 兜底、一次跑完、有 FAIL 才 `sys.exit(1)`，runner 按 rc 判定），判定语义不变。
 - 验证：320 窄屏（脚本设计宽度，验证弹窗不溢出）复跑 rc=0、**58/58 项全 PASS**（`d7-gs_016-after3.log`，PYEXIT=0）；toolbar 实测 `menuHiddenBefore=true → menuOpen=true`、rect `{left:99,top:189,206×42}`、`hitTag="button#btnSplit.tool-btn"`、hit/inViewport 均 true；out2 首次完整执行全过——建卡 2 条、原谱 3 页 / 拆分卡 2 页、标签沿用 `["练习","待练"]`、`splitHashLength=71`（`hashBlob` 返回 `sha256:`+64hex，file-hash.js L49）、toast「已建卡…2 页」、重开 2 页、书签 1、进度第 2 页、二次拆分 `P2-3 · P1` 1 页、图片谱 `splitDisplay=none`、坏 PDF 报错、最终 4 条。截图 `gs_016_320_split.png`（拆分弹窗：起止 2/2、P2 双预览、范围提示、新卡名、标签、取消/建卡）与 `gs_016_320_picker.png`（选择起始页：当前 P2、1/2/3 选中 2、返回）目检无溢出无重叠；fix 提交 `850acf4`。
 
+### D8 执行记录（2026-12-14，README 补列 + UI_DESIGN_SPEC 刷新）
+
+- **README（入库，`f76a086` 已 push）**：运行清单补 `gs_027` / `gs_031`；端口表补 gs_027=9371、gs_031=9411，gs_030 默认端口由误写 9399 更正为实际 9410；宽度表补 gs_027/gs_031（均默认 360），明确默认 320 仅 gs_016/018/019/020；gs_029 小节同步为顶栏三段 + `#readerMore` 菜单（28 项）、gs_030 小节同步为单行头部 45 / Tab 11.5·38·600/800 / 抽屉 80vw（17 项）；GS_THEME 表核对无误（仅 gs_020/024/025/026/028/029/030 支持）未改。
+- **spec 范围（用户 2026-12-14「按推荐执行」确认，较 L61「仅刷 hex」扩展）**：遵循 spec L10「token 色值以 `layout.css` 为准、本文不复制 hex」，当前规格章节写死 hex 改为只留 token 名；外壳 / Tab 结论同步到 v0.3.6 B1 已真机验收实现；历史归档章节（§10.2 / §11 / §12 / §13）保留当时 hex 与结论原貌，仅加 B1 后口径指引。改前备份 `%TEMP%\guitarshell\browser-debt\UI_DESIGN_SPEC.before-d8.md`（`docs/` 被 `.gitignore` 忽略，spec 不入库、无 git 兜底）。
+- **spec 改动清单（旧 → 新 / 依据）**：
+  1. 顶部状态行新增 B1 指引（当前口径指向 §3.1/§3.1.1/§3.2，§13 为历史）。
+  2. §0 D1 摘要：Tab「14/500 + 16×2 短横 + F3 居中」→「图标 21×21 + 文字 11.5/600（选中 800）+ 22×3 圆角 2 短杠绝对定位」；外壳 `--surface-deep` → 统一平 `--bg0`；底栏「F2 去顶线」→「B1 任务3 恢复 1px `--line`（用户拍板）」；头部无下边框维持。
+  3. §3.1：头部底色 `--surface-deep`（旧 hex `#181512/#F8F2E8`）→ 平 `--bg0`（不复制 hex；依据 layout.css L213、MainActivity L143-146、sheet-reader.js L96）；下边框段删除「靠 surface-deep 与宿主色差分层 / 与底栏去顶线同一口径 / 调音器 `--bg2→--bg0` 渐变」等过时描述——核实 `var(--bg2)` 全项目仅用于 splash 启动屏与分享钮按压态、调音器宿主无此渐变，改为「同色后靠卡片描边 / 留白 + 底栏顶线分层」。
+  4. §3.1.1：容器 padding `6px 12px calc(6px+safe)` → `8px 12px calc(13px+safe)`（layout.css L263）；「无上边框」→「顶部 1px `--line`」（L266）；底色 `--surface-deep` → `--bg0`（L265）；Tab 整段重写为图标化几何（L269-304：21×21 图标、11.5/600、active 800、`::before` 22×3 / bottom:-11px），删 F3 `order:1` 占位槽与 flex 居中旧述；320 宽删过时「实测各 70px」。
+  5. §3.2 `.filter-bar` 底色 `--surface-deep` → 平 `--bg0`（sheet-reader.js L96，B1 任务3），分层改卡片描边 / 留白。
+  6. §3.3 主题色板删写死 hex（`#171108/#C98F4E`、`#F4F1EA/#5E4032`），改述为 `--bg0` / `--primary` token。
+  7. §5.2 节拍器删一串旧 hex（`#1E1B18/#FCF8F1/#121110/#F3EDE3/#171411/#F7F0E4/#181512/#F8F2E8`）改 token；删「顶栏 `--surface-deep` 与页面保留一档色差」过时结论。
+  8. §6 例外表：`--score-paper` 删 `#171411/#FFFFFF` 改 token（注明 build-player.mjs 注入）；GP-lite `#topbar` 由「与全局头部一致」改为「仍 `--surface-deep`、未随 B1 统一 `--bg0` 的独立页例外」（player.html L245 底色、L229 注释仍写「与原生状态栏 surface-deep 一体」已过时）；`#C8562A` 砖红保留（GP-lite 组件例外色、非 layout.css token 副本、代码未漂移）。
+  9. §7.1 / §10 / §13 各加一句历史归档指引，原值（§10.2 旧 muted `#91867B/#74695D` 与旧对比度、§13 E/F 批验收表 hex / 口径）保留不回溯。
+- **对比度重算（WCAG，新 token，Python）**：深 `--muted #B39A72` 对 `--bg0` 6.95、`--surface-deep` 6.47、`--surface-raised` 5.84、`--bg1` 6.49；浅 `--muted #6C655B` 对 `--bg0` 5.10、`--surface-deep` 5.42、`--surface-raised` / `--bg1` 5.51，均 ≥4.5:1（AA 正文）。
+- **新发现、待用户拍板（本档不改运行时代码、不擅自放宽规格）**：
+  1. **选中 Tab 800 字重 vs §2.2 禁令**：layout.css L294 `.tab-btn.active{font-weight:800}` 为 B1 任务4 已真机验收实现，但 §2.2 L152「禁止新增 800」、§7.1「800 已清零」仍在；已在 §0 D1 与 §3.1.1 标注「按 §0 取准顺序暂以真机效果为准」。待拍板：a) 接受并在 §2.2 给底部 Tab 选中态开明确例外；b) 后续改回 700（改 CSS + 真机复验，另立小档）。
+  2. **浏览器 meta theme-color 遗留**：`js/services/app/theme.js` L12-15 与 `index.html` L9/L24 仍是更老 `#121110/#F3EDE3`，未随 B1 任务5 同步为 `#171108/#F4F1EA`；真机状态栏由原生 `MainActivity` / `ThemeBarsPlugin` 控制（已是新 bg0）不受影响，主要影响浏览器 / PWA 地址栏与 WebView 兜底。建议另立小修复档（改 2 处 meta + 浏览器目检）。
+  3. **GP-lite 播放页顶栏未随 B1 统一**：见上第 8 条，是否对齐 `--bg0` 留待 GP-lite 外壳专项。
+- **验证**：spec 为本地文档不入库、无自动化测试；Grep 复核当前规格章节已无残留旧 hex / 旧口径（仅历史归档 §10.2/§13 与保留例外 `#C8562A`）；对比度 Python 重算如上。README 已随 `f76a086` 提交推送。
+- **D8 结论**：文档债本体完成；D1–D8 任务全部完成，剩最终 27 项矩阵 + `npm run check`（开工清单末项），全绿并经用户本人验收后再把 dev 合 main（不打 tag、不发版）。
+
 ### 开工前检查清单（用户确认开工后再做）
 
 - [x] 确认本档目标版本与是否随版发布（口径 5：不产版本号，D1–D8 验收后 dev 合 main）。
 - [x] 重新跑一次 F6 同套矩阵取最新失败清单（2026-12-14 已重跑，见上「开工基线重跑」；7 债务脚本与 F6 一致，另 gs_027 一次 flaky）。
-- [ ] 每个 D 任务先在 `%TEMP%\guitarshell\browser-debt\` 留复现脚本 / 日志 / 截图，再改 `tests/browser/`（D1 已留 before/after，后续任务照做）。
+- [x] 每个 D 任务先在 `%TEMP%\guitarshell\browser-debt\` 留复现脚本 / 日志 / 截图，再改 `tests/browser/`（D1–D7 留 before/after 日志；D8 为文档债，spec 改前备份 `UI_DESIGN_SPEC.before-d8.md`）。
 - [ ] 全部完成后重跑 27 项矩阵 + `npm run check`，更新本档状态列与执行记录，按规则提交推 dev。
