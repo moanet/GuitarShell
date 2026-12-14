@@ -201,10 +201,10 @@ const settingsCSS = `
   }
   .swatch i { display: block; }
   /* F4：胶囊双色＝背景 bg0（左）+ 主色 primary（右），去掉低频成功绿等多余色；保留描边勾勒与底色接近的背景段 */
-  .swatch-dark i:nth-child(1) { background: #171108; }
-  .swatch-dark i:nth-child(2) { background: #C98F4E; }
-  .swatch-light i:nth-child(1) { background: #F4F1EA; }
-  .swatch-light i:nth-child(2) { background: #5E4032; }
+  .swatch-dark i:nth-child(1) { background: #161412; }
+  .swatch-dark i:nth-child(2) { background: #D29C56; }
+  .swatch-light i:nth-child(1) { background: #F6F3EC; }
+  .swatch-light i:nth-child(2) { background: #A83F16; }
   .theme-copy { min-width: 0; }
   .theme-copy b { display: block; font-size: 12px; line-height: 1.4; color: var(--heading); text-align: center; }
 

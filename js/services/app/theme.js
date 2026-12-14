@@ -10,8 +10,8 @@ export const THEME_LIGHT = 'light';
 export const DEFAULT_THEME = THEME_DEEP;
 
 const META_COLORS = {
-  [THEME_DEEP]: '#171108',
-  [THEME_LIGHT]: '#F4F1EA'
+  [THEME_DEEP]: '#161412',
+  [THEME_LIGHT]: '#F6F3EC'
 };
 
 const FAVICON_PATHS = {

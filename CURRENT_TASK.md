@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.7-dev-theme-neutral-orange
 
-- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`npm run check` + CDP 运行时自检全绿），正在出 dev 包交用户本人真机看核心配色**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
+- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`e286e6d`，`npm run check` + CDP 自检全绿）并经用户本人真机验收通过（2026-12-14「实测可以，继续」）；T4 已完成（元数据 / 外观胶囊 / Android 原生壳 / splash 背景，`npm run check` + Gradle 编译过），T5–T7 推进中**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
 - **基线**：`0.3.7` / `versionCode 158`（2026-12-14 已发布，tag `v0.3.7`，Release `481451815`，asset `879069676`）；当前 `dev` HEAD `95c06af`、工作区干净，`main` 在 `c8e3ffe`。
 - **目标版本**：不预占；默认末位 +1 为 `0.3.8`，构建前按 VERSIONING.md 锁定。本档只出 `apk:dev` 开发包，未获用户本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md)（本地归档，`docs/` 不入库）
@@ -18,10 +18,10 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 立任务书 + 定稿 token 附录 + C2 存档 + 圆盘弧记录 | P0 | 动代码前把拍板口径、权威值、范围边界、验收写清，不依赖 TEMP | 本文件含附录 A/B/C；用户 2026-12-14 确认开工并调整为 dev 包真机验收。 | 已完成（hash 收口回填） |
-| 2 | 全局主题 token 落地（`css/layout.css` 深 / 浅两块，全套 rgb / 派生） | P0 | 深 A、浅 A+LC 全套替换，品牌三色 / 语义色 / 红指针不动 | CDP computed 25 项 token 与附录 A 一致；品牌 / 语义 / 指针不变；`npm run check` 过。 | 已完成（hash 收口回填） |
-| 3 | 12 处主 CTA 按钮去渐变改纯色 `--primary`（8 个文件） | P0 | 主按钮统一纯色，保留其余声明与暖色投影；保留的微渐变不误伤 | 12 处渐变清零、保留微渐变仍在；CDP 可见按钮 `background-image:none` 且底色＝`--primary`；check 守护清单同步。 | 已完成（hash 收口回填） |
-| 4 | 主题元数据 + 外观胶囊 + Android 原生壳 / splash 背景同步 | P1 | meta / manifest / theme.js / 设置胶囊 / 系统栏 / 冷启动 / splash 背景层全部对齐新 bg0 / primary | 三处 meta 色一致；胶囊两段＝新 bg0+primary；Gradle 资源 / Java 编译过；splash 深 / 浅背景无色差（装饰色保留，真机冷启动待验）。 | 待开始 |
+| 1 | 立任务书 + 定稿 token 附录 + C2 存档 + 圆盘弧记录 | P0 | 动代码前把拍板口径、权威值、范围边界、验收写清，不依赖 TEMP | 本文件含附录 A/B/C；用户 2026-12-14 确认开工并调整为 dev 包真机验收。 | 已完成（`8c46c08`） |
+| 2 | 全局主题 token 落地（`css/layout.css` 深 / 浅两块，全套 rgb / 派生） | P0 | 深 A、浅 A+LC 全套替换，品牌三色 / 语义色 / 红指针不动 | CDP computed 25 项 token 与附录 A 一致；品牌 / 语义 / 指针不变；`npm run check` 过；用户真机确认。 | 已完成（`e286e6d`，真机通过） |
+| 3 | 12 处主 CTA 按钮去渐变改纯色 `--primary`（8 个文件） | P0 | 主按钮统一纯色，保留其余声明与暖色投影；保留的微渐变不误伤 | 12 处渐变清零、保留微渐变仍在；CDP 可见按钮 `background-image:none` 且底色＝`--primary`；check 守护清单同步；用户真机确认。 | 已完成（`e286e6d`，真机通过） |
+| 4 | 主题元数据 + 外观胶囊 + Android 原生壳 / splash 背景同步 | P1 | meta / manifest / theme.js / 设置胶囊 / 系统栏 / 冷启动 / splash 背景层全部对齐新 bg0 / primary | 三处 meta 色一致；胶囊两段＝新 bg0+primary；Gradle 资源 / Java 编译过；splash 深 / 浅背景无色差（装饰色保留，真机冷启动待验）。 | 已完成（hash 收口回填） |
 | 5 | 谱面同源最小联动 + 重建 gp-lite | P1 | 深谱纸 / 深 accent 与新 token 同源，重建 player/editor，探针断言同步 | `tab-render-svg.js` dark surface/accent 同步、浅砖红例外保留；gp-lite 单测全过（基线 253）、probe 过；`build:gp-lite` 产物注入新 token；播放页深 / 浅核查无阻断色差。 | 待开始 |
 | 6 | 文档同批同步（UI 规范 / palette / BRAND / CHANGELOG / TASK） | P1 | 规范、色板、品牌表、变更日志、长期手册与代码一致 | UI 规范渐变口径改纯色；palette 对照表 / 对比度 / 资产更新并归档旧 B1 色板；BRAND §3.1 更新；CHANGELOG `[Unreleased]` 三段；TASK 当前阶段 + 圆盘弧待办精简。 | 待开始 |
 | 7 | 回归 + dev 包 + 用户本人真机验收 | P0 | 深 / 浅 × 四 Tab + 320 + 弹层 / 播放页回归通过，出 dev 包交真机 | `check` + 253 单测 + CDP 回归全过；`apk:dev` 出包（code 158、不碰正式版本字段）；明确告知开始真机验收，用户本人通过前不发布。 | 待开始 |
@@ -145,10 +145,12 @@
 - **真机缓存结论**：`js/main.js` L301–327 已内置机制——dev 构建（`BUILD_STAMP` 含 `-dev.`，`isDev=true`）启动即注销全部 SW 并删除全部 Cache Storage；原生壳正式版则不注册 SW（`!isNativeShell()` 才注册）。故 dev APK 覆盖安装无旧 SW 缓存风险，**不改 sw.js 的 `-r3` 后缀**（保持最小改动）；dev 壳版本徽标显示 `dev HHmm`，可用于确认安装的是新包。
 - **gp-lite 单测与产物同步（提交门禁）**：提交前跑 `node --test gp-lite/engine/tests/*.test.mjs` 首跑 252/253，唯一失败 `sheet-u1-tokens.test.mjs` 是「layout.css 单一来源 → player.html 必须由 build-player 注入」一致性断言：T2 改了 layout.css 但未重建产物，player.html 仍为旧 B1 token。跑 `npm run build:gp-lite` 重建 player.html / editor.html 后 **253 项全过**。`gp-lite/player.html`、`editor.html` 是入库生成页（.gitignore 中两行被注释，GitHub Pages 依赖），player.html 已注入新 token（`#161412/#F6F3EC/#D29C56/#A83F16` 等）随本次提交；editor.html 重建后内容与 HEAD 一致（仅 LF/CRLF 行尾 stat 抖动，`git diff` 为空）。player.html 内残留的 1 处 `#171108` 是 `tab-render-svg.js` L33 注释文字（非色值）；其余 `#171108` 均在 T4（index.html meta/防闪、theme.js META_COLORS、settings 胶囊、splash.html）与 T5（tab-render-svg THEMES/注释）范围，本档按节奏不改。
 
+- **真机验收（2026-12-14）**：dev 包 `0.3.7-dev.20261214-2114`（commit `e286e6d`，code 158）经 `adb install -r` 覆盖安装到 ca14b16（23049RAD8C），用户本人真机查看四 Tab + 主按钮后反馈「实测可以，继续」，核心配色方向（深 A 中性暗室金 / 浅 A 中性底 + C1 橙红 / 12 处纯色按钮）确认通过，进入 T4–T7。
+
 ### 任务 4 · 元数据 + 胶囊 + 原生壳
 
-- **验收标准（立项原文）**：待 T4 开工时补。
-- **完成证据**：待开始。
+- **验收标准**：① 三处 meta 色一致（`index.html` 静态 meta + 内联防闪脚本、`theme.js` META_COLORS 运行时权威、`manifest.json` 静态），深 `#161412` / 浅 `#F6F3EC`；② 设置外观胶囊两段＝新 bg0 + primary（深 `#161412/#D29C56`、浅 `#F6F3EC/#A83F16`），主题官方名暂留；③ `MainActivity` 系统栏 / 导航栏 / splash WebView 背景 rgb 与 `styles.xml` 冷启动 windowBackground 同步，Java / 资源编译通过；④ `splash.html` 仅背景层 3 变量（深 `--icon-bg/--bg2 #161412`、`--panel #1E1B18`；浅 `#F6F3EC`、`#FDFBF6`）对齐，蜗牛 / 轨道 / 脉冲 / 光晕 / 文字等品牌装饰色与动画不动；⑤ 真机冷启动 starting window → splash → 主界面无色差台阶（留 T7 出包后用户本人验收）。
+- **完成证据（2026-12-14）**：7 文件 10 处改动——`index.html` L9 meta、L24 防闪；`manifest.json` L9–10；`theme.js` L12–15 META_COLORS；`settings.js` L204–207 胶囊四段；`MainActivity.java` L143–144 系统栏 rgb + 注释、L172–173 splash WebView 背景 + 注释（浅 `rgb(246,243,236)`、深 `rgb(22,20,18)`）；`styles.xml` L20–25 注释 + 两个 windowBackground；`splash.html` 深块 L26–32、浅块 L62–68（仅背景层与注释，装饰色保留）。Grep 全项目旧值（`#171108/#F4F1EA/#211809/#FCFAF4/#C98F4E/#5E4032` 与旧 rgb）在 T4 七个源文件 0 残留（剩余命中仅 CURRENT_TASK / CHANGELOG 历史叙述、T5 待改的 `tab-render-svg.js` / probe 与 gp-lite 构建产物）。`npm run check` 通过（v0.3.7，46 JS，SW 一致）；`gradlew compileReleaseJavaWithJavac processReleaseResources` BUILD SUCCESSFUL（`:app:compileReleaseJavaWithJavac` 重编译、`:app:processReleaseResources` 重处理，仅既有 deprecation 提示）。真机冷启动色差留 T7 完整包由用户本人验收。
 
 ### 任务 5 · 谱面同源 + gp-lite 重建
 

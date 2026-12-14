@@ -17,11 +17,11 @@
 
 
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <!-- 冷启动 starting window 固定为默认深色，对齐 B1 bg0 色 #171108（与 MainActivity 默认主题 deep 一致），
+        <!-- 冷启动 starting window 固定为默认深色，对齐 deep bg0 色 #161412（与 MainActivity 默认主题 deep 一致），
              深色用户冷启动 starting window → splash → 主界面全程同色无台阶。
              静态启动主题无法读取用户存储的主题偏好：浅色用户冷启动首帧仍会先显示该深色 starting window，
              待 MainActivity 读到 gs_theme=light 后由浅色 splash WebView 覆盖（既有机制局限，真机验收留意）。 -->
-        <item name="android:windowBackground">#171108</item>
-        <item name="android:background">#171108</item>
+        <item name="android:windowBackground">#161412</item>
+        <item name="android:background">#161412</item>
     </style>
 </resources>
