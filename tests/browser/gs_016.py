@@ -147,10 +147,22 @@ def main():
         cdp.cmd("Emulation.setDeviceMetricsOverride", {
             "width": WIDTH, "height": 800, "deviceScaleFactor": 1, "mobile": True,
         })
-        for _ in range(80):
-            if cdp.ev("!!document.querySelector('guitar-sheet-reader')?.shadowRoot"):
-                break
+        # 等自定义元素升级且 initLogic 完成（loadShelf 已挂到实例）。仅等 shadowRoot
+        # 会在冷启动慢 / 执行上下文重建时抢在组件初始化前，TEST 里报 loadShelf 不是函数。
+        reader_ready = False
+        for _ in range(120):
+            try:
+                if cdp.ev(
+                    "!!(document.querySelector('guitar-sheet-reader')"
+                    " && typeof document.querySelector('guitar-sheet-reader').loadShelf === 'function')"
+                ):
+                    reader_ready = True
+                    break
+            except Exception:
+                pass
             time.sleep(0.25)
+        if not reader_ready:
+            raise RuntimeError("guitar-sheet-reader 未在 30s 内完成初始化（loadShelf 不可用）")
 
         out1 = cdp.ev(r"""
 (async () => {
@@ -162,18 +174,17 @@ def main():
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
   const pdfBlob = new Blob([bytes], { type: 'application/pdf' });
 
-  const db = await new Promise((res, rej) => {
-    const q = indexedDB.open('GuitarShellDB');
-    q.onsuccess = () => res(q.result);
-    q.onerror = () => rej(q.error);
-  });
-  await new Promise((res, rej) => {
-    const tx = db.transaction('scores', 'readwrite');
-    const s = tx.objectStore('scores');
-    s.clear();
-    s.add({ name: '三页测试.pdf', createdAt: Date.now(), updatedAt: Date.now(),
-      tags: ['练习', '待练'], fileBlob: pdfBlob, fileHash: 'split-fixture' });
-    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  // 用 App 自己的 dbService（openDB 固定 version 4 并在 upgrade 建表），避免裸
+  // indexedDB.open 省略 version 时在全新 profile 抢建无 scores store 的空库（启动竞态
+  // NotFoundError：App boot 的 seedBuiltinSamples 尚未完成 upgrade）。
+  const dbService = (await import('/js/services/storage/db.js')).dbService;
+  // 等 App 启动播种结束（标记 done），避免脚本清空后启动 seed 又把内置样谱插回书架。
+  for (let i = 0; i < 120 && localStorage.getItem('gs-builtin-samples-seeded') !== 'done'; i++) {
+    await sleep(100);
+  }
+  await dbService.clearAllData();
+  await dbService.addScore('三页测试.pdf', pdfBlob, {
+    tags: ['练习', '待练'], fileHash: 'split-fixture'
   });
 
   document.querySelector('.tab-btn[data-target="view-reader"]').click();
@@ -194,13 +205,37 @@ def main():
   await sleep(160);
 
   const btnSplit = sr.querySelector('#btnSplit');
-  const btnRect = btnSplit.getBoundingClientRect();
-  const btnHit = sr.elementFromPoint(btnRect.left + btnRect.width / 2, btnRect.top + btnRect.height / 2);
+  const btnMore = sr.querySelector('#btnMore');
+  const readerMore = sr.querySelector('#readerMore');
   out.pdfReady = r.pdfDoc ? r.pdfDoc.numPages : 0;
+
+  // 拆分入口收在顶栏「更多」下拉菜单（#readerMore 默认 hidden；CSS .reader-more[hidden]{display:none}）。
+  // 按真实用户路径先展开菜单，再测菜单项可见性与命中；命中兼容按钮内 svg/span 子元素。
+  const splitSelfDisplay = getComputedStyle(btnSplit).display;
+  const menuHiddenBefore = readerMore.hidden;
+  btnMore.click();
+  for (let i = 0; i < 30 && readerMore.hidden; i++) await sleep(40);
+  await sleep(180);
+  const menuOpen = !readerMore.hidden;
+  const btnRect = btnSplit.getBoundingClientRect();
+  const cx = btnRect.left + btnRect.width / 2;
+  const cy = btnRect.top + btnRect.height / 2;
+  const btnHit = sr.elementFromPoint(cx, cy);
+  const hitInside = !!btnHit && (btnHit === btnSplit || btnSplit.contains(btnHit));
+  const hitTag = btnHit
+    ? btnHit.tagName.toLowerCase() + (btnHit.id ? '#' + btnHit.id : '')
+      + (typeof btnHit.className === 'string' && btnHit.className ? '.' + btnHit.className.trim().split(/\s+/).join('.') : '')
+    : null;
   out.toolbar = {
-    visible: getComputedStyle(btnSplit).display !== 'none',
-    hit: btnHit?.id === 'btnSplit',
-    inViewport: btnRect.left >= 0 && btnRect.right <= innerWidth
+    selfDisplay: splitSelfDisplay,
+    menuHiddenBefore,
+    menuOpen,
+    rect: { left: Math.round(btnRect.left), top: Math.round(btnRect.top), width: Math.round(btnRect.width), height: Math.round(btnRect.height) },
+    hitTag,
+    hit: hitInside,
+    inViewport: btnRect.width > 0 && btnRect.height > 0
+      && btnRect.left >= 0 && btnRect.right <= innerWidth
+      && btnRect.top >= 0 && btnRect.bottom <= innerHeight
   };
 
   btnSplit.click(); await sleep(120);
@@ -258,36 +293,50 @@ def main():
 })()
 """.replace("__PDF_B64__", pdf_b64))
 
-        assert out1["pdfReady"] == 3, out1
-        assert out1["toolbar"]["visible"] is True, out1
-        assert out1["toolbar"]["hit"] is True, out1
-        assert out1["toolbar"]["inViewport"] is True, out1
-        assert out1["open"]["modal"] is True, out1
-        assert out1["open"]["start"] == "2", out1
-        assert out1["open"]["end"] == "2", out1
-        assert out1["open"]["max"] == "3", out1
-        assert "第 2–2 页" in out1["open"]["hint"], out1
-        assert out1["open"]["error"] is False, out1
-        assert out1["open"]["confirmDisabled"] is False, out1
-        assert out1["open"]["confirmHit"] is True, out1
-        assert out1["open"]["boxWidth"] <= WIDTH, out1
-        assert out1["open"]["boxRight"] <= WIDTH, out1
-        assert out1["open"]["boxOverflow"] is False, out1
-        assert out1["open"]["inputFocused"] is False, out1
-        assert out1["preview"]["startPage"] == "P2", out1
-        assert out1["preview"]["endPage"] == "P2", out1
-        assert out1["preview"]["startRendered"] is True, out1
-        assert out1["preview"]["endRendered"] is True, out1
-        assert out1["preview"]["startEmptyDisplay"] == "none", out1
-        assert out1["preview"]["endEmptyDisplay"] == "none", out1
-        assert out1["preview"]["inViewport"] is True, out1
-        assert out1["picker"]["open"] is True, out1
-        assert out1["picker"]["title"] == "选择起始页", out1
-        assert "P2" in out1["picker"]["current"], out1
-        assert out1["picker"]["count"] == 3, out1
-        assert out1["picker"]["selected"] == "2", out1
-        assert out1["picker"]["gridOverflow"] is False, out1
-        assert out1["picker"]["closed"] is True, out1
+        checks = []
+
+        def check(name, cond, detail=""):
+            checks.append((name, bool(cond), detail))
+
+        print(json.dumps(out1, ensure_ascii=False, indent=2))
+
+        tb = out1.get("toolbar") or {}
+        op = out1.get("open") or {}
+        pv = out1.get("preview") or {}
+        pk = out1.get("picker") or {}
+
+        check("PDF 就绪 3 页", out1.get("pdfReady") == 3, out1.get("pdfReady"))
+        check("拆分钮自身 display 非 none", tb.get("selfDisplay") not in (None, "none"), tb)
+        check("展开前更多菜单为 hidden", tb.get("menuHiddenBefore") is True, tb)
+        check("点更多后菜单展开", tb.get("menuOpen") is True, tb)
+        check("拆分钮在视口内且尺寸非零", tb.get("inViewport") is True, tb)
+        check("拆分钮中心命中自身或子元素", tb.get("hit") is True, tb.get("hitTag"))
+        check("拆分弹窗打开", op.get("modal") is True, op)
+        check("起始页默认当前页 2", op.get("start") == "2", op.get("start"))
+        check("结束页默认当前页 2", op.get("end") == "2", op.get("end"))
+        check("页数上限 max=3", op.get("max") == "3", op.get("max"))
+        check("范围提示含第 2–2 页", "第 2–2 页" in (op.get("hint") or ""), op.get("hint"))
+        check("范围无错误态", op.get("error") is False, op.get("error"))
+        check("确认钮可用", op.get("confirmDisabled") is False, op.get("confirmDisabled"))
+        check("确认钮中心命中", op.get("confirmHit") is True, op.get("confirmHit"))
+        check("弹窗宽度≤320", (op.get("boxWidth") or 0) <= WIDTH, op.get("boxWidth"))
+        check("弹窗右缘≤320", (op.get("boxRight") or 0) <= WIDTH, op.get("boxRight"))
+        check("弹窗无横向溢出", op.get("boxOverflow") is False, op.get("boxOverflow"))
+        check("打开时未自动聚焦输入框", op.get("inputFocused") is False, op.get("inputFocused"))
+        check("预览起始页 P2", pv.get("startPage") == "P2", pv.get("startPage"))
+        check("预览结束页 P2", pv.get("endPage") == "P2", pv.get("endPage"))
+        check("起始预览已渲染", pv.get("startRendered") is True, pv.get("startRendered"))
+        check("结束预览已渲染", pv.get("endRendered") is True, pv.get("endRendered"))
+        check("起始空态隐藏", pv.get("startEmptyDisplay") == "none", pv.get("startEmptyDisplay"))
+        check("结束空态隐藏", pv.get("endEmptyDisplay") == "none", pv.get("endEmptyDisplay"))
+        check("预览在视口内", pv.get("inViewport") is True, pv.get("inViewport"))
+        check("页选择器打开", pk.get("open") is True, pk)
+        check("选择器标题为选择起始页", pk.get("title") == "选择起始页", pk.get("title"))
+        check("选择器当前页含 P2", "P2" in (pk.get("current") or ""), pk.get("current"))
+        check("选择器共 3 页", pk.get("count") == 3, pk.get("count"))
+        check("选择器选中第 2 页", pk.get("selected") == "2", pk.get("selected"))
+        check("选择器网格无溢出", pk.get("gridOverflow") is False, pk.get("gridOverflow"))
+        check("选择器取消后关闭", pk.get("closed") is True, pk.get("closed"))
 
         shot = cdp.cmd("Page.captureScreenshot", {"format": "png"})
         shot_path = Path(os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")) / f"gs_016_{WIDTH}_split.png"
@@ -481,57 +530,57 @@ def main():
 })()
 """)
 
-        if out2["created"]["count"] != 2:
-            print(json.dumps(out2, ensure_ascii=False, indent=2))
-            raise AssertionError("拆分建卡未写入，查看 created 调试信息")
+        print(json.dumps(out2, ensure_ascii=False, indent=2))
 
-        assert out2["zero"]["disabled"] is True, out2
-        assert out2["zero"]["error"] is True, out2
-        assert "起始页必须是" in out2["zero"]["hint"], out2
-        assert out2["over"]["disabled"] is True, out2
-        assert out2["over"]["error"] is True, out2
-        assert "结束页必须是" in out2["over"]["hint"], out2
-        assert out2["reverse"]["disabled"] is False, out2
-        assert out2["reverse"]["error"] is False, out2
-        assert out2["reverse"]["start"] == "2", out2
-        assert out2["reverse"]["end"] == "2", out2
-        assert "第 2–2 页" in out2["reverse"]["hint"], out2
-        assert out2["pickStart"]["start"] == "3", out2
-        assert out2["pickStart"]["end"] == "3", out2
-        assert out2["pickEnd"]["start"] == "1", out2
-        assert out2["pickEnd"]["end"] == "1", out2
-        assert out2["valid"]["disabled"] is False, out2
-        assert out2["valid"]["error"] is False, out2
-        assert out2["valid"]["name"] == "三页测试 · P2-3", out2
-        assert "共 2 页" in out2["valid"]["hint"], out2
+        z = out2.get("zero") or {}
+        ov = out2.get("over") or {}
+        rv = out2.get("reverse") or {}
+        ps = out2.get("pickStart") or {}
+        pe = out2.get("pickEnd") or {}
+        valid = out2.get("valid") or {}
+        created = out2.get("created") or {}
+        pages = created.get("pages") or {}
+        reopen = out2.get("reopen") or {}
+        bookmark = out2.get("bookmark") or {}
+        progress = out2.get("progress") or {}
+        resplit = out2.get("resplit") or {}
+        image = out2.get("image") or {}
+        bad = out2.get("badPdf") or {}
 
-        assert out2["created"]["pages"]["original"] == 3, out2
-        assert out2["created"]["pages"]["split"] == 2, out2
-        assert out2["created"]["originalTags"] == ["练习", "待练"], out2
-        assert out2["created"]["splitTags"] == ["练习", "待练"], out2
-        assert out2["created"]["splitHashLength"] == 71, out2
-        assert "已建卡" in out2["created"]["toast"], out2
-        assert "2 页" in out2["created"]["toast"], out2
-        assert out2["created"]["modalClosed"] is True, out2
+        check("拆分建卡写入 2 条", created.get("count") == 2, created.get("count"))
+        check("非法起始页禁用并报错", z.get("disabled") is True and z.get("error") is True and "起始页必须是" in (z.get("hint") or ""), z)
+        check("超范围结束页禁用并报错", ov.get("disabled") is True and ov.get("error") is True and "结束页必须是" in (ov.get("hint") or ""), ov)
+        check("倒序范围不报错且归一为 2-2", rv.get("disabled") is False and rv.get("error") is False and rv.get("start") == "2" and rv.get("end") == "2" and "第 2–2 页" in (rv.get("hint") or ""), rv)
+        check("选择器选起始页 3", ps.get("start") == "3" and ps.get("end") == "3", ps)
+        check("选择器选结束页 1", pe.get("start") == "1" and pe.get("end") == "1", pe)
+        check("合法范围可建卡且命名 P2-3", valid.get("disabled") is False and valid.get("error") is False and valid.get("name") == "三页测试 · P2-3" and "共 2 页" in (valid.get("hint") or ""), valid)
+        check("原谱 3 页/拆分卡 2 页", pages.get("original") == 3 and pages.get("split") == 2, pages)
+        check("拆分卡沿用原标签", created.get("originalTags") == ["练习", "待练"] and created.get("splitTags") == ["练习", "待练"], created)
+        check("拆分卡哈希长度 71(sha256:)", created.get("splitHashLength") == 71, created.get("splitHashLength"))
+        check("建卡 toast 含已建卡/2 页", "已建卡" in (created.get("toast") or "") and "2 页" in (created.get("toast") or ""), created.get("toast"))
+        check("建卡后弹窗关闭", created.get("modalClosed") is True, created.get("modalClosed"))
+        check("重开拆分卡为 2 页", reopen.get("opened") == 2, reopen)
+        check("重开后拆分钮可见", reopen.get("splitVisible") is True, reopen)
+        check("重开当前名正确", reopen.get("currentName") == "三页测试 · P2-3", reopen.get("currentName"))
+        check("书签新增 1 条", bookmark.get("count") == 1, bookmark)
+        check("阅读进度保存到第 2 页", progress.get("page") == 2 and "已保存" in (progress.get("toast") or ""), progress)
+        check("二次拆分 max=2/默认 2", resplit.get("max") == "2" and resplit.get("start") == "2", resplit)
+        check("二次拆分命名 P2-3 · P1", resplit.get("name") == "三页测试 · P2-3 · P1", resplit.get("name"))
+        check("二次拆分后共 3 条", resplit.get("count") == 3, resplit.get("count"))
+        check("二次拆分卡文件名", resplit.get("createdName") == "三页测试 · P2-3 · P1.pdf", resplit.get("createdName"))
+        check("二次拆分卡 1 页", resplit.get("pageCount") == 1, resplit.get("pageCount"))
+        check("图片谱隐藏拆分钮", image.get("splitDisplay") == "none", image)
+        check("图片谱当前名", image.get("currentName") == "图片测试", image.get("currentName"))
+        check("坏 PDF 拆分报错", bool(bad.get("error")), bad)
+        check("最终库内 4 条", out2.get("finalCount") == 4, out2.get("finalCount"))
 
-        assert out2["reopen"]["opened"] == 2, out2
-        assert out2["reopen"]["splitVisible"] is True, out2
-        assert out2["reopen"]["currentName"] == "三页测试 · P2-3", out2
-        assert out2["bookmark"]["count"] == 1, out2
-        assert out2["progress"]["page"] == 2, out2
-        assert "已保存" in out2["progress"]["toast"], out2
-        assert out2["resplit"]["max"] == "2", out2
-        assert out2["resplit"]["start"] == "2", out2
-        assert out2["resplit"]["name"] == "三页测试 · P2-3 · P1", out2
-        assert out2["resplit"]["count"] == 3, out2
-        assert out2["resplit"]["createdName"] == "三页测试 · P2-3 · P1.pdf", out2
-        assert out2["resplit"]["pageCount"] == 1, out2
-        assert out2["image"]["splitDisplay"] == "none", out2
-        assert out2["image"]["currentName"] == "图片测试", out2
-        assert out2["badPdf"]["error"] != "", out2
-        assert out2["finalCount"] == 4, out2
-
-        print(json.dumps({"open": out1, "flow": out2, "screenshot": str(shot_path), "pickerScreenshot": str(picker_path)}, ensure_ascii=False, indent=2))
+        print(json.dumps({"screenshot": str(shot_path), "pickerScreenshot": str(picker_path)}, ensure_ascii=False, indent=2))
+        for name, ok, detail in checks:
+            print(("[PASS] " if ok else "[FAIL] ") + name + ("" if ok else f" — {json.dumps(detail, ensure_ascii=False)[:300]}"))
+        n_fail = sum(1 for _, ok, _ in checks if not ok)
+        print(f"\n{len(checks) - n_fail}/{len(checks)} 通过")
+        if n_fail:
+            sys.exit(1)
     finally:
         if cdp:
             cdp.close()
