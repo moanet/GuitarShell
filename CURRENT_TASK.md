@@ -1,49 +1,108 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：空闲。`0.3.6` 已于 2026-12-14 发布；上一档「浏览器回归债务清理 D1–D8」完成、经本人验收并 ff 合入 `main`（`c08f1bc`，不发版），任务档已归档本地 `docs/archive/0.3.X/`。下一轮方向待定；已决策待开工项（meta theme-color 小修复、gp-lite 跳转冒烟 gs_032）与待立项专项（GP-lite 外壳统一、横屏双轨 / 连音线）见 [TASK.md](TASK.md) 第 4 节。
-- **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`，Release `480662018`，asset `875716758`）
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（本地归档，`docs/` 不入库）
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；三波推进，当前**待开工**（第 0 波 UI-1 / UI-5 / M1）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
+- **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
+- **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
+- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
+- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节、2026-12-14 用户 UI 反馈与拍板（推进顺序 + 两个拍板点）。
 
-> 本文件是空闲模板：无进行中阶段时保持本骨架；新批次开工先把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，再填头部元信息、本档目标、阶段任务表与口径。`docs/` 下规范与归档仅本机保留、不随 git 同步（见 TASK.md 规则 17），文中 docs 链接只在本机有效。
+> 本档收 5 项 UI 反馈（UI-1~UI-5）+ 2 项已拍板遗留（M1 meta theme-color、T1 gs_032 跨页冒烟）；其中 **UI-2 合并遗留 c 的顶栏部分**（GP-lite 外壳对齐 bg0）。不碰播放 / 音频 / 双轨 / 谱面渲染算法 / 原生壳；横屏双轨 / 连音线专项仍在 TASK.md §4 待立项、不并入。
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+把用户 2026-12-14 提出的 UI 改进与遗留按依赖顺序收口：① 修书架排序下拉二次点击不收回；② GP-lite（gp/gt/cho）顶栏与原生状态栏、meta 行统一 bg0，消除异色条带（=遗留 c 的顶栏部分）；③ 普通阅读器（pdf / 图片 / txt / md）标题栏去细线、去按钮细框并对齐 GP-lite；④ GP-lite 顶部 BPM 条紧凑化（未调速时「原速」不占位）；⑤ 调音器 A4 校准恢复标准卡片；顺带同步 meta theme-color（M1）并补 gs_032 跳转 / 草稿加载冒烟（T1，作为 GP-lite 改动的安全网）。
+
+**推进顺序（用户 2026-12-14 认可）**：第 0 波主 App 小修 `UI-1 / UI-5 / M1`（独立、低风险，浏览器四抽一）→ 第 1 波 GP-lite 专项 `T1`（先铺回归网）→ `UI-2` → `UI-4`（同模板一次 build / 真机）→ 第 2 波 `UI-3`（依赖 UI-2 顶栏定稿，避免对齐未定稿基准返工）。每完成一个任务立即提交推 dev，不攒批量；代码提交同批补 CHANGELOG `[Unreleased]`（TASK 规则 13）；视觉类用户本人真机验收，未明确「发布」不推 main / 不打 tag / 不建 Release。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项 | — | — | — | — |
+| UI-1 | 〔第0波〕书架排序下拉二次点击收回（修 scrim/按钮 toggle 穿透） | P1 | 菜单打开后再点触发钮、点遮罩、选选项都能可靠关闭，不闪关重开 | 深/浅 360×900：三种关闭方式均正常、无重开；`aria-expanded` 与 `hidden` 同步；320 宽不溢出 | 待开工 |
+| UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 待开工 |
+| M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | 3 个代码位置同步为新两套色 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制不受影响 | 待开工 |
+| T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 待开工 |
+| UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 待开工 |
+| UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 待开工 |
+| UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 待开工 |
 
-> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，不写「优化一下」「看着顺」；完整失败现象、证据、选择器 / 行号、规格核对放表后「执行记录」；「状态」列只写简短结论 + 提交 hash。
+> 规则：一行一个可独立验收任务；「验收」列只写一两句可观察现象或关键断言，完整根因 / CDP 断言 / 截图 / 踩坑 / 真机结论放表后「执行记录」；「状态」列只写简短结论 + 提交 hash。
 
 ## 已定口径
 
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+1. **（2026-12-14 立项，顺序）** 不按「先 UI 还是先遗留」二选一：UI-2 与遗留 c 的顶栏部分是同一件事（合并）；M1 极小插队第 0 波；T1 是 GP-lite 改动安全网、置于第 1 波最前；UI-3 依赖 UI-2 定稿、排第 2 波。
+2. **（UI-2/c 顶栏色，用户拍板按建议）** GP-lite 顶部安全区渐变（`player.template.html` L60-64）与 `#topbar`（L66-77，现 `--surface-deep`）统一改 `--bg0`（deep `#171108` / light `#F4F1EA`），与原生状态栏（配色专项任务 5 已同步 bg0，见 `css/layout.css` L210-213 注释）、`.meta` 行、主 App 顶栏连成一体；**顶栏不设下边框**（对齐主 App 口径），靠 meta 胶囊 `--panel`(bg1) 与间距分层；底部 transport 悬浮胶囊（bg1 + border + 圆角 14）是有意的悬浮控件，保持不动。本任务仅覆盖顶栏 / 顶部安全区这一已拍板项；GP-lite 外壳若另有统一项，仍留 TASK.md §4「GP-lite 外壳统一」专项，不在本档扩范围。
+3. **（UI-4 范围，用户拍板按建议）** 先做最小改法：顶部「原速」按钮未激活由 `visibility:hidden`（仍占 26px）改为不占位（`display:none` 或切 `hidden`，与「更多」面板 `.bpm-reset[hidden]{display:none}` 一致），`#meta-bpm-text` 固定宽 50px 按实际内容（tabular-nums）收紧；保留顶部「原速」复位。**不做**「顶部只留数值 + ±、原速 / 精确输入收进更多面板」的彻底重构；真机仍嫌长再另议。
+4. **（UI-3 对齐基准）** 等 UI-2 顶栏色 / 高 / 按钮 / 分隔定稿后再做：`#readerToolbar` 去 `border-bottom`（`sheet-reader.js` L49）、标题栏 `#btnBack/#btnMore`（`.tool-btn.icon-only`，L51-57 / L71）去 `border` 与 `background`、对齐 GP-lite `.icon-btn`（template L225-242：无框透明、44×44、radius12）；底色统一到 UI-2 定稿 token；限定 `#readerToolbar` 作用域，不影响 `.reader-more` 展开行按钮（L86-90 已去框）与 PDF / 图片 / 文本渲染。
+5. **（UI-1 修法）** 复用 `js/services/ui/ui-layer.js` `bindBackdrop`（L109-143）的「pointerdown + pointerup 都在遮罩、click 阶段才关闭」范式，或等价的「本次手势已被遮罩处理则抑制随后按钮 click」标志位；消除 `sortScrim.onpointerdown`（L1577-1580）立即移除遮罩导致 click 穿透到 `sortBtn` 重开（L1573-1576）；不改排序功能、`aria-haspopup/expanded/controls` 与选项逻辑。
+6. **（UI-5 卡片）** 去掉 `.a4-section`（`tuner.js` L207）的 `padding:0;border:none;background:transparent` 归零，恢复 `.sheet-section`（L182：`surface-deep` 底 / `--line` 1px 边 / radius12 / padding9 / gap6）；内部 `.a4-line`（L208-214）在卡片内复核间距与不溢出；不动 A4 算法、`localStorage` 与 440/442 快捷逻辑。
+7. **（M1 三处同步）** 共 3 个代码位置：`js/services/app/theme.js` `META_COLORS`（L12-15）+ 运行时 `setAttribute`（L61）、`index.html` L9 静态 `<meta name="theme-color">`、`index.html` L24 首屏内联脚本三元；deep/light 两套旧色 `#121110/#F3EDE3` 统一替换为 `#171108/#F4F1EA`。`theme.js` 运行时会覆盖静态 meta，漏改则首屏后被旧色覆盖；改后浏览器 / PWA 地址栏目检，真机状态栏由原生 `MainActivity` / `ThemeBarsPlugin` 控制、不受影响。
+8. **（T1 脚本）** 新增 `tests/browser/gs_032.py`（现有最大 gs_031，无 gs_017，顺延 032）；覆盖 `openGpLiteDraft`（`sheet-reader.js` L2534-2543：写 3 个 localStorage key + `URLSearchParams({draft:1,scoreId})` + `appendNativeAppParam` / `appendGpLiteBuildHint` + `location.href` 整页跳 `gp-lite/player.html?draft=1`），播放页读草稿渲染、无 console 错误；整页导航后 CDP 需在同一 target 监听 `frameNavigated` 再 evaluate（参考 gs_016/027/029 的就绪等待加固，避免 flaky）；同步 `tests/browser/README.md` 端口 / 脚本表；GP-lite 引擎另有单测，不重复。
+9. **（版本与发布）** 本档为 `0.3.6` 发布后 dev 累积，不预占版本号；不发版、不打 tag、不建 Release、不构建正式 APK；dev 包仅在用户明确要求时出（`npm run apk:dev`）；正式发布仍需用户本人真机验收 + 当轮明确「发布」，助手 ADB / 截图 / CDP 不算验收。
+10. **（流程与文档）** 每任务完成立即提交推 dev、不攒批；代码提交同批补 `CHANGELOG.md` `[Unreleased]`（规则 13）；任务表保持精简、细节进执行记录；`docs/` 整个 gitignore、归档与 spec 仅本地；本档完成后按规则 15 归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md` 并重建空模板，同时按规则 4 把 TASK.md §4 中已收口的 M1 / T1 / UI-2(c) 待办同次移出（未完成的 GP-lite 外壳其余项、横屏专项保留）。
 
 ## 技术落点
 
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+- `js/components/sheet-reader.js`：UI-1（`.sort-scrim` L144、`.sort-menu` L127-134、`closeSortMenu/openSortMenu` L1546-1558、`sortBtn.onclick` L1573-1576、`sortScrim.onpointerdown` L1577-1580、`trackLayer` L1002-1011）；UI-3（`.toolbar` L49、`.tool-btn` L51-71、`readerHTML` L545-554、`.reader-more` L78-91）；T1 跳转源 `openGpLiteDraft` L2534-2543、调用点 L2564 / L2750。
+- `js/components/tuner.js`：UI-5（`.sheet-section` L182、`.a4-section/.a4-line` L207-221、A4 HTML L358-368、A4 状态 L461-490）。
+- `js/services/app/theme.js` + `index.html`：M1（L12-15 / L61；L9 / L24）。
+- `gp-lite/engine/pages/player.template.html`：UI-2（shell 渐变 L55-65、`#topbar` L66-77、`.meta` L90-106、`<header id="topbar">` L1223-1230）；UI-4（`.meta-bpm*` CSS L148-206、顶部 BPM HTML L1235-1240、更多面板 BPM L1273-1279 与 `.bpm-reset` L860-870）；改后 `npm run build:gp-lite` 生成 `gp-lite/player.html`（产物入库、不手改）。
+- `tests/browser/gs_032.py`（新增）+ `tests/browser/README.md`（登记）：T1。
+- `js/services/ui/ui-layer.js`：`bindBackdrop` L109-143 为 UI-1 范式参考（不改）。
+- `css/layout.css`：仅 token 事实源（deep `--bg0 #171108` / `--surface-deep #221809`，light `#F4F1EA` / `#FBF8F1`；顶栏统一 bg0 注释 L210-213），本档原则上不改，除非真机发现需新增 token。
+
+## 风险与回退
+
+- **UI-1 事件竞争**：修法须同时保住「点外部关闭」「选项选择关闭」「aria 状态」；优先复用 `bindBackdrop` 成熟范式，改完深/浅 + 320 宽 + 真机点按验证；纯前端事件改动，可 git 回退。
+- **UI-2 原生衔接**：浏览器看不到原生状态栏，色带是否消除必须真机 `ca14b16` 目检；只改 GP-lite 模板外壳硬编码色、不动 `layout.css` token 源；`build:gp-lite` 产物 `player.html` 须随代码提交。
+- **UI-3 基准依赖**：必须等 UI-2 顶栏定稿再动，避免对齐后返工；样式限定 `#readerToolbar`，勿波及 `.reader-more` 与内容区。
+- **UI-4 双控件同步**：顶部 meta 胶囊与「更多」面板精确 BPM 是两套控件、状态需同步；改占位方式时核对 JS 同步与 `gp-lite/engine/tests` 单测，不做功能重构。
+- **M1 覆盖顺序**：`theme.js` 运行时 `setAttribute` 会覆盖静态 meta，三处必须同批改，否则首屏后回退旧色。
+- **T1 跨页导航 flaky**：整页跳转后 CDP target 切换需等 `frameNavigated` / 新 target 就绪，参考 gs_016/027/029 启动等待加固；脚本失败先判 flaky 还是真缺陷，不静默 skip。
+- 本档全部为 UI 样式 / 交互、测试脚本与文档改动，无播放 / 音频 / 数据 / 原生壳逻辑变更，回退成本低。
 
 ## 边界
 
-- **发布硬门槛（最高优先级）**：
-  1. 「打包正式版」只等于 `npm run apk:release` 出包 + 把 `dist/GuitarShell-<版本>.apk` 交给用户，**到此为止**；推 `main`、打 tag、建 Release、publish 一步都不许做。
-  2. 出包后必须由用户本人把该包装到真机上实测；助手 adb 安装、截图、日志、自动化测试都不算验收（除非用户当轮明确说「不用再实测」）。
-  3. 用户本人实测通过后，还需要**当轮明确说出「发布 / 发正式版 / 可以发」**；验收通过本身不构成发布授权。
-  4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
-  5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
-- **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
-- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改。
+- **发布硬门槛（最高优先级，沿用模板）**：①「打包正式版」只等于出包 + 交用户，到此为止，推 main / tag / Release 一步不做；②出包后必须用户本人真机实测，助手 ADB / 截图 / CDP 不算验收（除非当轮明确免测）；③用户实测通过 + 当轮明确「发布 / 发正式版 / 可以发」才构成发布授权；④动手前复述版本号 / 验证人 / 发布指令，缺一项停在 dev；⑤发布后 asset 不可替换 / 删除 / 重传，有问题发新版本。
+- **真机协作**：动真机前明确告知「开始」并获同意，结束明确交还；需接管单独请求。
+- **不碰**：播放 / 音频 / 双轨 / 谱面渲染算法 / 原生壳；横屏双轨与连音线专项（TASK §4 待立项）；UI-4 顶部 BPM 彻底重构（除非真机拍板）；UI-3 不重构 reader-more 弹层与 PDF / 图片 / 文本渲染；T1 只加测试、不改产品代码（发现真缺陷另立修复档）。
+- 临时文件 / 截图 / 探针放 `%TEMP%\guitarshell\ui-consistency\`，阶段末清理；`dist/` 只放 APK 与 7z；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改。
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
-- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包。
-- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（基线数以实际运行为准）必须通过。
-- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
+- **第 0 波（UI-1 / UI-5 / M1）**：固定 360×900 / deep 一组（四抽一）；UI-1 交互补深/浅 + 320 边界，UI-5 深/浅设置弹层，M1 浏览器 / PWA 地址栏目检；视觉项建议用户真机过一眼。
+- **第 1 波（T1 / UI-2 / UI-4）**：`npm run build:gp-lite` + `node --test gp-lite/engine/tests/*.test.mjs` + `gs_032.py` 跑通 + 393dp 样张（顶栏衔接、BPM 条、meta 横滑）；UI-2 / UI-4 真机 `ca14b16` 验收（状态栏→顶栏→meta 色带、BPM 观感），助手验收不算。
+- **第 2 波（UI-3）**：393dp 样张覆盖 pdf / 图片 / txt / md 四类 + 深/浅 + 真机目检。
+- 提交前 `npm run check`（含 check-workspace）必须通过；每任务立即推 dev；CHANGELOG `[Unreleased]` 同批；本档全部完成并经用户验收后，按用户指令决定是否 ff 合 main（不默认合），归档为本地 `docs/archive/0.3.X/` 并重建空模板。
+
+## 执行记录
+
+> 随任务完成追加：每个任务一个 `### 任务 ID` 小节，写根因、改动、CDP / 截图证据、提交 hash、真机结论；任务表只留摘要与 hash。
+
+### 任务 UI-1：排序下拉二次点击收回
+
+（待执行：根因 / 改动 / CDP 断言 / 截图 / 提交 hash）
+
+### 任务 UI-5：A4 校准卡片化
+
+（待执行）
+
+### 任务 M1：meta theme-color 同步
+
+（待执行）
+
+### 任务 T1：gs_032 跨页冒烟
+
+（待执行）
+
+### 任务 UI-2：GP-lite 顶栏统一 bg0
+
+（待执行）
+
+### 任务 UI-4：BPM 条紧凑化
+
+（待执行）
+
+### 任务 UI-3：普通阅读器标题栏对齐
+
+（待执行）
