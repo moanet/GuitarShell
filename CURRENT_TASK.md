@@ -21,7 +21,7 @@
 | D2 | gs_026 调音器布局 / 仪表断言对齐新规格 | P1 | 对齐「设置沉底左下 + 流式仪表」新布局，可选补 F7 居中断言 | 设置键左下 72×44、开始调音留 `.action-row` 居中；仪表按流式布局重写旧几何断言；可选加「0.0 Hz 小数点居中」断言 | 已完成（`6bb0fb0`） |
 | D3 | gs_028 记录页模块间距期望改 12 | P2 | 对齐卡片化「模块间距统一 12」新规格 | 间距期望由旧值改为 12.0，脚本 rc=0 | 已完成（`90a5b9d`） |
 | D4 | gs_029 阅读器工具栏规格 / 断言同步 | P1 | 顶栏 `#readerToolbar`（44/8/40）与 `#readerMore` 更多菜单口径一致，修选择器 null 崩溃 | 先核对 `UI_DESIGN_SPEC.md` L338 旧五段规格与实现谁滞后并同步；断言对齐顶栏 + 更多菜单；脚本不再 `parameter is not of type 'Element'` 崩溃 | 已完成（`62e6cc6`） |
-| D5 | gs_030 外壳选择器修复 | P1 | 按重构后 DOM 修 null `getBoundingClientRect` 崩溃 | 脚本可跑完全部检查并出齐截图，无 null 崩溃；截图目检书架 / 头部 / 底栏正常 | 待开始 |
+| D5 | gs_030 外壳选择器修复 | P1 | 按重构后 DOM 修 null `getBoundingClientRect` 崩溃 | 脚本可跑完全部检查并出齐截图，无 null 崩溃；截图目检书架 / 头部 / 底栏正常 | 已完成（`307a042`） |
 | D6 | gs_031 选择器修复 | P1 | 修内联 JS L100 `getComputedStyle` 作用于 null | 脚本可跑完；先核对其覆盖模块与选择器是否仍存在 | 待开始 |
 | D7 | gs_016 PDF 拆分命中判定改 closest / contains | P2 | 消除按钮内 svg / span 子元素导致的误报 | 命中判定由严格 `id===` 改为 `closest('#btnSplit')` / `contains`；真机已确认拆分功能正常，脚本应转绿 | 待开始 |
 | D8 | 测试 / 规格文档债 | P3 | 补 README 漏列、刷新规格旧色值注释 | `tests/browser/README.md` 补列 gs_027 / gs_031；`UI_DESIGN_SPEC.md` 正文 B1 前旧 hex 注释统一刷新（色值以 `css/layout.css` 为准） | 待开始 |
@@ -91,6 +91,13 @@
 - 规格核对：`UI_DESIGN_SPEC.md` L338/L283/L411/L480 等仍是旧「五段等分 46 / 标签 11」；实现（`sheet-reader.js` L545-576、L49-91、L2584-2609）与真机口径③均为新结构——顶栏 `#readerToolbar` 三段（返回 / 谱名 / 更多，44 高、左右 8、图标钮 40 视觉 / `::after` 补 44 热区、纯图标无标签），五段动作收进 `#readerMore` 下拉菜单（TXT 显打卡/存进度；非文本加书签、PDF 再加拆分、GP-lite 谱加播放）。**规格滞后、非产品缺陷**；本地 spec 已同步 L191/L283/L304/L338/L411/L480/L481（`docs/` 被 `.gitignore` 忽略，不入库）。
 - 改法：重写测量/断言为顶栏几何 + 三段位置 + 热区图标、菜单收起→展开（aria-expanded）→贴合/右对齐→TXT 显隐（恰 2 项）→菜单行样式（42/9/row/图标18/标签13）→再点收起闭环；所有选择器 null 兜底；浮动组按实际由 4 个改 3 个（+/−/禅定锁，进入即全屏、无独立全屏钮）；保留翻页/缩放/迷你节拍器/进度条/Toast/溢出/无异常断言。PDF 专属的书签/拆分显隐由 gs_016 拆分用例覆盖，本脚本保持 TXT 主场景，不重复注入 PDF。
 - 验证：360/deep 复跑 rc=0、**28 项全 PASS**（`d4-gs_029-after.log`），截图 `gs_029_360_deep_reader.png` 目检顶栏三段与浮动组正常；fix 提交 `62e6cc6`。
+
+### D5 执行记录（2026-12-14，gs_030 外壳）
+
+- 现象：基线在 L121 选 `.brand-icon` 后对 null 调 `getBoundingClientRect` 崩溃（`parameter 1 is not of type 'Element'`），后续头部 / Tab / 抽屉断言全丢，仅出 drawer/header 两张截图；截图目检书架 / 头部 / 底栏视觉正常，属外壳重构后选择器与几何断言滞后。
+- 规格核对（`index.html` L39-87、`css/layout.css` L206-311、`js/components/settings.js` L48-156/L240-339、`js/main.js` L131-142）：①品牌图标 W6 改内联 SVG，实际类名 `.brand-mark`（26×26），旧 `.brand-icon` 仅剩遗留 CSS、DOM 无元素；②Tab 已从头部移到底部 `.app-tabbar`，头部只剩单行 `.brand`（实测高 45＝padding 9×2＋最高子项设置钮 27），旧「头部两行 91.2」过时；③底栏 Tab 实际 `font-size:11.5px`、普通 weight 600、active 经后定义 `.tab-btn.active` 覆盖为 800（旧断言 14px / active700 过时），按钮内容高约 37.8（旧 37±2 仍成立），文案包在 `.tab-label` span（直接取 button.textContent 会混入换行缩进空白）；④版本胶囊 23.6 高 / 11px、设置钮视觉 27 / `::after inset -9` 热区约 45、抽屉宽 80vw≤360（360 视口实测 288）/ 左上圆角 0、h2 20、close 32 / `::after -6`、`.fold-head/.act::after inset -2px 0`、`.cloud-field input` 高 44、`.body` padding 12 均与旧断言一致，仅补 null 兜底。
+- 改法：`.brand-icon`→`.brand-mark`；cs/rect/hit 全量 null 兜底（hit 判空、contains 可选链）；头部断言改为「单行约 45±3 且头部内无 .tab-btn」＋「底栏 Tab 在头部下方」两条；Tab 断言对齐 11.5px / 高 38±2 / active800·普通600，文案改取 `.tab-label`；抽屉 shadowRoot 缺失时记 FAIL 并 return（不再被外层 catch 吞成一条「脚本完成」）；`::after` inset 改分别断言 top/bottom（规避 shorthand 序列化差异）；Python 截图关闭抽屉加可选链。
+- 验证：360/deep 复跑 rc=0、**17 项全 PASS**（`d5-gs_030-after.log`），实测 headerH=45.0、Tab 37.8/11.5px/800·600、抽屉 288.0/圆角 0、close 32、input 44；截图 `gs_030_360_deep_drawer.png`（抽屉四折叠卡＋关于卡）与 `gs_030_360_deep_header.png`（单行头部＋五示例谱两列书架＋底部四 Tab）目检正常；fix 提交 `307a042`。
 
 ### 开工前检查清单（用户确认开工后再做）
 
