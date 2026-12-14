@@ -256,11 +256,27 @@ def main():
         const srRect = $('openSettings').getBoundingClientRect();
         const stRect = $('btnToggle').getBoundingClientRect();
         const cRect = container.getBoundingClientRect();
+        const cStyle = getComputedStyle(container);
+        const bottomArea = sr.querySelector('.bottom-area');
+        const baStyle = bottomArea ? getComputedStyle(bottomArea) : null;
+        const padLeft = parseFloat(cStyle.paddingLeft) || 0;
+        const padBottom = parseFloat(cStyle.paddingBottom) || 0;
+        const baMarginBottom = baStyle ? (parseFloat(baStyle.marginBottom) || 0) : 0;
+        const srCy = srRect.top + srRect.height / 2;
+        const stCy = stRect.top + stRect.height / 2;
         return {
           settingsText: $('openSettings').textContent.trim(),
-          settingsCenterY: Math.round(srRect.top + srRect.height / 2),
-          startCenterY: Math.round(stRect.top + stRect.height / 2),
+          settingsCenterY: Math.round(srCy),
+          startCenterY: Math.round(stCy),
           startCenterOffset: Math.round(Math.abs((stRect.left + stRect.width / 2) - (cRect.left + cRect.width / 2))),
+          containerLeft: Math.round(cRect.left),
+          containerBottom: Math.round(cRect.bottom),
+          settingsLeftAligned: Math.abs(srRect.left - (cRect.left + padLeft)) <= 2,
+          settingsLeftGap: Math.round(srRect.left - (cRect.left + padLeft)),
+          settingsBottomGap: Math.round(cRect.bottom - srRect.bottom),
+          settingsBottomGapExpected: Math.round(padBottom + baMarginBottom),
+          settingsStartGap: Math.round(srRect.top - stRect.bottom),
+          separationY: Math.round(srCy - stCy),
         };
       })(),
       autoLines: (() => {
@@ -269,13 +285,45 @@ def main():
         range.selectNodeContents(auto);
         return range.getClientRects().length;
       })(),
+      flow: (() => {
+        const disp = sr.querySelector('.display-area').getBoundingClientRect();
+        const meter = sr.querySelector('.meter-wrap').getBoundingClientRect();
+        const cents = sr.querySelector('.cents-wrap').getBoundingClientRect();
+        const vh = window.innerHeight;
+        return {
+          displayBottom: Math.round(disp.bottom),
+          meterTop: Math.round(meter.top),
+          meterBottom: Math.round(meter.bottom),
+          centsTop: Math.round(cents.top),
+          meterAfterDisplay: meter.top >= disp.bottom - 2,
+          meterBeforeCents: meter.bottom <= cents.top + 2,
+          meterInViewport: meter.top >= 0 && meter.bottom <= vh,
+        };
+      })(),
+      freqDot: (() => {
+        const fn = $('freqNum');
+        const tn = fn && fn.firstChild;
+        if (!tn || tn.nodeType !== 3 || tn.textContent.length < 2) return { ok: false, text: fn ? fn.textContent : '' };
+        const range = document.createRange();
+        range.setStart(tn, 1);
+        range.setEnd(tn, 2);
+        const b = range.getBoundingClientRect();
+        const cx = b.left + b.width / 2;
+        const screenCx = window.innerWidth / 2;
+        return {
+          ok: b.width > 0,
+          text: tn.textContent,
+          dotCenterX: Math.round(cx * 10) / 10,
+          screenCenterX: Math.round(screenCx * 10) / 10,
+          offset: Math.round(Math.abs(cx - screenCx) * 10) / 10,
+        };
+      })(),
     },
   };
 
   state.layout.screenCenter = Math.round(window.innerHeight / 2);
   state.layout.meterCenterOffset = Math.round(Math.abs(state.layout.meter['center'] - state.layout.screenCenter));
   state.layout.settingsLeftOfStart = state.layout.settingsRect.left < state.layout.startRect.left;
-  state.layout.actionsSameRow = Math.abs(state.layout.actions.settingsCenterY - state.layout.actions.startCenterY) <= 2;
   const topPadding = parseFloat(getComputedStyle(container).paddingTop);
   state.layout.topPadding = topPadding;
   state.layout.headOffset = state.layout.headTop - state.layout.containerTop;
@@ -465,13 +513,15 @@ def main():
         check("调弦名放大到 19px", out["layout"]["headFont"] == "19px", out["layout"]["headFont"])
         check("调音器主界面字号收口", out["layout"]["settingsFont"] == "14px" and out["layout"]["settingsWeight"] == "700" and out["layout"]["stringNumFont"] == "10px" and out["layout"]["centsLabelFont"] == "10px" and out["layout"]["a4Font"] == "14px", str({k: out["layout"][k] for k in ("settingsFont", "settingsWeight", "stringNumFont", "centsLabelFont", "a4Font")}))
         check("Hz 读数 20 / 600，单位 11", out["layout"]["freqFont"] == "20px" and out["layout"]["freqWeight"] == "600" and out["layout"]["freqUnitFont"] == "11px" and out["layout"]["freqNumber"] == "0.0", str({k: out["layout"][k] for k in ("freqFont", "freqWeight", "freqUnitFont", "freqNumber")}))
+        check("初始 0.0 小数点落在屏幕中轴（F7 隐形占位）", out["layout"]["freqDot"].get("ok") and out["layout"]["freqDot"]["offset"] <= 2, str(out["layout"]["freqDot"]))
         check("读数区不纵向溢出", not out["layout"]["displayOverflow"], f"{out['layout']['displayHeight']}")
         check("弦位按钮 44 高 / 14 圆角", out["layout"]["stringHeight"] == 44 and out["layout"]["stringRadius"] == "14px", f"{out['layout']['stringHeight']} / {out['layout']['stringRadius']}")
         check("设置按钮与节拍器同尺寸", out["layout"]["settingsRect"]["width"] == 72 and out["layout"]["settingsRect"]["height"] == 44 and out["layout"]["actions"]["settingsText"] == "设置", f"{out['layout']['settingsRect']} / {out['layout']['actions']['settingsText']}")
-        check("设置按钮位于开始调音左侧", out["layout"]["settingsLeftOfStart"] and out["layout"]["actionsSameRow"], f"{out['layout']['settingsRect']} / {out['layout']['startRect']}")
+        check("设置键沉到左下并与开始按钮垂直分离（不再同行）", out["layout"]["actions"]["settingsLeftAligned"] and out["layout"]["actions"]["settingsStartGap"] >= 40, f"左对齐差 {out['layout']['actions']['settingsLeftGap']}px / 开始底→设置顶间隙 {out['layout']['actions']['settingsStartGap']}px / 中心距 {out['layout']['actions']['separationY']}px / {out['layout']['settingsRect']} vs {out['layout']['startRect']}")
+        check("设置键贴近容器底部（.bottom-area 沉底）", abs(out["layout"]["actions"]["settingsBottomGap"] - out["layout"]["actions"]["settingsBottomGapExpected"]) <= 2, f"实测 {out['layout']['actions']['settingsBottomGap']} / 期望 {out['layout']['actions']['settingsBottomGapExpected']}（padding-bottom + margin-bottom）")
         check("开始调音缩窄并水平居中", 140 <= out["layout"]["startRect"]["width"] <= 150 and out["layout"]["actions"]["startCenterOffset"] <= 2, f"{out['layout']['startRect']} / 偏移 {out['layout']['actions']['startCenterOffset']}")
         check("读数区固定高度", 150 <= out["layout"]["displayHeight"] <= 222, out["layout"]["displayHeight"])
-        check("仪表盘回到视觉中心", out["layout"]["meterCenterOffset"] <= 12, f"仪表中心 {out['layout']['meter']['center']} / 屏幕中心 {out['layout']['screenCenter']}")
+        check("仪表按规格顺序位于读数区与频差条之间且在视口内", out["layout"]["flow"]["meterAfterDisplay"] and out["layout"]["flow"]["meterBeforeCents"] and out["layout"]["flow"]["meterInViewport"], str(out["layout"]["flow"]))
         check("按钮组紧跟弦位行", 11 <= out["layout"]["spacing"]["stringsToActions"] <= 13 and out["layout"]["bottomGap"] >= 150, f"间距={out['layout']['spacing']['stringsToActions']} 底距={out['layout']['bottomGap']}")
         check("按钮组与音分到弦位间距一致", abs(out["layout"]["spacing"]["stringsToActions"] - out["layout"]["spacing"]["centsToStrings"]) <= 1, str(out["layout"]["spacing"]))
         check("删除静态提示文案", out["layout"]["live"]["text"] == "", str(out["layout"]["live"]))
