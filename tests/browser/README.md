@@ -29,6 +29,7 @@ python tests/browser/gs_028.py
 python tests/browser/gs_029.py
 python tests/browser/gs_030.py
 python tests/browser/gs_031.py
+python tests/browser/gs_032.py
 ```
 
 脚本会：
@@ -41,8 +42,8 @@ python tests/browser/gs_031.py
 
 - `GS_BROWSER`：浏览器可执行文件路径。
 - `GS_BASE_URL`：默认 `http://127.0.0.1:8123/`。
-- `GS_CDP_PORT`：`gs_015.py` 默认 `9351`，`gs_016.py` 默认 `9352`，`gs_018.py` 默认 `9353`，`gs_019.py` 默认 `9354`，`gs_020.py` 默认 `9355`，`gs_021.py` 默认 `9356`，`gs_022.py` 默认 `9357`，`gs_023.py` 默认 `9395`，`gs_024.py` 默认 `9367`，`gs_025.py` 默认 `9368`，`gs_026.py` 默认 `9369`，`gs_027.py` 默认 `9371`，`gs_028.py` 默认 `9372`，`gs_029.py` 默认 `9398`，`gs_030.py` 默认 `9410`，`gs_031.py` 默认 `9411`。
-- `GS_WIDTH`：`gs_016.py` / `gs_018.py` / `gs_019.py` / `gs_020.py` / `gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` 视口宽度；`gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` 默认 `360`，其余（`gs_016` / `gs_018` / `gs_019` / `gs_020`）默认 `320`；可复跑另一宽度。
+- `GS_CDP_PORT`：`gs_015.py` 默认 `9351`，`gs_016.py` 默认 `9352`，`gs_018.py` 默认 `9353`，`gs_019.py` 默认 `9354`，`gs_020.py` 默认 `9355`，`gs_021.py` 默认 `9356`，`gs_022.py` 默认 `9357`，`gs_023.py` 默认 `9395`，`gs_024.py` 默认 `9367`，`gs_025.py` 默认 `9368`，`gs_026.py` 默认 `9369`，`gs_027.py` 默认 `9371`，`gs_028.py` 默认 `9372`，`gs_029.py` 默认 `9398`，`gs_030.py` 默认 `9410`，`gs_031.py` 默认 `9411`，`gs_032.py` 默认 `9412`。
+- `GS_WIDTH`：`gs_016.py` / `gs_018.py` / `gs_019.py` / `gs_020.py` / `gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` / `gs_032.py` 视口宽度；`gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` / `gs_032.py` 默认 `360`，其余（`gs_016` / `gs_018` / `gs_019` / `gs_020`）默认 `320`；可复跑另一宽度。
 - `GS_THEME`：`gs_020.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_028.py` / `gs_029.py` / `gs_030.py`，`deep`（默认）或 `light`，用于检查两套主题下的设置卡片 / 书架 / BPM 圆盘 / 调音设置 / 练习记录 / 阅读器 / 全局外壳。
 
 ## 回归范围
@@ -213,8 +214,15 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 
 - 内置 5 份样谱（GTM / CHO / TXT / PDF / PNG）首次启动播种：顺序、标签、格式、页数、`fileHash` 与封面正确；重复启动不重复插入（`gs-builtin-samples-seeded=done`）。
 - 书架 5 张卡片 meta 与「示例」标签、封面加载；PNG 单页全屏、PDF 多页全屏且顶栏高 44、宿主高度等于视口。
-- GTM 卡片 meta 为 `GT`、`isGpLiteScore` 识别为真，旧 `.card-source-btn` 已移除（点卡片直接整页跳 `gp-lite/player.html`；该整页跳转的端到端冒烟目前无脚本覆盖，见 CURRENT_TASK D6 记录）。
+- GTM 卡片 meta 为 `GT`、`isGpLiteScore` 识别为真，旧 `.card-source-btn` 已移除（点卡片直接整页跳 `gp-lite/player.html`；该整页跳转的端到端冒烟由 `gs_032.py` 覆盖）。
 - 数据层状态机：已播种后删除不补、清播种标记后重现 5 份、播种中断只补缺的 1 份、老用户库非空不塞样谱、备份 5 份与恢复后 5 份名称一致且不重复。
 - 默认 360 宽；31 项 check 收集式断言，运行期无异常。
+
+`gs_032.py`：
+
+- 跨页冒烟（补 D6 缺口）：清空首次播种后注入仓库内 `first-study.gtm` / `chordpro-8bars.cho` 两份 fixture，书架卡片主点击走 `openGpLiteDraft`，断言整页跳 `gp-lite/player.html?draft=1`、`scoreId` 与卡片 id 一致、浏览器直跑不带 `app=1` / `v=`。
+- 播放页读草稿：localStorage 三键 `gs-gp-lite-source/name/format` 与注入文本 / 文件名 / 格式一致；GTM 进入 `tab` 模式且解析出多小节、CHO 进入 `chordpro` 模式，标题非空。
+- 同 target 轮询 `location.href` 与 `window.__m1.state()` 等新文档就绪（导航瞬间执行上下文销毁，用容错探针），`Page.addScriptToEvaluateOnNewDocument` 跨页收集未捕获异常；返回书架后 IndexedDB 持久化、CHO 二次跳转同样通过。
+- 默认 360×900；26 项 check 收集式断言，运行期无未捕获脚本异常。
 
 CI 只做 Python 语法编译；浏览器交互需要本机浏览器，仍在本地执行。
