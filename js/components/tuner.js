@@ -131,7 +131,7 @@ const tunerCSS = `
   .btn-toggle:focus { outline: none !important; }
   .btn-toggle:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
   .btn-toggle:active { outline: none !important; }
-  .btn-toggle.start { background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.18); }
+  .btn-toggle.start { background: var(--primary); color: var(--on-primary); box-shadow: 0 6px 16px rgba(var(--primary-rgb), 0.18); }
   .btn-toggle.stop { background: var(--danger); color: var(--on-danger); box-shadow: 0 6px 20px rgba(var(--danger-rgb), 0.28); }
   .btn-toggle:active { transform: scale(0.95); }
 
@@ -244,7 +244,7 @@ const tunerCSS = `
   .editor-actions button { flex: 1; padding: 11px 10px; border-radius: 9px; border: 1px solid var(--line-strong); font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
   .btn-reset { background: var(--surface-hover); color: var(--txt); }
   /* 选择器带上 .editor-actions，确保胜过「.editor-actions button」的 1px 边框 */
-  .editor-actions .btn-save { background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); border: 0; padding: 12px 11px; }
+  .editor-actions .btn-save { background: var(--primary); color: var(--on-primary); border: 0; padding: 12px 11px; }
 
   /* 自定义调弦音高选择：应用内底部弹层，替代原生 select */
   .note-picker-mask { position: absolute; inset: 0; z-index: 600; display: flex; align-items: flex-end; justify-content: center; background: rgba(var(--shadow-rgb), 0.56); opacity: 0; pointer-events: none; transition: opacity 0.18s; }

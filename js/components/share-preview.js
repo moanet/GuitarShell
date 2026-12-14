@@ -132,7 +132,7 @@ const previewCSS = `
   }
   .btn.primary {
     flex: 2; border: none;
-    background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary);
+    background: var(--primary); color: var(--on-primary);
   }
   .btn.secondary {
     flex: 1; border: 1px solid var(--line-strong); background: transparent; color: var(--txt);

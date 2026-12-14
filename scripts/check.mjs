@@ -76,15 +76,46 @@ for (const rel of jsFiles) {
   if (!sw.includes(swPath)) fail(`sw.js 缓存清单缺少 ${rel}`);
 }
 
-// 暖金渐变主按钮不允许画边框：1px 边框会被填成渐变末端色，顶边出现一条深色描边
-const gradientButtons = [
+// 主 App 主 CTA 按钮（2026-12-14 配色重构）：统一纯色 --primary，不再用 accent→primary 纵向渐变。
+// 清单覆盖主 App 全部 12 处主 CTA（8 个文件）；守护“不得回退为 linear-gradient”且背景必须是 var(--primary)。
+// 边框：纯色按钮不允许画可见 solid 边框（border:0 / border:none 放行；块内未声明则继承基类，跳过）。
+const solidPrimaryButtons = [
+  ['js/components/app-dialog.js', '.btn.confirm'],
+  ['js/components/metronome.js', '.play-in-knob'],
+  ['js/components/practice-log.js', '.btn-submit'],
+  ['js/components/settings.js', '.act.primary'],
+  ['js/components/share-bg-crop.js', '.btn.primary'],
+  ['js/components/share-preview.js', '.btn.primary'],
+  ['js/components/tuner.js', '.btn-toggle.start'],
+  ['js/components/tuner.js', '.editor-actions .btn-save'],
   ['js/components/sheet-reader.js', '.import-btn'],
   ['js/components/sheet-reader.js', '.empty-action.primary'],
   ['js/components/sheet-reader.js', '.mm-btn'],
-  ['js/components/practice-log.js', '.btn-submit'],
-  ['js/components/metronome.js', '.play-in-knob'],
-  ['js/components/settings.js', '.act.primary'],
-  ['js/components/tuner.js', '.editor-actions .btn-save'],
+  ['js/components/sheet-reader.js', '.modal-btn.confirm'],
+];
+for (const [rel, selector] of solidPrimaryButtons) {
+  const src = read(rel);
+  const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const m = src.match(new RegExp(esc + '\\s*\\{([^}]*)\\}'));
+  if (!m) {
+    fail(`${rel} 找不到主 CTA 按钮选择器 ${selector}`);
+    continue;
+  }
+  const body = m[1];
+  if (/linear-gradient\s*\(/.test(body)) {
+    fail(`${selector}（${rel}）主 CTA 已改纯色 --primary，不应再出现 linear-gradient`);
+  }
+  if (!/background(?:-image)?\s*:\s*[^;}]*var\(--primary\)/.test(body)) {
+    fail(`${selector}（${rel}）主 CTA 背景应为纯色 var(--primary)`);
+  }
+  const borderM = body.match(/(?:^|[;\s])border\s*:\s*([^;}]+)/);
+  if (borderM && /\d+(?:\.\d+)?px\s+solid/.test(borderM[1])) {
+    fail(`${selector}（${rel}）主 CTA 不应画可见 solid 边框`);
+  }
+}
+
+// gp-lite 播放页主按钮本档保留渐变（留待「GP-lite 外壳统一」专项），继续守护其 180deg 渐变 + border:0
+const gradientButtons = [
   ['gp-lite/engine/pages/player.template.html', '.play-btn'],
 ];
 for (const [rel, selector] of gradientButtons) {

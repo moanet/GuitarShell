@@ -43,7 +43,7 @@ const dialogCSS = `
   .footer { display: flex; gap: 10px; margin-top: 2px; }
   .btn { flex: 1; padding: 12px; border-radius: 9px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; }
   .btn.cancel { background: var(--line-strong); color: var(--txt); }
-  .btn.confirm { background: linear-gradient(180deg, var(--accent), var(--primary)); color: var(--on-primary); }
+  .btn.confirm { background: var(--primary); color: var(--on-primary); }
   .btn.danger { background: var(--danger); color: var(--on-danger); }
   .btn:disabled { opacity: .55; cursor: not-allowed; }
   .btn:focus-visible, .extra:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
