@@ -13,7 +13,8 @@
     "cap:sync": "npm run www && cap sync android",
     "apk:debug": "node scripts/build-apk.mjs debug",
     "apk:dev": "node scripts/build-apk.mjs dev",
-    "apk:release": "node scripts/build-apk.mjs"
+    "apk:release": "node scripts/build-apk.mjs",
+    "regress:ui": "node scripts/regress-ui-cdp.mjs"
   },
   "dependencies": {
     "@capacitor/android": "6.2.3",

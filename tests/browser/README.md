@@ -226,3 +226,7 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 - 默认 360×900；26 项 check 收集式断言，运行期无未捕获脚本异常。
 
 CI 只做 Python 语法编译；浏览器交互需要本机浏览器，仍在本地执行。
+
+## Node 综合 UI 回归（可选）
+
+`scripts/regress-ui-cdp.mjs`（`npm run regress:ui`）是 Node CDP 综合套件，覆盖 360×900 深 / 浅 × 四 Tab + 排序下拉 / 全局设置抽屉 / 调音器设置三弹层，以及 320×720 深 / 浅边界；与上述 Python 单场景脚本互补。它不自启服务，需先在仓库根起 `python -m http.server 8123` 与 `--remote-debugging-port=9422` 的 Edge headless（启动命令、环境变量与跨 shadow 同名 id 等坑见脚本头注释）。
