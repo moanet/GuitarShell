@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；下一步第 1 波 UI-2 → UI-4（GP-lite 顶栏 / BPM，需真机验收）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；**UI-2 代码已完成**（`5245482`，CDP 深/浅 18/18，待真机目检）；下一步 UI-4（BPM 紧凑化）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
 - **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
 - **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
@@ -22,7 +22,7 @@
 | UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 已完成（`e968949`，待真机目检） |
 | M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | theme.js 常量 + index.html 静态/内联 meta + manifest 同步为 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制 | 已完成（`b5ba141`，浏览器/PWA 目检待用户） |
 | T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 已完成（`f4967a5`，26/26） |
-| UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 待开工 |
+| UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 代码已完成（`5245482`，待真机目检） |
 | UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 待开工 |
 | UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 待开工 |
 
@@ -126,7 +126,13 @@
 
 ### 任务 UI-2：GP-lite 顶栏统一 bg0
 
-（待执行）
+- **现象 / 根因**：打开 gp/gt/cho 后播放页顶部标题栏（`#topbar`）与其上方系统状态栏、下方 `.meta` 功能行底色不一致，像一根异色带。gp-lite 是独立页面（`gp-lite/player.html` 由 `player.template.html` 构建，token 从根 `css/layout.css` 注入），其 `.shell` 顶部安全区内边距条用 `linear-gradient(--surface-deep → --surface-deep → transparent)`、`#topbar` 用 `background:var(--surface-deep)`（深 `#221809` / 浅 `#FBF8F1`），而 `.meta` 透明、露出 body 的 `--bg0`（深 `#171108` / 浅 `#F4F1EA`），于是 `#topbar`（surface-deep）与 `.meta`（bg0）之间、以及原生状态栏（`MainActivity.applyThemeSystemBars` 已设为纯 `--bg0`）与安全区条（surface-deep）之间各有一道色差。
+- **方案（对齐主 App 已定稿范式）**：复刻 2026-12-13 配色专项任务 3 主 App `.app-header` 的处理——顶栏 / 宿主统一纯 `--bg0`、不用 `--surface-deep` 通栏色块、顶栏无下边框（`css/layout.css` L210-214）。只改 `gp-lite/engine/pages/player.template.html` 两处 CSS：① `.shell` 顶部渐变改为 `background:var(--bg0)`（shell 整体 bg0，下半部原本透明处露出的 body 也是 bg0，视觉等价）；② `#topbar` 背景 `--surface-deep` → `--bg0` 并显式 `border-bottom:0`（本就无边框，显式保持）。`.meta` 本就透明无需改；`.icon-btn` 本就 `border:0;background:transparent` 无需改；底部 `.toolbar` 悬浮 / 卡片控制条与各 `.meta-chip` 胶囊是有意的控件分层，不动。
+- **原生侧事实**：真机状态栏 / 导航栏颜色由 `MainActivity.java` L141-146 `applyThemeSystemBars` 按存储主题设为 `#171108` / `#F4F1EA`（与 `--bg0` 一致，注释「任务5」），运行时由 `ThemeBarsPlugin` 同步；项目无 `@capacitor/status-bar` 插件。WebView 经 `applyWebViewInsets` 用 topMargin 避让状态栏，故真机上「原生状态栏(bg0) → WebView 顶部 shell 安全区(bg0) → `#topbar`(bg0) → `.meta`(透明 bg0)」整条同色。gp-lite 独立页 `<head>` 无 `meta theme-color`（真机状态栏不依赖它；浏览器直跑地址栏着色若需另立小项，本任务不扩范围）。
+- **构建**：`npm run build:gp-lite` 重新生成 `gp-lite/player.html`（698065 字节，仅对应两处 CSS 改动，diff 14 行）；`editor.html` 被 build 重写但内容 0 差异（LF/CRLF stat 假修改），已 `git checkout` 还原、不入库。
+- **CDP 自检（助手侧，不算真机验收）**：临时脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui2.py`（不入库），393×852、deep/light 双主题、直接打开内置 `first-study.gtm` 样本（无 draft），18/18 PASS：deep 下 body/shell/`#topbar` computed background 均 `rgb(23,17,8)`、light 均 `rgb(244,241,234)`；`shell.backgroundImage=none`（渐变已移除）；`#topbar border-bottom-width=0px/style=none`；`.meta` 背景 `rgba(0,0,0,0)` 透明露出 shell bg0；无未捕获异常。顶部 200px @2x 截图 `ui2_deep_top.png` / `ui2_light_top.png` 目检：标题栏 → BPM / 调号 / 拍号等 meta 行连续同色、无色带，返回 / 更多图标与标题布局正常，chips 与 transport 卡片分层保留。
+- **提交**：`5245482`（template + player.html + CHANGELOG `[Unreleased]` 修复条；pre-commit `npm run check` 通过；已推 dev `be4ab79..5245482`）。
+- **真机结论**：待用户本人在 ca14b16 真机目检「状态栏 → 安全区 → 顶栏 → meta」是否还有色带（助手 CDP / 截图不算验收）；验收通过前保持 dev 版号、不发版。
 
 ### 任务 UI-4：BPM 条紧凑化
 
