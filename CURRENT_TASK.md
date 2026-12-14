@@ -1,7 +1,7 @@
 # CURRENT_TASK
 
-- **状态**：空闲。`0.3.7` 为当前已发布稳定版；上一档「主题中性橙配色重构（T1–T7）」已完成、经用户本人真机验收通过（dev 包 `0.3.7-dev.20261214-2159` / `c689157`），详细任务档已归档本地 [docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md](docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md)（完整证据留档，`docs/` 不入库），将随下一稳定版 `0.3.8` 发布，发布后回填本头部 tag / Release / 版本提交。下一轮方向待定；待立项专项（GP-lite 外壳统一剩余项、横屏双轨 / 连音线）见 [TASK.md](TASK.md) 第 4 节。
-- **基线**：`0.3.7` / `versionCode 158`（2026-12-14 已发布，tag `v0.3.7`，Release `481451815`，asset `879069676`）；下一稳定版 `0.3.8` / `versionCode 159`（发布后回填）。
+- **状态**：空闲。`0.3.8` 为当前已发布稳定版（2026-12-14，tag `v0.3.8`，Release `481799802`）；上一档「主题中性橙配色重构（T1–T7）」已随 `0.3.8` 发布并经用户本人真机验收通过（dev 包 `0.3.7-dev.20261214-2159` / `c689157`），详细任务档已归档本地 [docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md](docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md)（完整证据留档，`docs/` 不入库）。下一轮方向待定；待立项专项（GP-lite 外壳统一剩余项、横屏双轨 / 连音线）见 [TASK.md](TASK.md) 第 4 节。
+- **基线**：`0.3.8` / `versionCode 159`（2026-12-14 已发布，tag `v0.3.8`，Release `481799802`，asset `880153668`）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md](docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md)（本地归档，`docs/` 不入库）
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 
