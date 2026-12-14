@@ -17,7 +17,7 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| D1 | gs_025 版本号断言动态化 | P2 | 不再硬编码 `v0.1.27`，随当前版本 | 断言改读 `package.json` / `version.js` 当前版本；脚本 rc=0、圆盘几何断言不变 | 待开始 |
+| D1 | gs_025 版本号断言动态化 | P2 | 不再硬编码 `v0.1.27`，随当前版本 | 断言改读 `package.json` / `version.js` 当前版本；脚本 rc=0、圆盘几何断言不变 | 已完成（`b76e3b6`） |
 | D2 | gs_026 调音器布局 / 仪表断言对齐新规格 | P1 | 对齐「设置沉底左下 + 流式仪表」新布局，可选补 F7 居中断言 | 设置键左下 72×44、开始调音留 `.action-row` 居中；仪表按流式布局重写旧几何断言；可选加「0.0 Hz 小数点居中」断言 | 待开始 |
 | D3 | gs_028 记录页模块间距期望改 12 | P2 | 对齐卡片化「模块间距统一 12」新规格 | 间距期望由旧值改为 12.0，脚本 rc=0 | 待开始 |
 | D4 | gs_029 阅读器工具栏规格 / 断言同步 | P1 | 顶栏 `#readerToolbar`（44/8/40）与 `#readerMore` 更多菜单口径一致，修选择器 null 崩溃 | 先核对 `UI_DESIGN_SPEC.md` L338 旧五段规格与实现谁滞后并同步；断言对齐顶栏 + 更多菜单；脚本不再 `parameter is not of type 'Element'` 崩溃 | 待开始 |
@@ -60,9 +60,21 @@
 - `tests/browser/README.md` 运行清单漏列 `gs_027`（F4 色板）与 `gs_031`（外壳），需补。
 - `UI_DESIGN_SPEC.md` 正文若干 hex 注释仍是 B1 重构前旧 token 举例值（如 §3.1 头部 `#181512/#F8F2E8`、§5.2 节拍器 `#1E1B18/#121110/#F3EDE3` 等），属配色档遗留文档债；色值以 `css/layout.css` 为准，本档统一刷新注释（不改规格结论）。
 
+### 开工基线重跑（2026-12-14，HEAD `5e315cc`）
+
+- 用 F6 runner 副本（`%TEMP%\guitarshell\browser-debt\run_f6_baseline.py`，OUT 改到 `browser-debt\baseline\`，不覆盖原始 F6 证据）重跑 27 项：**13 PASS / 14 FAIL**；7 个债务脚本在 default/light360/320 组合上的失败分布与 F6 一致，default 段已逐脚本提取到 `browser-debt\dN-*-before.log`。
+- 新增一项 `default/gs_027` FAIL（F6 时 PASS）：崩溃在脚本截图阶段 L310 单行 ev（`guitar-settings.shadowRoot` 瞬时为 null，24.9s；异常退出致 stdout 块缓冲丢失）；单独复跑 gs_027 50/50 PASS、`w320deep/gs_027` 亦 PASS，定性为串行高负载 flaky，**不在 D1–D8 范围**，最终全量重点观察，若稳定复现再单独排查。
+- 基线后残留 Edge / http.server 进程已确认清空。
+
+### D1 执行记录（2026-12-14，gs_025 版本断言动态化）
+
+- 现象：gs_025 仅版本断言失败（硬编码 `v0.1.27` vs 页面实测 `v0.3.6`），圆盘 anchors / 单调采样 / 中心 ± 步进 / 标签像素 / 溢出等几何断言全过（`d1-gs_025-before.log`）。
+- 改法：`gs_025.py` 顶部读 `package.json` 的 `version`（`split("-")[0]`）得 `EXPECT_VERSION`，断言改 `== f"v{EXPECT_VERSION}"`，与 gs_026 L36 同范式；未动任何几何断言。
+- 验证：360×900/deep 复跑 rc=0、7 条 PASS 全过（`d1-gs_025-after.log`）；fix 提交 `b76e3b6`。
+
 ### 开工前检查清单（用户确认开工后再做）
 
-- [ ] 确认本档目标版本与是否随版发布（口径 5）。
-- [ ] 重新跑一次 F6 同套矩阵取最新失败清单（代码已演进到发布提交 `e4205fd`；运行时代码与 `b77abf1` 相同，其后仅 CHANGELOG / 版本字段 / 文档，部分脚本可能已被后续提交影响）。
-- [ ] 每个 D 任务先在 `%TEMP%\guitarshell\browser-debt\` 留复现脚本 / 日志 / 截图，再改 `tests/browser/`。
+- [x] 确认本档目标版本与是否随版发布（口径 5：不产版本号，D1–D8 验收后 dev 合 main）。
+- [x] 重新跑一次 F6 同套矩阵取最新失败清单（2026-12-14 已重跑，见上「开工基线重跑」；7 债务脚本与 F6 一致，另 gs_027 一次 flaky）。
+- [ ] 每个 D 任务先在 `%TEMP%\guitarshell\browser-debt\` 留复现脚本 / 日志 / 截图，再改 `tests/browser/`（D1 已留 before/after，后续任务照做）。
 - [ ] 全部完成后重跑 27 项矩阵 + `npm run check`，更新本档状态列与执行记录，按规则提交推 dev。
