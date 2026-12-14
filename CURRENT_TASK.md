@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；下一步第 1 波 T1（gs_032 冒烟）→ UI-2 → UI-4。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；**第 0 波已完成**——UI-1（`40ed590`）、UI-5（`e968949`）、M1（`b5ba141`）均已提交推 dev 并通过 CDP 验证，视觉 / 地址栏待用户真机与浏览器 / PWA 目检；**T1 已完成**（`f4967a5`，gs_032 跨页冒烟 26/26）；下一步第 1 波 UI-2 → UI-4（GP-lite 顶栏 / BPM，需真机验收）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
 - **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
 - **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
@@ -21,7 +21,7 @@
 | UI-1 | 〔第0波〕书架排序下拉二次点击收回（修 scrim/按钮 toggle 穿透） | P1 | 菜单打开后再点触发钮、点遮罩、选选项都能可靠关闭，不闪关重开 | 深/浅 360×900：三种关闭方式均正常、无重开；`aria-expanded` 与 `hidden` 同步；320 宽不溢出 | 已完成（`40ed590`，待真机目检） |
 | UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 已完成（`e968949`，待真机目检） |
 | M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | theme.js 常量 + index.html 静态/内联 meta + manifest 同步为 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制 | 已完成（`b5ba141`，浏览器/PWA 目检待用户） |
-| T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 待开工 |
+| T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 已完成（`f4967a5`，26/26） |
 | UI-2 | 〔第1波〕GP-lite 顶栏/安全区统一 bg0（合并遗留 c 顶栏部分） | P1 | gp/gt/cho 顶栏与原生状态栏、meta 行同色，无色带 | `build:gp-lite` 后真机：状态栏→安全区→`#topbar`→meta 无明显色带、顶栏无下边框；深/浅 + 393dp 样张 | 待开工 |
 | UI-4 | 〔第1波〕GP-lite 顶部 BPM 条紧凑化（最小改法） | P2 | 未调速时「原速」不占位，整条更短不拥挤 | 未调整无「原速」空位、文本宽度贴合；调速后「原速」出现可复位；与「更多」面板 BPM 状态同步；gp-lite 单测过 | 待开工 |
 | UI-3 | 〔第2波〕普通阅读器标题栏对齐 GP-lite（去细线/去按钮框） | P2 | pdf/图片/txt/md 标题栏与 GP-lite 同款干净样式 | `#readerToolbar` 去下边框、返回/更多 icon-only 去框去底，底色与 UI-2 定稿一致；393dp 四类格式样张 + 真机目检 | 待开工 |
@@ -116,7 +116,13 @@
 
 ### 任务 T1：gs_032 跨页冒烟
 
-（待执行）
+- **目标（补 D6 缺口）**：gs_031 刻意不点 GTM 卡（整页跳转销毁本页上下文、阻断其数据层断言），「书架 GTM/CHO 卡 → `openGpLiteDraft` → 整页跳 `gp-lite/player.html?draft=1` → 播放页读草稿渲染」这条跨页链路此前无自动化覆盖；本任务新增独立 Python CDP 回归 `tests/browser/gs_032.py`（编号顺延 gs_031，默认 CDP 端口 9412、360×900），**只加测试、不改产品代码**。
+- **方案**：沿用 gs_031 自包含 CDP 框架（自动探测 Edge/Chrome、起 `http.server 8123`、独立临时 profile、收集式 check），增强三处：① `Page.enable` + `Page.addScriptToEvaluateOnNewDocument` 在每个新文档 document_start 注入错误收集器，跨页后读 player 页未捕获 error / unhandledrejection（资源 404 等无 message 错误单独记录、不判失败）；② 整页导航在同一 page target 内、WS 不断，导航瞬间旧执行上下文销毁，用 `ev_safe` 容错轮询 `location.href` 与 `window.__m1.state()` 等新文档就绪（等价等 `Page.frameNavigated` 后的就绪窗口，参考 gs_029 轮询加固）；③ 数据用仓库内已被 `gp-lite/bench/probe-v3-05.mjs` 验证的 fixture（`gp-lite/songs/first-study.gtm`、`gp-lite/samples/chordpro-8bars.cho`），先等首次播种 5 份完成再清空、注入 2 份，避免播种竞态与同名干扰。
+- **覆盖断言（26 项全过）**：书架 2 卡、meta `GT`/`CHO`、id 生成；点 GTM 卡 → URL `gp-lite/player.html?draft=1`、`scoreId` 与卡 id 一致、浏览器直跑不带 `app=1`/`v=`（源码 `BUILD_STAMP` 为空，`appendGpLiteBuildHint` 不加参）；localStorage 三键 `gs-gp-lite-source/name/format` 与注入文本 / 文件名 / 格式完全一致；GTM 进 `tab` 模式、`measures=8`、标题「晨光练习曲」、8 系统；`Page.navigate` 回根后 IndexedDB 持久化仍 2 卡；点 CHO 卡同样 draft 跳转 + scoreId 透传，进 `chordpro` 模式、标题「八小节弹唱骨架」；两段 player 均无未捕获脚本异常。
+- **踩坑**：① 首跑 24/26，两个 FAIL 均为测试自身类型比较——IndexedDB 自增 id 经 JS 返回为数字 `6/7`，而 `URLSearchParams.get` 恒为字符串 `"6"/"7"`，Python `6=="6"` 为假（值其实一致）；在注入脚本 `findId` 统一 `String(...)` 后一处同时修好 GTM/CHO 两条。② 修复后连续第二次启动 headless Edge 曾在 `wait_app` 超时（探针返回 false、40s 内 shadowRoot 未出现），诊断确认 8123/9412 均无监听、无残留进程，干净重跑即 26/26，定性为连续启动环境抖动（与 UI-1 验证时同款），非脚本 / 产品缺陷；脚本对导航中 context 销毁已容错，若后续复现再按 gs_029 范式加详细探针 / 导航重试。
+- **README**：`tests/browser/README.md` 同步——运行命令加 gs_032、端口表加 `9412`、GS_WIDTH 默认 360 列表加 gs_032（不接 GS_THEME，与 gs_031 一致固定默认主题）、覆盖清单新增 `gs_032.py` 段，并把 gs_031 段「整页跳转端到端冒烟目前无脚本覆盖」更新为「由 `gs_032.py` 覆盖」。
+- **提交**：`f4967a5`（新增 `tests/browser/gs_032.py` + README；纯测试基建，按 gs_031 `019db01` 惯例不进 CHANGELOG；pre-commit `npm run check` 通过；已推 dev `491a717..f4967a5`）。
+- **真机结论**：不适用——纯浏览器 CDP 自动化回归，不涉及原生壳 / 视觉 / 音频，无需用户真机验收；作为后续 UI-2 / UI-4 改动的跨页安全网。
 
 ### 任务 UI-2：GP-lite 顶栏统一 bg0
 
