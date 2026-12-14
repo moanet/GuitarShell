@@ -199,7 +199,7 @@ TEST = r"""
     const headRect = listHead.getBoundingClientRect();
 
     check('趋势置顶', trendRect.top < formRect.top && formRect.top < headRect.top, `${trendRect.top.toFixed(0)}/${formRect.top.toFixed(0)}/${headRect.top.toFixed(0)}`);
-    check('趋势与记录练习相邻', Math.abs(formRect.top - trendRect.bottom) < 2, `${(formRect.top - trendRect.bottom).toFixed(1)}`);
+    check('趋势与记录练习卡片间距 12', Math.abs((formRect.top - trendRect.bottom) - 12) <= 2, `${(formRect.top - trendRect.bottom).toFixed(1)}`);
     check('记录练习与列表相邻', Math.abs(headRect.top - formRect.bottom) < 2, `${(headRect.top - formRect.bottom).toFixed(1)}`);
     check('记录练习与列表是两个独立块', formBox !== listHead && !formBox.contains(listHead) && !listHead.contains(formBox), '');
     check('趋势默认收起', trendBox.classList.contains('collapsed') && trendToggle.getAttribute('aria-expanded') === 'false', '');
