@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.6-dev-ui-consistency
 
-- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；三波推进，当前**待开工**（第 0 波 UI-1 / UI-5 / M1）。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
+- **状态**：2026-12-14 立项建档（承接 v0.3.6 发布后用户提出的 5 项 UI 改进 + 2 项已拍板遗留）；三波推进，第 0 波进行中——UI-1 已完成（`40ed590`，真实触摸 CDP 红绿对照通过，待真机目检），剩 UI-5 / M1。每任务完成立即提交推 dev；视觉类最终由用户本人真机验收，未验收不发版。
 - **基线**：`0.3.6` / `versionCode 157`（2026-12-14 已发布，tag `v0.3.6`=`e4205fd`，Release `480662018`）；建档前 dev HEAD `3270e56`（dev/main/origin 四 ref 一致，D1–D8 归档重建提交）。
 - **目标版本**：不预占（0.3.6 已发布，本档为其后 dev 累积；达到规划节点再按 VERSIONING.md 定 0.3.7 / 0.4.0）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-browser-regression-debt.md)（D1–D8 浏览器回归债务，2026-12-14 归档本地、合 main `c08f1bc`；docs 不入库）。
@@ -18,7 +18,7 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| UI-1 | 〔第0波〕书架排序下拉二次点击收回（修 scrim/按钮 toggle 穿透） | P1 | 菜单打开后再点触发钮、点遮罩、选选项都能可靠关闭，不闪关重开 | 深/浅 360×900：三种关闭方式均正常、无重开；`aria-expanded` 与 `hidden` 同步；320 宽不溢出 | 待开工 |
+| UI-1 | 〔第0波〕书架排序下拉二次点击收回（修 scrim/按钮 toggle 穿透） | P1 | 菜单打开后再点触发钮、点遮罩、选选项都能可靠关闭，不闪关重开 | 深/浅 360×900：三种关闭方式均正常、无重开；`aria-expanded` 与 `hidden` 同步；320 宽不溢出 | 已完成（`40ed590`，待真机目检） |
 | UI-5 | 〔第0波〕调音器设置 A4 校准恢复标准卡片 | P2 | A4 区块与相邻设置项同款卡片（底/边/圆角/内边距） | 深/浅设置弹层 A4 与相邻 `.sheet-section` 视觉一致；步进器 + 440/442 chip 不溢出、功能不变 | 待开工 |
 | M1 | 〔第0波〕meta theme-color 同步新 bg0（遗留 b） | P2 | 浏览器/PWA 地址栏色与 App bg0 一致 | 3 个代码位置同步为新两套色 `#171108/#F4F1EA`；浏览器/PWA 目检；真机状态栏由原生控制不受影响 | 待开工 |
 | T1 | 〔第1波前置〕补 gs_032 gp-lite 跳转/草稿加载冒烟（遗留③） | P1 | 书架 GTM 卡 → GP-lite 草稿播放页整页跳转与渲染有自动化回归 | 新增 `tests/browser/gs_032.py` 可独立跑通：写 localStorage + 跳 `player.html?draft=1` + 读草稿渲染无报错；README 列入口 | 待开工 |
@@ -81,7 +81,16 @@
 
 ### 任务 UI-1：排序下拉二次点击收回
 
-（待执行：根因 / 改动 / CDP 断言 / 截图 / 提交 hash）
+- **根因**：菜单打开时全屏 `#sortScrim`（fixed inset:0、z-81）盖在 static 的 `#sortBtn` 之上；旧代码 `sortScrim.onpointerdown` 在 pointerdown 阶段立即 `preventDefault()+closeSortMenu()` 隐藏遮罩，触摸场景浏览器随后补发的兼容 click 穿透到刚露出的 `#sortBtn`，其 onclick 见 `sortMenu.hidden===true` 又调 `openSortMenu()`，表现为闪关重开（鼠标合成事件因 pointerdown `preventDefault` 严格抑制后续兼容 click 而不复现；真机触摸必现）。
+- **改动**：`js/components/sheet-reader.js` L1577-1579 删去 `sortScrim.onpointerdown` 块，改用项目统一的 `bindBackdrop(sortScrim, closeSortMenu)`（`js/services/ui/ui-layer.js` L109-143：pointerdown/pointerup 都落在遮罩、且 click target===mask 时才在 click 阶段关闭），整个手势期间遮罩保持为 click 目标，从根因消除穿透；排序功能、`aria-*`、选项逻辑不变。diff +3/−4。
+- **CDP 证据（360×900/mobile/deep，真实 Input 事件；脚本 `%TEMP%\guitarshell\ui-consistency\verify_ui1.py`，临时不入库）**：
+  - 旧代码 + 真实 touch：C 场景「菜单打开后再点触发钮中心 (304,75)」在 50/250/750ms 采样均为 `menuHidden=False / expanded=true`（稳定重开），C FAIL、退出码 1，与真机现象一致；B2 证明打开时按钮中心经 `shadowRoot.elementFromPoint` 命中 `#sortScrim`。
+  - 修复后 + 真实 touch：C 三采样点均 `hidden=True / expanded=false` 稳定关闭；A/B/D/E/F/G 共 14 项全 PASS（含点空白遮罩不穿透进阅读器、oldest/name 选项选择后文案与 `aria-selected` 同步、运行期无异常），退出码 0。
+  - 修复后 + CDP 鼠标：14 项全 PASS（鼠标路径本就不复现，作无回归对照）。
+  - 踩坑：触摸 GREEN 前两次在页面就绪阶段偶发 `state not ready`（连续启动 headless Edge 的环境抖动，非代码问题——同份代码鼠标通过、清理残留进程并干净重跑后触摸全过）。
+- **截图**：`%TEMP%\guitarshell\ui-consistency\shots\ui1_1_open.png`（菜单展开、按钮中心被 scrim 覆盖）、`ui1_2_closed_reclick.png`（再点后稳定关闭）。
+- **提交**：`40ed590`（代码 + CHANGELOG `[Unreleased]` 修复条目；pre-commit `npm run check` 通过；已推 dev `f11838e..40ed590`）。
+- **真机结论**：待用户本人真机点按验收（助手 CDP/截图不算）；通过前保持 dev 版号。
 
 ### 任务 UI-5：A4 校准卡片化
 
