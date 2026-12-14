@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.7-dev-theme-neutral-orange
 
-- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`e286e6d`，`npm run check` + CDP 自检全绿）并经用户本人真机验收通过（2026-12-14「实测可以，继续」）；T4 已完成（`7d06de4`，元数据 / 胶囊 / 原生壳 / splash，check + Gradle 编译过）；T5 已完成（谱面同源 + gp-lite 重建，253 单测 + probe-v4-03 过），T6–T7 推进中**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
+- **状态**：**2026-12-14 立项并经用户确认开工；T2/T3 已完成（`e286e6d`，`npm run check` + CDP 自检全绿）并经用户本人真机验收通过（2026-12-14「实测可以，继续」）；T4 已完成（`7d06de4`，元数据 / 胶囊 / 原生壳 / splash，check + Gradle 编译过）；T5 已完成（`b150dc7`，谱面同源 + gp-lite 重建，253 单测 + probe-v4-03 过）；T6 已完成（文档同步，hash 收口回填），T7 待开始（全量回归 + dev 包 + 用户本人真机验收）**。用户调整验收节奏：T2/T3 完成后**不发中间 CDP 对比图**，自检跑通后直接出 dev 包；T4–T7 待真机确认核心方向后继续。本档由 v0.3.7 发布后的配色方向重构讨论发起：用户对 B1 木色方案用一天后不满（深色太暗沉闷、整体灰蒙蒙土气；浅色大众、AI 味重），经 A/B/C 三方向真实 App CDP 注入对比（`%TEMP%\guitarshell\theme-direction-ac\`，第一批 8 张五方案拼图、第二批 8 张四列拼图、第三批圆盘弧三态），用户拍板**深色选 A 中性暗室金、浅色选 A 中性底 + C1 橙红强调、12 处主 CTA 按钮去渐变改纯色**；圆盘弧渐变保留但记录待优化、C2 乌木银存档不做、红指针不变。对比稿阶段零源码改动，权威定稿 token 已抄录到本档[附录 A](#附录-a-定稿-token落地权威值)，不依赖 TEMP。
 - **基线**：`0.3.7` / `versionCode 158`（2026-12-14 已发布，tag `v0.3.7`，Release `481451815`，asset `879069676`）；当前 `dev` HEAD `95c06af`、工作区干净，`main` 在 `c8e3ffe`。
 - **目标版本**：不预占；默认末位 +1 为 `0.3.8`，构建前按 VERSIONING.md 锁定。本档只出 `apk:dev` 开发包，未获用户本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md](docs/archive/0.3.X/CURRENT_TASK-0.3.6-dev-ui-consistency.md)（本地归档，`docs/` 不入库）
@@ -21,9 +21,9 @@
 | 1 | 立任务书 + 定稿 token 附录 + C2 存档 + 圆盘弧记录 | P0 | 动代码前把拍板口径、权威值、范围边界、验收写清，不依赖 TEMP | 本文件含附录 A/B/C；用户 2026-12-14 确认开工并调整为 dev 包真机验收。 | 已完成（`8c46c08`） |
 | 2 | 全局主题 token 落地（`css/layout.css` 深 / 浅两块，全套 rgb / 派生） | P0 | 深 A、浅 A+LC 全套替换，品牌三色 / 语义色 / 红指针不动 | CDP computed 25 项 token 与附录 A 一致；品牌 / 语义 / 指针不变；`npm run check` 过；用户真机确认。 | 已完成（`e286e6d`，真机通过） |
 | 3 | 12 处主 CTA 按钮去渐变改纯色 `--primary`（8 个文件） | P0 | 主按钮统一纯色，保留其余声明与暖色投影；保留的微渐变不误伤 | 12 处渐变清零、保留微渐变仍在；CDP 可见按钮 `background-image:none` 且底色＝`--primary`；check 守护清单同步；用户真机确认。 | 已完成（`e286e6d`，真机通过） |
-| 4 | 主题元数据 + 外观胶囊 + Android 原生壳 / splash 背景同步 | P1 | meta / manifest / theme.js / 设置胶囊 / 系统栏 / 冷启动 / splash 背景层全部对齐新 bg0 / primary | 三处 meta 色一致；胶囊两段＝新 bg0+primary；Gradle 资源 / Java 编译过；splash 深 / 浅背景无色差（装饰色保留，真机冷启动待验）。 | 已完成（hash 收口回填） |
-| 5 | 谱面同源最小联动 + 重建 gp-lite | P1 | 深谱纸 / 深 accent 与新 token 同源，重建 player/editor，探针断言同步 | `tab-render-svg.js` dark surface/accent 同步、浅砖红例外保留；gp-lite 单测全过（基线 253）、probe 过；`build:gp-lite` 产物注入新 token；播放页深 / 浅核查无阻断色差。 | 已完成（hash 收口回填） |
-| 6 | 文档同批同步（UI 规范 / palette / BRAND / CHANGELOG / TASK） | P1 | 规范、色板、品牌表、变更日志、长期手册与代码一致 | UI 规范渐变口径改纯色；palette 对照表 / 对比度 / 资产更新并归档旧 B1 色板；BRAND §3.1 更新；CHANGELOG `[Unreleased]` 三段；TASK 当前阶段 + 圆盘弧待办精简。 | 待开始 |
+| 4 | 主题元数据 + 外观胶囊 + Android 原生壳 / splash 背景同步 | P1 | meta / manifest / theme.js / 设置胶囊 / 系统栏 / 冷启动 / splash 背景层全部对齐新 bg0 / primary | 三处 meta 色一致；胶囊两段＝新 bg0+primary；Gradle 资源 / Java 编译过；splash 深 / 浅背景无色差（装饰色保留，真机冷启动待验）。 | 已完成（`7d06de4`） |
+| 5 | 谱面同源最小联动 + 重建 gp-lite | P1 | 深谱纸 / 深 accent 与新 token 同源，重建 player/editor，探针断言同步 | `tab-render-svg.js` dark surface/accent 同步、浅砖红例外保留；gp-lite 单测全过（基线 253）、probe 过；`build:gp-lite` 产物注入新 token；播放页深 / 浅核查无阻断色差。 | 已完成（`b150dc7`） |
+| 6 | 文档同批同步（UI 规范 / palette / BRAND / CHANGELOG / TASK） | P1 | 规范、色板、品牌表、变更日志、长期手册与代码一致 | UI 规范渐变口径改纯色；palette 对照表 / 对比度 / 资产更新并归档旧 B1 色板；BRAND §3.1 更新；CHANGELOG `[Unreleased]` 变更段（正式 Release 再按三段式）；TASK 当前阶段 + 圆盘弧待办精简。 | 已完成（hash 收口回填） |
 | 7 | 回归 + dev 包 + 用户本人真机验收 | P0 | 深 / 浅 × 四 Tab + 320 + 弹层 / 播放页回归通过，出 dev 包交真机 | `check` + 253 单测 + CDP 回归全过；`apk:dev` 出包（code 158、不碰正式版本字段）；明确告知开始真机验收，用户本人通过前不发布。 | 待开始 |
 
 > 规则：验收列只写一两句可观察现象 / 关键断言；完整验收标准原文、CDP 断言、对比度、截图清单、踩坑、真机结论放表后「执行记录」；状态列只写简短结论 + 提交 hash。
@@ -160,8 +160,12 @@
 
 ### 任务 6 · 文档同步
 
-- **验收标准（立项原文）**：待 T6 开工时补。
-- **完成证据**：待开始。
+- **验收标准**：① `UI_DESIGN_SPEC.md` 渐变总规则与主按钮规格 / 表格行改为「主 CTA 纯色 `--primary`、去 accent→primary 渐变」，保留功能 / 表面微渐变、Tab 胶囊实心、页面光晕，圆盘弧渐变标为待优化；② `palette-guide.md` 版本说明、§2 九角色、§3 派生、§4.2 Android XML、§5 对比度（按新 token 重算）、§6 secondary 语义、§7 surface-raised 与 C2 指针同步，品牌 logo 口径保留；③ 两个 palette HTML 只换色值（浅色 Secondary 因 token 反转为近黑，卡片文字 class 配套 on-light→on-dark），Edge headless 重导 1200×1040 PNG；④ 旧 B1 五件套（2 HTML + 2 PNG + guide）先复制归档 `archive-v0.3.6-b1/` 再改；⑤ `BRAND.md` §3.1 深浅两行同步（主题官方名按口径 8 暂留），语义色 / logo 不动；⑥ `CHANGELOG.md` `[Unreleased]` 落「变更」段、只写用户可见变化；⑦ `TASK.md` 当前阶段单元格精简、§4 增圆盘弧待办；⑧ 入库提交仅 CHANGELOG / TASK / CURRENT_TASK（`docs/Standard` 与 palette 被 .gitignore 忽略，纯本地）。
+- **完成证据（2026-12-14）**：
+  - 本地不入库（`.gitignore` L62 忽略整个 `docs/`）：`UI_DESIGN_SPEC.md` 3 处（L124 总规则、L316 主按钮规格、L336 表格行）；`BRAND.md` §3.1 L117–118 两行；`palette-guide.md` 全文重写（版本说明 / §2 / §3 / §4.2 / §5 / §6 / §7 + 文件清单 + C2 指针）；`guitarshell-palette.html` 8 组 hex 替换、`guitarshell-palette-light.html` 6 组 hex + `.on-dark` 文字色 + Secondary 卡片 class 翻转；两张 PNG 经 Edge headless（独立 profile、`--window-size=1200,1040`、`--force-device-scale-factor=1`）重导，均 1200×1040（72.8 / 69.7 KB），Read 目检九卡色值、文字对比、版式无错位；B1 五件套已复制到 `docs/Standard/palette/archive-v0.3.6-b1/`（5 文件，Copy 非 Move，现行文件原地改）。
+  - 对比度（WCAG 相对亮度 node 实测，与附录 A audit 锚点 7.19 / 5.89 / 6.17 / 3.37 一致）：深 正文 on bg0 14.14 / on bg1 13.19、标题 16.06、muted on bg0 7.28 / on bg1 6.79、accent on bg1 10.38、on-primary 7.19、on-success 4.50、on-danger 4.31；浅 正文 on bg0 13.38 / on bg1 14.34、muted on bg0 5.05 / on bg1 5.41、accent on bg0 3.37 / on bg1 3.61、accent-text on bg0 6.17、on-primary 5.89、on-success 4.83、on-danger 5.15。色板卡片文字补充：浅 Accent 深字 on `#C2701A` 3.97（粗体标签达 3:1，保留 on-light）、深 Muted 深字 on `#ACA28F` 6.93（保留）、浅 Secondary 浅字 on `#2B2722` 14.08（故 class 翻 on-dark）。
+  - 入库：`CHANGELOG.md` / `TASK.md` / `CURRENT_TASK.md` 随本档提交（T6 hash 收口回填）。CHANGELOG `[Unreleased]` 按项目 CHANGELOG 惯例（参 0.3.7 仅 `**修复**` 段）本档只落 `**变更**` 段（dev 累积草稿，无新增功能、色差消除并入变更条目）；正式发布 0.3.8 的 GitHub Release note 再严格按新增 / 修复 / 变更三段、以 0.3.7 为基线整理。
+  - **遗留（交用户定夺，未擅自扩范围）**：两个 palette HTML 按任务书「只换色值、版式不动」未改卡片描述文案与副标题「木质暖调」，其中浅色 Secondary 卡片描述仍写「奶白填充」，与新近黑色块矛盾；若要同步文案 / 主题命名（口径 8 暂留）另起小改。
 
 ### 任务 7 · 回归 + dev 包 + 真机验收
 
