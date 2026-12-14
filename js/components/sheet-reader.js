@@ -1574,10 +1574,9 @@ class SheetReader extends HTMLElement {
       e.stopPropagation();
       if (sortMenu.hidden) openSortMenu(); else closeSortMenu();
     };
-    sortScrim.onpointerdown = (e) => {
-      e.preventDefault();
-      closeSortMenu();
-    };
+    // 外点关闭走统一 bindBackdrop：pointerdown/pointerup 都落在遮罩、click 阶段才关闭，
+    // 避免 pointerdown 立即隐藏遮罩后补发的 click 穿透到 sortBtn 又触发 openSortMenu（UI-1）
+    bindBackdrop(sortScrim, closeSortMenu);
     sortMenu.onclick = (e) => {
       const opt = e.target.closest('.sort-opt');
       if (!opt) return;

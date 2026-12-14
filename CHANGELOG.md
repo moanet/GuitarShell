@@ -7,6 +7,10 @@
 
 ## [Unreleased]
 
+**修复**
+
+- 乐谱库排序下拉在菜单展开后再点触发按钮或遮罩无法收回、表现为闪关重开：全屏遮罩 `#sortScrim` 原先在 `pointerdown` 阶段立即隐藏，真机触摸的兼容 click 在遮罩移除后穿透到刚露出的 `#sortBtn`，按钮见菜单已关又重新打开（鼠标合成事件因 `preventDefault` 抑制兼容 click 不复现，触摸路径必现）；改用项目统一的 `bindBackdrop`，仅在 pointerdown/pointerup 都落在遮罩、click 阶段才关闭，整个手势期间遮罩保持为 click 目标，从根因消除穿透。
+
 ## [0.3.6] — 2026-12-14
 
 > 版本号 `0.3.6` / `versionCode 157`。从 `0.3.5` 之后做的是**三阶段 dev 累积合并发布**：先收「三页 UI 统一 + 节拍器旋钮齿轮音」（`0.3.5-dev-ui-unify-dial-sound`），再做「木色 B1 双强调配色 + 三位置外壳统一 + 底栏线性图标」（`0.3.5-dev-theme-wood-b1-shell`），最后收口真机验收遗留的 F1–F7（`0.3.5-dev-theme-accept-fixes`）。以下按 `0.3.5 → 0.3.6` 的净变化归纳。
