@@ -37,7 +37,7 @@
 | Android 包      | `com.guitarshell`，`minSdk 22` / `targetSdk 34`                                                                                                                                                                                                       |
 | 签名证书 SHA-256   | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`                                                                                                                                                                                   |
 | 验证基线           | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）                                                                                                                                                                                                     |
-| 当前阶段           | dev 为 `0.3.6-dev-browser-regression-debt`「浏览器回归债务清理 D1–D8」（仅测试脚本 / 本地文档、不改运行时代码，待开工，见 [CURRENT_TASK.md](CURRENT_TASK.md)）；横屏双轨 / 连音线专项在 §4 待立项、不并入。                                                                                                  |
+| 当前阶段           | 空闲：浏览器回归债务 D1–D8 已完成、27/27 全绿并经本人验收，2026-12-14 ff 合入 main（`c08f1bc`，不发版）、档已归档本地；下一轮待办见 §4（meta 修复 / gp-lite 冒烟 / GP-lite 外壳专项），横屏双轨 / 连音线仍待立项。                                                                                                       |
 | 历史入口           | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)                                                                                                                                                                  |
 | 并入关系           | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -219,9 +219,11 @@
   * 远期可选（本轮不做）：双轨横屏左右分栏（A 左 B 右），最利用宽屏但改动最大。
   * 代码落点：`gp-lite/engine/pages/player.template.html`（横屏媒体查询 `(orientation:landscape) and (max-height:520px)` 约 L1167–1214、`.viewer` 约 L959、`currentWidth()` / `layoutTabPair` 约 L4257 / L4269、resize 监听约 L5247）、`gp-lite/engine/proto/tab-layout.js`（`layoutTabPair`、`laneGap=10` / `pairGap=18`）、`gp-lite/engine/proto/score-viewport.js`（整对跟随，缩放后坐标换算）；规范同步 `TAB_RENDER_SPEC.md` 播放跟随 / 视口章节与 `UI_DESIGN_SPEC.md` 播放页横屏例外。谱文件可在 App 谱库按名定位。
 
-* 活跃专项「浏览器回归债务清理（D1–D8）」（任务档 [CURRENT_TASK.md](CURRENT_TASK.md) 标题 `CURRENT_TASK-0.3.6-dev-browser-regression-debt`，2026-12-14 v0.3.6 发布后按方案 B 以 0.3.6 基线重建；仅清理 `tests/browser/` 回归脚本与本地规格文档、不改 App 运行时代码，**只建档、待用户明确开工后再动**）：
-  * 来源：F6 全量 27 项矩阵 14 PASS / 13 FAIL，经基线 `01a1ad7` worktree 复跑 7 个失败脚本全部 rc=1 且现象一致，证实全为前两档预存测试脚本 / 规格债务、非产品缺陷；D1–D8 明细、七脚本定位与真机定性见 CURRENT_TASK.md 执行记录。
-  * 口径：不改产品行为，若发现真产品缺陷另立修复档并走真机验收；清理后重跑 27 项矩阵，豁免须逐条经用户确认、不静默 skip；每完成一个任务立即推 dev，原则上不单独出 dev APK / 不占稳定版本号；本阶段不产出新版本号，D1–D8 全部完成并经用户验收后将 dev 合入 main（不随版本发布、不打 tag，2026-12-14 用户确认）。
+* 待立项专项「GP-lite 外壳统一」（2026-12-14 拍板）：播放页 `gp-lite/player.html` `#topbar`（L245 仍 `--surface-deep`、L229 注释过时）对齐全局 `--bg0`，随该专项处理；spec §6 已登记独立例外，当前不改。
+
+* 已决策待开工「meta theme-color 小修复档」（2026-12-14 拍板，动代码前先在 CURRENT_TASK 立任务书）：`js/services/app/theme.js` `META_COLORS`（L12-15，L61 运行时设置）与 `index.html` 静态 meta（L9）+ 首屏内联脚本（L24）共 3 处旧色 `#121110/#F3EDE3` 同步为新 bg0 `#171108/#F4F1EA`；改后浏览器 / PWA 地址栏目检，真机状态栏由原生控制不受影响。
+
+* 已决策待开工「gp-lite 跳转 / 草稿加载冒烟回归」（2026-12-14 拍板，补 D6 跨页缺口，动代码前先立任务书）：新增 `tests/browser/gs_032.py`，覆盖书架点 `.gtm` 卡 → `openGpLiteDraft`（`sheet-reader.js` L2534）写 localStorage 并整页跳 `gp-lite/player.html?draft=1` → 播放页读草稿渲染、无报错；GP-lite 引擎另有单测。
 
 用户自测项（不进助手任务队列）：
 
