@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # ==========================================
 # tests/browser/gs_030.py
-# 0.1.28 全局外壳回归：品牌行、版本胶囊、设置入口、Tab 与设置抽屉
+# 0.3.6 全局外壳回归：品牌行、版本胶囊、设置入口、底部 Tab 与设置抽屉
 #
 # 用法（仓库根目录）：
 #   python tests/browser/gs_030.py
@@ -118,50 +118,62 @@ TEST = r"""
   try {
     const header = document.querySelector('.app-header');
     const brand = document.querySelector('.brand');
-    const brandIcon = document.querySelector('.brand-icon');
+    const brandMark = document.querySelector('.brand-mark');
     const version = document.getElementById('appVersion');
     const settingsBtn = document.getElementById('btnGlobalSettings');
     const tabs = Array.from(document.querySelectorAll('.tab-btn'));
-    const cs = (el, pseudo = null) => getComputedStyle(el, pseudo);
-    const rect = (el) => el.getBoundingClientRect();
+    const cs = (el, pseudo = null) => (el ? getComputedStyle(el, pseudo) : null);
+    const rect = (el) => (el ? el.getBoundingClientRect() : null);
     const hit = (el, dx = 0, dy = 0) => {
       const box = rect(el);
+      if (!el || !box) return false;
       const node = document.elementFromPoint(box.left + box.width / 2 + dx, box.top + box.height / 2 + dy);
-      return node === el || el.contains(node);
+      return node === el || (el.contains && el.contains(node));
     };
 
-    check('品牌名 18 / 图标 26', cs(brand).fontSize === '18px' && Math.abs(rect(brandIcon).width - 26) <= 1, `${cs(brand).fontSize}/${rect(brandIcon).width.toFixed(1)}`);
-    check('头部两行且总高保持 91', Math.abs(rect(header).height - 91.2) <= 1.2 && rect(tabs[0]).top > rect(brand).bottom, `${rect(header).height.toFixed(1)}/${rect(brand).height.toFixed(1)}`);
-    check('版本胶囊视觉 23–25', rect(version).height >= 23 && rect(version).height <= 25 && cs(version).fontSize === '11px', `${rect(version).width.toFixed(1)}×${rect(version).height.toFixed(1)} / ${cs(version).fontSize}`);
-    check('版本胶囊热区 44', cs(version, '::after').content !== 'none' && hit(version, 0, -8), `${cs(version, '::after').content}`);
-    check('设置按钮视觉 27 / 热区 44', Math.abs(rect(settingsBtn).width - 27) <= 1 && Math.abs(rect(settingsBtn).height - 27) <= 1 && cs(settingsBtn, '::after').content !== 'none' && hit(settingsBtn, 0, -6), `${rect(settingsBtn).width.toFixed(1)}/${cs(settingsBtn, '::after').content}`);
-    check('Tab 14 / 可见 37 / 热区 44', tabs.length === 4 && tabs.every((el) => cs(el).fontSize === '14px' && Math.abs(rect(el).height - 37) <= 2 && cs(el, '::after').content !== 'none' && hit(el, 0, rect(el).height / 2 + 2)) && tabs.every((el) => cs(el).fontWeight === (el.classList.contains('active') ? '700' : '600')), tabs.map((el) => `${cs(el).fontSize}/${rect(el).height.toFixed(1)}/${cs(el).fontWeight}`).join(','));
-    check('320 下 Tab 单行不溢出', tabs.every((el) => el.scrollWidth <= el.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);
-    check('Tab 文案固定', tabs.map((el) => el.textContent.trim()).join('/') === '乐谱/节拍器/调音器/记录', tabs.map((el) => el.textContent.trim()).join('/'));
+    check('品牌名 18 / 图标 26（.brand-mark）', !!brand && !!brandMark && cs(brand).fontSize === '18px' && Math.abs(rect(brandMark).width - 26) <= 1, `${cs(brand)?.fontSize}/${rect(brandMark)?.width.toFixed(1)}`);
+    const headerBox = rect(header);
+    check('头部单行品牌栏（Tab 已移底）', !!headerBox && Math.abs(headerBox.height - 45) <= 3 && header.querySelectorAll('.tab-btn').length === 0, `headerH=${headerBox?.height.toFixed(1)} 头部内Tab=${header?.querySelectorAll('.tab-btn').length}`);
+    check('底栏 Tab 在头部下方', tabs.length === 4 && !!tabs[0] && !!headerBox && rect(tabs[0]).top > headerBox.bottom + 20, `tab0Top=${rect(tabs[0])?.top.toFixed(1)}/headerBottom=${headerBox?.bottom.toFixed(1)}`);
+    check('版本胶囊视觉 23–25', !!version && rect(version).height >= 23 && rect(version).height <= 25 && cs(version).fontSize === '11px', `${rect(version)?.width.toFixed(1)}×${rect(version)?.height.toFixed(1)} / ${cs(version)?.fontSize}`);
+    check('版本胶囊热区 44', !!version && cs(version, '::after').content !== 'none' && hit(version, 0, -8), `${cs(version, '::after')?.content}`);
+    check('设置按钮视觉 27 / 热区 44', !!settingsBtn && Math.abs(rect(settingsBtn).width - 27) <= 1 && Math.abs(rect(settingsBtn).height - 27) <= 1 && cs(settingsBtn, '::after').content !== 'none' && hit(settingsBtn, 0, -6), `${rect(settingsBtn)?.width.toFixed(1)}/${cs(settingsBtn, '::after')?.content}`);
+    check('底栏 Tab 11.5 / 高约 38 / 热区 44', tabs.length === 4 && tabs.every((el) => cs(el).fontSize === '11.5px' && Math.abs(rect(el).height - 38) <= 2 && cs(el, '::after').content !== 'none' && hit(el, 0, rect(el).height / 2 + 2)), tabs.map((el) => `${cs(el).fontSize}/${rect(el).height.toFixed(1)}/${cs(el).fontWeight}`).join(','));
+    check('底栏 Tab 字重 active 800 / 普通 600', tabs.every((el) => cs(el).fontWeight === (el.classList.contains('active') ? '800' : '600')), tabs.map((el) => `${el.classList.contains('active') ? 'A' : 'N'}:${cs(el).fontWeight}`).join(','));
+    check('Tab 单行不溢出', tabs.every((el) => el.scrollWidth <= el.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);
+    check('Tab 文案固定（.tab-label）', tabs.map((el) => el.querySelector('.tab-label')?.textContent.trim()).join('/') === '乐谱/节拍器/调音器/记录', tabs.map((el) => el.querySelector('.tab-label')?.textContent.trim()).join('/'));
     const toastSvc = await import('/js/services/ui/toast.js');
     toastSvc.showToast('外壳检查');
     await sleep(80);
     const appToast = document.querySelector('.app-toast');
-    check('全局 Toast 14 / 14', appToast && cs(appToast).fontSize === '14px' && cs(appToast).borderRadius === '14px', appToast ? `${cs(appToast).fontSize}/${cs(appToast).borderRadius}` : 'none');
+    check('全局 Toast 14 / 14', !!appToast && cs(appToast).fontSize === '14px' && cs(appToast).borderRadius === '14px', appToast ? `${cs(appToast).fontSize}/${cs(appToast).borderRadius}` : 'none');
     appToast?.classList.remove('show');
 
-    settingsBtn.click();
+    settingsBtn?.click();
     await sleep(450);
     const settings = document.querySelector('guitar-settings');
     const sr = settings?.shadowRoot;
-    if (!sr) throw new Error('全局设置未就绪');
+    if (!sr) {
+      check('设置抽屉就绪', false, 'guitar-settings shadowRoot 缺失');
+      return { checks, errors: window.__gsErrs030, meta: { width: innerWidth, theme: document.documentElement.dataset.theme } };
+    }
     const drawer = sr.getElementById('drawer');
     const close = sr.querySelector('.close');
     const h2 = sr.querySelector('h2');
     const body = sr.querySelector('.body');
-    check('设置抽屉宽度与无圆角', rect(drawer).width <= 360 && cs(drawer).borderTopLeftRadius === '0px', `${rect(drawer).width.toFixed(1)}/${cs(drawer).borderTopLeftRadius}`);
-    check('抽屉标题 20', cs(h2).fontSize === '20px', cs(h2).fontSize);
-    check('抽屉关闭视觉 32 / 热区 44', Math.abs(rect(close).width - 32) <= 1 && cs(close, '::after').content !== 'none' && cs(close, '::after').inset === '-6px', `${rect(close).width.toFixed(1)}/${cs(close, '::after').inset}`);
+    const drawerBox = rect(drawer);
+    check('设置抽屉宽度 ≤360 且左上无圆角', !!drawerBox && drawerBox.width <= 360 && drawerBox.width > 0 && cs(drawer).borderTopLeftRadius === '0px', `${drawerBox?.width.toFixed(1)}/${cs(drawer)?.borderTopLeftRadius}`);
+    check('抽屉标题 20', !!h2 && cs(h2).fontSize === '20px', cs(h2)?.fontSize);
+    check('抽屉关闭视觉 32 / 热区 44', !!close && Math.abs(rect(close).width - 32) <= 1 && cs(close, '::after').content !== 'none' && cs(close, '::after').top === '-6px' && cs(close, '::after').bottom === '-6px', `${rect(close)?.width.toFixed(1)}/${cs(close, '::after')?.top}`);
     const fold = sr.querySelector('.fold-head');
     const act = sr.querySelector('.act');
     const cloudInput = sr.querySelector('.cloud-field input');
-    check('抽屉行 / 动作行热区 44 / 输入 44', cs(fold, '::after').inset === '-2px 0px' && cs(act, '::after').inset === '-2px 0px' && cs(cloudInput).height === '44px', `${cs(fold, '::after').inset}/${cs(act, '::after').inset}/${cs(cloudInput).height}`);
-    check('抽屉内容边距 12', cs(body).paddingLeft === '12px' && cs(body).paddingRight === '12px', `${cs(body).paddingLeft}/${cs(body).paddingRight}`);
+    const afterInset = (el) => {
+      const a = cs(el, '::after');
+      return a ? `${a.top}/${a.right}/${a.bottom}/${a.left}` : '无::after';
+    };
+    check('折叠行 / 动作行热区外扩 2 / 输入高 44', !!fold && !!act && !!cloudInput && cs(fold, '::after').top === '-2px' && cs(fold, '::after').bottom === '-2px' && cs(act, '::after').top === '-2px' && cs(act, '::after').bottom === '-2px' && cs(cloudInput).height === '44px', `${afterInset(fold)} | ${afterInset(act)} | ${cs(cloudInput)?.height}`);
+    check('抽屉内容边距 12', !!body && cs(body).paddingLeft === '12px' && cs(body).paddingRight === '12px', `${cs(body)?.paddingLeft}/${cs(body)?.paddingRight}`);
     check('运行期无异常', !window.__gsErrs030.length, JSON.stringify(window.__gsErrs030));
     return { checks, errors: window.__gsErrs030, meta: { width: innerWidth, theme: document.documentElement.dataset.theme } };
   } catch (err) {
@@ -227,7 +239,7 @@ window.addEventListener('unhandledrejection', e => window.__gsErrs030.push(Strin
         cdp.ev(f"document.documentElement.dataset.theme = '{THEME}'; true")
         time.sleep(0.25)
         print(" ", cdp.shot("drawer"))
-        cdp.ev("document.querySelector('guitar-settings').shadowRoot.querySelector('.close').click(); true")
+        cdp.ev("const __c=document.querySelector('guitar-settings')?.shadowRoot?.querySelector('.close'); if(__c)__c.click(); true")
         time.sleep(0.35)
         print(" ", cdp.shot("header"))
 
