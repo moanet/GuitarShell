@@ -200,6 +200,7 @@
 * **调色实验室 Palette Lab（本地实验档，阶段三完成后启动，排在 CI 之前，不占 dev 主线 / 不发版）**：配色 A/B 对比器（AI 生成候选 token + 双栏片段对比），阶段 0 半天最小版 + 决策门，通过后再做阶段 1 完整版；不占版本号 / 不进 APK / 不改 app 代码，产物进 `lab/` 与 `docs/Standard/palette/`。任务书见 [docs/plan/palette-lab-plan.md](docs/plan/palette-lab-plan.md)（本地不入库，2026-12-16 已按 0.3.9 复核）。
 * **CI 真机测试接入（C1–C6，纯工程，已排期在 Palette Lab 之后、阶段四前）**：把 Node 单测（`npm test`，0.3.9 实测 254 用例全绿）与三条浏览器冒烟（`gs_028/030/032`）接入 GitHub Actions；C1/C2 先落地（Node 22 + `npm test`），C3–C5 浏览器冒烟随后（Python 三条 + `suppress_origin`，Node 综合套件 `regress-ui-cdp.mjs` 暂不接 CI），C6 文档同批。0.3.9 预制任务书见 [docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（本地不入库），立项时复制为根 `CURRENT_TASK.md`。
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0，排在 CI 档之后）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
+* **发布工具链（工程小专项，0.3.10 发布前，可插空、不改主线顺序）**：发布后机械收口脚本化，先做只读草稿版 `scripts/release-finalize.mjs`（自动取 Release/asset ID、远端 digest、APK 字节/SHA、tag/commit，打印可直接粘贴的 TASK 基线行与 CHANGELOG「发布」块、归档命令与 commit message，不写文件、不碰 git），0.3.10 实战后再评估是否升级 `--apply`；发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机，可在阶段三间隙插空。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
 用户自测项（不进助手任务队列）：
 
