@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.8-dev-stage2-appearance
 
-- **状态**：阶段二「外观视觉定稿」**代码段已完成**（2026-12-15）：**2a（`e84fc30`）、2b（`b34ae51`）、2d（`4ca8f22`）均已完成并推 dev**；剩 2c（装机后重拍 README 6 图＋文案）与 v0.3.9 dev 包真机验收。dev 基线 `4ca8f22`。
+- **状态**：阶段二「外观视觉定稿」**代码段已完成并经一轮真机反馈修复**（2026-12-15）：**2a（`e84fc30`＋真机修复 `ba75abb`）、2b（`b34ae51`＋真机修复 `debf677`）、2d（`4ca8f22`，真机验收通过未改）均已推 dev**；剩 2c（装机后重拍 README 6 图＋文案）与修复后 dev 包真机复验、v0.3.9 发布。dev 基线 `debf677`。
 - **目标版本**：**v0.3.9**（2026-12-15 用户锁定为阶段二目标发布版，仅写进文档头；按 VERSIONING.md §2.1/§3，验收前不 bump 版本字段、dev 包仍为 `0.3.8-dev.<时间戳>` / code 159，正式 0.3.9 待验收 + 发布指令后才 bump 四处 / code 160）。
 - **基线**：当前已发布稳定版 `0.3.8` / `versionCode 159`（2026-12-14，tag `v0.3.8`，Release `481799802`）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md)（阶段一 1a–1e，本地归档，`docs/` 不入库）
@@ -23,8 +23,8 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 2a | 外观设置下拉化＋跟随系统＋主题改名 | 高 | 外观改自定义下拉（跟随系统/浅色模式/深色模式/其他置灰，每项前双色胶囊）；主题名改「浅色/深色」；新增跟随系统（新用户默认跟随、老用户保留，手动选固定即退出跟随） | 下拉四项与胶囊/置灰正确；跟随系统随系统深浅实时切换、手动选固定即退出；gs_023/gs_027/tests README 同步通过 | 已完成（`e84fc30`） |
-| 2b | 节拍器四档语义配色统一（节拍块×灯条×深/浅） | 高 | 重/次/常/静共用一套语义 token；节拍块点亮与灯条拍点闪光同档同色；表现层按载体/主题分层（明度/透明/发光） | 深/浅下四档可区分、节拍块点亮与灯条闪光同色；灯条计时/变速进度功能色不变；lab 对比板视觉确认后冻结 HEX | 已完成（`b34ae51`） |
+| 2a | 外观设置下拉化＋跟随系统＋主题改名 | 高 | 外观改自定义下拉（跟随系统/浅色模式/深色模式/其他置灰，每项前双色胶囊）；主题名改「浅色/深色」；新增跟随系统（新用户默认跟随、老用户保留，手动选固定即退出跟随） | 下拉四项与胶囊/置灰正确；跟随系统随系统深浅实时切换、手动选固定即退出；gs_023/gs_027/tests README 同步通过 | 已完成（`e84fc30`；真机反馈修复 `ba75abb`） |
+| 2b | 节拍器四档语义配色统一（节拍块×灯条×深/浅） | 高 | 重/次/常/静共用一套语义 token；节拍块点亮与灯条拍点闪光同档同色；表现层按载体/主题分层（明度/透明/发光） | 深/浅下四档可区分、节拍块点亮与灯条闪光同色；灯条计时/变速进度功能色不变；lab 对比板视觉确认后冻结 HEX | 已完成（`b34ae51`；真机反馈修复 `debf677`） |
 | 2d | 圆盘弧渐变主题化（主节拍器＋迷你节拍器两处） | 高 | 对角线渐变改沿弧分段插值（不用 conic，兼容老 WebView）；新增 `--dial-grad-0/1/2` 同色系 token；手柄与弧端对齐；新外观补 token 即跟随 | 弧色沿弧单调无折返、起端不用 `--heading`；切主题两处即时重绘且一致；Android 5.1 WebView 兼容；lab 对比板确认 | 已完成（`4ca8f22`） |
 | 2c | README 6 图重拍＋文案/badge/图注刷新 | 中 | dev 包装机后，用浏览器/安卓模拟器截图同名替换 6 图，同步主题文案、4 枚 badge、3 条图注、功能表漏项 | 6 图为当前 UI 且同名替换（浏览器/模拟器出图）；文案与新主题/功能一致；README 经用户核收；未引用的 `0.1.14a-backgrounds.png` 不动 | 后置（装机后做，见时序 §3） |
 
@@ -89,6 +89,12 @@
   - 验证：`npm run check` 过（46 JS、SW 一致）、引擎单测 253/253、gs_023 176/176、gs_027 57/57；`npm run regress:ui` 深浅 360×900 四 Tab＋三弹层＋320 边界 0 failure／0 runtime-error。
   - 视觉自查（临时 CDP 探针均在 `%TEMP%\guitarshell\stage2-appearance\`，不入库）：主旋钮 `beat2d-shot.py` 深/浅 × BPM 60/120/200 共 6 张，弧色沿弧单调、无折返/中段发白，起端为 grad-0 而非 `--heading`，手柄 heading 填充＋grad-2 描边/光晕与弧端对齐；迷你旋钮 `beat2d-mm.py`（强制显示＋canvas clip）深/浅 ×120/200，及 `beat2d-mm-real.py`（真实打开内置「小星星.txt」进阅读视图，迷你面板由 L2783 自然 `display:flex`、按 `absolute bottom:30 left:20` 定位）深/浅全景＋clip：阅读视图隐藏全局 Tab 栏，面板完整位于左下、与右侧缩放/锁定悬浮钮不重叠，旋钮渐变与主旋钮一致；真实 clip 与强制态 clip 字节一致（绘制确定性）。
   - 说明：迷你旋钮为线性 BPM 映射 `(mmBpm-30)/220`（120 手柄在左上），主旋钮为非线性锚点（120 恰在弧顶），映射差异为既有设计、2d 未改；`drawMmKnob` 仅在展开迷你面板（点 `#mmBpmDisplay` 加 `advanced` 类触发 `initMmKnob`）后真正绘制，regress 不展开故不覆盖该绘制，已由专用探针覆盖；新外观只需补 `--dial-grad-0/1/2` 三 token 即自动跟随。
+- 2026-12-15 **真机验收反馈修复（2a/2b，`ba75abb`/`debf677` 已推 dev）**：用户装 `0.3.8-dev.20261215-1810-bc8571d` 真机验收，2d 圆盘弧「没有问题，很好」不动；三处反馈——
+  1. **2a 外观选择器改浮层下拉**：原内联展开（`.fold-body` 文档流撑开卡片）改为对齐乐谱书架排序（用户口语「乐谱-最近添加」，代码文案「最新添加」）的点按浮层。保留整行 `#btnToggleAppearance`（含 `.ico`/`h3`、高 40、`aria-controls`，gs_027 钩子不变）与 `#appearanceBody`/`aria-expanded`/fold 互斥；右侧当前值（mini 胶囊＋短名＋箭头）做成 28px 描边下拉按钮 `.fold-value.theme-select`，箭头并入按钮；`#appearanceBody` 绝对定位 `top:calc(100% + 6px);right:0;z-index:60;width:max-content;min-width:100%;max-width:calc(100vw - 24px)`，菜单改不透明 `--surface-raised`＋`--line-strong` 描边＋阴影；新增选中即收、点外观卡外 pointerdown 捕获收起（抽屉仍开）、Esc/Android 返回先收菜单（`registerLayer({id:'theme-menu'})`，关闭即注销）、`close()`/`disconnectedCallback` 清理监听与 layer；展开时 `#themeNote{visibility:hidden}`（保留占位、卡片高度不跳）消除说明文字从菜单与按钮间隙露出的顶部残笔。
+  2. **2a 双色胶囊填满**：两个 `<i>` 由 grid 两列改绝对定位 `top/bottom:0;width:50%`＋`left:0`/`right:0` 铺满（修 grid 隐式行在部分 WebView 高度不拉伸、边缘露底）；保留两个 `<i>` 以兼容 gs_027 每项 2 个 `<i>` 断言，颜色规则不变。
+  3. **2b 静档改空心**：`.dot.m-mute` 由 `--beat-mute-off` 填充＋`--beat-mute-opacity`(.55/.6) 改 `transparent` 底＋`--beat-mute-line` 边框＋`opacity:1`；设置面板 `.accent-btn.t-mute` 同步改透明底＋`--beat-mute-line` 边框，与主界面空心静点统一；`--beat-mute-off/opacity` token 保留不删（`gp-lite/player.html` 有内联副本）。
+  - 验证：`npm run check` 过（46 JS、SW 一致）、`node --test` 267/267、gs_027 57/57（行高 40、整行按钮、四项等宽、每项 2 个 `<i>`、fold 互斥、无横向溢出全过）、gs_023 176/176、`npm run regress:ui` 全矩阵（360 深/浅＋320 深/浅四 Tab＋三弹层）0 failure／0 runtime-error；临时 CDP 探针均在 `%TEMP%\guitarshell\stage2-appearance\`（`stage2-fix-shot.py` 深/浅/320 外观＋静档截图、`stage2-fix-interact.py` 8/8 交互断言：选中即关/外点只收菜单/Esc 先收再关抽屉）不入库。
+  - 待真机：修复后重新出 dev 包再请用户本人复验 2a 下拉形态/胶囊填充与 2b 静档空心；2c 仍在真机验收通过后做；v0.3.9 发布仍需用户当轮明确授权。
 
 ## 边界
 
