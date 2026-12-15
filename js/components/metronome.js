@@ -77,10 +77,10 @@ const metronomeCSS = `
   .dot.m-sub{background:var(--beat-sub-off);border-color:var(--beat-sub-line)}
   /* 静拍（mute）：只保留空心边框、不填充（2026-12-15 真机反馈）；边框用 --beat-mute-line，不叠 opacity 以免过淡 */
   .dot.m-mute{background:transparent;border-color:var(--beat-mute-line);opacity:1}
-  /* 静拍播放态（2026-12-15 二次真机反馈）：依旧不发声；边框改用区别于静态暗灰的高亮色并呼吸闪动，给视觉提示。
-     keyframes 只动 opacity（兼容老 WebView），边框高亮色走普通声明里的主题 token。 */
-  .dot.on.m-mute{border-color:var(--beat-mute-flash);animation:beatMuteBlink .5s ease-in-out infinite}
-  @keyframes beatMuteBlink{0%,100%{opacity:1}50%{opacity:.3}}
+  /* 静拍播放态（2026-12-15 二次真机反馈，当日再修正）：与其他拍点同一套 on/off——drawLoop 播放到该拍统一切 on、
+     到下一拍移除（见 drawLoop 的 classList.toggle）；静拍是空心块，on 时只把边框切到高亮色 --beat-mute-flash，
+     即「亮一下」，不做循环/呼吸动画，下一拍恢复静态暗框。 */
+  .dot.on.m-mute{border-color:var(--beat-mute-flash)}
   .dot.on.m-accent{background:var(--beat-accent-on);border-color:var(--beat-accent-on);box-shadow:0 0 20px rgba(var(--beat-accent-rgb),var(--beat-accent-glow))}
   .dot.on.m-beat{background:var(--beat-beat-on);border-color:var(--beat-beat-on);box-shadow:0 0 20px rgba(var(--beat-beat-rgb),var(--beat-beat-glow))}
   .dot.on.m-sub{background:var(--beat-sub-on);border-color:var(--beat-sub-on);box-shadow:0 0 20px rgba(var(--beat-sub-rgb),var(--beat-sub-glow))}
