@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix
 
-- **状态**：**2026-12-15 立项，待用户确认开工；本档覆盖 TASK.md §4「阶段一 · 小步体验修复」1a–1e，执行顺序 1c 最先单独清 → 1b → 1d（gp-lite 同文件连续小步），1a 可穿插，1e 排最后、不并行。立项只建任务书与口径，未动任何代码。**
+- **状态**：**2026-12-15 立项；1c / 1b / 1d（cbd 合并包 `0.3.8-dev.20261215-1355-9e74849`）已完成并经用户本人真机验收通过（2026-12-15）；剩 1a 书架回位 + 回到顶部、1e 滑音噪声（排最后），继续完成阶段一。同日阶段编号重排：阶段二外观批 → 阶段三 base-sheet（S0–S6）→ 阶段四播放页大专项（原阶段三）。**
 - **基线**：`0.3.8` / `versionCode 159`（2026-12-14 已发布，tag `v0.3.8`，Release `481799802`，asset `880153668`）；立项时 dev HEAD `0946563`（其上均为 docs 提交，`js/ css/ gp-lite/ sw.js` 自 `v0.3.8` 后零改动），工作区干净。
 - **目标版本**：不预占；默认末位 +1 为 `0.3.9`，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定。本档只出 `apk:dev` 开发包，未获用户本人真机验收 + 当轮明确「发布」前，不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md](docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md)（已随 `0.3.8` 发布并经真机验收，本地归档不入库）。
@@ -10,7 +10,7 @@
 
 ## 本档目标
 
-阶段一做一批**小步、可独立验收**的体验修复，累积进 `0.3.9 dev`：① 书架从 gp/gt/cho 整页跳 GP-lite 返回后丢失滚动位置与筛选 / 标签 / 搜索状态，并补一个防误触的「回到顶部」悬浮钮；② GP-lite 播放页控件收敛——去强调渐变、预备拍固定 1 小节、节拍器 / 预备拍勾选记忆、倍速快捷预设、双轨音量音色归位 A/B 弹窗；③ 修复滑音过程的持续摩擦噪声。不做阶段二外观配色、阶段三播放页大专项与 base-sheet 底座档（均在 TASK.md §4 另排）。
+阶段一做一批**小步、可独立验收**的体验修复，累积进 `0.3.9 dev`：① 书架从 gp/gt/cho 整页跳 GP-lite 返回后丢失滚动位置与筛选 / 标签 / 搜索状态，并补一个防误触的「回到顶部」悬浮钮；② GP-lite 播放页控件收敛——去强调渐变、预备拍固定 1 小节、节拍器 / 预备拍勾选记忆、倍速快捷预设、双轨音量音色归位 A/B 弹窗；③ 修复滑音过程的持续摩擦噪声。不做阶段二外观配色、阶段三 base-sheet 底座档与阶段四播放页大专项（均在 TASK.md §4 另排）。
 
 ## 阶段任务表
 
@@ -18,9 +18,9 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 1c | GP-lite 播放页去强调渐变（最先单独清） | P0 | 4 处 accent→primary 纵向渐变改纯色，同步 check 守护 | `.sheet-done`、两个 range 滑杆拇指、`.play-btn` 均为纯色 `var(--primary)`；滑杆轨道填充与 mask 保留；`npm run check` 绿；`build:gp-lite` 重建 + 单测过；CDP / 真机目检无残留渐变。 | 已完成（`2220fce`，check + 253 单测过；不单独出包，随 1b/1d 合并真机） |
-| 1b | 预备拍固定 1 小节 + 节拍器 / 预备拍勾选记忆 | P0 | 去掉 1/2 小节选择，预备拍恒 1 小节；两勾选 localStorage 记忆、默认不勾 | 无长度选择器、预备拍恒 1 小节；勾选后重进 / 刷新保留，无记忆时节拍器与预备拍均默认不勾；check + gp-lite 单测过。 | 已完成（`e150ecb`，check + 253 单测 + 内联语法过；随 1c/1d 合并真机） |
-| 1d | 倍速快捷预设 + 双轨音量 / 音色归位（方案 B） | P0 | 7 档 BPM 预设联动节拍器与跟随；双轨音量音色归 A/B 弹窗、A/B 按钮双轨常驻 | 档位 0.25/0.5/0.75/1/1.25/1.5/2x 生效且偏离原速时 BPM 变色 + 原速钮出现；双轨时「更多」隐藏音量 / 音色，A/B 弹窗每轨绝对音量（默认 75%）+ 独立音色，`#pair-mix` 双轨常驻、单轨隐藏；单轨「更多」保留；check + 单测 + probe 过。 | 已完成（1d-a `55a0999`、1d-b `725b8be`，随 1c/1b 合并真机） |
+| 1c | GP-lite 播放页去强调渐变（最先单独清） | P0 | 4 处 accent→primary 纵向渐变改纯色，同步 check 守护 | `.sheet-done`、两个 range 滑杆拇指、`.play-btn` 均为纯色 `var(--primary)`；滑杆轨道填充与 mask 保留；`npm run check` 绿；`build:gp-lite` 重建 + 单测过；CDP / 真机目检无残留渐变。 | 已完成（`2220fce`，check + 253 单测过；随 cbd 包真机通过 2026-12-15） |
+| 1b | 预备拍固定 1 小节 + 节拍器 / 预备拍勾选记忆 | P0 | 去掉 1/2 小节选择，预备拍恒 1 小节；两勾选 localStorage 记忆、默认不勾 | 无长度选择器、预备拍恒 1 小节；勾选后重进 / 刷新保留，无记忆时节拍器与预备拍均默认不勾；check + gp-lite 单测过。 | 已完成（`e150ecb`，check + 253 单测 + 内联语法过；随 cbd 包真机通过 2026-12-15） |
+| 1d | 倍速快捷预设 + 双轨音量 / 音色归位（方案 B） | P0 | 7 档 BPM 预设联动节拍器与跟随；双轨音量音色归 A/B 弹窗、A/B 按钮双轨常驻 | 档位 0.25/0.5/0.75/1/1.25/1.5/2x 生效且偏离原速时 BPM 变色 + 原速钮出现；双轨时「更多」隐藏音量 / 音色，A/B 弹窗每轨绝对音量（默认 75%）+ 独立音色，`#pair-mix` 双轨常驻、单轨隐藏；单轨「更多」保留；check + 单测 + probe 过。 | 已完成（1d-a `55a0999`、1d-b `725b8be`；随 cbd 包真机通过 2026-12-15） |
 | 1a | 书架退出回位 + 回到顶部悬浮钮（可穿插） | P1 | 会话级恢复滚动 + 筛选 + 标签 + 搜索；右下回到顶部钮停稳淡入、操作时隐藏防误触 | gp/gt/cho 跳 GP-lite 返回恢复滚动 / 筛选 / 标签 / 搜索；Tab 切换保留、重启不恢复；回到顶部钮仅长列表停稳后出现，滚动中或打开导入 / 管理 / 搜索 / 筛选等操作时隐藏，点击回顶；360×900/deep 回归过。 | 未开始 |
 | 1e | 滑音持续摩擦噪声专项（阶段一收尾，不并行） | P1 | 定位并修复滑音过程沙沙摩擦噪声（非爆音、非三连音特有） | 两样本（`in the fall of my heart.gp` B 轨 23 小节三连音滑弦、《难忘的一天》尾奏 solo A 轨 14 小节）及其余谱同类滑音沙沙声消除或显著改善，不引入爆音 / 断音；lab A/B 亲耳通过后出 dev 包，真机验收。 | 未开始 |
 
@@ -104,7 +104,7 @@
 - **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
 - 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`（本档 1e 用 `stage1-slide-noise`），任务结束删除。
 - `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改；`lab/audio-lab.html` 由 `npm run build:audio-lab` 生成，不手改。
-- 不主动扩范围：#3 悬浮控制条、阶段二外观配色（2a/2b/2d/2c）、阶段三横屏双轨 / 连音线、base-sheet 底座档均不在本档。
+- 不主动扩范围：#3 悬浮控制条、阶段二外观配色（2a/2b/2d/2c）、阶段三 base-sheet 底座档、阶段四横屏双轨 / 连音线（播放页大专项）均不在本档。
 
 ## 回归与发布口径
 
@@ -156,3 +156,8 @@
 - 1d-a 倍速预设：更多「速度」区加 7 档 `.seg`（0.25/0.5/0.75/1/1.25/1.5/2），`applySpeedFactor` 设 `baseTempo()×f` 并走 `setBpm(value,{wide:true})`；新增 `SPEED_BPM_MIN/MAX=10/480` 与 `clampSpeedBpm`（`setBpm` 的 `options.wide` 走宽 clamp，手动输入 / ±仍走 30–240 `clampBpm`），解决 0.25x 档被 BPM_MIN=30 截断；高亮按 BPM 绝对差 `<0.5` 反查档位（微调整数 BPM 不命中、不高亮），偏离原速给 `#meta-bpm-text` / `.bpm-input` 加 `is-adjusted` 变色并显示「原速」钮；节拍器 `startClickScheduler(...,currentTempo())` 与谱面跟随复用现有 tempoFactor 自动联动，会话恢复改 `clampSpeedBpm(session.bpm)`。u6a 新增 1d-a 守护。
 - 1d-b 双轨归位：① 按钮显隐与「同屏」解耦——新增 `isMultiTrackScore()`（`trackCount>=2` 或 `fullScore.tracks>=2`），`syncPairPanel` 中 `#pair-mix` 改按 `!multi` 显隐（双轨谱常驻、单轨隐藏），点击在非 pair 视图先 `setViewMode('pair')` 再开弹窗（M/S、每轨音量音色只在同屏生效）；② 更多面板新增 `#voice-section` / `#volume-section`，按 `isPairView()`（同屏 pair）隐藏（含 `#sound`，同屏静音由每轨 M 承担），单轨视图保留全局音量 / 音色，对齐任务书 L37/L69/L92「双轨同屏归 A/B、单轨留更多、两条路径都验证」；③ 每轨音量改绝对——`trackVolumeGain` 由 `(v/100)^2` 改为复用 `noteVolumeGain`（50%→1.0、75%→2.25、100%→4.0），默认 `[75,75]`（状态声明 / 新文件重置 / `clampPairVolume` 非法兜底三处一致），同屏时 `noteBus` 直通 gain=1（`applyNoteVolume` 与 `getAudioBus` 初始化按 `isPairView()` 分流），新增 `syncBusVolumeForView()` 在 `applyTabScore` 末尾刷新（换谱 / 切视图恢复 noteBus 与 trackBus）；④ 旧 gpMeta 相对音量迁移——`writeGpMeta` 统一注入 `pairVolSchema:2`，恢复时无标记 / 旧 schema 回退 `[75,75]`（旧默认 100 用新曲线会变 4.0 偏响；新默认 75×2.25 与旧 100×总音量 75 的 2.25 响度一致），schema2 正常恢复；⑤ 弹窗提示文案去「相对『更多』总音量」改绝对口径。u6a 新增 1d-b 守护（现 8/8）、TEMP `verify-pair-volume.mjs` 22/22、全量 node:test 253、`npm run check` 绿、`build:gp-lite` 重建 player.html（704231 B）且内联脚本 vm 编译通过。
 - 异常：① 1d-a 发现 BPM 30–240 边界截断低倍速，已加宽通道（手动边界不变）；② 1d-b 口径细化：任务书「双轨时隐藏更多音量 / 音色」按**同屏 pair 视图**落地（按钮才按谱子轨道数常驻），双轨谱切到单轨练某轨时更多仍保留全局音量 / 音色，避免隐藏后无音量可调；③ `editor.html` 重建后仅 LF/CRLF 行尾抖动、`git diff` 为空，已 `git checkout` 还原不进提交；④ 双轨实际听感、旧 gpMeta 迁移与 A/B 弹窗交互留待 cbd 合并包真机验收。
+
+### cbd 合并 dev 包真机验收（2026-12-15，用户本人）
+
+- 包：`dist/dev/GuitarShell-dev-20261215-1355-9e74849.apk`（`0.3.8-dev.20261215-1355` / versionCode 159，5,228,196 B，SHA-256 `9831C566…DCB8`，HEAD `9e74849`）。
+- 结论：**1c / 1b / 1d-a / 1d-b 全部真机验收通过**（用户当轮确认「以上均通过」）；dev 版保持，不 bump 正式号、不推 main / tag / Release。
