@@ -179,7 +179,7 @@ TEST = r"""
     check('外观为自定义下拉四项（含置灰占位）', themeOptions.length === 4 && themeOptions.every((el) => el.classList.contains('theme-option')), `${themeOptions.length}`);
     check('「其他外观」占位项置灰不可点', !!sRoot.querySelector('[data-theme-pref="other"]').disabled && sRoot.querySelector('[data-theme-pref="other"]').classList.contains('is-disabled'), '');
     check('外观单选且只有一项选中', themeOptions.filter((el) => el.classList.contains('active')).length === 1, '');
-    check('干净 profile 默认跟随系统（无 gs_theme）', localStorage.getItem('gs_theme') === null && appearanceSummary.textContent.trim() === '跟随系统' && sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active'), `${localStorage.getItem('gs_theme')} / ${appearanceSummary.textContent.trim()}`);
+    check('干净 profile 默认跟随系统（无 gs_theme）', localStorage.getItem('gs_theme') === null && appearanceSummary.textContent.trim() === '跟随' && sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active'), `${localStorage.getItem('gs_theme')} / ${appearanceSummary.textContent.trim()}`);
     // 先固定到深色作为确定基线（不依赖运行机系统主题或 profile 残留）
     sRoot.querySelector('[data-theme-pref="deep"]').click();
     await sleep(120);
@@ -197,7 +197,7 @@ TEST = r"""
     check('四项纵向排列且等宽', themeOptionEls.length === 4 && themeRects.every((r) => Math.abs(r.width - themeRects[0].width) < 1), themeRects.map((r) => Math.round(r.width)).join(' / '));
     check('每项前有双色胶囊', themeOptionEls.every((el) => { const pill = el.querySelector('.theme-pill'); return !!pill && pill.querySelectorAll('i').length === 2; }), '');
     check('选中当前偏好（deep）', themeOptionEls.filter((el) => el.classList.contains('active')).length === 1 && sRoot.querySelector('[data-theme-pref="deep"]').classList.contains('active'), '');
-    check('选项命名为跟随系统/浅色模式/深色模式/其他', themeOptionEls.map((el) => el.querySelector('.theme-option-name').textContent.trim()).join(' / ') === '跟随系统 / 浅色模式 / 深色模式 / 其他外观·敬请期待', themeOptionEls.map((el) => el.querySelector('.theme-option-name').textContent.trim()).join(' / '));
+    check('选项命名为跟随系统/浅色模式/深色模式/其他', themeOptionEls.map((el) => el.querySelector('.theme-option-name').textContent.trim()).join(' / ') === '跟随系统 / 浅色模式 / 深色模式 / 其他外观', themeOptionEls.map((el) => el.querySelector('.theme-option-name').textContent.trim()).join(' / '));
 
     sRoot.querySelector('[data-theme-pref="light"]').click();
     await sleep(120);
@@ -206,7 +206,7 @@ TEST = r"""
     check('浅色动作按钮边框可见', getComputedStyle(sRoot.getElementById('btnBackup')).borderTopColor !== 'rgba(0, 0, 0, 0)', getComputedStyle(sRoot.getElementById('btnBackup')).borderTopColor);
     sRoot.querySelector('[data-theme-pref="auto"]').click();
     await sleep(120);
-    check('切到跟随系统后摘要与持久化同步', appearanceSummary.textContent.trim() === '跟随系统' && sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active') && localStorage.getItem('gs_theme') === 'auto', appearanceSummary.textContent.trim());
+    check('切到跟随系统后摘要与持久化同步', appearanceSummary.textContent.trim() === '跟随' && sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active') && localStorage.getItem('gs_theme') === 'auto', appearanceSummary.textContent.trim());
     sRoot.querySelector('[data-theme-pref="deep"]').click();
     await sleep(120);
     check('切回深色后摘要同步', appearanceSummary.textContent.trim() === '深色' && sRoot.querySelector('[data-theme-pref="deep"]').classList.contains('active'), appearanceSummary.textContent.trim());

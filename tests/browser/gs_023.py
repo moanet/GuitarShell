@@ -261,7 +261,7 @@ TEST_JS = r"""
   sRoot.querySelector('[data-theme-pref="auto"]').click();
   await sleep(80);
   check('下拉可切回跟随系统', sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active')
-    && sRoot.getElementById('themeSummary').textContent.trim() === '跟随系统'
+    && sRoot.getElementById('themeSummary').textContent.trim() === '跟随'
     && localStorage.getItem('gs_theme') === 'auto', sRoot.getElementById('themeSummary').textContent.trim());
   const activeBeforeDisabled = sRoot.querySelector('.theme-option.active').dataset.themePref;
   sRoot.querySelector('[data-theme-pref="other"]').click();

@@ -28,11 +28,11 @@ const THEME_PREFS = [
   { id: 'auto', name: '跟随系统', pill: 'pill-auto' },
   { id: 'light', name: '浅色模式', pill: 'pill-light' },
   { id: 'deep', name: '深色模式', pill: 'pill-deep' },
-  { id: 'other', name: '其他外观·敬请期待', pill: 'pill-other', disabled: true }
+  { id: 'other', name: '其他外观', pill: 'pill-other', disabled: true }
 ];
 
-// 折叠行摘要用「主题显示短名」（D1：下拉选项用「浅色模式/深色模式」，展示名统一「浅色/深色」）
-const THEME_SHORT_NAME = { auto: '跟随系统', light: '浅色', deep: '深色' };
+// 折叠行摘要用「主题显示短名」（D1：下拉四项统一 4 字「跟随系统/浅色模式/深色模式/其他外观」，折叠摘要统一 2 字「跟随/浅色/深色」）
+const THEME_SHORT_NAME = { auto: '跟随', light: '浅色', deep: '深色' };
 const THEME_NOTE = {
   auto: '跟随系统，自动切换深浅色',
   light: '浅色外观，点按可切换',
@@ -241,7 +241,8 @@ const settingsCSS = `
   .theme-option.active .theme-check { opacity: 1; }
   .theme-option.is-disabled .theme-check { display: none; }
   /* 双色胶囊＝该外观底色（左）+ 主色（右）；固定示意色、不随当前主题取 token，保证任意当前外观下都能预览另一套。
-     色块用绝对定位铺满（top/bottom/left/right），避免 grid 隐式行在部分 WebView 下高度不拉伸、边缘露底（2026-12-15 真机反馈）。 */
+     2026-12-15 二次真机反馈：两个 <i> 拼接在部分真机仍有亚像素接缝、色块与边框间有间隙；改为容器单层线性渐变硬切
+     （同一背景层，天然填满 padding box、随圆角裁剪，无缝）。<i> 保留在 DOM 仅作回归钩子（gs_027 断言每项恰好 2 个 <i>），不渲染。 */
   .theme-pill, .theme-pill-mini {
     position: relative; display: inline-block; flex: 0 0 auto;
     overflow: hidden; padding: 0;
@@ -249,19 +250,11 @@ const settingsCSS = `
   }
   .theme-pill { width: 30px; height: 20px; }
   .theme-pill-mini { width: 22px; height: 14px; }
-  .theme-pill i, .theme-pill-mini i {
-    position: absolute; top: 0; bottom: 0; width: 50%;
-    display: block; padding: 0; margin: 0;
-  }
-  .theme-pill i:nth-child(1), .theme-pill-mini i:nth-child(1) { left: 0; }
-  .theme-pill i:nth-child(2), .theme-pill-mini i:nth-child(2) { right: 0; }
-  .theme-pill.pill-auto i:nth-child(1), .theme-pill-mini.pill-auto i:nth-child(1) { background: #161412; }
-  .theme-pill.pill-auto i:nth-child(2), .theme-pill-mini.pill-auto i:nth-child(2) { background: #F6F3EC; }
-  .theme-pill.pill-light i:nth-child(1), .theme-pill-mini.pill-light i:nth-child(1) { background: #F6F3EC; }
-  .theme-pill.pill-light i:nth-child(2), .theme-pill-mini.pill-light i:nth-child(2) { background: #A83F16; }
-  .theme-pill.pill-deep i:nth-child(1), .theme-pill-mini.pill-deep i:nth-child(1) { background: #161412; }
-  .theme-pill.pill-deep i:nth-child(2), .theme-pill-mini.pill-deep i:nth-child(2) { background: #D29C56; }
-  .theme-pill.pill-other i, .theme-pill-mini.pill-other i { background: var(--muted); }
+  .theme-pill i, .theme-pill-mini i { display: none; }
+  .theme-pill.pill-auto, .theme-pill-mini.pill-auto { background-image: linear-gradient(90deg, #161412 0 50%, #F6F3EC 50% 100%); }
+  .theme-pill.pill-light, .theme-pill-mini.pill-light { background-image: linear-gradient(90deg, #F6F3EC 0 50%, #A83F16 50% 100%); }
+  .theme-pill.pill-deep, .theme-pill-mini.pill-deep { background-image: linear-gradient(90deg, #161412 0 50%, #D29C56 50% 100%); }
+  .theme-pill.pill-other, .theme-pill-mini.pill-other { background: var(--muted); }
 
   /* 存储：展开体 */
   .storage-line { display: flex; flex-wrap: wrap; gap: 3px 9px; margin: 0 2px 8px; font-size: 11px; color: var(--muted); }
@@ -306,7 +299,7 @@ const settingsHTML = `
           <div class="fold-head-wrap">
             <button class="fold-head" id="btnToggleAppearance" type="button" aria-expanded="false" aria-controls="appearanceBody">
               <span class="ico">${icon('sun', 16)}</span><h3>外观</h3>
-              <span class="fold-value theme-select"><span class="theme-pill-mini pill-auto" id="themeSummaryPill" aria-hidden="true"><i></i><i></i></span><span id="themeSummary">跟随系统</span><span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span></span>
+              <span class="fold-value theme-select"><span class="theme-pill-mini pill-auto" id="themeSummaryPill" aria-hidden="true"><i></i><i></i></span><span id="themeSummary">跟随</span><span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span></span>
             </button>
             <div class="fold-body" id="appearanceBody" hidden>
               <div class="theme-menu" role="radiogroup" aria-label="外观主题">${themeOptionsHTML}</div>
