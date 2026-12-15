@@ -1,43 +1,74 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.8-dev-stage2-appearance
 
-- **状态**：空闲。`0.3.8` 为当前已发布稳定版（2026-12-14，tag `v0.3.8`，Release `481799802`）；阶段一「小步体验修复（1a–1e）」已全部完成并经用户本人真机验收通过（2026-12-15），累积进 `0.3.9 dev`、尚未发布（待用户当轮明确「发布」并本人真机验收正式包），详细任务档已归档本地 [docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md)（完整证据留档，`docs/` 不入库）。下一阶段二「外观视觉定稿」（2a 外观下拉＋跟随系统＋改名、2b 节拍四档配色、2d 节拍器圆盘弧渐变主题化、2c README 6 图重拍）待立项；阶段三 base-sheet（S0–S6，预制任务书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`）、阶段四播放页大专项见 [TASK.md](TASK.md) 第 4 节。
-- **基线**：`0.3.8` / `versionCode 159`（2026-12-14 已发布，tag `v0.3.8`，Release `481799802`，asset `880153668`）；dev 累积默认末位 +1 为 `0.3.9`，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
+- **状态**：阶段二「外观视觉定稿」已立项（2026-12-15），**待用户拍板 D1–D3 后开工**；dev 基线 `044adee`（含小项 2 移除 `build:audio-lab` 入口）。2a/2b/2d 合并为「外观配色批」（同主题 token、同在设置页/节拍器页、一次 dev 包 + 一次真机验收），2c 后置到 UI 定稿后。
+- **基线**：`0.3.8` / `versionCode 159`（2026-12-14 已发布，tag `v0.3.8`，Release `481799802`）；本档累积进 `0.3.9 dev`，未 bump、未发布；发布仍需本人真机验收 + 当轮明确「发布」。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md)（阶段一 1a–1e，本地归档，`docs/` 不入库）
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **依据**：[TASK.md](TASK.md) 第 4 节、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)（本地不入库）、本档「技术落点」2026-12-15 调研
 
-> 本文件是空闲模板：无进行中阶段时保持本骨架；新批次开工先把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，再填头部元信息、本档目标、阶段任务表与口径。`docs/` 下规范与归档仅本机保留、不随 git 同步（见 TASK.md 规则 17），文中 docs 链接只在本机有效。
+> 本文件为阶段二任务书；`docs/` 下规范与归档仅本机保留、不随 git 同步（TASK.md 规则 17），文中 docs 链接只在本机有效。
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+把外观设置从两按钮网格升级为「跟随系统 / 浅色 / 深色 / 其他占位」下拉并把主题名改直白；统一节拍器「重-次-常-静」四档在节拍块与灯条两载体、深/浅两主题下的语义配色；修复节拍器圆盘弧渐变沿弧颜色杂乱（改为跟随主题 token 的沿弧单调渐变，新外观补 token 即自动跟随）；UI 定稿后重拍 README 6 图。目标版本随 `0.3.9 dev` 累积，不预占发布。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项 | — | — | — | — |
+| 2a | 外观设置下拉化＋跟随系统＋主题改名 | 高 | 外观改下拉（跟随系统/浅色模式/深色模式/其他置灰，每项前双色胶囊）；主题名改「浅色/深色」；新增跟随系统（新用户默认跟随、老用户保留已选，手动选固定主题即退出跟随） | 下拉四项与胶囊/置灰正确；跟随系统随系统深浅实时切换、手动选固定即退出；gs_023/gs_027/tests README 同步通过 | 待拍板 D1，未开工 |
+| 2b | 节拍器四档语义配色统一（节拍块×灯条×深/浅） | 高 | 重/次/常/静共用一套语义 token；节拍块点亮与灯条拍点闪光同档同色；表现层按载体/主题分层（明度/透明/发光） | 深/浅下四档可区分、节拍块点亮与灯条闪光同色；灯条计时/变速进度功能色不变；色值经 lab 对比板拍板冻结 | 待拍板 D2，未开工 |
+| 2d | 圆盘弧渐变主题化（主节拍器＋迷你节拍器两处） | 高 | 对角线渐变改沿弧分段插值（不用 conic，兼容老 WebView）；新增 `--dial-grad-0/1/2` 同色系 token；手柄与弧端对齐；新外观补 token 即跟随 | 弧色沿弧单调无折返、起端不用 `--heading`；切主题两处即时重绘且一致；Android 5.1 WebView 兼容 | 待拍板 D3，未开工 |
+| 2c | README 6 图重拍＋文案/badge/图注刷新 | 中 | 2a/2b/2d 真机通过后同名替换 6 图，同步主题文案、4 枚 badge、3 条图注、功能表漏项 | 6 图为当前 UI 且同名替换；文案与新主题/功能一致；未引用的 `0.1.14a-backgrounds.png` 不动 | 后置（依赖 UI 定稿） |
 
-> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，不写「优化一下」「看着顺」；「状态」列只写简短结论 + 提交 hash。完整失败现象、选择器 / 行号、规格核对、CDP 原始输出、对比度数据、截图清单与排查过程放表后「执行记录」，并按下方紧凑模板控制篇幅。
+> 规则：一行一个可独立验收任务；「验收」列只写可观察现象/关键断言；完整落点、候选色值、测试断言、对比板与排查过程放表后「技术落点 / 已定口径 / 执行记录」。
+
+## 开工前置：2b/2d 色值对比板（lab，不入库）
+
+2b/2d 色值未拍板前不改产品代码。开工第一步在本地 `lab/`（gitignore、不入库）出深/浅对比板：①节拍块四档未点亮/点亮 + 灯条拍点闪光；②圆盘弧三停候选（单调提亮 vs 中段峰值）+ 手柄对齐方案。用户看图拍板 HEX 后冻结进 `css/layout.css` 双主题 token，再动 2b/2d 代码。**2a 不依赖色值，可先行。**
+
+## 已定口径（待拍板 D1–D3；助手推荐，用户拍板后才转正式口径）
+
+- **D1 2a 下拉形态与跟随系统（推荐，待确认）**
+  - 控件用**自定义下拉**（折叠行显示当前项＋缩小双色胶囊，展开浮层选项，每项前双色胶囊＋名称＋选中勾）；不用原生 `<select>`（option 无法渲染胶囊）。
+  - 「其他」为**置灰禁用占位项**（不可选、不进存储，文案暂定「其他外观（敬请期待）」），未来新主题替换或在其上方插入——**该占位含义待用户确认**。
+  - 偏好三态 `auto/light/deep` 存 `gs_theme`；`getTheme()` 仍返回解析后的实际主题（auto 经 `matchMedia('(prefers-color-scheme: dark)')` 解析），新增 `getThemePreference()` 供设置选中态；监听系统主题变化实时切换并派发既有 `gs-theme-changed`（Canvas 订阅自动重绘）。
+  - 迁移：`gs_theme` 无值（新用户）→ 默认 `auto`；已有 `deep/light`（老用户）→ 原样保留；auto 下手动选固定主题即写 `light/deep` 退出跟随。
+  - 命名：下拉「跟随系统 / 浅色模式 / 深色模式 / 其他（置灰）」；主题显示名统一「浅色 / 深色」，替换「暖纸日光 / 深夜琴房」。
+- **D2 2b 四档配色策略（推荐，待拍板）**
+  - 走**同色系明度/饱和度/发光阶梯**（不引入新色相，保持暖金/橙棕统一）：重 > 次 > 常 > 静，强度递减；「次」点亮不再借用文字色 `--heading`，四档全部走语义 token。
+  - 灯条**只统一拍点闪光**（`.strip-flash` 按当前拍档位取 `--beat-*` 色，与节拍块点亮同色）；计时/变速进度填充（timer=primary、ramp=accent）保留功能语义、不四档化；双轨上下两条进度色不变。
+  - 候选 HEX（起点，对比板微调后冻结）：
+    - 深：重 点亮 `#F2C26E` / 未亮 `#7A5A2E`；次 `#E0A95C` / `#5C4C2F`；常 `#D29C56` / `#43351F`；静 不亮 / `#2A241C`（opacity .55）。
+    - 浅：重 点亮 `#C2701A` / 未亮 `#E8B79A`；次 `#B55818` / `#E5C9A9`；常 `#A83F16` / `#EAD3C4`；静 不亮 / `#ECE7DA`（opacity .6）。
+- **D3 2d 圆盘弧渐变（推荐，待拍板）**
+  - 沿弧长分段插值（约 48–64 段，段间重叠防缝、端点圆头），不用 `conic-gradient`（兼容 Android 5.1 老 WebView）；抽共用 helper，两处复用。
+  - 新增 `--dial-grad-0/1/2`（起/中/终，同色系、不用 `--heading`），Canvas 经 `themeColor` 读取，切主题由既有 `onThemeChange` 自动重绘；新外观补这三个 token 即跟随。
+  - 候选 HEX（推荐「弧端最醒目」单调方案）：深 起 `#7A5326` → 中 `#C9934F` → 终 `#F2C26E`；浅 起 `#D9A98A` → 中 `#C2701A` → 终 `#A83F16`。备选「中段峰值」：深 `#8A5E2E → #F2C26E → #D29C56`、浅 `#C98A63 → #C2701A → #A83F16`。
+  - 手柄：推荐保留 `--heading` 高对比填充（保证可拖拽辨识度），描边/光晕改用弧端色 `--dial-grad-2` 对齐；备选手柄填充直接用弧端色（更整体、拖拽辨识度略降）。
+
+## 技术落点（2026-12-15 调研，行号以当前 dev 为准）
+
+- **2a**
+  - `js/services/app/theme.js`：`THEME_KEY`/`THEME_DEEP`/`THEME_LIGHT`/`DEFAULT_THEME` L7-10、`isTheme` L28、`readStoredTheme` L30-37（无值兜底 deep 需改为 auto 迁移）、`getTheme` L39-42、`applyTheme` L78-93、`setTheme` L95-106、`initTheme` L108-115、`onThemeChange` L117-121、`themeColor` L124-127；新增 auto 偏好、`matchMedia` 监听、偏好值/实际主题分离。
+  - `js/components/settings.js`：`THEME_OPTIONS` L27-28、`themeChoicesHTML` L31-32、样式 `.theme-grid/.theme-choice` L186-196、外观卡 HTML L250-260（`#themeSummary` L253、`#themeNote` L256、`.theme-grid` L258）、`syncThemeUI` L398-412、点击绑定 L420-425；下拉模板/样式/渲染/绑定均改。
+  - 测试：`tests/browser/gs_023.py` L244-257（网格两项/摘要/切换）、`tests/browser/gs_027.py` L178-201（摘要/说明/命名 L192/切换）、`tests/browser/README.md` L185。
+  - 文档：`README.md` L25（主题文案）、L53（图注「暖纸日光」）、`theme.js` L3 注释；`docs/Standard/UI_DESIGN_SPEC.md`（本地不入库）。
+- **2b**（仅主节拍器；迷你节拍器 `sheet-reader.js` 无 dots/strip，Grep 0 匹配）
+  - `js/components/metronome.js`：样式 `.beat-strip` L54-71（容器 L54-59、`.strip-track/.strip-fill` L60-67、`.strip-flash` L68-71）、`.dot` 四态 L72-79（未亮 L72-76、点亮 L77-79）；HTML `#beatStrip` L358；引用 L638；显隐/双轨/进度 L912-914；闪光 L940；`buildDots` L1051-1073（`classOf` L1054）。
+  - `css/layout.css`：深块 token L7-60（`--dot-accent/beat/sub/sub-line` L51-54、`--line-warm/--scroll` L30-31、主色 `--primary/--accent/--heading` L33/38/21）；浅块 L98-150（`--dot-*` L141-144、`--line-warm/--scroll` L120-121、主色 L123/128/111）。
+- **2d**（两处旋钮）
+  - `js/components/metronome.js`：`drawKnob` L981-1049（对角线渐变 L1000-1003、手柄 L1036-1047、订阅 L612、调用 L978/1246/1694）。
+  - `js/components/sheet-reader.js`：`drawMmKnob` L3553-3569（渐变 L3561-3564、手柄 L3567-3568、订阅 L909、调用 L3551/3573）。
+  - `css/layout.css` 深/浅两块新增 `--dial-grad-0/1/2`（与 `--dot-*` 同区）。
+  - 共用 helper：两文件均 import `themeColor/onThemeChange` from `js/services/app/theme.js`（metronome L10、sheet-reader L7）；优先在 `theme.js` 内加 `drawDialArc`（零新增文件、不动 SW 计数），若新建 `js/components/dial-arc.js` 须同步 `sw.js` 预缓存清单与 `scripts/check.mjs` 的 46 JS 计数。
+  - 勿误改：`js/services/share/share-card.js` L374/414/464（分享导出画布，阶段三豁免色值门禁）、`js/lib/pdf.js` L8537（PDF 库内部）。
+- **2c**：`docs/screenshots/` 6 张被引用图（`reader/metronome/tuner/practice-log/metronome-light/0.1.14c-settings.png`）同名替换；`0.1.14a-backgrounds.png` 未被 README 引用、本地不入库、不动。`README.md` L14/L17/L19/L20 四枚 badge、L25 主题文案、L31-36 功能表（补 GP 导入/双轨等漏项）、L43/L48/L53 三图注。
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。
+> 任务完成后按任务追加小节（关键断言＋异常＋提交 hash）；完整 CDP/对比度/截图/真机原话随档归档 `docs/archive/`（本地不入库）。立项调研见上「技术落点 / 已定口径」。
 
-```markdown
-### T<ID> <任务名>（`<提交 hash>`）
-- 关键断言：<通过数 / 关键 computed 值 / 真机或自动化结论，一两句>
-- 异常：<误报 / 踩坑 / 处理；无则写「无」>
-```
-
-（空闲时保留本骨架；立项后按任务复制小节。）
-
-## 已定口径
-
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
-
-## 技术落点
-
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+（待开工）
 
 ## 边界
 
@@ -48,15 +79,17 @@
   4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
   5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
 - **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
-- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，均不手改；`lab/` 为本地试验目录（原型 / 试验页 / 临时验证脚本），已加入 `.gitignore`、不入库，其 `lab/audio-lab.html` 由本机直接 `node lab/build-audio-lab.mjs` 构建（无入库 npm script）。
+- 临时文件、截图、探针放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除；`lab/` 为本地试验目录（gitignore、不入库），2b/2d 对比板放 `lab/`。
+- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，均不手改；`lab/audio-lab.html` 由本机直接 `node lab/build-audio-lab.mjs` 构建（无入库 npm script，入口已于 `044adee` 移除）。
+- 2b/2d 色值未拍板前不改产品代码；2c 必须在 2a/2b/2d 真机通过后做。
+- 分享卡 / 裁剪器导出画布豁免本档色值门禁（阶段三裁决表），不动 `share-card.js` 渐变。
+- `README.md` 工作区那处用户有意保留的文案改动（删「点弦」「累计」）始终不 add / 不 commit / 不 restore。
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
-- 主 App 综合 UI 回归（深 / 浅 × 四 Tab + 三弹层 + 320 边界）用 `npm run regress:ui`（`scripts/regress-ui-cdp.mjs`，需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；Python 单场景脚本见 `tests/browser/`（索引见其 README）。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
-- 音频 / 音色 / 包络类改动先在本地 `lab/` 试验台（`lab/audio-lab.html`，目录不入库）出 A/B 卡，用户亲耳通过后才改产品代码、出 dev 包。
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；本档触主题 token、设置弹层、Canvas 绘制，按偏好升级深/浅两组 360×900，并跑 `tests/browser/gs_023.py`、`gs_027.py` 与 `npm run check`（当前 46 JS、SW 一致）。
+- 主 App 综合 UI 回归（深/浅 × 四 Tab + 三弹层 + 320 边界）用 `npm run regress:ui`（`scripts/regress-ui-cdp.mjs`，需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；Python 单场景脚本见 `tests/browser/`（索引见其 README）。
+- 2d 须验证 Android 5.1（API 22）老 WebView 无 `conic-gradient` 依赖（分段 arc 方案）。
 - 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（基线数以实际运行为准）必须通过。
-- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
+- 只在用户明确要求时出 dev 包；未经本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
+- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
