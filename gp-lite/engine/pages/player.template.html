@@ -1253,8 +1253,7 @@
     <button class="ghost-btn" id="back" type="button" hidden>回到播放位置</button>
     <label class="check"><input id="follow" type="checkbox" checked><span class="check-visual" aria-hidden="true"></span> 跟随</label>
     <label class="check"><input id="metronome" type="checkbox"><span class="check-visual" aria-hidden="true"></span> 节拍器</label>
-    <label class="check"><input id="countin-on" type="checkbox" checked><span class="check-visual" aria-hidden="true"></span> 预备拍</label>
-    <div class="choice choice-countin" id="countin-choice" aria-label="预备拍长度"></div>
+    <label class="check"><input id="countin-on" type="checkbox"><span class="check-visual" aria-hidden="true"></span> 预备拍</label>
     <span class="status" id="status">就绪</span>
     <button class="ghost-btn" id="transport-toggle" type="button" aria-label="展开控制条" title="展开控制条"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
@@ -1665,12 +1664,6 @@ const capoSelect = createChoice('capo', {
 });
 const capoSection = $('capo-section');
 const countInOn = $('countin-on');
-const countInSelect = createChoice('countin', {
-  kind: 'seg',
-  title: '预备拍长度',
-  value: '1',
-  items: [{ value: '1', label: '1 小节' }, { value: '2', label: '2 小节' }]
-});
 const loopBox = $('loop');
 const loopStartSelect = createChoice('loop-start', { kind: 'sheet', title: '循环起始小节' });
 const loopEndSelect = createChoice('loop-end', { kind: 'sheet', title: '循环结束小节' });
@@ -2370,8 +2363,8 @@ function chordProChordAtTick(tick) {
 }
 
 function currentCountInBars() {
-  if (!countInOn.checked) return 0;
-  return Math.max(1, Number(countInSelect.value) || 1);
+  // 预备拍固定 1 小节（阶段一 1b：去掉 1/2 小节长度选择）。
+  return countInOn.checked ? 1 : 0;
 }
 
 function syncLoopOptions(reset = false) {
@@ -5010,6 +5003,7 @@ soundBox.addEventListener('change', () => {
 });
 
 metronomeBox.addEventListener('change', () => {
+  saveMetronomePref();
   // 播放中开关节拍器不再暂停：click 已拆成独立排程，重建它不会碰到音符
   if (playState && audioCtx) {
     const now = audioCtx.currentTime;
@@ -5122,13 +5116,11 @@ bpmInput.addEventListener('keydown', (event) => {
 bpmInput.addEventListener('focus', () => bpmInput.select());
 
 const COUNTIN_PREF_KEY = 'gs-player-countin';
+const METRONOME_PREF_KEY = 'gs-player-metronome';
 
 function saveCountInPref() {
   try {
-    localStorage.setItem(COUNTIN_PREF_KEY, JSON.stringify({
-      on: countInOn.checked,
-      bars: Number(countInSelect.value) === 2 ? 2 : 1
-    }));
+    localStorage.setItem(COUNTIN_PREF_KEY, JSON.stringify({ on: countInOn.checked }));
   } catch (_) {
     // file:// 或隐私模式下 localStorage 可能不可用，不影响本次设置。
   }
@@ -5139,15 +5131,29 @@ function loadCountInPref() {
     const raw = localStorage.getItem(COUNTIN_PREF_KEY);
     if (raw) {
       const pref = JSON.parse(raw);
-      if (pref && typeof pref === 'object') {
-        countInOn.checked = pref.on !== false;
-        countInSelect.value = Number(pref.bars) === 2 ? '2' : '1';
-      }
+      // 仅明确存过 true 才勾选；无记忆 / 旧数据缺 on 字段时默认不勾（阶段一 1b 新默认）。
+      countInOn.checked = Boolean(pref && pref.on === true);
     }
   } catch (_) {
-    // 读不到就用默认：开、1 小节。
+    // 读不到就用默认：不勾，预备拍固定 1 小节。
   }
-  countInSelect.disabled = !countInOn.checked;
+}
+
+function saveMetronomePref() {
+  try {
+    localStorage.setItem(METRONOME_PREF_KEY, metronomeBox.checked ? '1' : '0');
+  } catch (_) {
+    // file:// 或隐私模式下 localStorage 可能不可用，不影响本次设置。
+  }
+}
+
+function loadMetronomePref() {
+  try {
+    const saved = localStorage.getItem(METRONOME_PREF_KEY);
+    if (saved != null) metronomeBox.checked = saved === '1';
+  } catch (_) {
+    // 读不到就用默认：节拍器关。
+  }
 }
 
 function handleCountInChange() {
@@ -5156,14 +5162,12 @@ function handleCountInChange() {
     pausePlayback('预备拍设置变化，已暂停');
     pausedTick = tick;
   }
-  countInSelect.disabled = !countInOn.checked;
   saveCountInPref();
   const bars = currentCountInBars();
   setStatus(`预备拍${bars ? ` ${bars} 小节` : '关'} · ${paused ? '点继续' : '就绪'}`);
 }
 
 countInOn.addEventListener('change', handleCountInChange);
-countInSelect.addEventListener('change', handleCountInChange);
 
 loopBox.addEventListener('change', () => handleLoopChange('toggle'));
 loopStartSelect.addEventListener('change', () => handleLoopChange('start'));
@@ -5559,6 +5563,7 @@ window.__m1 = {
 // 默认直接进播放页：不经过模式选择，也不先显示编辑器。
 // 从编辑器点“试听 / 播放”或书架 .cho 分流时带 ?draft=1，读取最后一份草稿；普通打开仍用内置样本。
 loadCountInPref();
+loadMetronomePref();
 fillVoiceOptions();
 loadVoicePref();
 loadCapoPref();

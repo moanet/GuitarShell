@@ -64,5 +64,19 @@ test('越界只做行内提示，不依赖系统 :invalid 气泡', () => {
   }
 });
 
+test('1b：预备拍固定 1 小节且默认不勾，节拍器 / 预备拍勾选记忆', () => {
+  const countinInput = template.match(/<input id="countin-on" type="checkbox"[^>]*>/)[0];
+  assert.ok(!/checked/.test(countinInput), '预备拍默认应不勾选（HTML 无 checked）');
+  assert.ok(!/id="countin-choice"/.test(template), '不应再有预备拍长度选择器宿主');
+  assert.ok(!/countInSelect/.test(template), '不应再引用 countInSelect');
+  assert.match(template, /function currentCountInBars\(\) \{[\s\S]*?return countInOn\.checked \? 1 : 0;/);
+  assert.match(template, /const METRONOME_PREF_KEY = 'gs-player-metronome'/);
+  assert.match(template, /function saveMetronomePref\(\)/);
+  assert.match(template, /function loadMetronomePref\(\)/);
+  assert.match(template, /metronomeBox\.addEventListener\('change', \(\) => \{\s*saveMetronomePref\(\)/);
+  assert.match(template, /loadCountInPref\(\);\s*loadMetronomePref\(\);/);
+  assert.match(template, /countInOn\.checked = Boolean\(pref && pref\.on === true\)/);
+});
+
 console.log(`\nU6a: ${pass} 通过，${fail.length} 失败`);
 if (fail.length) process.exitCode = 1;
