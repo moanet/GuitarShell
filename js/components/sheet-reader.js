@@ -179,6 +179,21 @@ const readerCSS = `
     .shelf-view { grid-template-columns: minmax(0, 1fr); }
   }
   .shelf-view.managing { padding-bottom: 118px; }
+  .back-to-top {
+    position: absolute; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    width: 44px; height: 44px; padding: 0; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface-raised); color: var(--primary);
+    border: 1px solid var(--line-strong);
+    box-shadow: 0 4px 14px rgba(var(--shadow-rgb), 0.28);
+    z-index: 30; cursor: pointer; -webkit-tap-highlight-color: transparent;
+    opacity: 0; transform: translateY(10px) scale(0.92); pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s ease, background 0.15s ease;
+  }
+  .back-to-top.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+  .back-to-top:active { background: var(--surface-active); }
+  :host(.reading) .back-to-top { display: none; }
+  @media (prefers-reduced-motion: reduce) { .back-to-top { transition: none; } }
   .score-card { box-sizing: border-box; min-height: 148px; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px; cursor: pointer; display: flex; flex-direction: row; align-items: flex-start; gap: 8px; position: relative; transition: 0.2s; overflow: hidden; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
   .score-card:hover { background: var(--surface-hover); border-color: var(--primary); }
   .score-card.selected { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary), 0 0 0 3px rgba(var(--primary-rgb), .12); }
@@ -611,6 +626,8 @@ const readerHTML = `
 
   <div class="shelf-view" id="shelfView"></div>
 
+  <button class="back-to-top" id="backToTop" type="button" aria-label="回到顶部" aria-hidden="true" tabindex="-1">${icon('chevronUp', 22)}</button>
+
   <div class="batch-bar" id="batchBar">
     <div class="batch-line">
       <span class="batch-count" id="batchCount">已选 0 份</span>
@@ -921,6 +938,12 @@ class SheetReader extends HTMLElement {
     if (this.handlePdfResize) window.removeEventListener('resize', this.handlePdfResize);
     if (this.positionNavZones) window.removeEventListener('resize', this.positionNavZones);
     clearTimeout(this.mmAutoCollapseTimer);
+    // 1a 回到顶部钮 / 书架会话：清理观察器、window 监听与停稳定时器
+    if (this._backTopObservers) { this._backTopObservers.forEach((ob) => ob.disconnect()); this._backTopObservers = []; }
+    if (this._backTopOnFocus) window.removeEventListener('focus', this._backTopOnFocus);
+    if (this._backTopOnResize) window.removeEventListener('resize', this._backTopOnResize);
+    if (this._backTopOnPageShow) window.removeEventListener('pageshow', this._backTopOnPageShow);
+    if (this._backTopSettleTimer) clearTimeout(this._backTopSettleTimer);
   }
 
   initLogic() {
@@ -955,6 +978,7 @@ class SheetReader extends HTMLElement {
     const sortScrim = $('sortScrim');
     const tagBar = $('tagBar');
     const btnManage = $('btnManage');
+    const backToTop = $('backToTop');
     const batchBar = $('batchBar');
     const batchCount = $('batchCount');
     const batchTag = $('batchTag');
@@ -1107,6 +1131,112 @@ class SheetReader extends HTMLElement {
     window.addEventListener('pointerup', this.releaseShelfSuppress, true);
     window.addEventListener('pointercancel', this.releaseShelfSuppress, true);
     shelfView.addEventListener('scroll', cancelShelfLongPress, { passive: true });
+
+    // ===== 1a 书架会话记忆（GP-lite 整页往返）+ 回到顶部悬浮钮 =====
+    const SHELF_SESSION_KEY = 'gs-shelf-session-v1';
+    const BACK_TOP_SHOW_AT = 240;         // 下滑超过约 240px 才出现
+    const BACK_TOP_MIN_SCROLLABLE = 120; // 可滚动距离至少 120px（曲谱足够多）
+    const BACK_TOP_SETTLE_MS = 280;      // 停稳 280ms 后淡入
+    let pendingShelfScroll = null;
+    this._backTopObservers = [];
+
+    // 整页跳 GP-lite 前快照书架状态；返回重载时由 restoreShelfSession 一次性消费
+    const saveShelfSession = () => {
+      try {
+        sessionStorage.setItem(SHELF_SESSION_KEY, JSON.stringify({
+          scrollTop: Math.round(shelfView.scrollTop || 0),
+          keyword: this.searchKeyword || '',
+          tags: Array.isArray(this.activeTags) ? this.activeTags.slice() : [],
+          sort: this.sortMode || 'newest',
+          ts: Date.now()
+        }));
+      } catch (err) { /* 隐私模式 / 存储不可用：静默降级，不阻断跳转 */ }
+    };
+    this.saveShelfSession = saveShelfSession;
+
+    const showBackToTop = () => {
+      if (!backToTop) return;
+      backToTop.classList.add('show');
+      backToTop.setAttribute('aria-hidden', 'false');
+      backToTop.tabIndex = 0;
+    };
+    const hideBackToTop = () => {
+      if (!backToTop) return;
+      backToTop.classList.remove('show');
+      backToTop.setAttribute('aria-hidden', 'true');
+      backToTop.tabIndex = -1;
+    };
+    // 阅读态 / 管理态 / 搜索聚焦 / 排序菜单 / 任意弹层或操作表打开时，按钮一律隐藏
+    const isShelfBlocked = () => {
+      if (this.classList.contains('reading')) return true;
+      if (this.manageMode) return true;
+      // shadow DOM 内聚焦时 document.activeElement 会重定向到 host，需用 shadowRoot.activeElement
+      if (this.shadowRoot.activeElement === searchInp || document.activeElement === searchInp) return true;
+      if (sortMenu && !sortMenu.hidden) return true;
+      if (actionSheetMask.classList.contains('show')) return true;
+      if (tagModalMask.classList.contains('show') || editModalMask.classList.contains('show')
+        || logModalMask.classList.contains('show')
+        || $('splitModalMask').classList.contains('show')
+        || $('splitPickerMask').classList.contains('show')) return true;
+      return false;
+    };
+    const evaluateBackToTop = () => {
+      if (!backToTop) return;
+      if (isShelfBlocked()) { hideBackToTop(); return; }
+      const maxScroll = shelfView.scrollHeight - shelfView.clientHeight;
+      if (maxScroll < BACK_TOP_MIN_SCROLLABLE || shelfView.scrollTop < BACK_TOP_SHOW_AT) {
+        hideBackToTop();
+        return;
+      }
+      showBackToTop();
+    };
+    this.evaluateBackToTop = evaluateBackToTop;
+
+    // 滚动中立即隐藏，停稳后再评估淡入（防翻动误触）
+    shelfView.addEventListener('scroll', () => {
+      hideBackToTop();
+      clearTimeout(this._backTopSettleTimer);
+      this._backTopSettleTimer = setTimeout(evaluateBackToTop, BACK_TOP_SETTLE_MS);
+    }, { passive: true });
+
+    if (backToTop) backToTop.addEventListener('click', () => {
+      shelfView.scrollTo({ top: 0, behavior: 'smooth' });
+      hideBackToTop();
+    });
+
+    // 弹层 / 菜单 / 管理条 / 阅读态变化时统一重评：打开即隐，关闭后按当前位置恢复
+    const observeVisibility = (el) => {
+      if (!el || !el.nodeType) return;
+      const ob = new MutationObserver(() => evaluateBackToTop());
+      ob.observe(el, { attributes: true, attributeFilter: ['class', 'hidden'] });
+      this._backTopObservers.push(ob);
+    };
+    [actionSheetMask, tagModalMask, editModalMask, logModalMask,
+      $('splitModalMask'), $('splitPickerMask'), sortMenu, batchBar].forEach(observeVisibility);
+    const hostClassObserver = new MutationObserver(() => evaluateBackToTop());
+    hostClassObserver.observe(this, { attributes: true, attributeFilter: ['class'] });
+    this._backTopObservers.push(hostClassObserver);
+
+    // 搜索聚焦即隐，失焦等键盘收起后再评；桌面端导入 / 文件夹拉起系统选择器时点击即隐
+    searchInp.addEventListener('focus', hideBackToTop);
+    searchInp.addEventListener('blur', () => setTimeout(evaluateBackToTop, 300));
+    btnImportMain.addEventListener('click', () => { if (!this.isMobile) hideBackToTop(); });
+    const btnFolderMainRef = $('btnFolderMain');
+    if (btnFolderMainRef) btnFolderMainRef.addEventListener('click', hideBackToTop);
+
+    this._backTopOnFocus = () => setTimeout(evaluateBackToTop, 300);
+    this._backTopOnResize = () => requestAnimationFrame(evaluateBackToTop);
+    this._backTopOnPageShow = (event) => {
+      // bfcache 命中返回时主 App 不重载、状态本就在内存：清掉一次性会话备份，避免普通刷新误恢复
+      if (event.persisted) {
+        try { sessionStorage.removeItem(SHELF_SESSION_KEY); } catch (err) { /* ignore */ }
+        evaluateBackToTop();
+      }
+    };
+    window.addEventListener('focus', this._backTopOnFocus);
+    window.addEventListener('resize', this._backTopOnResize);
+    window.addEventListener('pageshow', this._backTopOnPageShow);
+
     shelfView.addEventListener('contextmenu', (e) => {
       if (e.target.closest && e.target.closest('.score-card')) e.preventDefault();
     });
@@ -1421,6 +1551,8 @@ class SheetReader extends HTMLElement {
       });
 
       hydrateCovers(this.filteredScores);
+      // 列表重建后内容高度 / 滚动位置可能变化，下一帧重评回到顶部钮
+      requestAnimationFrame(() => { if (this.evaluateBackToTop) this.evaluateBackToTop(); });
     };
 
     this.loadShelf = async () => {
@@ -1453,6 +1585,15 @@ class SheetReader extends HTMLElement {
       });
 
       this.renderList();
+
+      // 从 GP-lite 整页返回（非 bfcache 重载）：首次渲染后一次性恢复书架滚动位置
+      if (pendingShelfScroll != null) {
+        const top = pendingShelfScroll;
+        pendingShelfScroll = null;
+        const restoreScroll = () => { shelfView.scrollTop = top; };
+        requestAnimationFrame(() => requestAnimationFrame(restoreScroll));
+        setTimeout(restoreScroll, 140); // 封面 / 字体首帧后高度校正
+      }
     };
 
     btnManage.onclick = () => setManageMode(!this.manageMode);
@@ -1548,6 +1689,35 @@ class SheetReader extends HTMLElement {
 
     const sortLabels = { newest: '最新添加', oldest: '最旧添加', name: '按名称 A-Z' };
     const sortOptions = Array.from(sortMenu.querySelectorAll('.sort-opt'));
+
+    // 从 GP-lite 整页返回：恢复搜索词 / 标签 / 排序到状态与控件（滚动位置在 loadShelf 渲染后恢复）
+    const restoreShelfSession = () => {
+      let raw = null;
+      try { raw = sessionStorage.getItem(SHELF_SESSION_KEY); } catch (err) { raw = null; }
+      if (!raw) return;
+      let data = null;
+      try { data = JSON.parse(raw); } catch (err) { data = null; }
+      // 一次性消费：读完即删，避免同会话普通刷新也恢复到旧位置
+      try { sessionStorage.removeItem(SHELF_SESSION_KEY); } catch (err) { /* ignore */ }
+      if (!data || typeof data !== 'object') return;
+      if (typeof data.keyword === 'string') {
+        this.searchKeyword = data.keyword;
+        searchInp.value = data.keyword;
+      }
+      if (Array.isArray(data.tags)) this.activeTags = data.tags.filter((t) => typeof t === 'string');
+      if (data.sort && sortLabels[data.sort]) {
+        this.sortMode = data.sort;
+        sortLabel.textContent = sortLabels[data.sort];
+        sortOptions.forEach((opt) => {
+          const active = opt.dataset.sort === data.sort;
+          opt.classList.toggle('active', active);
+          opt.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+      if (Number.isFinite(data.scrollTop) && data.scrollTop > 0) pendingShelfScroll = data.scrollTop;
+    };
+    restoreShelfSession();
+
     const closeSortMenu = () => {
       sortMenu.hidden = true;
       sortScrim.hidden = true;
@@ -2543,6 +2713,7 @@ class SheetReader extends HTMLElement {
       appendNativeAppParam(params);
       if (scoreId !== '' && scoreId != null) params.set('scoreId', String(scoreId));
       appendGpLiteBuildHint(params);
+      saveShelfSession();
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
@@ -2552,6 +2723,7 @@ class SheetReader extends HTMLElement {
       const params = new URLSearchParams({ scoreId: String(id), format: 'gp' });
       appendNativeAppParam(params);
       appendGpLiteBuildHint(params);
+      saveShelfSession();
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
