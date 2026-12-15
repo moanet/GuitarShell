@@ -44,13 +44,14 @@ test('两个图标与阅读器同源：24 画板、1.8 描边', () => {
 test('播放按钮与「从头」同外框尺寸：12px 字、边框+内边距合计相等、圆角 10、命中 44', () => {
   const play = template.match(/\.play-btn \{[\s\S]*?\n  \}/)[0];
   const ghost = template.match(/\.ghost-btn \{[\s\S]*?\n  \}/)[0];
-  // 渐变主按钮一律无边框，所以播放键用 9×12 内边距补齐「从头」的 1px 边框 + 8×11 内边距
+  // 纯色主按钮一律无边框，所以播放键用 9×12 内边距补齐「从头」的 1px 边框 + 8×11 内边距
   assert.match(play, /border: 0;/);
   assert.match(play, /padding: 9px 12px/);
   assert.match(play, /border-radius: 10px/);
   assert.match(play, /font-size: 12px/);
   assert.match(play, /font-weight: 700/);
-  assert.match(play, /linear-gradient\(180deg, var\(--accent\), var\(--primary\)\)/);
+  assert.match(play, /background: var\(--primary\);/);
+  assert.doesNotMatch(play, /linear-gradient\(/, '播放主按钮已改纯色 --primary，不应再用渐变');
   assert.match(ghost, /border: 1px solid var\(--line\)/);
   assert.match(ghost, /border-radius: 10px/);
   assert.match(ghost, /padding: 8px 11px/);

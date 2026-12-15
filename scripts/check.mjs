@@ -114,23 +114,32 @@ for (const [rel, selector] of solidPrimaryButtons) {
   }
 }
 
-// gp-lite 播放页主按钮本档保留渐变（留待「GP-lite 外壳统一」专项），继续守护其 180deg 渐变 + border:0
-const gradientButtons = [
+// gp-lite 播放页控件（阶段一 1c，2026-12-15）：主按钮 / 完成钮 / 滑杆拇指统一纯色 --primary，
+// 不再用 accent→primary 纵向渐变；滑杆轨道的 to right 已选段填充渐变与 mask 不在此列。
+const gpLiteSolidControls = [
   ['gp-lite/engine/pages/player.template.html', '.play-btn'],
+  ['gp-lite/engine/pages/player.template.html', '.sheet-done'],
+  ['gp-lite/engine/pages/player.template.html', 'input[type="range"]::-webkit-slider-thumb'],
+  ['gp-lite/engine/pages/player.template.html', 'input[type="range"]::-moz-range-thumb'],
 ];
-for (const [rel, selector] of gradientButtons) {
+for (const [rel, selector] of gpLiteSolidControls) {
   const src = read(rel);
   const esc = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const m = src.match(new RegExp(esc + '\\s*\\{([^}]*)\\}'));
   if (!m) {
-    fail(`${rel} 找不到渐变主按钮选择器 ${selector}`);
+    fail(`${rel} 找不到纯色控件选择器 ${selector}`);
     continue;
   }
-  if (!/background(-image)?\s*:\s*[^;}]*linear-gradient\(180deg/.test(m[1])) {
-    fail(`${selector}（${rel}）不再是暖金渐变按钮，请同步维护本清单`);
+  const body = m[1];
+  if (/linear-gradient\s*\(/.test(body)) {
+    fail(`${selector}（${rel}）已改纯色 --primary，不应再出现 linear-gradient`);
   }
-  if (!/(?:^|[;\s])border\s*:\s*0(?:px)?\s*(?:;|$)/.test(m[1])) {
-    fail(`${selector}（${rel}）仍画边框：渐变主按钮必须 border: 0，否则顶边出现深色描边`);
+  if (!/background(?:-image)?\s*:\s*[^;}]*var\(--primary\)/.test(body)) {
+    fail(`${selector}（${rel}）背景应为纯色 var(--primary)`);
+  }
+  const borderM = body.match(/(?:^|[;\s])border\s*:\s*([^;}]+)/);
+  if (borderM && /\d+(?:\.\d+)?px\s+solid/.test(borderM[1])) {
+    fail(`${selector}（${rel}）不应画可见 solid 边框`);
   }
 }
 if (failures.length) {
