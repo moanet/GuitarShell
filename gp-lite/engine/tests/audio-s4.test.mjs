@@ -239,21 +239,20 @@ test('S4-A8 滑弦：2 品以内一条斜坡，大跨度分段滑', () => {
   assert.ok(Math.abs(bigRamps.at(-1)[1] / bigBase - Math.pow(2, 7 / 12)) < 1e-6, '最后一段落在 +7 半音');
 });
 
-test('S4-A8 滑弦：落点有目标音 body + 滑动过程的摩擦噪声', () => {
+test('S4-A8 滑弦：落点有目标音 body，不铺持续摩擦噪声（1e 移除摩擦层）', () => {
   const ctx = fakeContext();
   const library = ensureVoiceLibrary(ctx, 'acoustic');
   createSampledNote(ctx, library, {
     at: 0, midi: 62, seconds: 1.4,
     bends: [{ atSeconds: 0.39, midi: 67, glideSeconds: 0.11 }]
   });
-  // 主音 + 目标音 body + 摩擦噪声 + 落点小音头
-  assert.equal(ctx.made.sources.length, 4, 'sources ' + ctx.made.sources.length);
+  // 1e（2026-12-15）：持续摩擦层 scheduleSlideFriction 已移除；只剩主音 + 目标音 body + 落点 7ms 小音头。
+  assert.equal(ctx.made.sources.length, 3, 'sources ' + ctx.made.sources.length);
   const main = ctx.made.sources[0];
   const body = ctx.made.sources[1];
-  const friction = ctx.made.sources[2];
+  const landing = ctx.made.sources[2];
   assert.ok(Math.abs(12 * Math.log2(body.playbackRate.calls[0][1] / main.playbackRate.calls[0][1]) - 5) < 1e-6,
     'body 直接是 +5 半音的目标音，不走拉快老采样那条路');
-  assert.ok(friction.buffer.duration >= 0.1, '摩擦噪声要铺满整段 glide：' + friction.buffer.duration);
-  // 摩擦噪声是带通扫描，不是纯白噪贴一层
-  assert.ok(ctx.made.filters.some((filter) => filter.frequency.calls.some((call) => call[0] === 'lin')));
+  assert.ok(Math.abs(landing.buffer.duration - 0.007) < 1e-6,
+    '落点小音头应为 7ms，而非铺满整段 glide 的摩擦：' + landing.buffer.duration);
 });

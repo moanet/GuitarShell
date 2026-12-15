@@ -675,42 +675,6 @@ function scheduleTouchNoise(context, destination, atTime, touch) {
   return source;
 }
 
-// S4-A8：滑弦的手指摩擦声。真实滑弦最容易被听出来的是「过程中「吱」的一层噪声」，
-// 光靠把采样拉快，只会像变调（橡皮筋），没有「手指在弦上走」的质感。
-function scheduleSlideFriction(context, destination, from, to, peak = 0.08) {
-  const seconds = Math.max(0.05, to - from);
-  const samples = Math.max(1, Math.round(seconds * context.sampleRate));
-  const buffer = context.createBuffer(1, samples, context.sampleRate);
-  const data = buffer.getChannelData(0);
-  let previous = 0;
-  for (let i = 0; i < samples; i += 1) {
-    // 一阶低通 + 轻度高频保留：比纯白噪更接近「粗糙表面摩擦」，不刺耳。
-    const white = Math.random() * 2 - 1;
-    previous = previous * 0.55 + white * 0.45;
-    const shape = Math.min(1, i / (0.02 * context.sampleRate)) *
-      Math.min(1, (samples - i) / (0.03 * context.sampleRate));
-    data[i] = previous * shape;
-  }
-  const source = context.createBufferSource();
-  const filter = context.createBiquadFilter();
-  const gain = context.createGain();
-  source.buffer = buffer;
-  filter.type = 'bandpass';
-  filter.frequency.setValueAtTime(1700, from);
-  filter.frequency.linearRampToValueAtTime(2300, from + seconds);
-  filter.Q.setValueAtTime(1.3, from);
-  gain.gain.setValueAtTime(0.0001, from);
-  gain.gain.linearRampToValueAtTime(peak, from + Math.min(0.03, seconds * 0.35));
-  gain.gain.setValueAtTime(peak, Math.max(from + 0.031, to - Math.min(0.03, seconds * 0.3)));
-  gain.gain.linearRampToValueAtTime(0.0001, to);
-  source.connect(filter);
-  filter.connect(gain);
-  gain.connect(destination);
-  source.start(from);
-  source.stop(to + 0.004);
-  return source;
-}
-
 // S4-A8：连音落定的一刻另起一条「目标音高的采样体」。
 // 只把老采样的 playbackRate 拉快，音色会跟着变薄变轻（0.4 s 之后能量本来就低了），
 // 听感是「第二下没砸下来」。所以目标音要有一条自己的、音高正确的 body，老音让位。
@@ -1107,8 +1071,9 @@ export function createSampledNote(context, library, {
         nodes.push(body.source, body.gain);
       }
       if (isGlide) {
-        const friction = scheduleSlideFriction(context, destination, atTime, landAt, gainValue * 0.09);
-        if (friction) nodes.push(friction);
+        // 1e（2026-12-15）：移除滑音整段铺满的持续摩擦层 scheduleSlideFriction——
+        // lab A/B 与听感确认中长滑音上持续发「沙沙」、各参数变体均不自然；
+        // 滑音只保留目标音 body 与落点 7ms 小音头（slideLand）。
         const landing = scheduleTouchNoise(context, destination, landAt, 'slideLand');
         if (landing) nodes.push(landing);
       }
