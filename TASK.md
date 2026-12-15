@@ -194,10 +194,11 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 待启动批次（2026-12-16 整理；动代码前先写 CURRENT_TASK 任务书，每批独立真机验收）
+### 阶段批次与排期（2026-12-16 定：阶段三 → CI 测试接入 → 阶段四；动代码前先写 CURRENT_TASK 任务书，每批独立真机验收）
 
 * **阶段三 · 样式基线底座加固（base-sheet，S0–S6，已立项）**：把 8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；分享卡 / 裁剪器导出画布豁免色值门禁，第一步 S0 出冲突裁决表交用户拍板。**任务书已启用为根 [CURRENT_TASK.md](CURRENT_TASK.md)（H1 `CURRENT_TASK-0.3.9-dev-style-base-sheet`）**；预制原件留 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库，仅存档）。
-* **阶段四 · 播放页大专项（未立项，可能 v0.4.0）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
+* **CI 真机测试接入（C1–C6，纯工程，已排期在阶段三后、阶段四前）**：把 Node 单测（`npm test`，0.3.9 实测 254 用例全绿）与三条浏览器冒烟（`gs_028/030/032`）接入 GitHub Actions；C1/C2 先落地（Node 22 + `npm test`），C3–C5 浏览器冒烟随后（Python 三条 + `suppress_origin`，Node 综合套件 `regress-ui-cdp.mjs` 暂不接 CI），C6 文档同批。0.3.9 预制任务书见 [docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（本地不入库），立项时复制为根 `CURRENT_TASK.md`。
+* **阶段四 · 播放页大专项（未立项，可能 v0.4.0，排在 CI 档之后）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
 
 用户自测项（不进助手任务队列）：
 
