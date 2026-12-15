@@ -1,7 +1,7 @@
 # CURRENT_TASK
 
-- **状态**：空闲。`0.3.9` 为当前已发布稳定版（2026-12-15）；阶段一 1a–1e 与阶段二 2a/2b/2c/2d 已全部完成并随 `0.3.9` 发布（真机验收与 README 核收均通过，正式包按用户当轮明确选择豁免复测后发布），两份任务档已归档本地 [docs/archive/0.3.X/](docs/archive/0.3.X/)（阶段二 [CURRENT_TASK-0.3.8-dev-stage2-appearance.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md)，完整证据留档，`docs/` 不入库）。下一阶段三 base-sheet（S0–S6，预制任务书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`，启动时按其说明复制为根 `CURRENT_TASK.md` 并核对起始稳定版本）待用户发令调用；阶段四播放页大专项（可能 v0.4.0）见 [TASK.md](TASK.md) 第 4 节。
-- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`，Release `483399793`，asset `885623641`）；dev 累积默认末位 +1 为 `0.3.10`，进入 `0.4.x` 需单独决定，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
+- **状态**：空闲。`0.3.9` 为当前已发布稳定版（2026-12-15）；阶段一 / 阶段二已随版发布，任务档归档本地 [docs/archive/0.3.X/](docs/archive/0.3.X/)（`docs/` 不入库）。阶段三 base-sheet（S0–S6）待发令启动，预制书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（启动时复制为根 `CURRENT_TASK.md` 并核对起始稳定版本）；阶段四播放页大专项未立项（可能 v0.4.0），完整规划见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)，[TASK.md](TASK.md) §4 留指针。
+- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`；Release ID / asset 与 APK 哈希见 [TASK.md](TASK.md) 基线表与 [CHANGELOG.md](CHANGELOG.md)）；dev 累积默认末位 +1 为 `0.3.10`，进入 `0.4.x` 需单独决定，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md)（阶段二 2a–2d，本地归档，`docs/` 不入库；阶段一 1a–1e 见同目录 `CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md`）
 - **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
 

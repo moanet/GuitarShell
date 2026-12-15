@@ -1,27 +1,12 @@
 # Guitar Shell 工程维护手册
 
-> **版本号与发布规则**
-> ：见
-> [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)
-> ，所有任务必须遵守。
-> `docs/`
-> 与
-> `项目目录结构.txt`
-> 只保留在本机，不随仓库同步；文中 docs 链接只在本机有效。
-> **定位**
-> ：整个项目的长期风向标。只记录跨版本仍然成立的基线、路线、活跃待办、开放风险、发布门禁、避坑经验和文档入口。
-> **不负责**
-> ：逐版本改了什么、怎么验、APK 证据 →
-> [CHANGELOG.md](CHANGELOG.md)
-> ；当前阶段任务表与单项任务书 →
-> `CURRENT_TASK.md`
-> /
-> `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`
-> ；手工发版步骤 →
-> [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)
-> 。
-> **原则**
-> ：一个事实只有一个主文档；这里只写 “现在仍然成立” 的内容，历史只留链接。
+> **版本号与发布规则**：见 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)，所有任务必须遵守。`docs/` 与 `项目目录结构.txt` 只保留在本机，不随仓库同步；文中 docs 链接只在本机有效。
+>
+> **定位**：整个项目的长期风向标。只记录跨版本仍然成立的基线、路线、活跃待办、开放风险、发布门禁、避坑经验和文档入口。
+>
+> **不负责**：逐版本改了什么、怎么验、APK 证据 → [CHANGELOG.md](CHANGELOG.md)；当前阶段任务表与单项任务书 → `CURRENT_TASK.md` / `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；手工发版步骤 → [docs/Standard/RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
+>
+> **原则**：一个事实只有一个主文档；这里只写 “现在仍然成立” 的内容，历史只留链接。
 
 ## 当前基线
 
@@ -37,7 +22,7 @@
 | Android 包      | `com.guitarshell`，`minSdk 22` / `targetSdk 34`                                                                                                                                                                                                       |
 | 签名证书 SHA-256   | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`                                                                                                                                                                                   |
 | 验证基线           | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）                                                                                                                                                                                                     |
-| 当前阶段           | v0.3.9 已发布（2026-12-15）；阶段一 1a–1e 与阶段二 2a/2b/2c/2d 已随版发布（真机验收 / README 核收通过，正式包按当轮豁免复测发布），任务档已归档本地 docs/archive；当前空闲，阶段三 base-sheet（S0–S6，预制任务书在 docs/dev/）待发令调用，阶段四播放页大专项（可能 v0.4.0）见 §4。                                                                                                                         |
+| 当前阶段           | v0.3.9 已发布（2026-12-15），当前空闲；阶段三 base-sheet（S0–S6）待发令启动（预制书在 docs/dev/，见 §4），阶段四播放页大专项未立项（可能 v0.4.0，规划在 docs/plan/，见 §4）。                                                                                                                         |
 | 历史入口           | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)                                                                                                                                                                  |
 | 并入关系           | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -67,7 +52,7 @@
 
 11. **dev 批次先写任务书**。任何 dev 批次，不论是否立项版本，动代码前先把阶段任务表、目标、边界、代码落点与验收标准写进 [CURRENT\_TASK.md](CURRENT_TASK.md)；执行单项时把它改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，提交前核对状态与真实进度。
 
-12. **任务书按起始版本命名**。单项任务书与归档文件都用 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；目标版本不写进文件名，发布信息放文档头。`CURRENT_TASK.md` 只是阶段讨论 / 空闲入口，不是开发期间的固定文件名。
+12. **任务书按起始版本命名**。单项任务书与归档文件都用 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；目标版本不写进文件名，发布信息放文档头。`CURRENT_TASK.md` 只是阶段讨论 / 空闲入口，不是开发期间的固定文件名。未启动的预制任务书与专项规划统一放 `docs/plan/`（本地不入库），立项时复制为根 `CURRENT_TASK.md` 按规则 11/12 启用；已在 `docs/dev/` 的早期预制档保持原位、不回溯移动。
 
 13. **改动同批写 CHANGELOG**。任何用户可见代码改动，在同批提交前写入 `CHANGELOG.md` 的 `[Unreleased]`；任务书验收和收尾都必须核对，不等到发版前补账。
 
@@ -121,7 +106,7 @@
 
 * **个人非商用**：不上架应用商店；品牌物料、图标源文件、海报只作本地参考，不随版本提交。
 
-* **0.2.x 从 dev 继续迭代**：新功能先讨论可行性与边界，再写入 `CURRENT_TASK`；未立项不进入任务队列。
+* **从 dev 继续迭代**：新功能先讨论可行性与边界，再写入 `CURRENT_TASK`；未立项不进入任务队列。
 
 ## 2. 长期路线
 
@@ -207,54 +192,12 @@
 
 ## 4. 活跃待办
 
-下一轮：
+> 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
+### 待启动批次（2026-12-16 整理；动代码前先写 CURRENT_TASK 任务书，每批独立真机验收）
 
-
-* 新改动从 `dev` 开始：先把阶段任务表与目标、边界、代码落点、验收标准写进 `CURRENT_TASK.md`；任务确定后只在文件内把标题写成 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，文件名保持 `CURRENT_TASK.md`，执行期间不提前改名；完成归档时再把文件重命名为同名 `.md` 并移入 `docs/archive/`，随后重建空的 `CURRENT_TASK.md` 模板。达到一定量或规划节点后再开稳定版，不预占版本号。
-
-* 发版按 [docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md) 同步版本文件，Release 标题只用 `vX.Y.Z`，使用 GitHub API 发布。
-
-* 已完成版本的交付细节只进 [CHANGELOG.md](CHANGELOG.md) 与 `docs/history/gp-lite/DEVLOG.md`（仅本地参考），不在本文件堆叠。
-
-### 批次总览（2026-12-15 拍板并同日重排编号；阶段一 1a–1e 已全部真机通过、待发布，阶段二 / 阶段三 base-sheet / 阶段四播放页未立项；动代码前先写 CURRENT_TASK 任务书，每批独立真机验收）
-
-* **阶段一 · 小步体验修复（1a–1e 已全部真机通过，累积 v0.3.9 dev、待发布）**：任务档已归档本地 [docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md)，改动见 CHANGELOG [Unreleased]；正式发布待用户当轮指令 + 本人真机验收正式包。
-* **阶段二 · 外观视觉定稿（建议 v0.3.10 或紧随）**：2a 外观下拉＋跟随系统＋改名（#4）、2b 节拍四档配色（#5）、2d 节拍器 BPM 圆盘弧渐变主题化（原「不排期」项，2026-12-15 并入）合并为「外观配色批」（同主题 token 体系、同在节拍器页，一次真机验收；跟随系统原生联动卡住时 2b 先行）→ 2c README 6 图重拍（依赖 UI 定稿后统一拍）。
-* **阶段三 · 样式基线底座加固（base-sheet，独立待立项档，排在阶段二外观批之后、阶段四播放页之前）**：8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；2026-12-15 拍板排入阶段三（S0–S6 一次立项），分享卡 / 裁剪器导出画布豁免色值门禁、全仓数值体检移出、立项先出冲突裁决表；预制任务书见 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库）。
-* **阶段四 · 播放页大专项（单独 dev 阶段，可能 v0.4.0）**：3 横屏双轨 / 连音线（原专项，#3 悬浮控制条并入其 chrome 方案，不独立做）。
-
-### 阶段二 · 外观视觉定稿
-
-**2a+2b+2d｜外观配色批（#4 外观设置 + #5 节拍四档配色 + 2d 圆盘弧渐变主题化，合并；跟随系统卡住时 2b 先行）**
-
-* 4. 全局设置-外观改下拉：选项「跟随系统 / 浅色模式 / 深色模式 / 其他（置灰占位）」，每项名前放缩小双色胶囊；主题名改直白「浅色 / 深色」替换「深夜琴房 / 暖纸日光」（同步 settings.js、gs_027.py、UI_DESIGN_SPEC、README）；跟随系统下手动选固定主题即退出跟随；新用户默认跟随系统、老用户保留已选。
-* 5. 节拍器「重-次-常-静」配色：灯条与节拍块两载体 × 深 / 浅两主题共用同一套语义档位对应（统一），表现层按载体与主题分层（明度 / 透明度 / 发光强度）；具体色值立项时出小对比。
-* 2d. 节拍器 BPM 圆盘弧渐变主题化（原「不排期」项，2026-12-15 并入本批；与 #5 同页同 token、同批真机）：实际在节拍器（非调音器，调音器无 Canvas 弧），主节拍器 `metronome.js` `drawKnob`（约 L981–1048，非线性刻度）与乐谱阅读器迷你节拍器 `sheet-reader.js` `drawMmKnob`（约 L3381–3397，线性）两处同款；现用 `createLinearGradient(0,0,size,size)` 沿画布对角线的三停渐变（`--heading→--accent→--primary`，fallback 旧木色）填 270° 弧，弧上点在渐变轴投影不单调、先回退再折返，颜色沿弧杂乱、非单调过渡，且三停跨文字色 / 强调色不同语义色阶（浅色 `--heading` 近黑起头显脏）。方向（立项细化）：改沿弧分段插值（按弧长 t 在主题色标间插值，不用 conic 以兼容老 WebView）；`css/layout.css` 深 / 浅两块新增专用 `--dial-grad-0/1/2` 同色系色标（起 / 中 / 终，不用 `--heading` 起头），Canvas 只读该组 token，新外观补 token 即自动跟随；抽共用绘制函数供两处复用、手柄色与弧端对齐；两处已订阅 `onThemeChange`（metronome L612、sheet-reader L892）切主题自动重绘，无需另接；色值立项出深 / 浅小对比。历史现状与备选见配色重构任务档附录 C（`docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md`）。
-
-**2c｜README 首页 6 张截图重拍 + 文案刷新（原待办；UI 定稿后统一拍）**
-
-* 待办「README 首页 6 张截图重拍 + 文案刷新」（2026-12-14 记录，待立项）：`README.md` 界面预览 6 图（`docs/screenshots/`，均为 2026-11-21/24 旧配色、早于 0.3.5 木色 B1 与 0.3.8 新配色）按当前版本重拍、同名替换并提交：`reader.png` 乐谱读谱、`metronome.png` 节拍器、`tuner.png` 调音器、`practice-log.png` 练习记录、`metronome-light.png` 日间节拍器、`0.1.14c-settings.png` 全局设置（文件名仍带 0.1.14c、最旧）；走真机或 Web 360 基线。文案同步：6 条图注（L43/L48/L53）按新图与当前页面结构核对；L25 主题名代码仍为「深夜琴房 / 暖纸日光」（`js/components/settings.js` L27-28、`gs_027.py` 断言未改），但 0.3.8 已脱离木色棕调，「复古木质 / 暖纸」风格定语是否随新视觉调整待拍板；顶部 4 枚 badge 色值（L14/L17/L19/L20 旧色）按新主色核对；功能表按 0.3.x 补 GP 导入 / 双轨等漏项。目录内未被引用的本地 `0.1.14a-backgrounds.png` 不入库、不动。
-
-### 阶段四 · 播放页大专项（单独 dev 阶段，可能 v0.4.0）
-
-**3｜横屏双轨适配 / 谱面拥挤与连音线渲染（原专项；#3 悬浮控制条并入本批）**
-
-* 待立项专项「横屏双轨适配 / 谱面拥挤与连音线渲染」（**阶段四**，2026-12-13 决定从当前「三页 UI 统一 + 旋钮齿轮音」阶段移出、单独开档，不进 CURRENT_TASK 任务 1–6；2026-12-15 批次规划排入阶段四）：
-  * 来源与现状：用户真机记录（2026-12-12，《难忘的一天》solo 第 19、20 小节）——横屏播放时谱面整体太靠下，且部分谱面排版过挤导致连音线（slur）无法正常显示；2026-12-13 补充：横屏双轨同屏时整对谱面在现有屏幕高度下显示不全（393 宽双轨整对约 370–428 px 高，横屏可用视口高度仅约 220–280 px）。`0.3.5` 仅记录、未修。
-  * 第一步（先量化复现，不动主代码）：浏览器横屏模拟 + 真机复测（动真机前单独请求接管、结束交还），测量 topbar / meta / toolbar / shell pad 各占高度、viewer 实际高、双轨 pair 实际高与裁切 / 滚动行为；用《难忘的一天》（19/20 小节）加一个双轨谱复现；记录横屏视口高度、system 间距、slur 绘制与避让条件，再定方案。
-  * 第二步（压缩顶部 chrome + 谱面适配组合，两步走）：① 顶部 chrome 压缩——横屏 meta 信息行与 topbar 合并为一行，或播放中自动隐藏 topbar / toolbar（轻触唤出、toolbar 悬浮不占文档流），收紧 topbar 44→38–40、shell pad 4→2；② 谱面适配——fit-height 等比缩放（`scale = viewerH / pairH`，设可读性下限约 0.72–0.8，低于下限改为可滚动并保持 B2 整对居中，缩放后播放跟随坐标同步换算）+ 横屏宽幅重排与双轨紧凑纵向度量（stringGap / 技术行 / 歌词 / laneGap / pairGap 收紧）；③ 同专项验证 19/20 小节连音线绘制与避让，不靠缩放掩盖拥挤。
-  * 远期可选（本轮不做）：双轨横屏左右分栏（A 左 B 右），最利用宽屏但改动最大。
-  * 代码落点：`gp-lite/engine/pages/player.template.html`（横屏媒体查询 `(orientation:landscape) and (max-height:520px)` 约 L1167–1214、`.viewer` 约 L959、`currentWidth()` / `layoutTabPair` 约 L4257 / L4269、resize 监听约 L5247）、`gp-lite/engine/proto/tab-layout.js`（`layoutTabPair`、`laneGap=10` / `pairGap=18`）、`gp-lite/engine/proto/score-viewport.js`（整对跟随，缩放后坐标换算）；规范同步 `TAB_RENDER_SPEC.md` 播放跟随 / 视口章节与 `UI_DESIGN_SPEC.md` 播放页横屏例外。谱文件可在 App 谱库按名定位。
-  * 2026-12-15 并入：#3 GP-lite 悬浮控制条（播放时自动隐藏，悬浮条可控播放 / 停止 / 节拍器 / 速度，为谱面腾空间）不独立立项，作为本专项「顶部 chrome 压缩 / 播放中自动隐藏 + 轻触唤出 / toolbar 悬浮不占文档流」的统一方案一并设计；待 1d 控件集稳定后启动，横竖屏统一评估。
-
-### 阶段三 · 样式基线底座加固（base-sheet，待立项，阶段二外观批完成后启动）
-
-**base-sheet｜Shadow DOM 样式基线层抽取（2026-12-15 评审拍板并排入阶段三；位于阶段二外观批之后、阶段四播放页大专项之前）**
-
-* 待立项专项：把 8 个 Web Component（sheet-reader / tuner / metronome / practice-log / settings / share-preview / share-bg-crop / app-dialog）重复的基线层抽到新增 `js/ui/base-sheet.js`，用 `adoptedStyleSheets` 共享注入，组件私有样式留原处；`scripts/check.mjs` 加「色值 + 基线重复」两项门禁，`UI_DESIGN_SPEC.md` 补「样式分层归属」（本机不入库）。
-* 拍板口径：① 整体排入阶段三（阶段二外观批之后）、S0–S6 一次立项，启动时重核代码漂移与行号、文件名按当时起始稳定版改名（规则 12）；② share-preview / share-bg-crop 为导出分享图画布、颜色不跟主题，豁免色值门禁（走专用固定 token 或保留，S0 定）；③ 原全仓字号 / 圆角 / 间距体检（规则 3）移出本档；④ 立项第一步先出《基线取值与冲突裁决表》（弹层圆角 16/18、主 / 次按钮 46/44、开关 42×24→44×26、表单控件、`:host` 等）交用户拍板冻结后再动 S2。
-* 完整预制任务书（S0–S6、技术落点、验收断言，及 sw 缓存 / 老 WebView 降级 / 层叠顺序 / 规则 2 豁免 / 30 处色值拆分 / 风险回退）：`docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库；启动时复制为根 `CURRENT_TASK.md` 按规则 11/12 启用）。
+* **阶段三 · 样式基线底座加固（base-sheet，S0–S6，已排期待启动）**：把 8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；分享卡 / 裁剪器导出画布豁免色值门禁，立项先出冲突裁决表。完整预制任务书（S0–S6、技术落点、验收断言）见 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库；启动时复制为根 `CURRENT_TASK.md`，按当前稳定版核对漂移 / 改名，规则 11/12）。
+* **阶段四 · 播放页大专项（未立项，可能 v0.4.0）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
 
 用户自测项（不进助手任务队列）：
 
@@ -451,7 +394,7 @@ npm run apk:release
 
 3. **阶段推送**：每个阶段性任务完成立即推 `dev`，不攒批量。
 
-4. **正式版节奏**：正式版发布后，新改动先进 `dev` 累积，达到一定量或规划节点再更新正式版；不强制固定发布节奏。
+4. **正式版节奏**：正式版发布后，代码 / 功能 / 版本类改动先进 `dev` 累积，达到一定量或规划节点再更新正式版；发布当轮的纯文档收尾（发布证据回填、CHANGELOG / TASK / CURRENT_TASK 修正、dist 基线勘误）在 `dev` 提交推送后当轮 ff 合 `main` 并推送（不打 tag、不发 Release、不构建 APK），`main` 头可领先最近 tag 若干纯文档提交；不强制固定发布节奏。
 
 5. **真机操作**：开始前明确告知，结束后明确交还设备；需要接管时单独请求。
 
@@ -496,7 +439,7 @@ npm run apk:release
 | [项目目录结构.txt](项目目录结构.txt) | 目录树速览 | 目录结构变化 |
 | [proxy/cloudflare-worker.js](proxy/cloudflare-worker.js) | 自建 WebDAV 代理参考 | WebDAV 通道变化 |
 
-### 10.3 冻结、归档与历史（底层）
+### 10.3 计划、冻结、归档与历史（底层）
 
 以下文档**不再维护**，只作为历史口径与做法的参考；要改相关行为，另起任务档，不回头改这些文件。
 
@@ -510,3 +453,4 @@ npm run apk:release
 | [docs/archive](docs/archive) | 归档 | 已完成阶段的任务档与一次性专项记录，按 `0.1.X` / `0.2.X` / `0.3.X` 分段；索引见 [docs/archive/README.md](docs/archive/README.md) |
 | [docs/history](docs/history) | 历史备份 | 早期探索留档：`功能完善指南`、gp-lite DEVLOG 与计划、`Sheet Music Engine` 原型整套（spec / lab / 基准图）；只读，不再同步 |
 | [docs/dev/0.1.27-dev-first-design.md](docs/dev/0.1.27-dev-first-design.md) | 历史 | `0.1.27` 期的一次性设计草稿 |
+| [docs/plan/](docs/plan) | 计划中（未启动） | 已排期 / 立项但未动工的单阶段任务书与专项规划（如阶段四播放页专项），本地不入库；立项时复制为根 `CURRENT_TASK.md`，完成后归档 `docs/archive`。早期预制档（阶段三 base-sheet）暂留 [docs/dev/](docs/dev) |
