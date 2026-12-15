@@ -8,7 +8,7 @@ import { APP_VERSION, BUILD_STAMP } from '../services/app/version.js';
 import { showToast } from '../services/ui/toast.js';
 import { dbService } from '../services/storage/db.js';
 import { clearBuiltinSamplesSeed } from '../services/storage/builtin-samples.js';
-import { getTheme, setTheme, onThemeChange, syncThemeImages } from '../services/app/theme.js';
+import { getThemePreference, setTheme, onThemeChange, syncThemeImages } from '../services/app/theme.js';
 import { showConfirm } from './app-dialog.js';
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 import {
@@ -21,17 +21,30 @@ import {
 import { icon } from '../services/ui/icons.js';
 import { CloudSyncController } from './cloud-sync.js';
 
-// 当前两套主题；未来新增主题只在数组末尾追加一项，设置页网格自动排下一行。
-// 真正启用新主题仍需同步扩展 theme.js 的白名单、系统栏颜色与图标资源。
-const THEME_OPTIONS = [
-  { id: 'deep', name: '深夜琴房', swatch: 'swatch-dark' },
-  { id: 'light', name: '暖纸日光', swatch: 'swatch-light' }
+// 外观偏好三态 + 一个置灰占位项（D1，2026-12-15 拍板）：
+// auto 跟随系统 / light 浅色模式 / deep 深色模式；other 为「其他外观」占位，不可选、不进存储。
+// 未来真正启用新外观时，把 other 替换为正式项（或在其上方插入），并同步 theme.js 白名单、系统栏颜色与图标资源。
+const THEME_PREFS = [
+  { id: 'auto', name: '跟随系统', pill: 'pill-auto' },
+  { id: 'light', name: '浅色模式', pill: 'pill-light' },
+  { id: 'deep', name: '深色模式', pill: 'pill-deep' },
+  { id: 'other', name: '其他外观·敬请期待', pill: 'pill-other', disabled: true }
 ];
 
-const themeChoicesHTML = THEME_OPTIONS.map((option) => `
-  <button class="theme-choice" data-theme-choice="${option.id}" type="button" aria-pressed="false">
-    <span class="swatch ${option.swatch}" aria-hidden="true"><i></i><i></i></span>
-    <span class="theme-copy"><b>${option.name}</b></span>
+// 折叠行摘要用「主题显示短名」（D1：下拉选项用「浅色模式/深色模式」，展示名统一「浅色/深色」）
+const THEME_SHORT_NAME = { auto: '跟随系统', light: '浅色', deep: '深色' };
+const THEME_NOTE = {
+  auto: '跟随系统，自动切换深浅色',
+  light: '浅色外观，点按可切换',
+  deep: '深色外观，点按可切换'
+};
+
+const themeOptionsHTML = THEME_PREFS.map((option) => `
+  <button class="theme-option${option.disabled ? ' is-disabled' : ''}" data-theme-pref="${option.id}" type="button"
+          role="radio" aria-checked="false"${option.disabled ? ' disabled aria-disabled="true"' : ''}>
+    <span class="theme-pill ${option.pill}" aria-hidden="true"><i></i><i></i></span>
+    <span class="theme-option-name">${option.name}</span>
+    <span class="theme-check" aria-hidden="true">${icon('check', 14)}</span>
   </button>
 `).join('');
 
@@ -183,30 +196,44 @@ const settingsCSS = `
   }
   .danger-link:active { color: var(--danger); }
 
-  /* 外观：两列主题网格，后续主题直接追加一行 */
-  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .theme-choice {
-    width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 7px;
-    padding: 9px; border-radius: 12px; border: 1px solid var(--line);
-    background: rgba(var(--bg1-rgb), .46); color: var(--txt); font-family: inherit; cursor: pointer;
-    transition: border-color .2s, background .2s, transform .2s;
+  /* 外观：折叠行当前项小胶囊 + 展开后的自定义下拉选项菜单（D1，2026-12-15） */
+  #appearanceCard .fold-value { display: inline-flex; align-items: center; gap: 6px; max-width: 64%; }
+  #appearanceCard .fold-value #themeSummary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .theme-menu {
+    display: flex; flex-direction: column; gap: 6px; padding: 6px;
+    border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--bg1-rgb), .46);
   }
-  .theme-choice:hover { border-color: rgba(var(--primary-rgb), .55); background: rgba(var(--primary-rgb), .07); }
-  .theme-choice:active { transform: scale(.985); }
-  .theme-choice.active { border-color: var(--primary); background: rgba(var(--primary-rgb), .11); box-shadow: inset 0 0 0 1px rgba(var(--primary-rgb), .18); }
-  .swatch {
-    width: 100%; height: 36px; border-radius: 999px; flex-shrink: 0;
-    display: grid; grid-template-columns: 1fr 1fr; overflow: hidden;
-    border: 1px solid var(--line-strong);
+  .theme-option {
+    width: 100%; display: flex; align-items: center; gap: 10px;
+    padding: 9px 10px; border-radius: 10px; border: 1px solid transparent;
+    background: transparent; color: var(--txt); font-family: inherit; text-align: left; cursor: pointer;
+    transition: background .18s, border-color .18s;
   }
-  .swatch i { display: block; }
-  /* F4：胶囊双色＝背景 bg0（左）+ 主色 primary（右），去掉低频成功绿等多余色；保留描边勾勒与底色接近的背景段 */
-  .swatch-dark i:nth-child(1) { background: #161412; }
-  .swatch-dark i:nth-child(2) { background: #D29C56; }
-  .swatch-light i:nth-child(1) { background: #F6F3EC; }
-  .swatch-light i:nth-child(2) { background: #A83F16; }
-  .theme-copy { min-width: 0; }
-  .theme-copy b { display: block; font-size: 12px; line-height: 1.4; color: var(--heading); text-align: center; }
+  .theme-option:hover:not(.is-disabled) { background: rgba(var(--primary-rgb), .08); }
+  .theme-option:active:not(.is-disabled) { transform: scale(.99); }
+  .theme-option.active { border-color: var(--primary); background: rgba(var(--primary-rgb), .12); }
+  .theme-option.is-disabled { opacity: .42; cursor: not-allowed; }
+  .theme-option-name { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: var(--heading); }
+  .theme-option.active .theme-option-name { font-weight: 700; }
+  .theme-check { flex: 0 0 auto; width: 16px; height: 16px; display: grid; place-items: center; color: var(--primary); opacity: 0; }
+  .theme-check svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .theme-option.active .theme-check { opacity: 1; }
+  .theme-option.is-disabled .theme-check { display: none; }
+  /* 双色胶囊＝该外观底色（左）+ 主色（右）；固定示意色、不随当前主题取 token，保证任意当前外观下都能预览另一套 */
+  .theme-pill, .theme-pill-mini {
+    display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; flex: 0 0 auto;
+    border: 1px solid var(--line-strong); border-radius: 999px;
+  }
+  .theme-pill { width: 30px; height: 20px; }
+  .theme-pill-mini { width: 22px; height: 14px; }
+  .theme-pill i, .theme-pill-mini i { display: block; }
+  .theme-pill.pill-auto i:nth-child(1), .theme-pill-mini.pill-auto i:nth-child(1) { background: #161412; }
+  .theme-pill.pill-auto i:nth-child(2), .theme-pill-mini.pill-auto i:nth-child(2) { background: #F6F3EC; }
+  .theme-pill.pill-light i:nth-child(1), .theme-pill-mini.pill-light i:nth-child(1) { background: #F6F3EC; }
+  .theme-pill.pill-light i:nth-child(2), .theme-pill-mini.pill-light i:nth-child(2) { background: #A83F16; }
+  .theme-pill.pill-deep i:nth-child(1), .theme-pill-mini.pill-deep i:nth-child(1) { background: #161412; }
+  .theme-pill.pill-deep i:nth-child(2), .theme-pill-mini.pill-deep i:nth-child(2) { background: #D29C56; }
+  .theme-pill.pill-other i, .theme-pill-mini.pill-other i { background: var(--muted); }
 
   /* 存储：展开体 */
   .storage-line { display: flex; flex-wrap: wrap; gap: 3px 9px; margin: 0 2px 8px; font-size: 11px; color: var(--muted); }
@@ -250,12 +277,12 @@ const settingsHTML = `
         <section class="card fold-card" id="appearanceCard">
           <button class="fold-head" id="btnToggleAppearance" type="button" aria-expanded="false" aria-controls="appearanceBody">
             <span class="ico">${icon('sun', 16)}</span><h3>外观</h3>
-            <span class="fold-value" id="themeSummary">深夜琴房</span>
+            <span class="fold-value"><span class="theme-pill-mini pill-auto" id="themeSummaryPill" aria-hidden="true"><i></i><i></i></span><span id="themeSummary">跟随系统</span></span>
             <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
           </button>
-          <p class="fold-note" id="themeNote">暖纸日光可选，点按即切换</p>
+          <p class="fold-note" id="themeNote">跟随系统，自动切换深浅色</p>
           <div class="fold-body" id="appearanceBody" hidden>
-            <div class="theme-grid" role="group" aria-label="外观主题">${themeChoicesHTML}</div>
+            <div class="theme-menu" role="radiogroup" aria-label="外观主题">${themeOptionsHTML}</div>
           </div>
         </section>
 
@@ -396,18 +423,19 @@ class GuitarSettings extends HTMLElement {
   }
 
   syncThemeUI() {
-    const current = getTheme();
-    const active = THEME_OPTIONS.find((option) => option.id === current) || THEME_OPTIONS[0];
-    this.shadowRoot.querySelectorAll('[data-theme-choice]').forEach((btn) => {
-      const isActive = btn.dataset.themeChoice === current;
+    const pref = getThemePreference();
+    const option = THEME_PREFS.find((item) => item.id === pref) || THEME_PREFS[0];
+    this.shadowRoot.querySelectorAll('[data-theme-pref]').forEach((btn) => {
+      const isActive = btn.dataset.themePref === pref;
       btn.classList.toggle('active', isActive);
-      btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+      btn.setAttribute('aria-checked', isActive ? 'true' : 'false');
     });
     const summary = this.$('themeSummary');
-    if (summary) summary.textContent = active.name;
+    if (summary) summary.textContent = THEME_SHORT_NAME[pref] || option.name;
+    const pill = this.$('themeSummaryPill');
+    if (pill) pill.className = `theme-pill-mini ${option.pill}`;
     const note = this.$('themeNote');
-    const alternative = THEME_OPTIONS.find((option) => option.id !== current);
-    if (note) note.textContent = alternative ? `${alternative.name}可选，点按即切换` : '点按即切换';
+    if (note) note.textContent = THEME_NOTE[pref] || '';
     syncThemeImages(this.shadowRoot);
   }
 
@@ -417,9 +445,10 @@ class GuitarSettings extends HTMLElement {
     this.handleKey = (e) => { if (e.key === 'Escape') this.close(); };
     document.addEventListener('keydown', this.handleKey);
 
-    this.shadowRoot.querySelectorAll('[data-theme-choice]').forEach((btn) => {
+    this.shadowRoot.querySelectorAll('[data-theme-pref]').forEach((btn) => {
       btn.onclick = () => {
-        setTheme(btn.dataset.themeChoice);
+        if (btn.disabled) return; // 「其他外观」占位项置灰不可选
+        setTheme(btn.dataset.themePref);
         this.syncThemeUI();
       };
     });
@@ -643,6 +672,7 @@ class GuitarSettings extends HTMLElement {
     this.$('mask').classList.add('show');
     this._suppressClickUntil = 0;
     this.closeAllFolds();
+    this.syncThemeUI();
     const body = this.shadowRoot.querySelector('.body');
     if (body) body.scrollTop = 0;
     if (!this._layerOff) {

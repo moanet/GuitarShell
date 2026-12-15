@@ -212,9 +212,9 @@ for (const theme of ['deep', 'light']) {
   console.log(`  -- 弹层：全局设置抽屉 / 外观胶囊 --`);
   await evalJs(`document.getElementById('btnGlobalSettings').click()`);
   await sleep(650);
-  const set = await evalJs(`(()=>{const host=document.querySelector('guitar-settings');const sr=host&&host.shadowRoot;const mask=sr&&sr.querySelector('.mask');const cs=sr?[...sr.querySelectorAll('.theme-choice')]:[];return {host:!!host,show:mask?mask.classList.contains('show'):false,vis:mask?window.__uiReg.vis(mask):false,n:cs.length,active:(cs.find(c=>c.getAttribute('aria-pressed')==='true')||{}).dataset?.themeChoice||null};})()`);
-  ok(set.host && set.show && set.vis && set.n === 2 && set.active === theme,
-    `设置抽屉打开、外观胶囊 2 个且当前=${set.active}（show=${set.show}, n=${set.n}）`);
+  const set = await evalJs(`(()=>{const host=document.querySelector('guitar-settings');const sr=host&&host.shadowRoot;const mask=sr&&sr.querySelector('.mask');const cs=sr?[...sr.querySelectorAll('[data-theme-pref]')]:[];const enabled=cs.filter(c=>!c.disabled);return {host:!!host,show:mask?mask.classList.contains('show'):false,vis:mask?window.__uiReg.vis(mask):false,n:cs.length,enabled:enabled.length,active:(cs.find(c=>c.classList.contains('active'))||{}).dataset?.themePref||null};})()`);
+  ok(set.host && set.show && set.vis && set.n === 4 && set.enabled === 3 && set.active === theme,
+    `设置抽屉打开、外观下拉 4 项（3 可选 + 1 置灰）且当前=${set.active}（show=${set.show}, n=${set.n}, enabled=${set.enabled}）`);
   await evalJs(`document.querySelector('guitar-settings').close()`);
   await sleep(450);
   const setClosed = await evalJs(`(()=>{const m=document.querySelector('guitar-settings')?.shadowRoot?.querySelector('.mask');return m?m.classList.contains('show'):null;})()`);

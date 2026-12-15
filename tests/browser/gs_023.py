@@ -241,20 +241,35 @@ TEST_JS = r"""
   check('关于卡不再展示开发者构建信息', !aboutText.includes('零构建') && !aboutText.includes('Web Components'), aboutText);
   check('版本徽标与 GitHub 入口保留', /^v\d+\.\d+\.\d+/.test(sRoot.getElementById('appVer').textContent.trim())
     && sRoot.getElementById('btnGithub').getAttribute('href') === 'https://github.com/moanet/GuitarShell', `${sRoot.getElementById('appVer').textContent.trim()} / ${sRoot.getElementById('btnGithub').getAttribute('href')}`);
-  const themeChoices = Array.from(sRoot.querySelectorAll('[data-theme-choice]'));
-  check('外观为主题网格两项', themeChoices.length === 2 && themeChoices.every((b) => b.classList.contains('theme-choice')), `${themeChoices.length}`);
-  check('外观默认只有一项选中', themeChoices.filter((b) => b.classList.contains('active')).length === 1, '');
-  check('外观摘要显示当前主题', sRoot.getElementById('themeSummary').textContent.trim() === '深夜琴房', sRoot.getElementById('themeSummary').textContent.trim());
-  sRoot.querySelector('[data-theme-choice="light"]').click();
+  const themeOptions = Array.from(sRoot.querySelectorAll('[data-theme-pref]'));
+  check('外观为自定义下拉四项（含置灰占位）', themeOptions.length === 4 && themeOptions.every((b) => b.classList.contains('theme-option')), `${themeOptions.length}`);
+  check('「其他外观」占位项置灰不可点', !!sRoot.querySelector('[data-theme-pref="other"]').disabled && sRoot.querySelector('[data-theme-pref="other"]').classList.contains('is-disabled'), '');
+  check('外观单选且只有一项选中', themeOptions.filter((b) => b.classList.contains('active')).length === 1, '');
+  // 显式固定到深色作为确定基线（不依赖运行机系统主题或 profile 残留）
+  sRoot.querySelector('[data-theme-pref="deep"]').click();
   await sleep(80);
-  check('主题网格可切到浅色', sRoot.querySelector('[data-theme-choice="light"]').classList.contains('active')
-    && !sRoot.querySelector('[data-theme-choice="deep"]').classList.contains('active')
-    && sRoot.getElementById('themeSummary').textContent.trim() === '暖纸日光', sRoot.getElementById('themeSummary').textContent.trim());
-  sRoot.querySelector('[data-theme-choice="deep"]').click();
+  check('下拉可切到深色', sRoot.querySelector('[data-theme-pref="deep"]').classList.contains('active')
+    && !sRoot.querySelector('[data-theme-pref="light"]').classList.contains('active')
+    && sRoot.getElementById('themeSummary').textContent.trim() === '深色', sRoot.getElementById('themeSummary').textContent.trim());
+  check('深色偏好写入 gs_theme', localStorage.getItem('gs_theme') === 'deep', localStorage.getItem('gs_theme'));
+  sRoot.querySelector('[data-theme-pref="light"]').click();
   await sleep(80);
-  check('主题网格可切回深色', sRoot.querySelector('[data-theme-choice="deep"]').classList.contains('active')
-    && !sRoot.querySelector('[data-theme-choice="light"]').classList.contains('active')
-    && sRoot.getElementById('themeSummary').textContent.trim() === '深夜琴房', sRoot.getElementById('themeSummary').textContent.trim());
+  check('下拉可切到浅色', sRoot.querySelector('[data-theme-pref="light"]').classList.contains('active')
+    && !sRoot.querySelector('[data-theme-pref="deep"]').classList.contains('active')
+    && sRoot.getElementById('themeSummary').textContent.trim() === '浅色', sRoot.getElementById('themeSummary').textContent.trim());
+  check('浅色偏好写入 gs_theme', localStorage.getItem('gs_theme') === 'light', localStorage.getItem('gs_theme'));
+  sRoot.querySelector('[data-theme-pref="auto"]').click();
+  await sleep(80);
+  check('下拉可切回跟随系统', sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active')
+    && sRoot.getElementById('themeSummary').textContent.trim() === '跟随系统'
+    && localStorage.getItem('gs_theme') === 'auto', sRoot.getElementById('themeSummary').textContent.trim());
+  const activeBeforeDisabled = sRoot.querySelector('.theme-option.active').dataset.themePref;
+  sRoot.querySelector('[data-theme-pref="other"]').click();
+  await sleep(40);
+  check('置灰占位项点击不改变选中', sRoot.querySelector('.theme-option.active').dataset.themePref === activeBeforeDisabled, activeBeforeDisabled);
+  // 恢复深色基线，避免影响后续用例
+  sRoot.querySelector('[data-theme-pref="deep"]').click();
+  await sleep(80);
   const dataSummary = sRoot.querySelector('#dataCard .fold-value').textContent.replace(/\s+/g, ' ').trim();
   check('数据统计与备份入口合并', sRoot.getElementById('scoreCount').textContent !== '—'
     && dataSummary.includes('份乐谱') && dataSummary.includes('条练习')

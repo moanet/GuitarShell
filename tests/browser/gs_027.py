@@ -175,30 +175,45 @@ TEST = r"""
 
     const appearanceSummary = sRoot.getElementById('themeSummary');
     const appearanceNote = sRoot.getElementById('themeNote');
-    check('外观摘要显示当前主题', appearanceSummary.textContent.trim() === '深夜琴房', appearanceSummary.textContent.trim());
-    check('外观说明提示另一套主题', appearanceNote.textContent.includes('暖纸日光') && appearanceNote.textContent.includes('点按即切换'), appearanceNote.textContent.trim());
+    const themeOptions = Array.from(sRoot.querySelectorAll('[data-theme-pref]'));
+    check('外观为自定义下拉四项（含置灰占位）', themeOptions.length === 4 && themeOptions.every((el) => el.classList.contains('theme-option')), `${themeOptions.length}`);
+    check('「其他外观」占位项置灰不可点', !!sRoot.querySelector('[data-theme-pref="other"]').disabled && sRoot.querySelector('[data-theme-pref="other"]').classList.contains('is-disabled'), '');
+    check('外观单选且只有一项选中', themeOptions.filter((el) => el.classList.contains('active')).length === 1, '');
+    check('干净 profile 默认跟随系统（无 gs_theme）', localStorage.getItem('gs_theme') === null && appearanceSummary.textContent.trim() === '跟随系统' && sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active'), `${localStorage.getItem('gs_theme')} / ${appearanceSummary.textContent.trim()}`);
+    // 先固定到深色作为确定基线（不依赖运行机系统主题或 profile 残留）
+    sRoot.querySelector('[data-theme-pref="deep"]').click();
+    await sleep(120);
+    check('折叠行摘要显示当前主题短名', appearanceSummary.textContent.trim() === '深色', appearanceSummary.textContent.trim());
+    check('折叠行小胶囊随偏好切换', sRoot.getElementById('themeSummaryPill').classList.contains('pill-deep'), sRoot.getElementById('themeSummaryPill').className);
+    check('外观说明随当前偏好同步', appearanceNote.textContent.includes('深色'), appearanceNote.textContent.trim());
 
     sRoot.getElementById('btnToggleAppearance').click();
     await sleep(120);
     check('外观展开', sRoot.getElementById('appearanceBody').hidden === false && sRoot.getElementById('btnToggleAppearance').getAttribute('aria-expanded') === 'true', '');
-    const themeGrid = sRoot.querySelector('.theme-grid');
-    const themeChoices = Array.from(sRoot.querySelectorAll('[data-theme-choice]'));
-    const themeRects = themeChoices.map((el) => el.getBoundingClientRect());
-    const gridCols = getComputedStyle(themeGrid).gridTemplateColumns.split(' ').filter(Boolean);
-    check('主题网格固定两列', gridCols.length === 2, gridCols.join(' / '));
-    check('主题网格两项等宽', themeRects.length === 2 && Math.abs(themeRects[0].width - themeRects[1].width) < 1, themeRects.map((r) => Math.round(r.width)).join(' / '));
-    check('主题色板高 36（F4 胶囊双色）', themeChoices.every((el) => Math.abs(el.querySelector('.swatch').getBoundingClientRect().height - 36) < 1), themeChoices.map((el) => Math.round(el.querySelector('.swatch').getBoundingClientRect().height)).join(' / '));
-    check('主题网格默认选中当前主题', themeChoices.filter((el) => el.classList.contains('active')).length === 1 && sRoot.querySelector('[data-theme-choice="deep"]').classList.contains('active'), '');
-    check('主题命名保持原样', themeChoices.map((el) => el.textContent.trim()).join(' / ') === '深夜琴房 / 暖纸日光', themeChoices.map((el) => el.textContent.trim()).join(' / '));
+    const themeMenu = sRoot.querySelector('.theme-menu');
+    const themeOptionEls = Array.from(sRoot.querySelectorAll('[data-theme-pref]'));
+    const themeRects = themeOptionEls.map((el) => el.getBoundingClientRect());
+    check('下拉菜单为纵向选项列表', !!themeMenu && getComputedStyle(themeMenu).flexDirection === 'column', themeMenu ? getComputedStyle(themeMenu).flexDirection : 'missing');
+    check('四项纵向排列且等宽', themeOptionEls.length === 4 && themeRects.every((r) => Math.abs(r.width - themeRects[0].width) < 1), themeRects.map((r) => Math.round(r.width)).join(' / '));
+    check('每项前有双色胶囊', themeOptionEls.every((el) => { const pill = el.querySelector('.theme-pill'); return !!pill && pill.querySelectorAll('i').length === 2; }), '');
+    check('选中当前偏好（deep）', themeOptionEls.filter((el) => el.classList.contains('active')).length === 1 && sRoot.querySelector('[data-theme-pref="deep"]').classList.contains('active'), '');
+    check('选项命名为跟随系统/浅色模式/深色模式/其他', themeOptionEls.map((el) => el.querySelector('.theme-option-name').textContent.trim()).join(' / ') === '跟随系统 / 浅色模式 / 深色模式 / 其他外观·敬请期待', themeOptionEls.map((el) => el.querySelector('.theme-option-name').textContent.trim()).join(' / '));
 
-    sRoot.querySelector('[data-theme-choice="light"]').click();
+    sRoot.querySelector('[data-theme-pref="light"]').click();
     await sleep(120);
-    check('切到浅色后摘要同步', appearanceSummary.textContent.trim() === '暖纸日光' && sRoot.querySelector('[data-theme-choice="light"]').classList.contains('active') && !sRoot.querySelector('[data-theme-choice="deep"]').classList.contains('active'), appearanceSummary.textContent.trim());
-    check('切到浅色后说明同步', appearanceNote.textContent.includes('深夜琴房'), appearanceNote.textContent.trim());
+    check('切到浅色后摘要同步', appearanceSummary.textContent.trim() === '浅色' && sRoot.querySelector('[data-theme-pref="light"]').classList.contains('active') && !sRoot.querySelector('[data-theme-pref="deep"]').classList.contains('active'), appearanceSummary.textContent.trim());
+    check('切到浅色后说明同步', appearanceNote.textContent.includes('浅色'), appearanceNote.textContent.trim());
     check('浅色动作按钮边框可见', getComputedStyle(sRoot.getElementById('btnBackup')).borderTopColor !== 'rgba(0, 0, 0, 0)', getComputedStyle(sRoot.getElementById('btnBackup')).borderTopColor);
-    sRoot.querySelector('[data-theme-choice="deep"]').click();
+    sRoot.querySelector('[data-theme-pref="auto"]').click();
     await sleep(120);
-    check('切回深色后摘要同步', appearanceSummary.textContent.trim() === '深夜琴房', appearanceSummary.textContent.trim());
+    check('切到跟随系统后摘要与持久化同步', appearanceSummary.textContent.trim() === '跟随系统' && sRoot.querySelector('[data-theme-pref="auto"]').classList.contains('active') && localStorage.getItem('gs_theme') === 'auto', appearanceSummary.textContent.trim());
+    sRoot.querySelector('[data-theme-pref="deep"]').click();
+    await sleep(120);
+    check('切回深色后摘要同步', appearanceSummary.textContent.trim() === '深色' && sRoot.querySelector('[data-theme-pref="deep"]').classList.contains('active'), appearanceSummary.textContent.trim());
+    const activeBeforeDisabled = sRoot.querySelector('.theme-option.active').dataset.themePref;
+    sRoot.querySelector('[data-theme-pref="other"]').click();
+    await sleep(60);
+    check('置灰占位项点击不改变选中', sRoot.querySelector('.theme-option.active').dataset.themePref === activeBeforeDisabled, activeBeforeDisabled);
 
     sRoot.getElementById('btnToggleData').click();
     await sleep(120);
@@ -353,14 +368,14 @@ document.querySelector('#btnGlobalSettings').click();
         print(" ", cdp.shot("settings_about"))
         cdp.ev("""
 const s = document.querySelector('guitar-settings');
-s.shadowRoot.querySelector('[data-theme-choice="light"]').click();
+s.shadowRoot.querySelector('[data-theme-pref="light"]').click();
 s.closeAllFolds();
 s.shadowRoot.querySelector('.body').scrollTop = 0;
 true
 """)
         time.sleep(0.3)
         print(" ", cdp.shot("settings_light"))
-        cdp.ev('document.querySelector(\'guitar-settings\').shadowRoot.querySelector(\'[data-theme-choice="deep"]\').click(); true')
+        cdp.ev('document.querySelector(\'guitar-settings\').shadowRoot.querySelector(\'[data-theme-pref="deep"]\').click(); true')
         time.sleep(0.2)
 
         cloud_open = cdp.ev("""
@@ -396,7 +411,7 @@ true
         cdp.ev("""
 {
   const s = document.querySelector('guitar-settings').shadowRoot;
-  s.querySelector('[data-theme-choice="light"]').click();
+  s.querySelector('[data-theme-pref="light"]').click();
   s.querySelector('.body').scrollTop = 0;
 }
 true
@@ -406,7 +421,7 @@ true
         cdp.ev("""
 {
   const s = document.querySelector('guitar-settings').shadowRoot;
-  s.querySelector('[data-theme-choice="deep"]').click();
+  s.querySelector('[data-theme-pref="deep"]').click();
 }
 true
 """)
