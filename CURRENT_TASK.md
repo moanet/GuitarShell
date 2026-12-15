@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.8-dev-stage2-appearance
 
-- **状态**：阶段二「外观视觉定稿」**代码段已完成并经一轮真机反馈修复**（2026-12-15）：**2a（`e84fc30`＋真机修复 `ba75abb`）、2b（`b34ae51`＋真机修复 `debf677`）、2d（`4ca8f22`，真机验收通过未改）均已推 dev**；剩 2c（装机后重拍 README 6 图＋文案）与修复后 dev 包真机复验、v0.3.9 发布。dev 基线 `debf677`。
+- **状态**：阶段二「外观视觉定稿」**代码段已完成，经两轮真机反馈修复**（2026-12-15）：**2a（`e84fc30`＋一轮 `ba75abb`＋二轮 `ac357dd`/`3434427`）、2b（`b34ae51`＋一轮 `debf677`＋二轮定稿 `21f47b6`）、2d（`4ca8f22`，真机验收通过未改）均已推 dev**；二轮修复待出 dev 包真机复验，其后做 2c（重拍 README 6 图＋文案）与 v0.3.9 发布。dev 基线 `21f47b6`。
 - **目标版本**：**v0.3.9**（2026-12-15 用户锁定为阶段二目标发布版，仅写进文档头；按 VERSIONING.md §2.1/§3，验收前不 bump 版本字段、dev 包仍为 `0.3.8-dev.<时间戳>` / code 159，正式 0.3.9 待验收 + 发布指令后才 bump 四处 / code 160）。
 - **基线**：当前已发布稳定版 `0.3.8` / `versionCode 159`（2026-12-14，tag `v0.3.8`，Release `481799802`）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md)（阶段一 1a–1e，本地归档，`docs/` 不入库）
@@ -23,8 +23,8 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| 2a | 外观设置下拉化＋跟随系统＋主题改名 | 高 | 外观改自定义下拉（跟随系统/浅色模式/深色模式/其他置灰，每项前双色胶囊）；主题名改「浅色/深色」；新增跟随系统（新用户默认跟随、老用户保留，手动选固定即退出跟随） | 下拉四项与胶囊/置灰正确；跟随系统随系统深浅实时切换、手动选固定即退出；gs_023/gs_027/tests README 同步通过 | 已完成（`e84fc30`；真机反馈修复 `ba75abb`） |
-| 2b | 节拍器四档语义配色统一（节拍块×灯条×深/浅） | 高 | 重/次/常/静共用一套语义 token；节拍块点亮与灯条拍点闪光同档同色；表现层按载体/主题分层（明度/透明/发光） | 深/浅下四档可区分、节拍块点亮与灯条闪光同色；灯条计时/变速进度功能色不变；lab 对比板视觉确认后冻结 HEX | 已完成（`b34ae51`；真机反馈修复 `debf677`） |
+| 2a | 外观设置下拉化＋跟随系统＋主题改名 | 高 | 外观改自定义下拉（跟随系统/浅色模式/深色模式/其他置灰，每项前双色胶囊）；主题名改「浅色/深色」；新增跟随系统（新用户默认跟随、老用户保留，手动选固定即退出跟随） | 下拉四项与胶囊/置灰正确；跟随系统随系统深浅实时切换、手动选固定即退出；gs_023/gs_027/tests README 同步通过 | 已完成（`e84fc30`；一轮 `ba75abb`；二轮 `ac357dd`/`3434427`） |
+| 2b | 节拍器四档语义配色统一（节拍块×灯条×深/浅） | 高 | 重/次/常/静共用一套语义 token；节拍块点亮与灯条拍点闪光同档同色；表现层按载体/主题分层（明度/透明/发光） | 深/浅下四档可区分、节拍块点亮与灯条闪光同色；灯条计时/变速进度功能色不变；lab 对比板视觉确认后冻结 HEX | 已完成（`b34ae51`；一轮 `debf677`；二轮定稿 `21f47b6`） |
 | 2d | 圆盘弧渐变主题化（主节拍器＋迷你节拍器两处） | 高 | 对角线渐变改沿弧分段插值（不用 conic，兼容老 WebView）；新增 `--dial-grad-0/1/2` 同色系 token；手柄与弧端对齐；新外观补 token 即跟随 | 弧色沿弧单调无折返、起端不用 `--heading`；切主题两处即时重绘且一致；Android 5.1 WebView 兼容；lab 对比板确认 | 已完成（`4ca8f22`） |
 | 2c | README 6 图重拍＋文案/badge/图注刷新 | 中 | dev 包装机后，用浏览器/安卓模拟器截图同名替换 6 图，同步主题文案、4 枚 badge、3 条图注、功能表漏项 | 6 图为当前 UI 且同名替换（浏览器/模拟器出图）；文案与新主题/功能一致；README 经用户核收；未引用的 `0.1.14a-backgrounds.png` 不动 | 后置（装机后做，见时序 §3） |
 
@@ -95,6 +95,13 @@
   3. **2b 静档改空心**：`.dot.m-mute` 由 `--beat-mute-off` 填充＋`--beat-mute-opacity`(.55/.6) 改 `transparent` 底＋`--beat-mute-line` 边框＋`opacity:1`；设置面板 `.accent-btn.t-mute` 同步改透明底＋`--beat-mute-line` 边框，与主界面空心静点统一；`--beat-mute-off/opacity` token 保留不删（`gp-lite/player.html` 有内联副本）。
   - 验证：`npm run check` 过（46 JS、SW 一致）、`node --test` 267/267、gs_027 57/57（行高 40、整行按钮、四项等宽、每项 2 个 `<i>`、fold 互斥、无横向溢出全过）、gs_023 176/176、`npm run regress:ui` 全矩阵（360 深/浅＋320 深/浅四 Tab＋三弹层）0 failure／0 runtime-error；临时 CDP 探针均在 `%TEMP%\guitarshell\stage2-appearance\`（`stage2-fix-shot.py` 深/浅/320 外观＋静档截图、`stage2-fix-interact.py` 8/8 交互断言：选中即关/外点只收菜单/Esc 先收再关抽屉）不入库。
   - 待真机：修复后重新出 dev 包再请用户本人复验 2a 下拉形态/胶囊填充与 2b 静档空心；2c 仍在真机验收通过后做；v0.3.9 发布仍需用户当轮明确授权。
+- 2026-12-15 **二轮真机反馈修复（2a/2b，`ac357dd`/`3434427`/`246f249`→`21f47b6` 已推 dev）**：用户装 `0.3.8-dev.20261215-1919-c1b1eb1-dirty`（HEAD `c1b1eb1`）真机验收，确认 2a 浮层下拉「样式是对的」、2b 空心「没问题」，随后四点反馈——
+  1. **2a-a 文案字数**：折叠摘要 auto 由「跟随系统」改 2 字「跟随」（菜单内仍叫「跟随系统」，light/deep 仍「浅色/深色」）；菜单第 4 项「其他外观·敬请期待」改「其他外观」，四项统一 4 字（跟随系统/浅色模式/深色模式/其他外观），仍 `disabled` 置灰不可选。`THEME_SHORT_NAME.auto`、HTML 初始 `#themeSummary`、gs_027/gs_023 摘要断言与 tests/browser/README 同步。
+  2. **2a-b 菜单宽度（用户选 A 紧凑档）**：用户希望菜单与 88px 触发按钮等宽；CDP 实测 `.fold-value.theme-select` 88×28（mini 胶囊 22＋2 字＋箭头），菜单要容纳胶囊 30＋4 个中文字＋勾选＋间距，保留可读字号下最小舒适宽约 139–154px，严格 88px 会溢出/与勾选重叠（探针候选 E 反例）。用户拍板 **A 紧凑 139px**：`#appearanceBody` 去 `min-width:100%`（保留 `width:max-content`＋`max-width:calc(100vw - 24px)`），`.theme-menu` padding 6→4、radius 14→12，`.theme-option` min-h 40→38、padding 8/10→6/8、gap 10→8、radius 10→9，`.theme-option-name` 13→12.5px，`.theme-check` 16→15（svg 仍 15）；胶囊 30×20 与勾选 svg 不动，菜单右缘与触发按钮对齐。gs_027 四项等宽实测 option 129/129/129/129（menu≈139）。
+  3. **2a-c 胶囊无缝**：两个 `<i>` 拼接在部分真机仍有亚像素缝、色块与边框间有间隙；改为容器单层 `linear-gradient(90deg, 色1 0 50%, 色2 50% 100%)` 硬切（同一背景层天然填满 padding box、随圆角裁剪），四套配色不变（auto `#161412→#F6F3EC`、light `#F6F3EC→#A83F16`、deep `#161412→#D29C56`、other 单色 `var(--muted)`）；`<i>` 保留 `display:none` 在 DOM，仅作 gs_027「每项恰好 2 个 `<i>`」回归钩子。
+  4. **2b 静拍播放态（定稿为 on 边框高亮，非动画）**：先按「边框闪动」做 `.dot.on.m-mute{border-color:var(--beat-mute-flash);animation:beatMuteBlink .5s ease-in-out infinite}`（`246f249`），用户澄清「闪动的意思就是亮一下」「规则与其他色块一样，只不过静亮的是边框，而不是整个色块」——即与 accent/beat/sub 同一套 drawLoop `classList.toggle('on', i===ev.beat)` on/off（播放到该拍亮、下一拍移除），静拍空心故 on 时只把边框切到高亮色、不做循环/呼吸动画。遂删 `animation` 与 `@keyframes beatMuteBlink`，定稿 `.dot.on.m-mute{border-color:var(--beat-mute-flash)}`（`21f47b6`）；`--beat-mute-flash` 深 `#EAD9B8`（浅米金，区别静态 `--beat-mute-line:#3A3328` 暗灰与重拍金 `#F2C26E`）、浅 `#8A6A24`（深金棕，区别静态 `#D8D1C0` 浅米灰与重拍红赭 `#9A3711`），token 随 `246f249` 入 `css/layout.css` 双主题块；灯条 `flashStrip` 对 mute 仍短路不闪。
+  - 验证：`npm run check` 过（46 JS、SW 一致、dist/docs 门禁）、`node --test` 267/267、gs_027 57/57（新文案、四项等宽 129、每项 2 个 `<i>`、无横向溢出）、gs_023 176/176（清理 headless Edge 孤儿后一次过，规避其 25s 就绪超时不报错的偶发竞态）；临时 CDP 探针在 `%TEMP%\guitarshell\stage2-appearance\`（`stage2-fix2-visual.py` 菜单 C/D/E 候选＋静拍三帧、`stage2-fix3-mute-on.py` 静拍 on/off computed＋深浅截图）不入库。CDP 同步栈内改 class 后立即 `getComputedStyle` 会滞后一帧（读到上一状态色），以截图＋「滞后映射」交叉确认：deep 静态 line `rgb(58,51,40)`/on flash `rgb(234,217,184)`、light 静态 `rgb(216,209,192)`/on `rgb(138,106,36)`，各状态 `animation-name:none`。
+  - 待真机：出 `0.3.8-dev.<ts>-21f47b6` 包后请用户本人复验菜单紧凑宽度/右对齐/胶囊无缝，以及静拍播放到该拍时边框亮一下（非持续闪）；若觉得 on 边框提示偏弱可再加同色 `box-shadow` 光晕（当前刻意只亮边框、不加发光，贴合「亮的是边框」）。2c 与 v0.3.9 发布仍在真机验收＋README 核收＋当轮明确发布之后。
 
 ## 边界
 
