@@ -199,6 +199,7 @@
 * **阶段三 · 样式基线底座加固（base-sheet，S0–S6，已立项）**：把 8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；分享卡 / 裁剪器导出画布豁免色值门禁，第一步 S0 出冲突裁决表交用户拍板。**任务书已启用为根 [CURRENT_TASK.md](CURRENT_TASK.md)（H1 `CURRENT_TASK-0.3.9-dev-style-base-sheet`）**；预制原件留 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库，仅存档）。
 * **CI 真机测试接入（C1–C6，纯工程，已排期在阶段三后、阶段四前）**：把 Node 单测（`npm test`，0.3.9 实测 254 用例全绿）与三条浏览器冒烟（`gs_028/030/032`）接入 GitHub Actions；C1/C2 先落地（Node 22 + `npm test`），C3–C5 浏览器冒烟随后（Python 三条 + `suppress_origin`，Node 综合套件 `regress-ui-cdp.mjs` 暂不接 CI），C6 文档同批。0.3.9 预制任务书见 [docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（本地不入库），立项时复制为根 `CURRENT_TASK.md`。
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0，排在 CI 档之后）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
+* **调色实验室 Palette Lab（本地实验档，阶段三完成后启动，不占 dev 主线）**：配色 A/B 对比器（AI 生成候选 token + 双栏片段对比），阶段 0 半天最小版 + 决策门，通过后再做阶段 1 完整版；不占版本号 / 不进 APK / 不改 app 代码，产物进 `lab/` 与 `docs/Standard/palette/`，可与 CI 档 / 阶段四插空并行、不阻塞主线。任务书见 [docs/plan/palette-lab-plan.md](docs/plan/palette-lab-plan.md)（本地不入库，2026-12-16 已按 0.3.9 复核）。
 
 用户自测项（不进助手任务队列）：
 
