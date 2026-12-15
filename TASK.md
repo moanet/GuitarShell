@@ -16,13 +16,13 @@
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 最新正式版          | `0.3.9` / `versionCode 160`（2026-12-15）                                                                                                                                                                                                              |
 | GitHub Release | [v0.3.9](https://github.com/moanet/GuitarShell/releases/tag/v0.3.9)（2026-12-15，ID `483399793`，asset `885623641`，5,236,365 字节）                                                                                                                        |
-| 最终 APK         | `0.3.9` 已发布；本机 `dist/GuitarShell-0.3.9.apk`（5,236,365 字节，SHA-256 `81545557…AA9296`），并保留 `dist/GuitarShell-0.3.8.apk`（5,226,018 字节，SHA-256 `095507BE…46E50`）、`dist/GuitarShell-0.3.7.apk`（5,226,090 字节，SHA-256 `9F3BB8F0…4C78F`）、`dist/GuitarShell-0.3.6.apk`（5,224,932 字节，SHA-256 `BF5AC7E0…A945`）、`dist/GuitarShell-0.3.5.apk`（5,219,566 字节，SHA-256 `D5CE0DFF…B6350`）与 `dist/GuitarShell-0.0.7.0-0.2.5.7z`（51.222 MB）、`dist/dev-20261128-20261206.7z`（61.205 MB，64,177,749 字节）备份                                                                   |
+| 最终 APK         | `0.3.9` 已发布；本机 `dist/GuitarShell-0.3.9.apk`（5,236,365 字节，SHA-256 `81545557…AA9296`）|
 | APK SHA-256    | `81545557C11800813C6B8035396F087438B9D78E5A70DEFC8B4239C321AA9296`                                                                                                                                                                                   |
-| 已覆盖构建          | `0.3.9` / `versionCode 160`、`0.3.8` / `versionCode 159`、`0.3.7` / `versionCode 158`、`0.3.6` / `versionCode 157`、`0.3.5` / `versionCode 156`、`0.3.4` / `versionCode 155`、`0.3.3` / `154`、`0.3.2` / `153`、`0.3.1` / `152`、`0.2.9` / `150`、`0.2.8` / `149`、`0.2.6` / `147`、`0.2.5` / `146`、`0.2.4` / `145`、`0.2.3` / `144`、`0.2.2` / `143`、`0.2.1` / `142` 及更早已覆盖                                   |
+| 已覆盖构建          | `0.3.9` / `160`、`0.3.8` / `159`、`0.3.7` / `158`、`0.3.6` / `157`、`0.3.5` / `156`、`0.3.4` / `155`、`0.3.3` / `154`、`0.3.2` / `153`、`0.3.1` / `152`、`0.2.9` / `150`、`0.2.8` / `149`、`0.2.6` / `147`、`0.2.5` / `146`、`0.2.4` / `145`、`0.2.3` / `144`、`0.2.2` / `143`、`0.2.1` / `142` 及更早已覆盖                                   |
 | Android 包      | `com.guitarshell`，`minSdk 22` / `targetSdk 34`                                                                                                                                                                                                       |
 | 签名证书 SHA-256   | `CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`                                                                                                                                                                                   |
 | 验证基线           | Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）                                                                                                                                                                                                     |
-| 当前阶段           | v0.3.9 已发布（2026-12-15），当前空闲；阶段三 base-sheet（S0–S6）待发令启动（预制书在 docs/dev/，见 §4），阶段四播放页大专项未立项（可能 v0.4.0，规划在 docs/plan/，见 §4）。                                                                                                                         |
+| 当前阶段           | v0.3.9 已发布（2026-12-15）；阶段三 base-sheet（S0–S6）已立项（2026-12-16，根 CURRENT_TASK 已启用，第一步 S0 冲突裁决表待拍板），阶段四播放页大专项未立项（可能 v0.4.0，规划在 docs/plan/，见 §4）。                                                                                                                         |
 | 历史入口           | `0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)                                                                                                                                                                  |
 | 并入关系           | `0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布 |
 
@@ -196,7 +196,7 @@
 
 ### 待启动批次（2026-12-16 整理；动代码前先写 CURRENT_TASK 任务书，每批独立真机验收）
 
-* **阶段三 · 样式基线底座加固（base-sheet，S0–S6，已排期待启动）**：把 8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；分享卡 / 裁剪器导出画布豁免色值门禁，立项先出冲突裁决表。完整预制任务书（S0–S6、技术落点、验收断言）见 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库；启动时复制为根 `CURRENT_TASK.md`，按当前稳定版核对漂移 / 改名，规则 11/12）。
+* **阶段三 · 样式基线底座加固（base-sheet，S0–S6，已立项）**：把 8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；分享卡 / 裁剪器导出画布豁免色值门禁，第一步 S0 出冲突裁决表交用户拍板。**任务书已启用为根 [CURRENT_TASK.md](CURRENT_TASK.md)（H1 `CURRENT_TASK-0.3.9-dev-style-base-sheet`）**；预制原件留 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库，仅存档）。
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
 
 用户自测项（不进助手任务队列）：
@@ -453,4 +453,4 @@ npm run apk:release
 | [docs/archive](docs/archive) | 归档 | 已完成阶段的任务档与一次性专项记录，按 `0.1.X` / `0.2.X` / `0.3.X` 分段；索引见 [docs/archive/README.md](docs/archive/README.md) |
 | [docs/history](docs/history) | 历史备份 | 早期探索留档：`功能完善指南`、gp-lite DEVLOG 与计划、`Sheet Music Engine` 原型整套（spec / lab / 基准图）；只读，不再同步 |
 | [docs/dev/0.1.27-dev-first-design.md](docs/dev/0.1.27-dev-first-design.md) | 历史 | `0.1.27` 期的一次性设计草稿 |
-| [docs/plan/](docs/plan) | 计划中（未启动） | 已排期 / 立项但未动工的单阶段任务书与专项规划（如阶段四播放页专项），本地不入库；立项时复制为根 `CURRENT_TASK.md`，完成后归档 `docs/archive`。早期预制档（阶段三 base-sheet）暂留 [docs/dev/](docs/dev) |
+| [docs/plan/](docs/plan) | 计划中（未启动） | 已排期 / 立项但未动工的单阶段任务书与专项规划（如阶段四播放页专项），本地不入库；立项时复制为根 `CURRENT_TASK.md`，完成后归档 `docs/archive`。阶段三 base-sheet 已于 2026-12-16 立项（根 `CURRENT_TASK.md` 启用），其预制原件仍留 [docs/dev/](docs/dev) |

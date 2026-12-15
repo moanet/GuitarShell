@@ -1,62 +1,214 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.9-dev-style-base-sheet
 
-- **状态**：空闲。`0.3.9` 为当前已发布稳定版（2026-12-15）；阶段一 / 阶段二已随版发布，任务档归档本地 [docs/archive/0.3.X/](docs/archive/0.3.X/)（`docs/` 不入库）。阶段三 base-sheet（S0–S6）待发令启动，预制书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（启动时复制为根 `CURRENT_TASK.md` 并核对起始稳定版本）；阶段四播放页大专项未立项（可能 v0.4.0），完整规划见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)，[TASK.md](TASK.md) §4 留指针。
-- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`；Release ID / asset 与 APK 哈希见 [TASK.md](TASK.md) 基线表与 [CHANGELOG.md](CHANGELOG.md)）；dev 累积默认末位 +1 为 `0.3.10`，进入 `0.4.x` 需单独决定，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md)（阶段二 2a–2d，本地归档，`docs/` 不入库；阶段一 1a–1e 见同目录 `CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md`）
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **状态**：阶段三「Shadow DOM 样式基线层抽取（base-sheet）」**已立项**（2026-12-16 用户拍板为下一阶段，先于阶段四播放页专项）；S0–S6 均待开工，**第一步 S0 先出《基线取值与冲突裁决表》交用户逐项拍板，冻结后才动 S1/S2 代码**。本档由本地预制书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（2026-12-15 评审版）启用，已按 v0.3.9 核对漂移（见「技术落点·漂移核对」）。
+- **目标版本**：随 dev 累积进下一稳定版，默认末位 +1 为 **0.3.10**（进入 `0.4.x` 需单独决定，构建前锁定、不预占）；验收前不 bump 四处版本字段，dev 包仍为 `0.3.9-dev.<时间戳>` / code 160（VERSIONING.md §2.1/§3）。
+- **基线**：当前已发布稳定版 `0.3.9` / `versionCode 160`（2026-12-15，tag `v0.3.9`）。
+- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md)（阶段二 2a–2d/2c，已随 0.3.9 发布）；阶段一 1a–1e 见同目录 `CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md`。
+- **依据**：[TASK.md](TASK.md) §4、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)（本地不入库）、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、本档「技术落点 / 验收口径」；预制原件 [docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md](docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md)（本地不入库，仅存档）。
 
-> 本文件是空闲模板：无进行中阶段时保持本骨架；新批次开工先把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，再填头部元信息、本档目标、阶段任务表与口径。`docs/` 下规范与归档仅本机保留、不随 git 同步（见 TASK.md 规则 17），文中 docs 链接只在本机有效。
+> 本文件为阶段三任务书（根文件名仍为 `CURRENT_TASK.md`，归档时才重命名为 `CURRENT_TASK-0.3.9-dev-style-base-sheet.md` 移入 `docs/archive/0.3.X/`，VERSIONING §2.1）；`docs/` 下规范与归档仅本机保留、不随 git 同步（TASK 规则 17），文中 docs 链接只在本机有效。
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+把 8 个 Web Component 各自复制的 Shadow DOM 基线层（`:host` 字体/盒模型/安全区、表单控件、按钮三态、弹层壳、焦点环、滚动条）抽成一份共享 `js/ui/base-sheet.js`，经 `adoptedStyleSheets` 注入（带老 WebView `<style>` 降级），并把「基线不得在组件内重复」「App 内颜色只能来自 token」锁进 `npm run check`；同步在 UI_DESIGN_SPEC 补「样式分层归属」。**不追求样式总量下降、不合并组件私有选择器、不重构组件 JS 逻辑 / DOM**（仅允许为复用基线加 class）；分享卡 / 裁剪器两个导出画布豁免主题 token 化。目标是改一处基线只改一处，而非 UI 大扫除。
 
-## 阶段任务表
+## 阶段任务表（S0–S6）
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项 | — | — | — | — |
+| S0 | 冲突裁决表与取值冻结（立项第一步，不写代码） | P0 | 八组件基线现状 vs 规范逐项拍板 | 产出《基线取值与冲突裁决表》（8 维度），用户逐项确认；「预期视觉变化清单」冻结（弹层圆角 16→18、开关 42×24→44×26 等） | 待开工 |
+| S1 | 建 `js/ui/base-sheet.js` 并接入 | P0 | 七类基线收进一份 CSSStyleSheet，含降级 | 导出 `baseSheet`/`adoptBase()`；单个 shadow root 挂载无异常；`sw.js` 清单加 `./js/ui/base-sheet.js` 且 check 绿；不支持 adoptedStyleSheets 时退回 `<style>` 注入 | 待开工 |
+| S2 | `app-dialog` 迁样板 | P0 | 最小组件验证可行性、层叠顺序与真机表现 | computed 前后一致（S0 冻结的预期变化除外）；深浅弹窗符合冻结口径；组件私有规则能覆盖基线（层叠断言通过）；真机通过 | 待开工 |
+| S3 | `check` 加样式两规则（先告警，不阻断存量） | P0 | 色值与基线重复可被门禁发现 | `npm run check` 输出规则 1/2 报告；规则 1 豁免分享两文件、规则 2 识别 `base-override`；S3 阶段存量只报告不失败 | 待开工 |
+| S4 | 清零 App 内硬编码色值（分享两文件豁免） | P1 | App 内颜色只来自 token | 规则 1 对 App 内组件硬失败通过；分享两文件按专用固定 token / 固定色处理并在 S0 表注明；CDP 前后色值一致 | 待开工 |
+| S5 | 逐组件迁移（七个，分享两组件按豁免口径） | P1 | 各组件删净重复基线 | 每组件规则 2 计数归零（`base-override` 豁免除外）；视觉零回归（S0 预期变化除外）；每组件单独提交 | 待开工 |
+| S6 | 规范补节 + 收口 | P1 | 分层归属成文，规则 2 转硬失败 | 本机 UI_DESIGN_SPEC 含「样式分层归属」；规则 2 阈值 0 阻断（豁免就位）；`npm run check` 全绿；CHANGELOG 同批补齐 | 待开工 |
 
-> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，不写「优化一下」「看着顺」；「状态」列只写简短结论 + 提交 hash。完整失败现象、选择器 / 行号、规格核对、CDP 原始输出、对比度数据、截图清单与排查过程放表后「执行记录」，并按下方紧凑模板控制篇幅。
+> 规则：一行一个可独立验收任务；「验收」列只写可观察现象 / 关键断言，完整落点、CDP 断言、对比度、截图与排查过程放表后「技术落点 / 验收口径 / 执行记录」。原初稿 S1–S6 编号保留，新增 S0 为立项前置；原 S3「三项规则」中的规则 3（全仓字号 / 圆角 / 间距体检）已按用户拍板移出，S3 只留规则 1/2。
+
+## 立项拍板与口径（2026-12-15 评审，4 项用户拍板优先于初稿）
+
+1. **整体后置到阶段二之后、S1–S6 一次立项**：不与阶段一（1a–1e）、阶段二（2a–2d/2c）交叉；2026-12-16 用户确定本档（阶段三）为下一阶段，先于阶段四播放页专项。
+2. **share-preview / share-bg-crop 豁免规则 1**：二者是导出给外部的分享图画布，颜色有意固定、不跟随 App 深 / 浅主题；其硬编码颜色不按「只能来自全局 token」清零，改用分享卡专用固定 token（如 `--share-*`）或在 S0 裁决表明确保留固定值，规则 1 扫描对这两个文件豁免。
+3. **原规则 3（全仓字号 / 圆角 / 间距体检）移出本档**：门禁只保留规则 1（色值）与规则 2（基线重复），不做全应用数值体检。
+4. **立项第一步先出《基线取值与冲突裁决表》**：S0 整理弹层圆角、主 / 次按钮高度、开关尺寸、表单控件、`:host` 等冲突项，逐项给「八组件现状值 / UI_DESIGN_SPEC 规范值 / 建议值 / 预期视觉变化」，交用户拍板冻结后才允许动 S2。
+
+**评审补充技术修正（已并入下文）**：
+
+- S4 旧快照硬编码色值 = 22 hex + 8 个非 `var()` rgba（共 30）；其余 127 处 rgba 已是 `rgba(var(--*-rgb), a)`（token 化，不算硬编码）。**2026-12-16 按 v0.3.9 重统已降到约 19（11 hex + 8 rgba），见「技术落点·漂移核对」，S0 以正式口径复核。**
+- 新建 `js/ui/base-sheet.js` 必须**同批**加入 `sw.js` 的 `ASSETS_TO_CACHE`（check.mjs L75-76 遍历 `js/` 每个 .js，强制要求它出现在 SW 清单，否则 `npm run check` 红）。
+- `adoptBase()` 必须做特性检测与运行时降级（老 WebView 退回 `<style>` 注入），不能直接赋值 `shadowRoot.adoptedStyleSheets`。
+- S2 必须先验证 `adoptedStyleSheets` 与组件内 `<style>` 的层叠顺序，确保组件私有规则能覆盖基线；若不成立，组件 CSS 也构造为 `CSSStyleSheet`，统一按 `[baseSheet, componentSheet]` 顺序 adopt。
+- 规则 2 配套 `/* base-override: 原因 */` 豁免注释机制，否则 S6 阈值 0 会误阻断合法的「有意覆盖」。
+- 真机验收补 `share-preview` / `share-bg-crop` 两个导出画布场景。
+- `docs/Standard/UI_DESIGN_SPEC.md` 被 `.gitignore` 的 `docs/*` 忽略、`git ls-files` 为空，**未入库**；S6 补节是本机文档改动，不进 git 提交、不随 dev 推送。
+- CHANGELOG 按 TASK 规则 13 在**有用户可见变化的提交同批**写 `[Unreleased]`，不等 S6 补账。
+- 阶段一 1c 去渐变已随 0.3.9 合入：check.mjs L117-144 已是 1c 后的 gp-lite 纯色守护（旧「强制保留 linear-gradient」段已不存在），S3 直接在最新 check.mjs 追加规则 1/2 即可，无需再先改 / 删该段；新增检查注意与既有 `solidPrimaryButtons`（L82-115）、`gpLiteSolidControls`（L119-144）两段守护风格一致，共用 `fail()` 收集与末尾统一退出码。
+
+## 分层口径（本档确立，S6 写入 UI_DESIGN_SPEC）
+
+| 层 | 载体 | 允许出现什么 |
+| --- | --- | --- |
+| ① token | `css/layout.css` 的 `:root` / `html[data-theme]` | 只放变量定义，不放选择器规则 |
+| ② 基线层 | 新增 `js/ui/base-sheet.js` | `:host` 基础、表单控件、按钮三态、弹层壳、焦点环、滚动条、安全区 |
+| ③ 组件层 | 各组件 `xxxCSS` 常量 | 只放本组件专有布局与视觉；禁止重声明 ② 已覆盖的基线，**允许保留「有意偏离基线」的覆盖（须带 `/* base-override: 原因 */`，见 S3）** |
+| ④ 页面局部 | 元素内联 `style` | 只放运行时动态值（角度、进度、坐标），禁止静态配色 |
+
+判定：一条声明在两个及以上组件出现且语义相同归 ②；只在本组件成立留 ③。
+
+**两个例外**：① **导出画布例外**——share-preview / share-bg-crop 不跟随主题，规则 1 豁免，走专用固定 token 或在 S0 登记保留固定色；② **合法覆盖例外**——组件确需不同控件值时保留在 ③ 并加 `base-override` 注释，规则 2 统计排除，S6 阈值 0 不阻断白名单。
+
+## 技术落点
+
+### 漂移核对（2026-12-16 立项，HEAD `bb3fa1f` / v0.3.9；旧基线 `da62f98` / v0.3.8）
+
+- `da62f98..HEAD` 之间阶段一 1a–1e、阶段二 2a/2b/2d 已全部落地并随 0.3.9 发布；`js/css/sw.js` 改动：`css/layout.css` +48、`metronome.js` ±54、`settings.js` +194、`sheet-reader.js` +186、`theme.js` +174、`version.js` / `sw.js` 版本 bump、`icons.js` +3。**settings / metronome / sheet-reader 三个文件的行号、色值、CSS 规模已漂移；tuner / practice-log / share-preview / share-bg-crop / app-dialog 未改。**
+- 八组件 CSS 常量声明行（符号定位，行号仅起点，S0 以当前文件为准）：`app-dialog.js:9 dialogCSS`、`metronome.js:14 metronomeCSS`、`practice-log.js:11 logCSS`、`settings.js:51 settingsCSS`、`share-bg-crop.js:17 cropCSS`、`share-preview.js:34 previewCSS`、`sheet-reader.js:28 readerCSS`、`tuner.js:59 tunerCSS`。
+- 色值快统（临时只读脚本 `%TEMP%\guitarshell\style-base-sheet\count-css.mjs`，只抽 `const xxxCSS = \`...\`` 模板文本、排除 `${}` 插值与 `url(#…)`）：**hex 11 + 非 var rgba 8 = 19**（旧快照 22+8=30）。分布：App 内 metronome 3 hex、settings 6 hex、sheet-reader 0 hex + 1 rgba（约 9 hex + 1 rgba = 10）；分享两组件 share-bg-crop 1 hex + 5 rgba、share-preview 1 hex + 2 rgba（约 2 hex + 7 rgba = 9）。下降主因是阶段二 2b/2d 把 metronome / sheet-reader 颜色 token 化；**settings 因 2a 外观下拉胶囊新增约 2 个 hex（4→6），S0 需确认是否为胶囊硬编码并决定是否 token 化**。精确归属、规则数、独立选择器数、重复基线数由 S0 正式重统（脚本口径仅近似，勿直接当裁决值）。
+- 第 9 个组件 `js/components/cloud-sync.js` 在 SW 清单（L51）但当前未发现 `*CSS` 常量（样式载体待 S0 确认）；预制书八组件未含它，**默认不纳入本档**，S0 盘点若发现其有 Shadow DOM 重复基线再决定纳入或明确豁免。
+- 版本现状：`package.json` / `version.js` / `sw.js` / `build.gradle` 四处均 `0.3.9` / code 160；`js/ui/` 目录尚不存在（S1 新建，`walkJs('js')` 会递归覆盖，故新文件必须进 SW 清单）。
+- SW / dev 口径（已核 `scripts/build-apk.mjs` L104-108）：`apk:dev` 仅经 gradle 参数 `-PgsDevVersionName=<上一稳定版>-dev.<ts>`、`-PgsDevVersionCode=<baseVersionCode>` 覆盖 Android 标识，**不改 sw.js / version.js / package.json**。S1 加清单后 sw.js 字节变化即触发 SW 更新；若需强制清旧缓存可沿用 `CACHE_NAME` 的 `-rN` 手动后缀（`sw.js` L4，不动 `APP_VERSION` 稳定字段），是否升后缀在 S1 按 VERSIONING §2.1/§4 与避坑指南 1 定；正式 bump 留到发版。
+
+### S0 冲突裁决表（立项第一步，先于一切代码）
+
+新建临时表（放 `%TEMP%\guitarshell\style-base-sheet\`，不入库；结论回填本档与 UI_DESIGN_SPEC），列：**维度 / 八组件现状（文件:行）/ UI_DESIGN_SPEC 规范值 / 建议统一值 / 是否预期视觉变化 / 用户裁决**。至少覆盖 8 维度：
+
+1. `:host`：字体栈（沿用 `PingFang SC, Microsoft YaHei, Segoe UI, system-ui`）、`box-sizing`、`line-height`、基础色 `var(--txt)`、`-webkit-tap-highlight-color`、安全区口径。
+2. 表单控件 `input/select/textarea/[contenteditable]`：高度（44/42 并存）、圆角（10/9 并存）、内边距 `10px 12px`、字号 14、边框 `1px var(--line-strong)`、聚焦 `2px var(--accent)` 外圈；`contenteditable` 保留多行高度自适应。
+3. 按钮三态：主 46 / 圆角 16 / 字号 15–16（文字 `var(--on-primary)`）、次 44 / 14 / 13–14、文字按钮 44 / 10、禁用整体 `opacity .45–.55` 且不改尺寸、焦点 2px accent + 2px offset。
+4. 弹层壳 `.mask/.mask.show/.sheet`：顶圆角 16/18 并存、头部标题 18 粗体 + 关闭钮 44 热区、内容内边距 16、底部动作区 46、遮罩透明度。
+5. 开关 `switch/toggle`：现状 42×24 与规范 44×26 差异，明确是否本档统一。
+6. 焦点环：统一 `:focus-visible`，2px accent + 2px offset，不用 `outline:none` 裸删。
+7. 滚动条：统一 `::-webkit-scrollbar` 宽高与滑块色，走 token。
+8. 安全区：`padding-bottom: env(safe-area-inset-bottom)` 做成结构选择器基线（如 `.sheet-footer` / `.actions` 自动带）优先；若做工具类则允许仅给元素加 class、不改结构。
+
+**取值硬性要求**：交集优先——从八组件 `:host` 与控件规则取现有值；冲突时**不得自行选一个**，一律以 `docs/Standard/UI_DESIGN_SPEC.md` 为准；规范未覆盖且组件间冲突的进 S0 表交用户拍板后再写。
+
+### S1 `js/ui/base-sheet.js`（新建）
+
+导出已构造好的 `CSSStyleSheet` 实例与挂载助手；**必须含特性检测与降级**（项目当前零使用 `adoptedStyleSheets`，无先例）：
+
+```js
+export const baseSheet = new CSSStyleSheet();
+baseSheet.replaceSync(`/* 七类基线，全部 var() 引用 token，不写死颜色 */`);
+
+export function adoptBase(shadowRoot) {
+  if (shadowRoot && 'adoptedStyleSheets' in shadowRoot && typeof CSSStyleSheet !== 'undefined') {
+    shadowRoot.adoptedStyleSheets = [baseSheet, ...shadowRoot.adoptedStyleSheets];
+  } else {
+    // 老 WebView 降级：把基线 CSS 文本以 <style> 注入到 shadow 最前
+    const style = document.createElement('style');
+    style.textContent = baseSheet.cssRules
+      ? Array.from(baseSheet.cssRules).map((r) => r.cssText).join('\n')
+      : BASE_CSS_TEXT;
+    shadowRoot.prepend(style);
+  }
+}
+```
+
+> 基线 CSS 文本同时存为字符串常量 `BASE_CSS_TEXT`（供降级路径），`baseSheet` 由该文本 `replaceSync` 构造，避免两份内容漂移。七类内容与取值来源同 S0 裁决表；基线内**只允许 `var()` 颜色**。
+
+**SW 缓存（硬约束，漏了 check 红）**：`sw.js` 的 `ASSETS_TO_CACHE`（L6 起手动清单，组件在 L45-53）加入 `'./js/ui/base-sheet.js'`；版本 / 缓存后缀按上文「SW / dev 口径」处理，发版时随四处同步。
+
+### S2 `js/components/app-dialog.js`（常量 L9）
+
+- 先确认 S0 已拍板；删 `dialogCSS` 中与 ② 重叠的 `:host`、`button`、`input`、`.mask`、`.btn` 段，保留对话框专有布局。
+- 把 `this.shadowRoot.innerHTML` 里的 `<style>${dialogCSS}</style>` 改为：先 `adoptBase(this.shadowRoot)`，再只注入剩余 `dialogCSS`（在 `attachShadow` 后、首次 `innerHTML` 前 adopt，避免首帧无样式）。
+- **层叠顺序验证（S2 头号断言）**：用最小用例确认同特异性下组件 `<style>` 私有规则能覆盖 `baseSheet`（基线在下、组件在上）；若 adopted 与 `<style>` 合并顺序导致基线反压组件，则组件 CSS 也构造为 `CSSStyleSheet`，统一 `shadowRoot.adoptedStyleSheets = [baseSheet, componentSheet]`（base 在前），不依赖隐式顺序。S2 不通过禁止进入 S5。
+
+### S3 `scripts/check.mjs`（已有门禁，追加模块）
+
+按现有「守护型」写法（`fail()` 收集、末尾统一 `process.exit(1)`，见 L12-13 / L145-149）新增两项，复用 `walkJs('js')` 遍历，与既有检查共用退出码：
+
+- **规则 1（先告警，S4 清零后转硬失败）**：**先抽取各组件 `const xxxCSS = \`...\`` 模板文本**（勿整文件扫，避免误报 canvas 绘制里的颜色，如 metronome / sheet-reader 的 `drawKnob` / `drawMmKnob`），其内出现 `#[0-9a-fA-F]{3,8}` 或非白名单 `rgba?(数字…)` 字面量即报告；白名单仅允许 `rgba(var(--*-rgb), a)`；**豁免 `share-preview.js` / `share-bg-crop.js`**；排除 `url(#...)` SVG fragment 引用。
+- **规则 2（先告警，S6 转阈值 0 硬失败）**：组件 CSS 常量内以 `input|select|textarea|button|[contenteditable` 起头的选择器 → 打印 `组件名: 剩余基线 N 条`；**识别 `/* base-override: 原因 */` 注释并排除对应规则**。S5 期间只告警，S6 收口改阈值 0 阻断。
+- **原规则 3 不做**：不新增 `font-size` / `border-radius` / `padding` 数值体检；check.mjs L71-73 已有字号硬失败（禁 9/10.5/11.5px 与 `font-weight:800`），不重复造轮子。
+- 与 1c 协调：1c 已合入（见「立项拍板」末条），直接在当前 check.mjs 追加，勿改动 L82-144 既有守护语义。
+
+### S4 硬编码色值清零（数字以 S0 重统为准）
+
+- **App 内（规则 1 硬失败范围，当前约 10 处）**：metronome 3 hex、settings 6 hex、sheet-reader 1 个非 var rgba（另 0 hex）；逐个替换为最贴近的语义 token，找不到对应角色时先在 `layout.css` 补 token 定义（允许新增、不改现有值），不得就近硬凑；替换后做颜色前后对比（见「验收口径 B」）。
+- **分享两组件（豁免规则 1，当前约 9 处）**：share-preview 1 hex + 2 rgba、share-bg-crop 1 hex + 5 rgba；不强制主题化，在 S0 裁决表明确口径——优先改「分享卡专用固定 token」（如 `--share-*`，不随主题切换），或经用户确认保留固定色并在规则 1 白名单 / 豁免清单登记理由。
+- 其余 `rgba(var(--*-rgb),a)` 已是 token 形式，不动。
+
+### S5 迁移顺序（由小到大，逐个提交）
+
+S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常量规模由小到大：
+
+`share-bg-crop`（约 3.7k 字符）→ `share-preview`（约 5.8k）→ `practice-log`（约 14.5k）→ `settings`（约 15.3k）→ `metronome`（约 23.2k）→ `tuner`（约 23.3k）→ `sheet-reader`（约 38.4k）。
+
+- 分享两组件按 S4 豁免口径迁移（只抽公共基线，保留导出画布专用色）。
+- `metronome` / `sheet-reader` / `settings` 与阶段二同文件，**以 0.3.9 定稿后的 token 与组件结构为准重新核对行号、色值与渐变代码**（尤其 `metronome.drawKnob`、`sheet-reader.drawMmKnob` 的圆盘弧已在 2d 改为分段插值 + `--dial-grad-*` token；settings 外观下拉为 2a 新结构）。
+- `sheet-reader` 体量最大（CSS 约 38.4k 字符），若单次改动超 200 行，允许拆独立下一档（`S5b`），不在本档硬塞。
+
+### S6 规范与收口
+
+- `docs/Standard/UI_DESIGN_SPEC.md` 新增「样式分层归属」一节，内容即本档「分层口径」四层表、两个例外与判定规则；**该文件本地不入库（`.gitignore` 的 `docs/*`），只改本机文件，不产生 git 提交。**
+- 规则 2 改硬失败（阈值 0，`base-override` 豁免机制就位）；`npm run check` 全绿。
+- CHANGELOG 按「新增 / 修复 / 变更」三段，在各有用户可见变化的提交同批写 `[Unreleased]`（规则 13），S6 做一次核对，不等发版前补账。
+- 任务档按 TASK 规则 15 归档到 `docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-style-base-sheet.md`（本地、不入库），并重建空的根 `CURRENT_TASK.md`。
+
+## 验收口径（可观察断言，S0 后细化）
+
+**A. 结构断言**：`js/ui/base-sheet.js` 存在并导出 `baseSheet` / `adoptBase`；S1 阶段在**单个** shadow root 挂载无异常（「八组件全部引用」是 S5 后终态，不在 S1 验收）。S5 完成后 `grep -l adoptBase js/components/*.js` 返回 8 个文件（cloud-sync 若纳入则 9）。每个组件 `xxxCSS` 中不再出现 `:host`、`input`、`select`、`textarea`、`[contenteditable`、`.mask` 起头的规则（`base-override` 注释豁免的除外；`sheet-reader` 若拆档须在任务档写明剩余数）。
+
+**B. 视觉零回归（CDP 前后对比）**：对每个迁移组件，迁移前后各抓一次 `getComputedStyle`（穿透 Shadow DOM：CDP `DOM.getDocument` 开 `pierce`，或页面内 `shadowRoot.querySelector`），断言容器宽高、`border-radius`、`padding`、`font-size/font-weight`、`background-color`、`border`、`box-shadow` 逐一相等；弹窗类另加遮罩透明度与关闭钮 44×44 热区。**层叠覆盖断言**：构造一个组件私有规则与基线同特异性的用例，确认组件规则生效（基线不反压）。S0 已裁决需修正的项（弹层圆角 16→18、开关 42×24→44×26 等）单列「预期变化」清单，不混进回归断言；清单外差异一律视为回归。分享卡 / 裁剪器不做「主题零回归」，改为验证**导出成品图与迁移前一致**（固定配色、遮罩、裁剪结果）。
+
+**C. 门禁**：`npm run check` 全绿，新增规则 1/2 按 S3 口径输出；`sw.js` 清单含 `js/ui/base-sheet.js` 且版本一致（dev 阶段按 VERSIONING 口径）。`node --test gp-lite/engine/tests/*.test.mjs` 通过数与改动前一致（本档不碰 gp-lite，仅作防误伤兜底）。`npm run regress:ui` 跑 360×900 / deep 一组（四抽一），结果与改动前基线一致；触及主题 token、原生壳或单组失败时升级两组。
+
+**D. 真机（用户本人执行，助手 ADB / 截图 / 自动化不算验收）**：深浅两主题各过一次——设置抽屉、确认弹窗、练习记录表单、调音器设置、节拍器面板、阅读器（覆盖 settings / app-dialog / practice-log / tuner / metronome / sheet-reader）；**补**练习记录分享卡预览、分享背景裁剪（share-preview / share-bg-crop）各一次，确认导出图配色与裁剪正常。输入框聚焦环、按钮按下反馈、弹层顶圆角、滚动条表现正常；控制台无 `CSSStyleSheet` / `adoptedStyleSheets` 相关报错；老 WebView 降级路径（如可模拟）不报错。
+
+**E. 体量（估算，完成时以 `git diff --stat` 实测回填）**：新增约 220–280 行（`base-sheet.js` + check 两条规则）；净减约 300–500 行重复基线声明。
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。
+> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。当前 S0–S6 均未开工，暂无记录。
 
 ```markdown
-### T<ID> <任务名>（`<提交 hash>`）
+### S<ID> <任务名>（`<提交 hash>`）
 - 关键断言：<通过数 / 关键 computed 值 / 真机或自动化结论，一两句>
 - 异常：<误报 / 踩坑 / 处理；无则写「无」>
 ```
 
-（空闲时保留本骨架；立项后按任务复制小节。）
-
 ## 已定口径
 
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+（S0 裁决后按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。立项时已冻结的 4 项拍板与分层口径见上「立项拍板与口径」「分层口径」。）
 
-## 技术落点
+## 边界与禁止事项
 
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+**禁止**：
 
-## 边界
+1. 不得发版：不推 `main`、不打 tag、不建 Release、不改正式版本号；`apk:dev` 出包交用户即止。
+2. 不得自行真机验收，也不得以 ADB 安装 / 截图 / 自动化测试冒充用户验收。
+3. 不得改动 `css/layout.css` 的现有 token 值（新增 token 可以，改值不行）。
+4. 不得批量替换、不得「顺手」重构组件 JS 逻辑或 DOM 结构（仅允许为复用基线加 class）。
+5. 不得在 `base-sheet` 里塞任何只有单个组件用得到的规则。
+6. 不得为通过 check 而放宽规则或加白名单；白名单只能加「确认不属于基线 / 确属导出画布例外」的选择器或文件，且需在任务档写明理由。
+7. 不得遗漏 `sw.js` 缓存清单与版本同步（否则 check 红 / 离线缓存旧文件）。
+8. 不得对 share-preview / share-bg-crop 强推主题 token 化（导出画布例外，按 S0 口径处理）。
+9. 不得把已移出的规则 3（全仓数值体检）重新加回门禁。
+10. 不得在 `docs/Standard/UI_DESIGN_SPEC.md` 改动后声称其已入库（该文件本地不跟踪）。
 
-- **发布硬门槛（最高优先级）**：
-  1. 「打包正式版」只等于 `npm run apk:release` 出包 + 把 `dist/GuitarShell-<版本>.apk` 交给用户，**到此为止**；推 `main`、打 tag、建 Release、publish 一步都不许做。
-  2. 出包后必须由用户本人把该包装到真机上实测；助手 adb 安装、截图、日志、自动化测试都不算验收（除非用户当轮明确说「不用再实测」）。
-  3. 用户本人实测通过后，还需要**当轮明确说出「发布 / 发正式版 / 可以发」**；验收通过本身不构成发布授权。
-  4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
-  5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
-- **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
-- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，均不手改；`lab/` 为本地试验目录（原型 / 试验页 / 临时验证脚本），已加入 `.gitignore`、不入库，其 `lab/audio-lab.html` 由本机直接 `node lab/build-audio-lab.mjs` 构建（无入库 npm script）。
+**发布硬门槛（最高优先级）**：
+
+1. 「打包正式版」只等于 `npm run apk:release` 出包 + 把 `dist/GuitarShell-<版本>.apk` 交给用户，**到此为止**；推 `main`、打 tag、建 Release、publish 一步都不许做。
+2. 出包后必须由用户本人把该包装到真机上实测；助手 adb 安装、截图、日志、自动化测试都不算验收（除非用户当轮明确说「不用再实测」）。
+3. 用户本人实测通过后，还需要**当轮明确说出「发布 / 发正式版 / 可以发」**；验收通过本身不构成发布授权。
+4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
+5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
+
+**协作与工作区**：
+
+- 每完成一段立即推 `dev`，不攒批量；提交走既有前缀（`feat(style)` / `chore(check)` / `docs(spec)`）。
+- 动真机前先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
+- 临时脚本 / 截图 / 探针放 `%TEMP%\guitarshell\style-base-sheet\`，任务结束删除（当前立项统计脚本随 S0 结束一并清理）。
+- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，均不手改；`lab/` 为本地试验目录（gitignore、不入库），其 `lab/audio-lab.html` 由本机直接 `node lab/build-audio-lab.mjs` 构建（无入库 npm script）。
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
-- 主 App 综合 UI 回归（深 / 浅 × 四 Tab + 三弹层 + 320 边界）用 `npm run regress:ui`（`scripts/regress-ui-cdp.mjs`，需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；Python 单场景脚本见 `tests/browser/`（索引见其 README）。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
-- 音频 / 音色 / 包络类改动先在本地 `lab/` 试验台（`lab/audio-lab.html`，目录不入库）出 A/B 卡，用户亲耳通过后才改产品代码、出 dev 包。
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；本档触主题 token、Shadow DOM 样式基线、弹层 / 控件，按偏好升级深 / 浅两组 360×900，并跑 `npm run regress:ui`（`scripts/regress-ui-cdp.mjs`，需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）与 `npm run check`。
+- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 TAB_RENDER_SPEC.md §7）。
+- 音频 / 音色 / 包络类改动先在本地 `lab/` 试验台（`lab/audio-lab.html`，目录不入库）出 A/B 卡，用户亲耳通过后才改产品代码、出 dev 包（本档主要是样式，一般不涉及）。
 - 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（基线数以实际运行为准）必须通过。
-- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
+- 只在用户明确要求时出 dev 包；未经本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
+- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-style-base-sheet.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
