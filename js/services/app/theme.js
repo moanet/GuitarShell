@@ -187,3 +187,77 @@ export function themeColor(name, fallback = '') {
   const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   return value || fallback;
 }
+
+// ---- 圆盘弧沿弧分段渐变（阶段二 2d，方案 A；不用 conic-gradient，兼容 Android 5.1 / API22）----
+// 解析 #rgb / #rrggbb / rgb() / rgba() 为 [r,g,b]；无法解析返回 null。
+function parseColorRgb(input) {
+  if (!input) return null;
+  const s = String(input).trim();
+  let m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(s);
+  if (m) {
+    let hex = m[1];
+    if (hex.length === 3) hex = hex.split('').map((c) => c + c).join('');
+    const n = parseInt(hex, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+  m = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/i.exec(s);
+  if (m) return [Number(m[1]), Number(m[2]), Number(m[3])];
+  return null;
+}
+
+function mixColor(a, b, t) {
+  const A = parseColorRgb(a);
+  const B = parseColorRgb(b);
+  if (!A || !B) return a;
+  const k = Math.max(0, Math.min(1, t));
+  return `rgb(${Math.round(A[0] + (B[0] - A[0]) * k)},${Math.round(A[1] + (B[1] - A[1]) * k)},${Math.round(A[2] + (B[2] - A[2]) * k)})`;
+}
+
+// 三个色标在 u=0 / 0.5 / 1 处分段插值（与 lab 对比板方案 A 一致）。
+function sampleDialStops(stops, u) {
+  const k = Math.max(0, Math.min(1, u));
+  if (k <= 0.5) return mixColor(stops[0], stops[1], k / 0.5);
+  return mixColor(stops[1], stops[2], (k - 0.5) / 0.5);
+}
+
+// 画「从 startAngle 到 endAngle」的沿弧分段渐变进度弧。
+// 颜色沿当前进度弧归一化（起=grad-0、弧端=grad-2），段间 +overlap 重叠 + butt 线帽防缝，
+// 起点补 grad-0 同色圆头；始终返回 { endColor, endRgb } 供手柄描边/光晕对齐弧端。
+// 新外观只需在 layout.css 补 --dial-grad-0/1/2，主节拍器与 GP-lite 迷你节拍器两处旋钮即跟随。
+export function drawDialArc(ctx, options = {}) {
+  const {
+    cx, cy, r, startAngle, endAngle, lineWidth,
+    segments = 72, overlap = 0.006, capStart = true,
+    stopNames = ['--dial-grad-0', '--dial-grad-1', '--dial-grad-2'],
+    fallbacks = ['#7A5326', '#C9934F', '#F2C26E']
+  } = options;
+
+  const stops = stopNames.map((name, i) => themeColor(name, fallbacks[i] || fallbacks[0]));
+  const endRgb = parseColorRgb(stops[2]);
+  const result = { endColor: stops[2], endRgb: endRgb ? endRgb.join(',') : '242,194,110' };
+
+  const sweep = endAngle - startAngle;
+  if (!ctx || !(r > 0) || !(lineWidth > 0) || !(sweep > 0.002)) return result;
+
+  ctx.save();
+  ctx.lineCap = 'butt';
+  for (let i = 0; i < segments; i += 1) {
+    const u = (i + 0.5) / segments;
+    const a0 = startAngle + sweep * (i / segments);
+    const a1 = startAngle + sweep * ((i + 1) / segments) + overlap;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a0, a1);
+    ctx.strokeStyle = sampleDialStops(stops, u);
+    ctx.lineWidth = lineWidth;
+    ctx.stroke();
+  }
+  if (capStart) {
+    ctx.beginPath();
+    ctx.arc(cx + Math.cos(startAngle) * r, cy + Math.sin(startAngle) * r, lineWidth / 2, 0, Math.PI * 2);
+    ctx.fillStyle = stops[0];
+    ctx.fill();
+  }
+  ctx.restore();
+
+  return result;
+}

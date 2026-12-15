@@ -4,7 +4,7 @@ import { wakeLock } from '../services/app/wakelock.js';
 import { matchPinyin } from '../lib/pinyin.js';
 import { hashBlob } from '../services/score/file-hash.js';
 import { findDuplicateScore } from '../services/score/score-dedup.js';
-import { themeColor, onThemeChange } from '../services/app/theme.js';
+import { themeColor, onThemeChange, drawDialArc } from '../services/app/theme.js';
 import { BUILD_STAMP } from '../services/app/version.js';
 import { showConfirm, showAlert } from './app-dialog.js';
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
@@ -3557,15 +3557,11 @@ class SheetReader extends HTMLElement {
       const lineW = Math.max(8, r * 0.15), t = (this.mmBpm - MIN_BPM) / (MAX_BPM - MIN_BPM), curA = START_ANG + t * SWEEP_ANG;
       const handleColor = themeColor('--heading', '#f3e8d6');
       ctx.beginPath(); ctx.arc(cx, cy, r, START_ANG, START_ANG + SWEEP_ANG); ctx.strokeStyle = themeColor('--line', '#2c2622'); ctx.lineWidth = lineW; ctx.lineCap = 'round'; ctx.stroke();
-      if (t > 0.002) {
-        const grad = ctx.createLinearGradient(0, 0, this.mmKnob.size, this.mmKnob.size);
-        grad.addColorStop(0, handleColor);
-        grad.addColorStop(0.55, themeColor('--accent', '#d99e6a'));
-        grad.addColorStop(1, themeColor('--primary', '#b87b4c'));
-        ctx.beginPath(); ctx.arc(cx, cy, r, START_ANG, curA); ctx.strokeStyle = grad; ctx.lineWidth = lineW; ctx.lineCap = 'round'; ctx.stroke();
-      }
+      // 2d：对角线渐变改沿弧分段插值（方案 A），与主节拍器共用 drawDialArc / --dial-grad-* token
+      const dialArc = drawDialArc(ctx, { cx, cy, r, startAngle: START_ANG, endAngle: curA, lineWidth: lineW });
       const hx = cx + Math.cos(curA) * r, hy = cy + Math.sin(curA) * r;
-      ctx.beginPath(); ctx.arc(hx, hy, Math.max(5, lineW * 0.8), 0, Math.PI * 2); ctx.fillStyle = handleColor; ctx.fill(); ctx.strokeStyle = themeColor('--muted-soft', '#6a5b4d'); ctx.lineWidth = 2; ctx.stroke();
+      // 迷你手柄保留 --heading 填充，描边对齐弧端 --dial-grad-2（小尺寸不加光晕，保持简洁）
+      ctx.beginPath(); ctx.arc(hx, hy, Math.max(5, lineW * 0.8), 0, Math.PI * 2); ctx.fillStyle = handleColor; ctx.fill(); ctx.strokeStyle = dialArc.endColor; ctx.lineWidth = 2; ctx.stroke();
     };
     const drawMmKnob = this.drawMmKnob; 
     const updateMmBpm = (v, isSync) => {

@@ -7,7 +7,7 @@ import { wakeLock } from '../services/app/wakelock.js';
 import { showConfirm } from './app-dialog.js';
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 import { bindSheetSwipe } from '../services/ui/sheet-swipe.js';
-import { themeColor, onThemeChange } from '../services/app/theme.js';
+import { themeColor, onThemeChange, drawDialArc } from '../services/app/theme.js';
 import { dbService } from '../services/storage/db.js';
 import { icon } from '../services/ui/icons.js';
 
@@ -994,22 +994,14 @@ class GuitarMetronome extends HTMLElement {
       const curA = START_ANG + bpmAngle(this.bpm) * Math.PI / 180;
       const trackColor = themeColor('--line', '#2c2622');
       const handleColor = themeColor('--heading', '#f3e8d6');
-      const handleEdge = themeColor('--edge-handle', '#8a6a4a');
-      const accentRgb = themeColor('--accent-rgb', '217, 158, 106');
       const tickColor = themeColor('--muted', '#8b7d70');
       const labelSize = Math.max(8, Math.min(10, r * 0.072));
 
       ctx.beginPath(); ctx.arc(cx, cy, r, START_ANG, START_ANG + SWEEP_ANG);
       ctx.strokeStyle = trackColor; ctx.lineWidth = lineW; ctx.lineCap = 'round'; ctx.stroke();
 
-      if (curA > START_ANG + 0.002) {
-        const grad = ctx.createLinearGradient(0, 0, knob.size, knob.size);
-        grad.addColorStop(0, handleColor);
-        grad.addColorStop(0.55, themeColor('--accent', '#d99e6a'));
-        grad.addColorStop(1, themeColor('--primary', '#b87b4c'));
-        ctx.beginPath(); ctx.arc(cx, cy, r, START_ANG, curA);
-        ctx.strokeStyle = grad; ctx.lineWidth = lineW; ctx.lineCap = 'round'; ctx.stroke();
-      }
+      // 2d：对角线渐变改沿弧分段插值（方案 A），颜色跟随 --dial-grad-* token，新外观补 token 即跟随
+      const dialArc = drawDialArc(ctx, { cx, cy, r, startAngle: START_ANG, endAngle: curA, lineWidth: lineW });
 
       // 非线性刻度：每 10 BPM 一格，30 的整数倍加长；关键数值标在环外。
       ctx.save();
@@ -1042,15 +1034,16 @@ class GuitarMetronome extends HTMLElement {
       const hx = cx + Math.cos(curA) * r, hy = cy + Math.sin(curA) * r;
       const hr = Math.max(6, lineW * 0.85);
 
+      // 2d：手柄保留 --heading 高对比填充，描边/光晕对齐弧端 --dial-grad-2
       ctx.save();
-      ctx.shadowColor = `rgba(${accentRgb}, 0.4)`;
-      ctx.shadowBlur = 10;
+      ctx.shadowColor = `rgba(${dialArc.endRgb}, 0.5)`;
+      ctx.shadowBlur = Math.max(10, lineW * 0.9);
       ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2);
       ctx.fillStyle = handleColor; ctx.fill();
       ctx.restore();
 
       ctx.beginPath(); ctx.arc(hx, hy, hr, 0, Math.PI * 2);
-      ctx.strokeStyle = handleEdge; ctx.lineWidth = Math.max(2, hr * 0.35); ctx.stroke();
+      ctx.strokeStyle = dialArc.endColor; ctx.lineWidth = Math.max(2, hr * 0.35); ctx.stroke();
     };
     this.drawKnob = drawKnob;
 
