@@ -49,7 +49,7 @@
   5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
 - **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
 - 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，`lab/audio-lab.html` 由 `npm run build:audio-lab` 生成，均不手改；`lab/` 为本地试验目录（原型 / 试验页 / 临时验证脚本），已加入 `.gitignore`、不入库。
+- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，均不手改；`lab/` 为本地试验目录（原型 / 试验页 / 临时验证脚本），已加入 `.gitignore`、不入库，其 `lab/audio-lab.html` 由本机直接 `node lab/build-audio-lab.mjs` 构建（无入库 npm script）。
 
 ## 回归与发布口径
 
