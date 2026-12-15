@@ -71,6 +71,7 @@
   --beat-mute-off: #2A241C;
   --beat-mute-line: #3A3328;
   --beat-mute-opacity: .55;
+  --beat-mute-flash: #EAD9B8;
   /* 圆盘弧沿弧分段渐变（2d 冻结·方案 A）：起→中→终，深底沿弧单调提亮、弧端最醒目；新外观补这三个 token 即跟随 */
   --dial-grad-0: #7A5326;
   --dial-grad-1: #C9934F;
@@ -184,6 +185,7 @@ html[data-theme="light"] {
   --beat-mute-off: #ECE7DA;
   --beat-mute-line: #D8D1C0;
   --beat-mute-opacity: .6;
+  --beat-mute-flash: #8A6A24;
   /* 圆盘弧沿弧分段渐变（2d 冻结·方案 A，浅底反向）：起浅→中橙→终深赭红，沿弧单调加深、弧端最醒目 */
   --dial-grad-0: #D9A98A;
   --dial-grad-1: #C2701A;
