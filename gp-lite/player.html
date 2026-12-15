@@ -66,6 +66,29 @@
   --dot-beat: #3f3221;
   --dot-sub: #5c4c2f;
   --dot-sub-line: #F2C26E;
+  /* 节拍器四档语义色（2b 冻结）：重 accent / 次 sub / 常 beat / 静 mute；on 点亮、off 未亮、line 描边、rgb+glow 发光 */
+  --beat-accent-on: #F2C26E;
+  --beat-accent-off: #7A5A2E;
+  --beat-accent-line: #B98A45;
+  --beat-accent-rgb: 242, 194, 110;
+  --beat-accent-glow: .55;
+  --beat-sub-on: #E0A95C;
+  --beat-sub-off: #5C4C2F;
+  --beat-sub-line: #8C6B3D;
+  --beat-sub-rgb: 224, 169, 92;
+  --beat-sub-glow: .40;
+  --beat-beat-on: #D29C56;
+  --beat-beat-off: #43351F;
+  --beat-beat-line: #6B5636;
+  --beat-beat-rgb: 210, 156, 86;
+  --beat-beat-glow: .35;
+  --beat-mute-off: #2A241C;
+  --beat-mute-line: #3A3328;
+  --beat-mute-opacity: .55;
+  /* 圆盘弧沿弧分段渐变（2d 冻结·方案 A）：起→中→终，深底沿弧单调提亮、弧端最醒目；新外观补这三个 token 即跟随 */
+  --dial-grad-0: #7A5326;
+  --dial-grad-1: #C9934F;
+  --dial-grad-2: #F2C26E;
   --chart-current: #F6EFE1;
   --chart-bar: #D29C56;
   --tap-a: #3c2f20;
@@ -155,6 +178,29 @@ html[data-theme="light"] {
   --dot-beat: #e5cbbd;
   --dot-sub: #e5c9a9;
   --dot-sub-line: #C2701A;
+  /* 节拍器四档语义色（2b 冻结，浅底反向：重拍最深、常拍最浅） */
+  --beat-accent-on: #9A3711;
+  --beat-accent-off: #E8B79A;
+  --beat-accent-line: #C2701A;
+  --beat-accent-rgb: 154, 55, 17;
+  --beat-accent-glow: .32;
+  --beat-sub-on: #B55818;
+  --beat-sub-off: #E5C9A9;
+  --beat-sub-line: #C06A2E;
+  --beat-sub-rgb: 181, 88, 24;
+  --beat-sub-glow: .30;
+  --beat-beat-on: #CE7E2C;
+  --beat-beat-off: #EAD3C4;
+  --beat-beat-line: #C9A48C;
+  --beat-beat-rgb: 206, 126, 44;
+  --beat-beat-glow: .24;
+  --beat-mute-off: #ECE7DA;
+  --beat-mute-line: #D8D1C0;
+  --beat-mute-opacity: .6;
+  /* 圆盘弧沿弧分段渐变（2d 冻结·方案 A，浅底反向）：起浅→中橙→终深赭红，沿弧单调加深、弧端最醒目 */
+  --dial-grad-0: #D9A98A;
+  --dial-grad-1: #C2701A;
+  --dial-grad-2: #A83F16;
   --chart-current: #2B2722;
   --chart-bar: #C2701A;
   --tap-a: #e6cfc1;
