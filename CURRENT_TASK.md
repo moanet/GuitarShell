@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.8-dev-stage2-appearance
 
-- **状态**：阶段二「外观视觉定稿」**执行中**（2026-12-15）：**2a 已完成（`e84fc30`，已推 dev）**；2b/2d 对比板已出、D2/D3 已拍板冻结（2b 四档 HEX 含浅色反向修正，2d 选方案 A 沿弧分段），待编码；2c 装机后做。dev 基线 `e84fc30`。
+- **状态**：阶段二「外观视觉定稿」**执行中**（2026-12-15）：**2a 已完成（`e84fc30`）、2b 已完成（`b34ae51`，均已推 dev）**；2d 方案 A 已冻结（D3）待编码；2c 装机后做。dev 基线 `b34ae51`。
 - **目标版本**：**v0.3.9**（2026-12-15 用户锁定为阶段二目标发布版，仅写进文档头；按 VERSIONING.md §2.1/§3，验收前不 bump 版本字段、dev 包仍为 `0.3.8-dev.<时间戳>` / code 159，正式 0.3.9 待验收 + 发布指令后才 bump 四处 / code 160）。
 - **基线**：当前已发布稳定版 `0.3.8` / `versionCode 159`（2026-12-14，tag `v0.3.8`，Release `481799802`）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md)（阶段一 1a–1e，本地归档，`docs/` 不入库）
@@ -24,7 +24,7 @@
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | 2a | 外观设置下拉化＋跟随系统＋主题改名 | 高 | 外观改自定义下拉（跟随系统/浅色模式/深色模式/其他置灰，每项前双色胶囊）；主题名改「浅色/深色」；新增跟随系统（新用户默认跟随、老用户保留，手动选固定即退出跟随） | 下拉四项与胶囊/置灰正确；跟随系统随系统深浅实时切换、手动选固定即退出；gs_023/gs_027/tests README 同步通过 | 已完成（`e84fc30`） |
-| 2b | 节拍器四档语义配色统一（节拍块×灯条×深/浅） | 高 | 重/次/常/静共用一套语义 token；节拍块点亮与灯条拍点闪光同档同色；表现层按载体/主题分层（明度/透明/发光） | 深/浅下四档可区分、节拍块点亮与灯条闪光同色；灯条计时/变速进度功能色不变；lab 对比板视觉确认后冻结 HEX | 色值已冻结（D2），待编码 |
+| 2b | 节拍器四档语义配色统一（节拍块×灯条×深/浅） | 高 | 重/次/常/静共用一套语义 token；节拍块点亮与灯条拍点闪光同档同色；表现层按载体/主题分层（明度/透明/发光） | 深/浅下四档可区分、节拍块点亮与灯条闪光同色；灯条计时/变速进度功能色不变；lab 对比板视觉确认后冻结 HEX | 已完成（`b34ae51`） |
 | 2d | 圆盘弧渐变主题化（主节拍器＋迷你节拍器两处） | 高 | 对角线渐变改沿弧分段插值（不用 conic，兼容老 WebView）；新增 `--dial-grad-0/1/2` 同色系 token；手柄与弧端对齐；新外观补 token 即跟随 | 弧色沿弧单调无折返、起端不用 `--heading`；切主题两处即时重绘且一致；Android 5.1 WebView 兼容；lab 对比板确认 | 方案 A 已冻结（D3），待编码 |
 | 2c | README 6 图重拍＋文案/badge/图注刷新 | 中 | dev 包装机后，用浏览器/安卓模拟器截图同名替换 6 图，同步主题文案、4 枚 badge、3 条图注、功能表漏项 | 6 图为当前 UI 且同名替换（浏览器/模拟器出图）；文案与新主题/功能一致；README 经用户核收；未引用的 `0.1.14a-backgrounds.png` 不动 | 后置（装机后做，见时序 §3） |
 
@@ -80,6 +80,11 @@
 - 2026-12-15 **2a 完成**（`e84fc30` 已推 dev）：外观改自定义下拉（折叠行＝缩小双色胶囊＋短名，展开四项含置灰「其他外观·敬请期待」），主题显示名统一「浅色/深色」；`theme.js` 拆偏好 `gs_theme=auto/light/deep` 与实际主题、新增 `getThemePreference()`，auto 经 matchMedia 解析并监听系统变化实时切换，无值默认 auto、老用户固定值保留、手动选固定即退出跟随。
   - 验证：gs_023 176/176、gs_027 57/57（含干净 profile 默认 auto、单选唯一、选项名 U+00B7 间隔号）；临时 CDP 探针 11/11（系统深浅实时跟随／固定不跟随／切回恢复，脚本在 `%TEMP%\guitarshell\stage2-appearance\auto-follow-check.py` 不入库）；`npm run regress:ui` 深浅 360×900 四 Tab＋三弹层＋320 边界 0 failure／0 runtime-error（外观断言改 4 项·3 可选·active=当前主题）；`npm run check` 过（46 JS、SW 一致）、引擎单测 253/253；深色展开/浅色收起截图自查通过。
   - 备注：间隔号全站统一 U+00B7「·」（U+30FB「・」仅 D1 用户原话引用处）；旧 `--dot-*` 保留不删（`gp-lite/player.html` 有内联副本），2b 另起 `--beat-*`；`getTheme()` 仍返回解析后实际主题，调用方仅 main.js/settings.js。
+- 2026-12-15 **2b 完成**（`b34ae51` 已推 dev）：`css/layout.css` 深/浅各新增 `--beat-*` 四档 token（重/次/常各 on/off/line/rgb/glow，静 off/line/opacity；浅底反向：重拍最深、常拍最浅）；`metronome.js` 灯条 `.strip-flash` 由旧 `--accent`/`.accent{--heading}` 改为 `.flash-accent/sub/beat` 三档、与节拍块点亮共用 `--beat-*-on`，dot 未亮四态与点亮三态全切 `--beat-*`（mute 无点亮规则，drawLoop 给 mute dot 加 `.on` 也保持暗色），`flashStrip` 按 `ev.style` 映射三档、**mute 静拍短路不闪**、非法值兜底常拍。
+  - 决策：mute 灯条不闪——冻结色无 mute-on，且 mute 不发声/不震动/dot 不亮，三载体一致静默（留待真机验收定夺）；灯条不加 box-shadow（`.beat-strip{overflow:hidden}` 会裁外阴影），发光走 `rgba(var(--beat-*-rgb),var(--beat-*-glow))` token（深 .55/.40/.35、浅 .32/.30/.24）；旧 `--dot-*` 保留不删（`gp-lite/player.html` 有内联副本）。
+  - 验证：`npm run check` 过（46 JS、SW 一致）、gs_023 176/176、gs_027 57/57；`npm run regress:ui` 深浅 360×900 四 Tab＋三弹层＋320 边界 0 failure／0 runtime-error；临时 CDP 探针 `%TEMP%\guitarshell\stage2-appearance\beat2b-shot.py`（不入库）用真实 `.dot.m-*`/`.strip-flash.flash-*` class 注入对照板，深/浅各一张自查：四档未亮/点亮阶梯、灯条与点亮同色、浅底重最深方向、mute 不亮不闪均符合冻结值，无溢出。
+  - 踩坑：探针首次失败因 Tab 选择器误写 `metronome`（实际 `data-target="view-metronome"`，index.html L72），`?.click()` 静默跳过；全新 profile 冷启动 `boot()` 先 `seedBuiltinSamples()`＋`resolveInitialTab()`（1.2s 超时）＋顺序 `import()` 五组件，早期点击会被初始化覆盖或 `isNavigationBlocked()` 拦截，改为轮询内反复点击至 `#view-metronome.active` 且 shadowRoot 内 `.dots .dot`≥4 后成功（light 为 reload 热缓存故首次即过）。
+  - 待真机：regress 不点「开始」，播放态 `flashStrip` 动态闪光（四档切换、mute 不闪）留待 v0.3.9 dev 包真机验收。
 
 ## 边界
 
