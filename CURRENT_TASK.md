@@ -1,43 +1,96 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix
 
-- **状态**：空闲。`0.3.8` 为当前已发布稳定版（2026-12-14，tag `v0.3.8`，Release `481799802`）；上一档「主题中性橙配色重构（T1–T7）」已随 `0.3.8` 发布并经用户本人真机验收通过（dev 包 `0.3.7-dev.20261214-2159` / `c689157`），详细任务档已归档本地 [docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md](docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md)（完整证据留档，`docs/` 不入库）。下一轮方向待定；待立项专项（GP-lite 外壳统一剩余项、横屏双轨 / 连音线）见 [TASK.md](TASK.md) 第 4 节。
-- **基线**：`0.3.8` / `versionCode 159`（2026-12-14 已发布，tag `v0.3.8`，Release `481799802`，asset `880153668`）。
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md](docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md)（本地归档，`docs/` 不入库）
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节
+- **状态**：**2026-12-15 立项，待用户确认开工；本档覆盖 TASK.md §4「阶段一 · 小步体验修复」1a–1e，执行顺序 1c 最先单独清 → 1b → 1d（gp-lite 同文件连续小步），1a 可穿插，1e 排最后、不并行。立项只建任务书与口径，未动任何代码。**
+- **基线**：`0.3.8` / `versionCode 159`（2026-12-14 已发布，tag `v0.3.8`，Release `481799802`，asset `880153668`）；立项时 dev HEAD `0946563`（其上均为 docs 提交，`js/ css/ gp-lite/ sw.js` 自 `v0.3.8` 后零改动），工作区干净。
+- **目标版本**：不预占；默认末位 +1 为 `0.3.9`，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定。本档只出 `apk:dev` 开发包，未获用户本人真机验收 + 当轮明确「发布」前，不碰正式版本号 / `main` / tag / Release。
+- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md](docs/archive/0.3.X/CURRENT_TASK-0.3.7-dev-theme-neutral-orange.md)（已随 `0.3.8` 发布并经真机验收，本地归档不入库）。
+- **依据**：[TASK.md](TASK.md) 第 4 节阶段一、[VERSIONING.md](docs/Standard/VERSIONING.md) §2.1（任务书命名与队列）、[UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)（1e 滑音 / 谱面跟随）、本文件空闲模板。
 
-> 本文件是空闲模板：无进行中阶段时保持本骨架；新批次开工先把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，再填头部元信息、本档目标、阶段任务表与口径。`docs/` 下规范与归档仅本机保留、不随 git 同步（见 TASK.md 规则 17），文中 docs 链接只在本机有效。
+> 本文件开发期间文件名保持 `CURRENT_TASK.md`、仅 H1 写阶段名；阶段内单项完成只更新下表状态与「执行记录」，不换文件；阶段全部完成后重命名为 `CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md` 移入 `docs/archive/0.3.X/` 并重建空模板（TASK.md 规则 11/12/15）。
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+阶段一做一批**小步、可独立验收**的体验修复，累积进 `0.3.9 dev`：① 书架从 gp/gt/cho 整页跳 GP-lite 返回后丢失滚动位置与筛选 / 标签 / 搜索状态，并补一个防误触的「回到顶部」悬浮钮；② GP-lite 播放页控件收敛——去强调渐变、预备拍固定 1 小节、节拍器 / 预备拍勾选记忆、倍速快捷预设、双轨音量音色归位 A/B 弹窗；③ 修复滑音过程的持续摩擦噪声。不做阶段二外观配色、阶段三播放页大专项与 base-sheet 底座档（均在 TASK.md §4 另排）。
 
 ## 阶段任务表
 
+> 行按执行顺序排列（ID 沿用 TASK.md §4 的 1a–1e 便于对照）；一行一个可独立验收任务。「验收」列只写一两句可观察现象 / 关键断言，完整落点、行号、断言与证据放表后「执行记录」。
+
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项 | — | — | — | — |
-
-> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，不写「优化一下」「看着顺」；「状态」列只写简短结论 + 提交 hash。完整失败现象、选择器 / 行号、规格核对、CDP 原始输出、对比度数据、截图清单与排查过程放表后「执行记录」，并按下方紧凑模板控制篇幅。
-
-## 执行记录（紧凑）
-
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。
-
-```markdown
-### T<ID> <任务名>（`<提交 hash>`）
-- 关键断言：<通过数 / 关键 computed 值 / 真机或自动化结论，一两句>
-- 异常：<误报 / 踩坑 / 处理；无则写「无」>
-```
-
-（空闲时保留本骨架；立项后按任务复制小节。）
+| 1c | GP-lite 播放页去强调渐变（最先单独清） | P0 | 4 处 accent→primary 纵向渐变改纯色，同步 check 守护 | `.sheet-done`、两个 range 滑杆拇指、`.play-btn` 均为纯色 `var(--primary)`；滑杆轨道填充与 mask 保留；`npm run check` 绿；`build:gp-lite` 重建 + 单测过；CDP / 真机目检无残留渐变。 | 未开始 |
+| 1b | 预备拍固定 1 小节 + 节拍器 / 预备拍勾选记忆 | P0 | 去掉 1/2 小节选择，预备拍恒 1 小节；两勾选 localStorage 记忆、默认不勾 | 无长度选择器、预备拍恒 1 小节；勾选后重进 / 刷新保留，无记忆时节拍器与预备拍均默认不勾；check + gp-lite 单测过。 | 未开始 |
+| 1d | 倍速快捷预设 + 双轨音量 / 音色归位（方案 B） | P0 | 7 档 BPM 预设联动节拍器与跟随；双轨音量音色归 A/B 弹窗、A/B 按钮双轨常驻 | 档位 0.25/0.5/0.75/1/1.25/1.5/2x 生效且偏离原速时 BPM 变色 + 原速钮出现；双轨时「更多」隐藏音量 / 音色，A/B 弹窗每轨绝对音量（默认 75%）+ 独立音色，`#pair-mix` 双轨常驻、单轨隐藏；单轨「更多」保留；check + 单测 + probe 过。 | 未开始 |
+| 1a | 书架退出回位 + 回到顶部悬浮钮（可穿插） | P1 | 会话级恢复滚动 + 筛选 + 标签 + 搜索；右下回到顶部钮停稳淡入、操作时隐藏防误触 | gp/gt/cho 跳 GP-lite 返回恢复滚动 / 筛选 / 标签 / 搜索；Tab 切换保留、重启不恢复；回到顶部钮仅长列表停稳后出现，滚动中或打开导入 / 管理 / 搜索 / 筛选等操作时隐藏，点击回顶；360×900/deep 回归过。 | 未开始 |
+| 1e | 滑音持续摩擦噪声专项（阶段一收尾，不并行） | P1 | 定位并修复滑音过程沙沙摩擦噪声（非爆音、非三连音特有） | 两样本（`in the fall of my heart.gp` B 轨 23 小节三连音滑弦、《难忘的一天》尾奏 solo A 轨 14 小节）及其余谱同类滑音沙沙声消除或显著改善，不引入爆音 / 断音；lab A/B 亲耳通过后出 dev 包，真机验收。 | 未开始 |
 
 ## 已定口径
 
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+1. **（2026-12-15，批次顺序）** 1c 最先单独清 → 1b → 1d（gp-lite 同文件连续小步）；1a 可穿插；1e 排阶段一最后、不与前面并行。
+2. **（1c 范围）** 只把 4 处 `linear-gradient(180deg, var(--accent), var(--primary))` 按钮 / 控件填充改为纯色 `var(--primary)`：`player.template.html` L334 `.sheet-done`、L395 `input[type=range]::-webkit-slider-thumb`、L412 `::-moz-range-thumb`、L580 `.play-btn`；有文字的 `.sheet-done` / `.play-btn` 保留 `color:var(--on-primary)`。**保留** L382 滑杆轨道 `to right` 已选段填充渐变（进度填充，非主 CTA）与 L106–107 `-webkit-mask-image` / `mask-image`。砖红 `--accent` 仅用于选中 / 活动态 / 短数值强调，不用于主 CTA 填充。
+3. **（1c 门禁联动）** `scripts/check.mjs` L117–135 `gradientButtons` 现仅守护 `.play-btn` 必须 180deg 渐变 + `border:0`；L580 改纯色后该守护必红，必须同批改造（建议改为 gp-lite 纯色控件守护，至少覆盖 `.play-btn`，可扩到 4 处：不得出现 accent→primary 纵向渐变、背景含 `var(--primary)`、`.play-btn` 保留 `border:0`），改完 `npm run check` 全绿。
+4. **（1a 记忆范围与生命周期）** 恢复范围＝书架滚动位置 + 当前筛选 + 标签（`activeTags`）+ 搜索词（`searchKeyword`），排序 / 管理态等是否一并恢复开工时按最小必要定。生命周期为**会话级**：整页跳 GP-lite 前写 `sessionStorage` 兜底（整页跳转后 JS 内存丢失），返回主 App 渲染后恢复；底部 Tab 切换时 sheet-reader 常驻 DOM、状态本就保留，只需验证不丢；App / 浏览器进程重启不恢复。GP-lite 返回可能是后退（bfcache）或重载，真机验证 WebView 行为，sessionStorage 兜底。
+5. **（1a 回到顶部钮）** 悬浮于书架右下方；仅在曲谱较多且下滑超过阈值、页面**停稳**后淡入；滚动进行中隐藏，打开导入 / 管理 / 搜索 / 筛选 / 标签 / 排序 / 长按菜单等任何覆盖书架的操作或弹层时隐藏；点击平滑回顶并立即隐藏。防误触靠「停稳才出现 + 滚动即隐 + 操作即隐 + 热区与视觉分离」，具体阈值 / 停稳时长 / 动画开工调，不预设死值。
+6. **（1b 预备拍）** 固定 1 小节，移除「1 小节 / 2 小节」长度选择 UI（`#countin-choice` 容器与 `createChoice('countin', …)`），保留预备拍开关与排程逻辑；勾选记忆后 `countInBars()` 在勾选时恒返回 1。
+7. **（1b 勾选记忆）** 节拍器 `#metronome` 与预备拍 `#countin-on` 均用 localStorage 记住上次勾选；有记忆用记忆、无记忆默认**不勾**（预备拍由当前 HTML 默认 `checked` 改为默认不勾）。参照现有 `VOICE_PREF_KEY` / `NOTE_VOLUME_PREF_KEY` / `CAPO_PREF_KEY` 的 try/catch 与 file:// 降级范式。
+8. **（1d 倍速）** 档位 `0.25 / 0.5 / 0.75 / 1 / 1.25 / 1.5 / 2x`，作为 BPM 快捷预设：当前 BPM＝基准 BPM（`baseTempo()`）× 倍率，复用现有 `tempoFactor` / `currentBpm`，**不另做播放速率引擎**；联动节拍器排程与谱面跟随（按 tempo 换算）。偏离原速时 BPM 数字变色并出现「原速」恢复钮（复用现有 `#bpm-reset` 与 `#meta-bpm-reset`，平时隐藏）；手动 BPM 输入 / ± 微调不落在档位时，档位不高亮但原速提醒仍在。
+9. **（1d 双轨归位 · 方案 B）** 单轨时「更多」保留总音量滑块 `#note-volume` 与全局音色 `#voice-choice`；双轨时「更多」隐藏音量区与音色区，音量 / 音色归 A/B 弹窗 `#pair-mix-list`。每轨音量改**绝对 0–100（默认 75%）**，去掉「相对总音量」语义（同步改 L1342 提示文案）；每轨独立音色（`pairVoice`）。A/B 入口按钮 `#pair-mix` 双轨谱常驻、不再仅「同屏」模式出现，单轨谱仍隐藏。
+10. **（1e 噪声定性）** 沙沙声是滑音过程中的**持续摩擦噪声**，不是爆音、不是三连音特有；该谱其他小节滑音与其他曲谱也有（样本见任务表）。先复现定位再修，不预设方案；音频改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包。
+11. **（流程）** 每完成一个单项立即提交并推 `dev`，不攒批；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（基线数以实际运行为准，0.3.7 时为 253）必须通过；改 `player.template.html` 后必须 `npm run build:gp-lite` 重建 `player.html` / `editor.html`（产物入库、Pages 依赖，不手改）；只在用户明确要求时出 dev 包；未经本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
 
 ## 技术落点
 
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+> 行号为立项时点 dev HEAD `0946563` 的近似值，开工时先重核漂移（`v0.3.8` 后代码零改动，应仍有效）。
+
+**1c · 去渐变（`gp-lite/engine/pages/player.template.html` + `scripts/check.mjs`）**
+
+- L334 `.sheet-done`、L395 `input[type="range"]::-webkit-slider-thumb`、L412 `input[type="range"]::-moz-range-thumb`、L580 `.play-btn`：`linear-gradient(180deg, var(--accent), var(--primary))` → `var(--primary)`；`.sheet-done` / `.play-btn` 保留 `color:var(--on-primary)` 与其余声明（圆角 / 阴影 / 尺寸）。
+- 不动：L382–386 轨道 `linear-gradient(to right, var(--accent) 0 var(--range-fill), var(--line) …)`、L106–107 mask。
+- `scripts/check.mjs` L117–135：改造 `gradientButtons` 守护（见口径 3），保证 `npm run check` 绿；`sw.js` 缓存清单不涉及新文件（本项不新增 js）。
+- 重建 `npm run build:gp-lite`，跑 gp-lite 单测（含 `sheet-u1-tokens` 模板注入一致性）。
+
+**1b · 预备拍与勾选记忆（同文件）**
+
+- HTML：L1256 `#countin-on` 去掉 `checked`；L1257 `#countin-choice` 移除（或隐藏并停渲染）；L1255 `#metronome` 保留。
+- JS：L1667–1673 `countInOn` / `countInSelect = createChoice('countin', …)`（删 1/2 小节 items）；L2373–2374 `countInBars()` 改为 `if (!countInOn.checked) return 0; return 1;`；L2882–2889 `scheduleCountIn` 排程不动；L2884 `canClick` 的 chordpro / 非 chordpro 分支开工理清（非 chordpro 现取 `soundBox.checked`），只改长度与记忆、不改发声逻辑。
+- 新增两个 localStorage key（如 `GS_METRONOME_PREF` / `GS_COUNTIN_PREF`），初始化读、`change` 写，无记忆默认 `false`；照搬 L3187–3200 / L3227–3235 的 try/catch 范式。
+
+**1d · 倍速预设（同文件）**
+
+- 更多面板「速度」区 L1277–1286（现有 `#bpm` / `#bpm-down` / `#bpm-up` / `#bpm-reset`）：在 BPM 输入旁 / 下方加 7 档快捷 chips；点击设 `currentBpm = baseTempo() * factor` 并走现有 `tempoFactor`（L2030 声明、L2232 重置、L2249 计算、L2648 循环边界恢复、L2732 会话恢复）。
+- 联动：节拍器 `startClickScheduler`（约 L3456）与谱面跟随（`gp-lite/engine/proto/score-viewport.js`、`tab-timeline.js` 按 tempo 换算）；确认倍速下节拍器与播放头同步。
+- 原速提醒：复用 `#bpm-reset`（L1284，更多面板）与 `#meta-bpm-reset`（L1245，meta 行），偏离 `baseTempo()` 时显示并给 BPM 数值加变色 class，回到 1x 隐藏；档位高亮按当前 factor 反查，手动微调不命中则不高亮。
+- 会话恢复 L2704 / L2727 / L2732（`getSession` / `setSession`）兼容新档位。
+
+**1d · 双轨归位（同文件）**
+
+- 入口：`#pair-mix`（L1240，现带 `hidden`）显隐逻辑改为「双轨谱常驻、单轨隐藏」（现绑同屏 pair 状态，需找到该显隐赋值处）；`#pair-panel` L1334、`#pair-mix-list` L1341、`pairMixBtn` L1688、`pairMixList` L1692、行事件 L1950–1994。
+- 更多面板：音色区 L1291–1296（`#sound` / `#voice-choice` / `#voice-demo`）、音量区 L1297–1303（`#note-volume` / `#note-volume-value`）均带 `.tab-only`；双轨时隐藏这两个 section，单轨保留。
+- A/B 弹窗行：音量 `data-pair-mix="volume"`（L1959 附近）改绝对 0–100 默认 75（去掉相对总音量乘子）；音色 `select`（样式 L554、`pairVoice=[null,null]` L1994、播放取音色 L3100）独立；更新 L1342 提示文案（删「相对『更多』里的总音量」）；每轨音量 / 音色是否持久化按轨 key 存（参照现有 pref 范式）。
+
+**1a · 书架回位 + 回到顶部（`js/components/sheet-reader.js`）**
+
+- 状态：新增 `this.shelfScrollTop`（或直接读写 sessionStorage）；复用 `this.searchKeyword`（L1301）、`this.activeTags`（L817）、`this.filteredScores`（L815）、筛选 / 排序 L1302–1317。
+- 跳转前保存：`openGpLiteFromScore`（L2558）→ `openGpLiteRecord`（L2549，L2555 `location.href = new URL('gp-lite/player.html?…')`）/ `openGpLiteDraft`（L2538，L2546 同），在跳走前把 `{ scrollTop, keyword, activeTags, 排序 / 筛选 }` 写 `sessionStorage`（key 带谱库 / 会话标识，避免串库）。
+- 返回恢复：书架渲染（`renderShelf` 约 L1317–1423）后回填搜索框、标签选中态与筛选结果，待卡片 / 封面布局完成（`requestAnimationFrame` / 双 rAF 或封面 hydrate 后）再设 `#shelfView.scrollTop`（滚动容器 L174）。
+- Tab 切换：组件常驻 DOM、切 Tab 仅换 `active` 类，验证内存状态不丢即可；sessionStorage 只兜底整页跳转。
+- 回到顶部钮：模板在 `#shelfView` 同级加悬浮按钮（右下、`z-index` 低于弹层、留安全区），样式与热区分离；在现有滚动监听（L1109 附近）基础上加 passive scroll + 停稳防抖，控制淡入 / 隐藏；管理态 `.shelf-view.managing`（L181 / L1317）、搜索 / 筛选 / 导入等弹层打开时强制隐藏；点击平滑回顶并立即隐藏。
+- txt / pdf / md 走 SPA 内视图、不整页跳，滚动本就不丢，仅回归验证，不改其逻辑。
+
+**1e · 滑音噪声（`gp-lite/engine/proto/`，音频专项）**
+
+- 候选模块：`audio-bus.js` / `audio-scheduler.js` / `tone-voices.js` / `tone-lib.js` / `play-plan.js` / `tab-timeline.js`，事件物化 `materializeEventForTempo`（player.template.html 约 L3426）。
+- 参考归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md](docs/archive/0.3.X/CURRENT_TASK-0.3.3-dev-audio-s5.md) 的滑弦摩擦噪声 / 分段滑结论。
+- 先在 `%TEMP%\guitarshell\stage1-slide-noise\` 写探针加载两样本复现，定位噪声来自采样 / 包络 / 滑音插值 / 摩擦层；再到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才改合成、出 dev 包。
+
+## 风险与回退
+
+- **check 守护红（1c 必遇）**：只改模板不改 `check.mjs` 会让 `npm run check` 失败；1c 必须模板与守护同批提交。
+- **gp-lite 构建耦合**：`player.template.html` 改动后必须 `build:gp-lite` 重建，否则入库的 `player.html` 与模板不一致、单测 `sheet-u1-tokens` 失败；产物不手改。
+- **1a 真机 WebView 差异**：整页跳 GP-lite 返回可能走 bfcache 或重载，sessionStorage 恢复时机（图片 / 封面未布局完时设 scrollTop 会被重置）需真机验证，必要时双 rAF + 封面 hydrate 后再恢复；sessionStorage 在原生壳 WebView 被杀后清空，符合「重启不恢复」。
+- **1d 双轨语义改动面**：音量从相对改绝对会影响现有双轨听感与持久化，需在 A/B 弹窗与单轨「更多」两条路径都验证；`#pair-mix` 常驻后注意单轨谱不得出现该按钮。
+- **1e 音频回归**：滑音合成改动可能影响正常滑音 / 推弦 / 揉弦与节拍同步，必须 lab A/B + 两样本 + 常规滑音回归，避免修噪声引入爆音 / 断音。
+- **发布红线**：dev 包不 bump 四处正式版本字段、不打 tag、不发 Release；用户本人真机验收 + 当轮明确「发布」前停在 dev。
 
 ## 边界
 
@@ -48,15 +101,43 @@
   4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
   5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
 - **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
-- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改。
+- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`（本档 1e 用 `stage1-slide-noise`），任务结束删除。
+- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，不手改；`lab/audio-lab.html` 由 `npm run build:audio-lab` 生成，不手改。
+- 不主动扩范围：#3 悬浮控制条、阶段二外观配色（2a/2b/2d/2c）、阶段三横屏双轨 / 连音线、base-sheet 底座档均不在本档。
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
-- 主 App 综合 UI 回归（深 / 浅 × 四 Tab + 三弹层 + 320 边界）用 `npm run regress:ui`（`scripts/regress-ui-cdp.mjs`，需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；Python 单场景脚本见 `tests/browser/`（索引见其 README）。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
-- 音频 / 音色 / 包络类改动先到 `lab/audio-lab.html` 出 A/B 卡，用户亲耳通过后才出 dev 包。
-- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `node --test gp-lite/engine/tests/*.test.mjs`（基线数以实际运行为准）必须通过。
-- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
+- **1c / 1b / 1d（gp-lite 播放页）**：`npm run check` + `node --test gp-lite/engine/tests/*.test.mjs`（基线以实际运行为准，0.3.7 为 253）+ `npm run build:gp-lite`；必要时跑 `gp-lite/bench/probe-v4-03.mjs`；真机验收播放 / 停止 / 节拍器 / 预备拍 / 倍速 / 双轨音量音色 / 渐变视觉。
+- **1a（主 App 书架）**：固定先跑 360×900 / deep 一组（四抽一）；触及滚动 / 手势 / 弹层 / 320 布局断点时升级两组；真机验证 GP-lite 往返恢复与回到顶部钮防误触。
+- **1e（音频）**：先 lab A/B 亲耳通过，再出 dev 包真机验收。
+- 每完成一个单项立即推 `dev`，不攒批量；只在用户明确要求时出 dev 包（`npm run apk:dev`，versionName `0.3.8-dev.<YYYYMMDD-HHmm>`、versionCode 沿用 159，文件名带 commit / dirty 标记）。
+- 未经用户本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release；未来正式发布时 CHANGELOG / Release Note 以 `0.3.8` 为基线、按「新增 / 修复 / 变更」三段，Release 标题 `vX.Y.Z`、GitHub 固定走 API。
+- 本档全部完成并发布后，按 TASK.md 规则 15 归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
+
+## 执行记录（紧凑）
+
+> 每个任务完成后在本节追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、截图、探针、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。
+
+```markdown
+### 1c GP-lite 去渐变（`<提交 hash>`）
+- 关键断言：<4 处纯色 / 轨道与 mask 保留 / check 绿 / 单测与重建结果，一两句>
+- 异常：<check 守护改造、构建或真机踩坑；无则写「无」>
+
+### 1b 预备拍固定 + 勾选记忆（`<提交 hash>`）
+- 关键断言：<无选择器 / 恒 1 小节 / 记忆与默认值 / check 单测>
+- 异常：<无则写「无」>
+
+### 1d 倍速 + 双轨归位（`<提交 hash>`）
+- 关键断言：<档位联动 / 原速提醒 / 双轨显隐与绝对音量 / 单轨保留 / 单测 probe>
+- 异常：<无则写「无」>
+
+### 1a 书架回位 + 回到顶部（`<提交 hash>`）
+- 关键断言：<往返恢复字段 / Tab 与重启生命周期 / 按钮显隐防误触 / 回归组>
+- 异常：<无则写「无」>
+
+### 1e 滑音噪声（`<提交 hash>`）
+- 关键断言：<定位结论 / lab A/B / 两样本与常规滑音回归 / 真机>
+- 异常：<无则写「无」>
+```
+
+（立项时无完成记录；按任务复制小节追加。）
