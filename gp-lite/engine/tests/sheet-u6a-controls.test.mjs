@@ -109,5 +109,42 @@ test('1d-a：倍速 7 档预设、BPM 变色提醒与宽范围通道', () => {
   assert.match(template, /function commitBpmInput\(\) \{[\s\S]*?setBpm\(raw\);/);
 });
 
+test('1d-b：双轨音量/音色归 A/B 弹窗，每轨绝对音量默认 75，A/B 按钮双轨常驻', () => {
+  // 更多面板音量 / 音色区独立宿主，便于按同屏视图显隐
+  assert.match(template, /<div class="more-section tab-only" id="voice-section">/);
+  assert.match(template, /<div class="more-section tab-only" id="volume-section">/);
+  // 谱子是否双轨（按钮常驻）与当前是否同屏（混音台 / 总线）解耦
+  assert.match(template, /function isPairView\(\) \{\s*return currentViewMode === 'pair' && currentTab\?\.viewMode === 'pair';\s*\}/);
+  assert.match(template, /function isMultiTrackScore\(\) \{\s*return Number\(currentTab\?\.trackCount\) >= 2\s*\|\|\s*\(Array\.isArray\(currentTab\?\.fullScore\?\.tracks\) && currentTab\.fullScore\.tracks\.length >= 2\);\s*\}/);
+  // 按钮按谱子轨道数常驻；音量 / 音色区仅同屏隐藏（单轨视图保留，避免练单轨时无音量可调）
+  assert.match(template, /if \(pairMixBtn\) pairMixBtn\.hidden = !multi;/);
+  assert.match(template, /if \(volumeSection\) volumeSection\.hidden = pair;/);
+  assert.match(template, /if \(voiceSection\) voiceSection\.hidden = pair;/);
+  // 点击常驻 A/B 按钮：单轨视图先切同屏再开混音台
+  assert.match(template, /pairMixBtn\?\.addEventListener\('click', \(event\) => \{\s*event\.stopPropagation\(\);\s*if \(!isMultiTrackScore\(\)\) return;[\s\S]*?if \(!isPairView\(\)\) setViewMode\('pair'\);[\s\S]*?setPairPanelOpen\(!pairEntry\);\s*\}\);/);
+  // 每轨绝对音量默认 75：状态声明、新文件重置、非法值兜底三处一致
+  assert.match(template, /const DEFAULT_PAIR_VOLUME = 75;/);
+  assert.match(template, /let pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);
+  assert.match(template, /pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);
+  assert.match(template, /if \(!Number\.isFinite\(number\)\) return DEFAULT_PAIR_VOLUME;/);
+  // 每轨增益复用全局音符音量曲线（绝对），旧的「相对总音量」平方推子已移除
+  assert.match(template, /function trackVolumeGain\(percent\) \{\s*return noteVolumeGain\(percent\);\s*\}/);
+  assert.ok(!/Math\.pow\(value \/ 100, 2\)/.test(template), '不应再保留相对总音量推子曲线');
+  // 同屏时 noteBus 直通（gain=1），单轨恢复全局曲线；总线懒初始化同样按视图分流
+  assert.match(template, /const value = isPairView\(\) \? 1 : noteVolumeGain\(percent\);/);
+  assert.match(template, /createAudioBus\(audioCtx, \{ volume: isPairView\(\) \? 1 : noteVolumeGain\(noteVolume\) \}\)/);
+  // 换谱 / 切视图后刷新总线与每轨推子
+  assert.match(template, /function syncBusVolumeForView\(\) \{[\s\S]*?applyNoteVolume\(noteVolume, true\);[\s\S]*?applyPairVolume\(lane, pairVolume\[lane\], true\)/);
+  assert.match(template, /syncPairPanel\(\);\s*syncBusVolumeForView\(\);/);
+  // 旧「相对总音量」gpMeta 用 schema 2 迁移：无标记回退新默认，落库统一打标
+  assert.match(template, /const PAIR_VOLUME_SCHEMA = 2;/);
+  assert.match(template, /Number\(record\.gpMeta\?\.pairVolSchema\) >= PAIR_VOLUME_SCHEMA\s*\? normalizePairVolume\(record\.gpMeta\?\.pairVolume\)\s*: \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\]/);
+  assert.match(template, /pairVolSchema: PAIR_VOLUME_SCHEMA,/);
+  // 弹窗文案改为绝对音量口径，旧「相对总音量」文案移除；每轨独立音色宿主保留
+  assert.match(template, /每轨音量为该轨绝对音量/);
+  assert.ok(!/轨音量相对「更多」里的总音量/.test(template), '旧相对音量文案应移除');
+  assert.match(template, /data-pair-choice="\$\{index\}"/);
+});
+
 console.log(`\nU6a: ${pass} 通过，${fail.length} 失败`);
 if (fail.length) process.exitCode = 1;

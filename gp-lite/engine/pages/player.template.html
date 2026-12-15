@@ -1301,13 +1301,13 @@
     <span class="more-label">变调夹</span>
     <div class="choice choice-capo" id="capo-choice" aria-label="变调夹品位" title="只移播放音高，不改谱面和弦名"></div>
   </div>
-  <div class="more-section tab-only">
+  <div class="more-section tab-only" id="voice-section">
     <span class="more-label">音色</span>
     <label class="check"><input id="sound" type="checkbox" checked><span class="check-visual" aria-hidden="true"></span> 声音</label>
     <div class="choice choice-voice" id="voice-choice" aria-label="音色候选"></div>
     <button class="ghost-btn" id="voice-demo" type="button" title="用 C–G–Am–F 试听当前音色">试听</button>
   </div>
-  <div class="more-section tab-only">
+  <div class="more-section tab-only" id="volume-section">
     <span class="more-label">音量</span>
     <div class="note-volume" role="group" aria-label="音符音量">
       <input class="note-volume-range" id="note-volume" type="range" min="0" max="100" step="1" value="75" aria-label="音符音量" title="只调整播放音符，不改变节拍器">
@@ -1352,7 +1352,7 @@
   </div>
   <div class="sheet-body">
   <div class="pair-mix-list" id="pair-mix-list"></div>
-  <p class="pair-panel-hint">S 优先于 M；两轨都 S 时同时发声。轨音量相对「更多」里的总音量，音色切换会暂停并保留播放位置。</p>
+  <p class="pair-panel-hint">S 优先于 M；两轨都 S 时同时发声。每轨音量为该轨绝对音量（0–100，默认 75%），音色切换会暂停并保留播放位置。</p>
   </div>
   <div class="sheet-foot">
     <button class="sheet-done" id="pair-panel-close" type="button">完成</button>
@@ -1678,6 +1678,8 @@ const capoSelect = createChoice('capo', {
   items: [{ value: '0', label: '关' }, ...Array.from({ length: 7 }, (_, i) => ({ value: String(i + 1), label: `${i + 1} 品` }))]
 });
 const capoSection = $('capo-section');
+const voiceSection = $('voice-section');
+const volumeSection = $('volume-section');
 const countInOn = $('countin-on');
 const loopBox = $('loop');
 const loopStartSelect = createChoice('loop-start', { kind: 'sheet', title: '循环起始小节' });
@@ -1951,6 +1953,9 @@ enableSheetDrag(morePanel, moreMask, () => setMoreOpen(false));
 if (pairPanel) enableSheetDrag(pairPanel, pairMask, () => setPairPanelOpen(false));
 pairMixBtn?.addEventListener('click', (event) => {
   event.stopPropagation();
+  if (!isMultiTrackScore()) return;
+  // 混音台的 M/S、每轨音量/音色只在同屏视图生效；单轨视图先切到同屏再打开。
+  if (!isPairView()) setViewMode('pair');
   setPairPanelOpen(!pairEntry);
 });
 pairPanelCloseBtn?.addEventListener('click', () => setPairPanelOpen(false));
@@ -1998,7 +2003,10 @@ let currentTrackIndex = 0;
 let currentViewMode = 'single';
 let pairMute = [false, false];
 let pairSolo = [false, false];
-let pairVolume = [100, 100];
+// 双轨每轨音量为绝对 0–100（与全局音符音量同曲线），默认 75%；gpMeta 用 schema 版本区分旧的「相对总音量」语义。
+const DEFAULT_PAIR_VOLUME = 75;
+const PAIR_VOLUME_SCHEMA = 2;
+let pairVolume = [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
 let pairVoice = [null, null];
 let playMode = 'tab';
 let currentSource = '';
@@ -2982,7 +2990,7 @@ function noteVolumeGain(percent) {
 function getAudioBus() {
   if (!audioCtx) return null;
   if (!audioBus) {
-    audioBus = createAudioBus(audioCtx, { volume: noteVolumeGain(noteVolume) });
+    audioBus = createAudioBus(audioCtx, { volume: isPairView() ? 1 : noteVolumeGain(noteVolume) });
     noteBus = audioBus.noteBus;
     masterLimiter = audioBus.input;
   }
@@ -2995,7 +3003,8 @@ function getNoteBus() {
 }
 
 function applyNoteVolume(percent, immediate = false) {
-  const value = noteVolumeGain(percent);
+  // 同屏双轨时每轨音量由 A/B 弹窗的绝对音量控制，noteBus 直通（gain=1），不再叠加全局总音量。
+  const value = isPairView() ? 1 : noteVolumeGain(percent);
   if (!noteBus || !audioCtx) return;
   const now = audioCtx.currentTime;
   try {
@@ -3013,14 +3022,14 @@ function applyNoteVolume(percent, immediate = false) {
 
 function clampPairVolume(value) {
   const number = Number(value);
-  if (!Number.isFinite(number)) return 100;
+  if (!Number.isFinite(number)) return DEFAULT_PAIR_VOLUME;
   return Math.max(0, Math.min(100, Math.round(number)));
 }
 
-// 轨音量是相对总音量的推子：100% = 1.0，不再额外放大；50% 约 -12 dB。
+// 每轨绝对音量：与全局音符音量同一条曲线（50%→1.0、75%→2.25、100%→4.0）。
+// 同屏时 noteBus 直通（gain=1），这里即该轨最终增益；默认 75% 与旧版「相对 100% × 总音量 75%」响度一致。
 function trackVolumeGain(percent) {
-  const value = clampPairVolume(percent);
-  return Math.pow(value / 100, 2);
+  return noteVolumeGain(percent);
 }
 
 function getTrackBus(index) {
@@ -4374,6 +4383,7 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   syncTrackSelect();
   syncCapoSection();
   syncPairPanel();
+  syncBusVolumeForView();
   document.title = `${title} · 播放`;
   announceIssues(setIssues(issues), sourceKey || name || title);
 
@@ -4422,7 +4432,7 @@ function pairPanelTrackMeta(row, track) {
 
 function renderPairPanel() {
   if (!pairMixList) return;
-  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+  const pair = isPairView();
   if (!pair) {
     pairMixList.innerHTML = '';
     return;
@@ -4475,10 +4485,32 @@ function renderPairPanel() {
   paintAllRanges();
 }
 
+function isPairView() {
+  return currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+}
+
+function isMultiTrackScore() {
+  return Number(currentTab?.trackCount) >= 2
+    || (Array.isArray(currentTab?.fullScore?.tracks) && currentTab.fullScore.tracks.length >= 2);
+}
+
+// 视图切换 / 换谱后同步总线：同屏 noteBus 直通并刷新每轨推子，单轨恢复全局音符音量曲线。
+function syncBusVolumeForView() {
+  if (!audioCtx || !noteBus) return;
+  applyNoteVolume(noteVolume, true);
+  if (isPairView()) {
+    [0, 1].forEach((lane) => applyPairVolume(lane, pairVolume[lane], true));
+  }
+}
+
 function syncPairPanel() {
-  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+  const pair = isPairView();
+  const multi = isMultiTrackScore();
   if (metaEl) metaEl.classList.toggle('is-pair', pair);
-  if (pairMixBtn) pairMixBtn.hidden = !pair;
+  // A/B 入口在双轨谱常驻（单轨谱隐藏）；同屏时「更多」的全局音量 / 音色归 A/B 弹窗，单轨视图保留。
+  if (pairMixBtn) pairMixBtn.hidden = !multi;
+  if (volumeSection) volumeSection.hidden = pair;
+  if (voiceSection) voiceSection.hidden = pair;
   if (!pair) {
     if (pairEntry) closeOverlay(pairEntry);
     if (pairMixBtn) pairMixBtn.setAttribute('aria-expanded', 'false');
@@ -4489,7 +4521,7 @@ function syncPairPanel() {
 }
 
 function setPairPanelOpen(open) {
-  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
+  const pair = isPairView();
   const next = Boolean(open) && pair;
   if (!pairPanel || !pairMixBtn) return;
   if (next) {
@@ -4576,8 +4608,7 @@ function syncTrackSelect() {
 
 function syncCapoSection() {
   if (!capoSection) return;
-  const pair = currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
-  capoSection.hidden = pair;
+  capoSection.hidden = isPairView();
 }
 
 let gpMetaWrite = Promise.resolve();
@@ -4604,6 +4635,7 @@ async function writeGpMeta(extra = {}) {
       trackIndex: track.source_track_index ?? index,
       trackIds: currentGpScore.metadata?.track_ids || [],
       selectedTrackId: track.id,
+      pairVolSchema: PAIR_VOLUME_SCHEMA,
       ...extra
     };
     await new Promise((resolve, reject) => {
@@ -4950,7 +4982,10 @@ async function loadGpScore(scoreId) {
     currentTrackIndex = chosenTrack;
     pairMute = normalizePairFlags(record.gpMeta?.pairMute);
     pairSolo = normalizePairFlags(record.gpMeta?.pairSolo);
-    pairVolume = normalizePairVolume(record.gpMeta?.pairVolume);
+    // 旧 gpMeta 的 pairVolume 是「相对总音量」（默认 100）；schema 2 起改为每轨绝对音量（默认 75），旧记录回退新默认，避免沿用 100 导致偏响。
+    pairVolume = Number(record.gpMeta?.pairVolSchema) >= PAIR_VOLUME_SCHEMA
+      ? normalizePairVolume(record.gpMeta?.pairVolume)
+      : [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
     pairVoice = normalizePairVoice(record.gpMeta?.pairVoice);
     const savedViewMode = record.gpMeta?.viewMode === 'pair' && tracks.length >= 2 ? 'pair' : 'single';
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
@@ -5297,7 +5332,7 @@ fileInput.addEventListener('change', async () => {
       currentViewMode = 'single';
       pairMute = [false, false];
       pairSolo = [false, false];
-      pairVolume = [100, 100];
+      pairVolume = [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
       pairVoice = [null, null];
       applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, { trackIndex: 0, viewMode: 'single' });
       setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
