@@ -65,18 +65,20 @@ const metronomeCSS = `
   .strip-track.timer .strip-fill { background:linear-gradient(90deg,rgba(var(--primary-rgb),.35),var(--primary)); }
   .strip-track.ramp .strip-fill { background:linear-gradient(90deg,rgba(var(--accent-rgb),.35),var(--accent)); }
   .strip-fill { position:absolute; left:0; top:0; bottom:0; width:0%; border-radius:999px; transition:width .12s linear; }
-  .strip-flash { position:absolute; inset:0; border-radius:999px; background:var(--accent); opacity:0; pointer-events:none; }
-  .strip-flash.accent { background:var(--heading); }
+  .strip-flash { position:absolute; inset:0; border-radius:999px; background:var(--beat-beat-on); opacity:0; pointer-events:none; }
+  .strip-flash.flash-accent { background:var(--beat-accent-on); }
+  .strip-flash.flash-sub { background:var(--beat-sub-on); }
+  .strip-flash.flash-beat { background:var(--beat-beat-on); }
   .strip-flash.flash { animation:beatStripFlash .16s ease-out; }
   @keyframes beatStripFlash { 0% { opacity:.82; } 100% { opacity:0; } }
   .dot { width:var(--dot-size,22px);height:var(--dot-size,22px); border-radius:8px;background:var(--surface-sunken);border:1px solid var(--line); transition:background .06s, box-shadow .06s, border-color .06s, transform .1s; }
-  .dot.m-accent{background:var(--dot-accent);border-color:var(--line-warm)}
-  .dot.m-beat{background:var(--dot-beat);border-color:var(--scroll)}
-  .dot.m-sub{background:var(--dot-sub);border-color:var(--dot-sub-line)}
-  .dot.m-mute{background:var(--surface-deep);border-color:var(--surface-raised);opacity:.55}
-  .dot.on.m-accent{background:var(--accent);border-color:var(--accent);box-shadow:0 0 20px rgba(var(--accent-rgb),.55)}
-  .dot.on.m-beat{background:var(--primary);border-color:var(--primary);box-shadow:0 0 20px rgba(var(--primary-rgb),.5)}
-  .dot.on.m-sub{background:var(--heading);border-color:var(--heading);box-shadow:0 0 20px rgba(var(--heading-rgb),.30)}
+  .dot.m-accent{background:var(--beat-accent-off);border-color:var(--beat-accent-line)}
+  .dot.m-beat{background:var(--beat-beat-off);border-color:var(--beat-beat-line)}
+  .dot.m-sub{background:var(--beat-sub-off);border-color:var(--beat-sub-line)}
+  .dot.m-mute{background:var(--beat-mute-off);border-color:var(--beat-mute-line);opacity:var(--beat-mute-opacity)}
+  .dot.on.m-accent{background:var(--beat-accent-on);border-color:var(--beat-accent-on);box-shadow:0 0 20px rgba(var(--beat-accent-rgb),var(--beat-accent-glow))}
+  .dot.on.m-beat{background:var(--beat-beat-on);border-color:var(--beat-beat-on);box-shadow:0 0 20px rgba(var(--beat-beat-rgb),var(--beat-beat-glow))}
+  .dot.on.m-sub{background:var(--beat-sub-on);border-color:var(--beat-sub-on);box-shadow:0 0 20px rgba(var(--beat-sub-rgb),var(--beat-sub-glow))}
 
   .knob-wrap { flex:1 1 auto;min-height:200px;margin:4px 0 0; display:flex;align-items:center;justify-content:center; position:relative; touch-action: none; }
   .knob-wrap canvas { display:block;touch-action:none;cursor:grab; }
@@ -938,7 +940,11 @@ class GuitarMetronome extends HTMLElement {
 
     const flashStrip = (ev) => {
       if (!this.flashEnabled || !beatStrip.classList.contains('show')) return;
-      stripFlash.className = 'strip-flash' + (ev && ev.style === 'accent' ? ' accent' : '');
+      const style = ev && ev.style;
+      // 静拍（mute）不发声、不震动、色块不点亮，灯条同步不闪；其余三档与节拍块点亮同色（2b）
+      if (style === 'mute') return;
+      const flashClass = style === 'accent' || style === 'sub' || style === 'beat' ? ' flash-' + style : ' flash-beat';
+      stripFlash.className = 'strip-flash' + flashClass;
       void stripFlash.offsetWidth;
       stripFlash.classList.add('flash');
       if (this.stripFlashTimer) clearTimeout(this.stripFlashTimer);
