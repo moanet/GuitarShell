@@ -19,7 +19,7 @@
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | 1c | GP-lite 播放页去强调渐变（最先单独清） | P0 | 4 处 accent→primary 纵向渐变改纯色，同步 check 守护 | `.sheet-done`、两个 range 滑杆拇指、`.play-btn` 均为纯色 `var(--primary)`；滑杆轨道填充与 mask 保留；`npm run check` 绿；`build:gp-lite` 重建 + 单测过；CDP / 真机目检无残留渐变。 | 已完成（`2220fce`，check + 253 单测过；不单独出包，随 1b/1d 合并真机） |
-| 1b | 预备拍固定 1 小节 + 节拍器 / 预备拍勾选记忆 | P0 | 去掉 1/2 小节选择，预备拍恒 1 小节；两勾选 localStorage 记忆、默认不勾 | 无长度选择器、预备拍恒 1 小节；勾选后重进 / 刷新保留，无记忆时节拍器与预备拍均默认不勾；check + gp-lite 单测过。 | 未开始 |
+| 1b | 预备拍固定 1 小节 + 节拍器 / 预备拍勾选记忆 | P0 | 去掉 1/2 小节选择，预备拍恒 1 小节；两勾选 localStorage 记忆、默认不勾 | 无长度选择器、预备拍恒 1 小节；勾选后重进 / 刷新保留，无记忆时节拍器与预备拍均默认不勾；check + gp-lite 单测过。 | 已完成（`e150ecb`，check + 253 单测 + 内联语法过；随 1c/1d 合并真机） |
 | 1d | 倍速快捷预设 + 双轨音量 / 音色归位（方案 B） | P0 | 7 档 BPM 预设联动节拍器与跟随；双轨音量音色归 A/B 弹窗、A/B 按钮双轨常驻 | 档位 0.25/0.5/0.75/1/1.25/1.5/2x 生效且偏离原速时 BPM 变色 + 原速钮出现；双轨时「更多」隐藏音量 / 音色，A/B 弹窗每轨绝对音量（默认 75%）+ 独立音色，`#pair-mix` 双轨常驻、单轨隐藏；单轨「更多」保留；check + 单测 + probe 过。 | 未开始 |
 | 1a | 书架退出回位 + 回到顶部悬浮钮（可穿插） | P1 | 会话级恢复滚动 + 筛选 + 标签 + 搜索；右下回到顶部钮停稳淡入、操作时隐藏防误触 | gp/gt/cho 跳 GP-lite 返回恢复滚动 / 筛选 / 标签 / 搜索；Tab 切换保留、重启不恢复；回到顶部钮仅长列表停稳后出现，滚动中或打开导入 / 管理 / 搜索 / 筛选等操作时隐藏，点击回顶；360×900/deep 回归过。 | 未开始 |
 | 1e | 滑音持续摩擦噪声专项（阶段一收尾，不并行） | P1 | 定位并修复滑音过程沙沙摩擦噪声（非爆音、非三连音特有） | 两样本（`in the fall of my heart.gp` B 轨 23 小节三连音滑弦、《难忘的一天》尾奏 solo A 轨 14 小节）及其余谱同类滑音沙沙声消除或显著改善，不引入爆音 / 断音；lab A/B 亲耳通过后出 dev 包，真机验收。 | 未开始 |
@@ -145,3 +145,8 @@
 
 - 关键断言：模板 4 处（`.sheet-done` L334、两个 range thumb L395/L412、`.play-btn` L580）`linear-gradient(180deg,var(--accent),var(--primary))` 全改 `background:var(--primary)`；L382 轨道 `to right` 填充与 L106/107 mask 保留。`npm run check` 过（`check.mjs` 原 `gradientButtons` 守护改为 `gpLiteSolidControls`，覆盖 4 选择器：无渐变 + 背景含 `var(--primary)` + 无可见 solid 边框）；gp-lite 单测 253/253（同步把 `sheet-u2-shell.test.mjs` L53 旧渐变断言改为纯色 + `doesNotMatch(linear-gradient)` 防回退）；`build:gp-lite` 重建 player.html，产物 diff 仅 4 行（旧渐变 0、纯色 4、mask 2、轨道 1）；本地 `docs/Standard/UI_DESIGN_SPEC.md` §2.1 L124/L125 两处「待小修去除」已更新为已完成（`docs/*` 忽略、不入库），§6 顶栏条目（UI-2/`5245482`）此前已是完成时、无需改。
 - 异常：① 首跑单测 252/253，唯一失败为 `sheet-u2-shell.test.mjs` 旧渐变断言，已随口径同步；② `editor.html` 重建后仅 LF/CRLF 行尾抖动、`git diff` 为空，已 `git checkout` 还原、不进提交；③ 按用户当轮指示 1c 不单独出包 / 真机，随 1b/1d 合并验收。
+
+### 1b 预备拍固定 + 勾选记忆（`e150ecb`）
+
+- 关键断言：删 `#countin-choice` 宿主与 `countInSelect` 全部 7 处引用（`createChoice` 无宿主返回 `null`，留引用会抛错）；`currentCountInBars()` 改 `countInOn.checked ? 1 : 0`，播放启动 `beats = numerator * 1` 自动恒 1 小节，`scheduleCountIn` 发声条件（chordpro 取 `countInOn.checked`、非 chordpro 取 `soundBox.checked`）未动；预备拍 pref `gs-player-countin` 只存 `{on}`、恢复改严格 `pref.on === true`（无记忆 / 旧数据缺字段默认不勾，旧 `{on,bars}` 兼容并忽略 bars），新增节拍器 pref `gs-player-metronome`（'1'/'0'，change 即存、初始化 `loadMetronomePref` 恢复），HTML 去掉 `#countin-on` 的 `checked`；`npm run check` 过、全量单测 253/253（u6a 自定义 6/6 含新增 1b 守护，u6b 宿主数组移除 `countin`）、build 重建 player.html（产物 `countin-choice`/`countInSelect` 清零）、内联脚本 vm 编译通过。
+- 异常：① 旧预备拍 pref 已存在但默认 `pref.on !== false`（即默认勾选）且存 bars，本次翻转默认值并去掉 bars；② `editor.html` 重建后仍仅 LF/CRLF 行尾抖动、已还原不提交；③ 运行时 localStorage 恢复与预备拍调度留待 cbd 合并包 CDP / 真机验收。
