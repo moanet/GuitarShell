@@ -213,20 +213,22 @@ const settingsCSS = `
   /* 浮层菜单：脱离文档流、右对齐当前值按钮，浮在下方卡片之上；宽度随内容但不超过视口 */
   #appearanceCard #appearanceBody {
     position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
-    width: max-content; min-width: 100%; max-width: calc(100vw - 24px);
+    /* 宽度随四项内容自适应（2026-12-15 二次真机反馈：去掉 min-width:100%，不再撑满折叠头；
+       紧凑档约 139px、右缘与触发按钮对齐，max-width 仍兜底窄屏不溢出） */
+    width: max-content; max-width: calc(100vw - 24px);
     margin-top: 0;
   }
   #appearanceCard #appearanceBody[hidden] { display: none; }
   /* 展开时隐藏说明文字（保留占位、卡片高度不跳），避免它从菜单与按钮的间隙里露出顶部残笔 */
   #appearanceCard.open #themeNote { visibility: hidden; }
   .theme-menu {
-    display: flex; flex-direction: column; gap: 2px; padding: 6px; width: 100%; box-sizing: border-box;
-    border: 1px solid var(--line-strong); border-radius: 14px;
+    display: flex; flex-direction: column; gap: 2px; padding: 4px; width: 100%; box-sizing: border-box;
+    border: 1px solid var(--line-strong); border-radius: 12px;
     background: var(--surface-raised); box-shadow: 0 14px 32px var(--shadow-color);
   }
   .theme-option {
-    width: 100%; display: flex; align-items: center; gap: 10px;
-    min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent;
+    width: 100%; display: flex; align-items: center; gap: 8px;
+    min-height: 38px; padding: 6px 8px; border-radius: 9px; border: 1px solid transparent;
     background: transparent; color: var(--txt); font-family: inherit; text-align: left; cursor: pointer;
     transition: background .18s, border-color .18s;
   }
@@ -234,9 +236,9 @@ const settingsCSS = `
   .theme-option:active:not(.is-disabled) { transform: scale(.99); }
   .theme-option.active { border-color: var(--primary); background: rgba(var(--primary-rgb), .12); }
   .theme-option.is-disabled { opacity: .42; cursor: not-allowed; }
-  .theme-option-name { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: var(--heading); white-space: nowrap; }
+  .theme-option-name { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.3; color: var(--heading); white-space: nowrap; }
   .theme-option.active .theme-option-name { font-weight: 700; }
-  .theme-check { flex: 0 0 auto; width: 16px; height: 16px; display: grid; place-items: center; color: var(--primary); opacity: 0; }
+  .theme-check { flex: 0 0 auto; width: 15px; height: 15px; display: grid; place-items: center; color: var(--primary); opacity: 0; }
   .theme-check svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .theme-option.active .theme-check { opacity: 1; }
   .theme-option.is-disabled .theme-check { display: none; }
