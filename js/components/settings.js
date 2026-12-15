@@ -196,16 +196,37 @@ const settingsCSS = `
   }
   .danger-link:active { color: var(--danger); }
 
-  /* 外观：折叠行当前项小胶囊 + 展开后的自定义下拉选项菜单（D1，2026-12-15） */
-  #appearanceCard .fold-value { display: inline-flex; align-items: center; gap: 6px; max-width: 64%; }
-  #appearanceCard .fold-value #themeSummary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* 外观：整行折叠头（右侧当前值做成下拉按钮）+ 点击弹出的浮层下拉菜单。
+     2026-12-15 真机反馈：对齐「乐谱-最近添加」那种点按弹出的下拉，选项不再内联撑开卡片；
+     保留 #btnToggleAppearance / #appearanceBody / aria-expanded 与折叠互斥，回归测试钩子不变。 */
+  .fold-head-wrap { position: relative; }
+  #appearanceCard .fold-value.theme-select {
+    display: inline-flex; align-items: center; gap: 6px; max-width: 66%;
+    height: 28px; padding: 0 8px; margin-left: auto;
+    border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-raised);
+    color: var(--txt); font-size: 11px; font-weight: 600; line-height: 1;
+    transition: border-color .18s, background .18s;
+  }
+  #appearanceCard .fold-head[aria-expanded="true"] .fold-value.theme-select { border-color: var(--primary); }
+  #appearanceCard .fold-value.theme-select #themeSummary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #appearanceCard .fold-value.theme-select .chev { width: 14px; height: 14px; }
+  /* 浮层菜单：脱离文档流、右对齐当前值按钮，浮在下方卡片之上；宽度随内容但不超过视口 */
+  #appearanceCard #appearanceBody {
+    position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+    width: max-content; min-width: 100%; max-width: calc(100vw - 24px);
+    margin-top: 0;
+  }
+  #appearanceCard #appearanceBody[hidden] { display: none; }
+  /* 展开时隐藏说明文字（保留占位、卡片高度不跳），避免它从菜单与按钮的间隙里露出顶部残笔 */
+  #appearanceCard.open #themeNote { visibility: hidden; }
   .theme-menu {
-    display: flex; flex-direction: column; gap: 6px; padding: 6px;
-    border: 1px solid var(--line); border-radius: 14px; background: rgba(var(--bg1-rgb), .46);
+    display: flex; flex-direction: column; gap: 2px; padding: 6px; width: 100%; box-sizing: border-box;
+    border: 1px solid var(--line-strong); border-radius: 14px;
+    background: var(--surface-raised); box-shadow: 0 14px 32px var(--shadow-color);
   }
   .theme-option {
     width: 100%; display: flex; align-items: center; gap: 10px;
-    padding: 9px 10px; border-radius: 10px; border: 1px solid transparent;
+    min-height: 40px; padding: 8px 10px; border-radius: 10px; border: 1px solid transparent;
     background: transparent; color: var(--txt); font-family: inherit; text-align: left; cursor: pointer;
     transition: background .18s, border-color .18s;
   }
@@ -213,20 +234,27 @@ const settingsCSS = `
   .theme-option:active:not(.is-disabled) { transform: scale(.99); }
   .theme-option.active { border-color: var(--primary); background: rgba(var(--primary-rgb), .12); }
   .theme-option.is-disabled { opacity: .42; cursor: not-allowed; }
-  .theme-option-name { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: var(--heading); }
+  .theme-option-name { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: var(--heading); white-space: nowrap; }
   .theme-option.active .theme-option-name { font-weight: 700; }
   .theme-check { flex: 0 0 auto; width: 16px; height: 16px; display: grid; place-items: center; color: var(--primary); opacity: 0; }
   .theme-check svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .theme-option.active .theme-check { opacity: 1; }
   .theme-option.is-disabled .theme-check { display: none; }
-  /* 双色胶囊＝该外观底色（左）+ 主色（右）；固定示意色、不随当前主题取 token，保证任意当前外观下都能预览另一套 */
+  /* 双色胶囊＝该外观底色（左）+ 主色（右）；固定示意色、不随当前主题取 token，保证任意当前外观下都能预览另一套。
+     色块用绝对定位铺满（top/bottom/left/right），避免 grid 隐式行在部分 WebView 下高度不拉伸、边缘露底（2026-12-15 真机反馈）。 */
   .theme-pill, .theme-pill-mini {
-    display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; flex: 0 0 auto;
+    position: relative; display: inline-block; flex: 0 0 auto;
+    overflow: hidden; padding: 0;
     border: 1px solid var(--line-strong); border-radius: 999px;
   }
   .theme-pill { width: 30px; height: 20px; }
   .theme-pill-mini { width: 22px; height: 14px; }
-  .theme-pill i, .theme-pill-mini i { display: block; }
+  .theme-pill i, .theme-pill-mini i {
+    position: absolute; top: 0; bottom: 0; width: 50%;
+    display: block; padding: 0; margin: 0;
+  }
+  .theme-pill i:nth-child(1), .theme-pill-mini i:nth-child(1) { left: 0; }
+  .theme-pill i:nth-child(2), .theme-pill-mini i:nth-child(2) { right: 0; }
   .theme-pill.pill-auto i:nth-child(1), .theme-pill-mini.pill-auto i:nth-child(1) { background: #161412; }
   .theme-pill.pill-auto i:nth-child(2), .theme-pill-mini.pill-auto i:nth-child(2) { background: #F6F3EC; }
   .theme-pill.pill-light i:nth-child(1), .theme-pill-mini.pill-light i:nth-child(1) { background: #F6F3EC; }
@@ -275,15 +303,16 @@ const settingsHTML = `
       </div>
       <div class="body">
         <section class="card fold-card" id="appearanceCard">
-          <button class="fold-head" id="btnToggleAppearance" type="button" aria-expanded="false" aria-controls="appearanceBody">
-            <span class="ico">${icon('sun', 16)}</span><h3>外观</h3>
-            <span class="fold-value"><span class="theme-pill-mini pill-auto" id="themeSummaryPill" aria-hidden="true"><i></i><i></i></span><span id="themeSummary">跟随系统</span></span>
-            <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
-          </button>
-          <p class="fold-note" id="themeNote">跟随系统，自动切换深浅色</p>
-          <div class="fold-body" id="appearanceBody" hidden>
-            <div class="theme-menu" role="radiogroup" aria-label="外观主题">${themeOptionsHTML}</div>
+          <div class="fold-head-wrap">
+            <button class="fold-head" id="btnToggleAppearance" type="button" aria-expanded="false" aria-controls="appearanceBody">
+              <span class="ico">${icon('sun', 16)}</span><h3>外观</h3>
+              <span class="fold-value theme-select"><span class="theme-pill-mini pill-auto" id="themeSummaryPill" aria-hidden="true"><i></i><i></i></span><span id="themeSummary">跟随系统</span><span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span></span>
+            </button>
+            <div class="fold-body" id="appearanceBody" hidden>
+              <div class="theme-menu" role="radiogroup" aria-label="外观主题">${themeOptionsHTML}</div>
+            </div>
           </div>
+          <p class="fold-note" id="themeNote">跟随系统，自动切换深浅色</p>
         </section>
 
         <section class="card fold-card" id="dataCard">
@@ -417,6 +446,8 @@ class GuitarSettings extends HTMLElement {
   disconnectedCallback() {
     window.removeEventListener('open-global-settings', this.handleOpen);
     document.removeEventListener('keydown', this.handleKey);
+    if (this._onThemePopPointer) this.shadowRoot.removeEventListener('pointerdown', this._onThemePopPointer, true);
+    if (this._themeLayerOff) { this._themeLayerOff(); this._themeLayerOff = null; }
     if (this._layerOff) { this._layerOff(); this._layerOff = null; }
     if (this._swipeOff) { this._swipeOff(); this._swipeOff = null; }
     if (this.offTheme) { this.offTheme(); this.offTheme = null; }
@@ -442,7 +473,13 @@ class GuitarSettings extends HTMLElement {
   bind() {
     this.$('btnClose').onclick = () => this.close();
     bindBackdrop(this.$('mask'), () => this.close());
-    this.handleKey = (e) => { if (e.key === 'Escape') this.close(); };
+    this.handleKey = (e) => {
+      if (e.key !== 'Escape') return;
+      // 外观下拉打开时，Esc 先收菜单而不是关整个抽屉
+      const themeBody = this.$('appearanceBody');
+      if (themeBody && !themeBody.hidden) { this.setFoldOpen('appearance', false); return; }
+      this.close();
+    };
     document.addEventListener('keydown', this.handleKey);
 
     this.shadowRoot.querySelectorAll('[data-theme-pref]').forEach((btn) => {
@@ -450,8 +487,19 @@ class GuitarSettings extends HTMLElement {
         if (btn.disabled) return; // 「其他外观」占位项置灰不可选
         setTheme(btn.dataset.themePref);
         this.syncThemeUI();
+        this.setFoldOpen('appearance', false); // 下拉选中即收起（对齐乐谱排序菜单）
       };
     });
+
+    // 外观下拉：点外观卡以外任意处收起（捕获阶段；点卡片内的整行按钮/选项不触发，由各自 click 处理）
+    this._onThemePopPointer = (e) => {
+      const themeBody = this.$('appearanceBody');
+      if (!themeBody || themeBody.hidden) return;
+      if (!this.$('appearanceCard').contains(e.target)) {
+        this.setFoldOpen('appearance', false);
+      }
+    };
+    this.shadowRoot.addEventListener('pointerdown', this._onThemePopPointer, true);
 
     this.$('btnBackup').onclick = () => this.backup();
     this.$('btnRestore').onclick = () => this.$('backupFile').click();
@@ -501,6 +549,20 @@ class GuitarSettings extends HTMLElement {
     body.hidden = !open;
     this.$(fold.card).classList.toggle('open', open);
     this.$(fold.btn).setAttribute('aria-expanded', open ? 'true' : 'false');
+    // 外观下拉作为独立浮层注册返回键：Android 返回先收菜单、再关抽屉；关闭时注销
+    if (name === 'appearance') {
+      if (open) {
+        if (!this._themeLayerOff) {
+          this._themeLayerOff = registerLayer({
+            id: 'theme-menu',
+            close: () => this.setFoldOpen('appearance', false)
+          });
+        }
+      } else if (this._themeLayerOff) {
+        this._themeLayerOff();
+        this._themeLayerOff = null;
+      }
+    }
     if (name === 'cloud' && open && this.cloud) {
       this.cloud.loadForm();
       this.cloud.refreshStatus();
@@ -687,6 +749,7 @@ class GuitarSettings extends HTMLElement {
   }
 
   close() {
+    this.setFoldOpen('appearance', false);
     if (this._layerOff) { this._layerOff(); this._layerOff = null; }
     this.$('mask').classList.remove('show');
   }
