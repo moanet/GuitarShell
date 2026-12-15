@@ -78,5 +78,36 @@ test('1b：预备拍固定 1 小节且默认不勾，节拍器 / 预备拍勾选
   assert.match(template, /countInOn\.checked = Boolean\(pref && pref\.on === true\)/);
 });
 
+test('1d-a：倍速 7 档预设、BPM 变色提醒与宽范围通道', () => {
+  // 7 档按钮齐全，复用 .seg-btn 分段视觉
+  assert.match(template, /<div class="seg speed-presets" id="speed-presets" role="group" aria-label="倍速快捷预设">/);
+  for (const f of ['0.25', '0.5', '0.75', '1', '1.25', '1.5', '2']) {
+    assert.ok(new RegExp(`data-factor="${f}"`).test(template), `缺少档位 ${f}x`);
+  }
+  assert.equal((template.match(/class="seg-btn" data-factor=/g) || []).length, 7, '应有 7 个档位按钮');
+  // 档位常量 + 宽范围（手动 30–240 之外的倍速值）
+  assert.match(template, /const SPEED_FACTORS = \[0\.25, 0\.5, 0\.75, 1, 1\.25, 1\.5, 2\];/);
+  assert.match(template, /const SPEED_BPM_MIN = 10;/);
+  assert.match(template, /const SPEED_BPM_MAX = 480;/);
+  assert.match(template, /function clampSpeedBpm\(value\) \{[\s\S]*?Math\.min\(SPEED_BPM_MAX, Math\.max\(SPEED_BPM_MIN, bpm\)\)/);
+  // setBpm 宽通道：options.wide 走 clampSpeedBpm，默认仍 clampBpm（手动输入约束不变）
+  assert.match(template, /function setBpm\(value, options = \{\}\) \{[\s\S]*?options\.wide \? clampSpeedBpm\(value\) : clampBpm\(value\)/);
+  // 应用档位 = 基准 BPM × 倍率，走 wide
+  assert.match(template, /function applySpeedFactor\(factor\) \{[\s\S]*?setBpm\(baseTempo\(\) \* f, \{ wide: true \}\)/);
+  // 高亮按倍率反查，命中才 is-on + aria-pressed
+  assert.match(template, /function syncSpeedPresets\(\) \{[\s\S]*?querySelectorAll\('\[data-factor\]'\)[\s\S]*?Math\.abs\(current - base \* f\) < 0\.5[\s\S]*?classList\.toggle\('is-on', active\)[\s\S]*?setAttribute\('aria-pressed', active \? 'true' : 'false'\)/);
+  // syncBpmControl 联动：偏离原速给 meta 文本与输入框加 is-adjusted，并刷新档位高亮
+  assert.match(template, /metaBpmTextEl\) metaBpmTextEl\.classList\.toggle\('is-adjusted', adjusted\)/);
+  assert.match(template, /if \(bpmInput\) bpmInput\.classList\.toggle\('is-adjusted', adjusted\)/);
+  assert.match(template, /syncSpeedPresets\(\);/);
+  // 变色样式
+  assert.match(template, /#meta-bpm-text\.is-adjusted,[\s\S]*?\.bpm-input\.is-adjusted \{ color: var\(--accent\); \}/);
+  // 容器事件委托
+  assert.match(template, /speedPresets\?\.addEventListener\('click', \(event\) => \{[\s\S]*?closest\?\.\('\[data-factor\]'\)[\s\S]*?applySpeedFactor\(btn\.dataset\.factor\)/);
+  // 会话恢复兼容倍速低值（宽 clamp）；手动输入 commitBpmInput 仍走默认 clampBpm
+  assert.match(template, /currentBpm = clampSpeedBpm\(session\.bpm\);/);
+  assert.match(template, /function commitBpmInput\(\) \{[\s\S]*?setBpm\(raw\);/);
+});
+
 console.log(`\nU6a: ${pass} 通过，${fail.length} 失败`);
 if (fail.length) process.exitCode = 1;

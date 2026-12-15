@@ -874,6 +874,11 @@
     white-space: nowrap;
   }
   .bpm-reset[hidden] { display: none; }
+  /* 1d 倍速快捷预设：复用 .seg/.seg-btn 分段语言；容器占满速度区第二行，窄屏可换行 */
+  .speed-presets { flex-basis: 100%; flex-wrap: wrap; }
+  /* 偏离原速时 BPM 数字用强调色提醒（meta 行 + 更多面板输入框）；原速钮显隐仍由 syncBpmControl 控制 */
+  #meta-bpm-text.is-adjusted,
+  .bpm-input.is-adjusted { color: var(--accent); }
   .bpm-break { display: none; }
   .loop-select { min-width: 42px; padding-left: 5px; padding-right: 5px; }
   .voice-select { max-width: 168px; }
@@ -1282,6 +1287,15 @@
       <button class="bpm-btn" id="bpm-up" type="button" aria-label="提高 BPM" title="提高 1 BPM">+</button>
       <button class="bpm-reset" id="bpm-reset" type="button" title="回到曲谱原速" hidden>原速</button>
     </div>
+    <div class="seg speed-presets" id="speed-presets" role="group" aria-label="倍速快捷预设">
+      <button type="button" class="seg-btn" data-factor="0.25" aria-pressed="false">0.25×</button>
+      <button type="button" class="seg-btn" data-factor="0.5" aria-pressed="false">0.5×</button>
+      <button type="button" class="seg-btn" data-factor="0.75" aria-pressed="false">0.75×</button>
+      <button type="button" class="seg-btn" data-factor="1" aria-pressed="false">1×</button>
+      <button type="button" class="seg-btn" data-factor="1.25" aria-pressed="false">1.25×</button>
+      <button type="button" class="seg-btn" data-factor="1.5" aria-pressed="false">1.5×</button>
+      <button type="button" class="seg-btn" data-factor="2" aria-pressed="false">2×</button>
+    </div>
   </div>
   <div class="more-section tab-only" id="capo-section">
     <span class="more-label">变调夹</span>
@@ -1656,6 +1670,7 @@ const bpmInput = $('bpm');
 const bpmDown = $('bpm-down');
 const bpmUp = $('bpm-up');
 const bpmReset = $('bpm-reset');
+const speedPresets = $('speed-presets');
 const capoSelect = createChoice('capo', {
   kind: 'menu',
   title: '变调夹',
@@ -2028,6 +2043,11 @@ let practiceBpmMax = null;
 let practiceLogged = false;
 const BPM_MIN = 30;
 const BPM_MAX = 240;
+// 1d 倍速预设：档位与内部宽范围。手动输入 / ±微调仍受 BPM_MIN/MAX（30–240）约束；
+// 倍速档（如 0.25× 对 90 BPM 原速 = 22.5）允许落到手动下限以下，故倍速通道走独立宽 clamp。
+const SPEED_FACTORS = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2];
+const SPEED_BPM_MIN = 10;
+const SPEED_BPM_MAX = 480;
 let currentScoreId = '';
 try {
   currentScoreId = new URLSearchParams(window.location.search).get('scoreId') || '';
@@ -2191,6 +2211,13 @@ function clampBpm(value) {
   return Math.min(BPM_MAX, Math.max(BPM_MIN, bpm));
 }
 
+// 倍速通道专用：允许档位落到手动 30–240 之外（0.25× 慢速 / 2× 快速），仅做安全边界保护。
+function clampSpeedBpm(value) {
+  const bpm = Number(value);
+  if (!Number.isFinite(bpm)) return currentTempo();
+  return Math.min(SPEED_BPM_MAX, Math.max(SPEED_BPM_MIN, bpm));
+}
+
 function bpmMetaText() {
   // 只显示当前速度：带上「/ 原速」会让文字变长、把 −/+ 顶走，原速值放在原速按钮的 title 里
   return `${bpmText(currentTempo())} BPM`;
@@ -2200,6 +2227,9 @@ function syncBpmControl() {
   const base = baseTempo();
   const current = currentTempo();
   const resetHidden = Math.abs(current - base) < 0.05;
+  const adjusted = !resetHidden;
+  if (metaBpmTextEl) metaBpmTextEl.classList.toggle('is-adjusted', adjusted);
+  if (bpmInput) bpmInput.classList.toggle('is-adjusted', adjusted);
   if (bpmInput) {
     bpmInput.value = bpmText(current);
     bpmInput.min = String(BPM_MIN);
@@ -2218,6 +2248,7 @@ function syncBpmControl() {
     metaBpmReset.setAttribute('aria-hidden', resetHidden ? 'true' : 'false');
     metaBpmReset.title = `回到曲谱原速 ${bpmText(base)} BPM`;
   }
+  syncSpeedPresets();
 }
 
 function resetBpmToScore() {
@@ -2226,9 +2257,10 @@ function resetBpmToScore() {
   syncBpmControl();
 }
 
-function setBpm(value) {
+function setBpm(value, options = {}) {
   const base = baseTempo();
-  const next = clampBpm(value);
+  // 倍速档 / ±微调可能落在手动 30–240 之外（如 0.25× 慢速），走宽范围 clamp；手动输入仍走 clampBpm。
+  const next = options.wide ? clampSpeedBpm(value) : clampBpm(value);
   if (Math.abs(next - currentTempo()) < 0.05) {
     syncBpmControl();
     return currentTempo();
@@ -2250,6 +2282,26 @@ function setBpm(value) {
     : `BPM ${bpmText(currentBpm)} · 原速 ${bpmText(base)}`;
   setStatus(`${speedText} · ${paused ? '点继续' : '就绪'}`);
   return currentBpm;
+}
+
+// 档位高亮按「当前 BPM 与 原速×档位 的绝对差」反查：档位值由 base×f 精确算出，
+// 手动 ±/输入偏离档位值超过 0.5 BPM 即不高亮；原速提醒（is-adjusted / 原速钮）不受影响。
+function syncSpeedPresets() {
+  if (!speedPresets) return;
+  const base = baseTempo();
+  const current = currentTempo();
+  speedPresets.querySelectorAll('[data-factor]').forEach((btn) => {
+    const f = Number(btn.dataset.factor);
+    const active = Number.isFinite(f) && Math.abs(current - base * f) < 0.5;
+    btn.classList.toggle('is-on', active);
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+}
+
+function applySpeedFactor(factor) {
+  const f = Number(factor);
+  if (!Number.isFinite(f) || f <= 0) return;
+  setBpm(baseTempo() * f, { wide: true });
 }
 
 function practiceBpmValue(value) {
@@ -2721,7 +2773,8 @@ function restorePracticeSession() {
   if (!session) return false;
   const total = currentTotalTicks();
   if (session.bpm) {
-    currentBpm = clampBpm(session.bpm);
+    // 会话里的 bpm 可能来自倍速档（低于手动 30 下限），恢复走宽范围 clamp。
+    currentBpm = clampSpeedBpm(session.bpm);
     tempoFactor = baseTempo() ? currentBpm / baseTempo() : 1;
     syncBpmControl();
   }
@@ -5102,9 +5155,14 @@ function commitBpmInput() {
 metaBpmDown.addEventListener('click', () => bpmDown.click());
 metaBpmUp.addEventListener('click', () => bpmUp.click());
 metaBpmReset.addEventListener('click', () => bpmReset.click());
-bpmDown.addEventListener('click', () => setBpm(currentTempo() - 1));
-bpmUp.addEventListener('click', () => setBpm(currentTempo() + 1));
-bpmReset.addEventListener('click', () => setBpm(baseTempo()));
+bpmDown.addEventListener('click', () => setBpm(currentTempo() - 1, { wide: true }));
+bpmUp.addEventListener('click', () => setBpm(currentTempo() + 1, { wide: true }));
+bpmReset.addEventListener('click', () => setBpm(baseTempo(), { wide: true }));
+speedPresets?.addEventListener('click', (event) => {
+  const btn = event.target.closest?.('[data-factor]');
+  if (!btn || !speedPresets.contains(btn)) return;
+  applySpeedFactor(btn.dataset.factor);
+});
 bpmInput.addEventListener('change', commitBpmInput);
 bpmInput.addEventListener('keydown', (event) => {
   if (event.key === 'Enter') {
