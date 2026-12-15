@@ -75,7 +75,8 @@ const metronomeCSS = `
   .dot.m-accent{background:var(--beat-accent-off);border-color:var(--beat-accent-line)}
   .dot.m-beat{background:var(--beat-beat-off);border-color:var(--beat-beat-line)}
   .dot.m-sub{background:var(--beat-sub-off);border-color:var(--beat-sub-line)}
-  .dot.m-mute{background:var(--beat-mute-off);border-color:var(--beat-mute-line);opacity:var(--beat-mute-opacity)}
+  /* 静拍（mute）：只保留空心边框、不填充（2026-12-15 真机反馈）；边框用 --beat-mute-line，不叠 opacity 以免过淡 */
+  .dot.m-mute{background:transparent;border-color:var(--beat-mute-line);opacity:1}
   .dot.on.m-accent{background:var(--beat-accent-on);border-color:var(--beat-accent-on);box-shadow:0 0 20px rgba(var(--beat-accent-rgb),var(--beat-accent-glow))}
   .dot.on.m-beat{background:var(--beat-beat-on);border-color:var(--beat-beat-on);box-shadow:0 0 20px rgba(var(--beat-beat-rgb),var(--beat-beat-glow))}
   .dot.on.m-sub{background:var(--beat-sub-on);border-color:var(--beat-sub-on);box-shadow:0 0 20px rgba(var(--beat-sub-rgb),var(--beat-sub-glow))}
@@ -303,7 +304,7 @@ const metronomeCSS = `
   }
   .accent-btn.t-accent { border-color: var(--primary); color: var(--heading); background: rgba(var(--primary-rgb),.20); }
   .accent-btn.t-sub { border-color: var(--accent); color: var(--accent-text); background: rgba(var(--accent-rgb),.14); }
-  .accent-btn.t-mute { border-color: var(--line-strong); color: var(--muted); background: var(--surface-deep); }
+  .accent-btn.t-mute { border-color: var(--beat-mute-line); color: var(--muted); background: transparent; }
   .check-row { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 14px; color: var(--muted); cursor: pointer; box-sizing: border-box; }
   .check-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
   .num-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
