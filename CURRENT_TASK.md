@@ -1,43 +1,106 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.9-dev-shelf-metronome-batch
 
-- **状态**：空闲。`0.3.9` 为当前已发布稳定版（2026-12-15）；阶段三 base-sheet、②预节拍选择器、CI 真机测试接入（C1–C6）均已收口并归档本地 [docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（`docs/` 不入库），Palette Lab 调色实验室为本地实验档、已收尾不发版。下一活跃项：阶段四播放页大专项（未立项，规划 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)，可能进 v0.4.0）；发布收口只读脚本可在 0.3.10 发布前插空（[docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)）；顺序见 [TASK.md](TASK.md) §4。
-- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`；Release ID / asset 与 APK 哈希见 [TASK.md](TASK.md) 基线表与 [CHANGELOG.md](CHANGELOG.md)）；dev 累积默认末位 +1 为 `0.3.10`，进入 `0.4.x` 需单独决定，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（CI 真机测试接入 C1–C6：`npm test` 统一入口、Node 单测与 `gs_028/030/032` 浏览器冒烟上 GitHub Actions，本地归档、`docs/` 不入库；阶段三 base-sheet 见同目录 `CURRENT_TASK-0.3.9-dev-style-base-sheet.md`，②预节拍见 `CURRENT_TASK-0.3.9-dev-prebeat-picker.md`）
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节与 §6.1
+- **状态**：进行中（2026-12-17 立项，T1–T4 待开工）。本档为「阶段四前插批」，讨论定稿后直接立项；`docs/plan/` 留同名预制原件（本地 ignored、不入库），根 `CURRENT_TASK.md` 为入库活跃开发档，批次完成后归档 `docs/archive/0.3.X/` 并重建空闲模板。
+- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`）；立项时 dev HEAD `960c698`。dev 累积默认末位 +1 为 `0.3.10`，本批**不预占版本号**，合并发版时按 [VERSIONING.md](../../docs/Standard/VERSIONING.md) 锁定；未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
+- **上一档**：CI 真机测试接入 C1–C6（已归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](../archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)）；阶段三 base-sheet / ②预节拍选择器已真机验收归档；Palette Lab 为本地实验档、不发版。
+- **依据**：[TASK.md](../../TASK.md) §4 活跃待办与 §6.1 发布门禁、[docs/Standard/UI_DESIGN_SPEC.md](../Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](../Standard/VERSIONING.md)、[CHANGELOG.md](../../CHANGELOG.md)。
 
-> 本文件是空闲模板：无进行中阶段时保持本骨架；新批次开工先把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，再填头部元信息、本档目标、阶段任务表与口径。`docs/` 下规范与归档仅本机保留、不随 git 同步（见 TASK.md 规则 17），文中 docs 链接只在本机有效。
+> 本档解决用户 2026-12-17 提出的 4 个体验问题：阅读器内 mini 节拍器快速改拍号、书架按「最近阅读」排序、书架高密度显示布局、GP-lite 不跟随系统外观。前三项为功能增强，第四项为 bug 修复；全部随阶段三已验收 UI 改动**合并发版**，不单独发 0.3.10。
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+1. 练琴时在阅读器 mini 节拍器上一键切换常用拍号，不必退回主节拍器设置，且与主节拍器保持同一套拍号 / 重音（单一数据源）。
+2. 书架支持「最近阅读」排序与列表 / 小图标两种高密度布局：最近看的谱排在前面，一屏展示更多谱。
+3. 修复 GP-lite 在「跟随系统」下恒为浅色、系统外观切换后不跟随的问题。
+
+不预占版本号；四项全部完成后统一打 dev APK 交用户真机验收，通过且当轮明确「发布」后与阶段三合并发版（默认候选 `0.3.10`，届时按 VERSIONING 锁定）。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项 | — | — | — | — |
+| T1 | mini 节拍器快速拍号 | P1 | 阅读器内一键改全局拍号，不必进主节拍器设置 | mini 的 BPM 旁显当前 `num/den`，弹层含 2/4、3/4、4/4、6/8；选中后 mini 显示与发声重音即时变化（播放中不中断），主节拍器同步、重开 App 保持；主节拍器改拍号后 mini 跟随 | 待开工 |
+| T2 | 书架「最近阅读」排序 | P1 | 按最近打开时间降序，最近看的在前 | 排序菜单新增「最近阅读」；打开普通谱与 GP-lite 谱均更新时间、返回书架顺序刷新；从未打开沉底；排序偏好持久化，默认仍为「最新添加」 | 待开工 |
+| T3 | 书架显示布局切换 | P1 | 列表 / 小图标两种高密度布局，一屏更多 | 排序菜单升级为「排序 + 视图」两段，卡片 / 列表 / 小图标单选并持久化；列表＝格式小图标 + 标题 + 格式 + 标签、无封面；小图标＝统一 3 列缩略图 + 标题、格式做角标；三种布局下点击 / 长按多选 / 编辑 / 选中 / 封面加载正常，360 与 320 不溢出 | 待开工 |
+| T4 | GP-lite 跟随系统外观 | P0 | 修 auto 下恒浅色、系统切换不跟随 | `gs_theme=auto` 或未设置时 GP-lite 按系统深浅色打开；系统外观切换时已打开的 GP-lite 实时跟随（CSS 变量 + 谱面重绘）；固定 light/deep 不受系统变化影响；改模板重建 `player.html`，`npm run check` + `npm test` 绿，真机由用户验收 | 待开工 |
 
-> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，不写「优化一下」「看着顺」；「状态」列只写简短结论 + 提交 hash。完整失败现象、选择器 / 行号、规格核对、CDP 原始输出、对比度数据、截图清单与排查过程放表后「执行记录」，并按下方紧凑模板控制篇幅。
+> 「验收」列只写一两句可观察现象 / 关键断言；完整口径、落点与踩坑放表后「已定口径 / 技术落点」与「执行记录」。
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。
+> 每完成一个任务追加一小节：关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常（误报 / 踩坑 / 处理，无则写「无」）+ 提交 hash；完整证据随档归档 `docs/archive/`（本地不入库），不堆进任务书。
 
 ```markdown
-### T<ID> <任务名>（`<提交 hash>`）
-- 关键断言：<通过数 / 关键 computed 值 / 真机或自动化结论，一两句>
-- 异常：<误报 / 踩坑 / 处理；无则写「无」>
+### T<ID> <任务名>（`<提交 hash>`，2026-12-17）
+- 关键断言：<一两句>
+- 异常：<无 / 踩坑与处理>
 ```
 
-（空闲时保留本骨架；立项后按任务复制小节。）
+## 已定口径（2026-12-17 用户逐条拍板）
 
-## 已定口径
-
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+1. **T1 数据口径（Q1）**：mini 改拍号＝改**全局主节拍器拍号**（写回 `guitar_metronome_settings` 并反向同步主节拍器），不做 mini 独立拍号 / 第二套状态。
+2. **T1 选项范围（Q2）**：快捷条仅 **2/4、3/4、4/4、6/8** 四档一键切换；任意分子 / 分母（1–32 / 1–64）自定义仍走主节拍器设置，本批不做 mini 自定义。
+3. **T1 入口形态（Q3/Q4）**：mini 主界面 BPM 数字旁加拍号按钮（显示完整 `num/den`，如 `4/4`、`6/8`），点击弹行内 chips / 小 popover；不收入点 BPM 展开的高级区。
+4. **T2 默认排序（Q5）**：新增「最近阅读」选项，但**默认仍为「最新添加」**，不改变老用户首次打开顺序。
+5. **T2 偏好持久化（Q6）**：排序选择持久化到 localStorage `gs_shelf_sort`，跨启动保留（现状仅 GP-lite 往返会话快照、冷启动回默认，本批补齐）。
+6. **T2 兜底（Q7）**：`lastReadAt=0`（从未打开）的谱沉底，组内按 `createdAt` 降序兜底。
+7. **T3 入口（Q8）**：采用**方案 A**——现有排序下拉升级为「排序 + 视图」两段菜单（上半排序三项、分隔线、下半视图三项单选打勾），顶栏按钮宽度不变；**不做**顶栏一键图标（方案 B），真机用一阵若切换不够快再升级。
+8. **T3 列表布局字段（Q9）**：不保留大 / 小封面；文件名前放**格式小图标**（类似资源管理器「详细信息」布局），行内显示 **标题 + 格式 + 标签**。
+9. **T3 小图标布局（Q10）**：仅**缩略图 + 标题**，格式 / 标签隐藏、格式做角标；**统一 3 列**（360 与 320 均 3 列；320 若真机拥挤再反馈微调，不做窄屏专项）。
+10. **T3 偏好持久化（Q11）**：视图选择持久化到 localStorage `gs_shelf_view`，取值 `card` / `list` / `grid-sm`，默认 `card`。
+11. **T4 实现方式（Q12）**：GP-lite 内联一份与主 App `js/services/app/theme.js` 同口径的精简三态解析（`deep` / `light` / `auto`·null·非法 → `matchMedia('(prefers-color-scheme: dark)')`），**不抽共享模块、不改 build 注入架构**。
+12. **T4 验收（Q13）**：Web 用 DevTools 模拟系统深浅色做开发自检（360×900/deep 一组）；「跟随系统」最终由**用户本人真机验收**（系统切深浅色后打开 GP-lite、GP-lite 开着时切系统主题是否实时跟随），助手 ADB / 截图 / 自动化不算正式验收。
+13. **批次节奏**：T4 + T2 先行（小、独立），T1 次之，T3 最后；每完成一项立即提交推送 dev；全部完成统一打 dev APK 交用户真机验收，通过且当轮明确「发布」后与阶段三合并发版（版本号届时定，默认候选 `0.3.10`）。
 
 ## 技术落点
 
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+> 行号为 2026-12-17 dev HEAD `960c698` 起点，执行时以当前文件为准；改动遵循 `docs/Standard/UI_DESIGN_SPEC.md`（4px 网格、token 变量、热区、深 / 浅双主题）。
+
+### T1 mini 快速拍号
+
+- **`js/components/sheet-reader.js`**
+  - mini HTML `#miniMetronome`（约 L673–687）：`.mm-main-row` 内 BPM 显示旁加拍号按钮（如 `#mmTimeSig`，显 `4/4`），并加拍号选择弹层（4 个 chip：2/4、3/4、4/4、6/8）；弹层挂 `:host` 直属层、`position:absolute`，避免被 `overflow` 裁剪，层级 / 遮罩复用现有 sort-menu / base-sheet 范式。
+  - mini CSS（约 L379–449 `.mini-metronome*`）：拍号按钮与 chip / popover 样式，全部用 `--*` token，触控热区 ≥44px，不破坏 faded 半透明与 `advanced` 展开。
+  - mini JS（约 L3554–3658）：取拍号元素；`readMetronomeSettings()`（L3607–3621）返回值补 `tsNum` / `tsDen` 供显示；渲染当前拍号；chip 点击后：按新分子重建 `accents`（长度=新分子，尽量保留旧 accents 中同位置的 `accent/sub/beat/mute`，长度不匹配时首拍 `accent`、其余 `beat`，口径对齐 `metronome.js` L901–907）→ 写回 `localStorage.guitar_metronome_settings`（保留 bpm/timbre/swing 等其余字段）→ `window.dispatchEvent(new CustomEvent('metronome-settings',{detail:{source:'mini',tsNum,tsDen,accents,timbre,swing}}))` → 若 `this.mmHandle` 在播放则 `setAccents(accents)`（引擎支持变长热替换，`audio.js` L530–532）并刷新拍号显示。
+  - `handleMetronomeSettings`（L910–915）：补 `e.detail.tsNum/tsDen` 分支，主节拍器广播拍号时同步 mini 显示与引擎重音。
+- **`js/components/metronome.js`**
+  - `broadcastSettings()`（L878–886）detail 增加 `tsNum: this.timeSigNum`、`tsDen: this.timeSigDen`（主节拍器改拍号广播时带上）。
+  - 新增 `window.addEventListener('metronome-settings', this.handleExternalMetronomeSettings)`：仅处理 `detail.source === 'mini'`（或等价 external 标记），更新 `this.timeSigNum/timeSigDen/this.accents`、同步 `#tsNumInput/#tsDenInput` 与拍号显示、若主节拍器引擎在播放则 `setAccents`；**外部同步路径不再 broadcast**，避免循环；`connectedCallback`（L669–672）注册、`disconnectedCallback`（L675+）移除。
+  - 核对主节拍器拍号变更入口（`#tsNumInput/#tsDenInput` 约 L453–458、分子变更约 L1998）改完后确实调用保存 + `broadcastSettings()`。
+- **`js/services/audio/audio.js`**：无需改（`setAccents` 已支持播放中热替换与变长；拍号分母不参与发声调度，仅记谱 / 显示）。
+
+### T2 最近阅读排序
+
+- **`js/components/sheet-reader.js`**
+  - 排序菜单 HTML（L623–627）加 `<button class="sort-opt" data-sort="recent">最近阅读</button>`；`sortLabels`（L1702）加 `recent:'最近阅读'`。
+  - comparator（L1451–1454）加 `recent` 分支：`(b.lastReadAt||0) - (a.lastReadAt||0)`，时间相同或均为 0 时按 `createdAt` 降序兜底（保证从未打开沉底且组内有序）。
+  - 偏好持久化：`this.sortMode` 初始化（L845）改为读 `localStorage.gs_shelf_sort`（校验 ∈ newest/oldest/name/recent，非法回退 `newest`）；`setSortMode`（L1747–1758）切换时写回。
+  - 打开时写时间：普通谱 `openScore` 成功渲染后（约 L2795 显示 viewer 处）`dbService.updateScore(id,{lastReadAt:Date.now()},{touch:false})`；GP-lite 谱 `openGpLiteFromScore`（L2721–2729）在 `location.href` 跳转前 `await` 同一写入（整页卸载会丢未完成的 IndexedDB 写）。
+  - 返回书架路径确认触发 `renderList()` / `loadShelf()`，使新顺序生效（必要时在返回书架处补一次渲染）。
+- **`js/services/storage/db.js`**：无需改（`lastReadAt` 字段 L47 已存在；`updateScore(id,data,options)` 支持 `touch:false`，L98 / L108）。
+- **备份 / 同步**：`backup.js`（L55 / L157）、`sync-state.js`（L6）已带 `lastReadAt`，无需改。
+
+### T3 书架显示布局
+
+- **`js/components/sheet-reader.js`**
+  - 菜单 HTML（L623–628）重构为两段：排序三项 + 分隔线 + 视图三项（`data-view="card|list|grid-sm"`，带勾选）；菜单容器宽度 / 分组 / ARIA 按最小改动调整（`role="listbox"` 可保留为分组列表或改 `menu`，执行时取不破坏现有 `trackLayer` / 键盘 / 遮罩的方案）。
+  - CSS：菜单（L133–151）补分组标题 / 分隔 / 视图项；书架网格（L175–180）与卡片（L198–277）新增 `.shelf-view[data-view="list"]` 与 `[data-view="grid-sm"]` 覆盖：
+    - `list`：单列紧凑行（高约 64–72px），隐藏 `.score-cover` 大封面，文件名前显示格式小图标（新增 `.score-format-icon` 节点或复用 `formatSvg`），`.score-info` 内标题 / `.score-meta`（格式）/ `.tag-badge` 横排、单行省略；
+    - `grid-sm`：`grid-template-columns:repeat(3,minmax(0,1fr))`（360 / 320 均 3 列），卡片改纵向（封面在上、标题在下），隐藏 `.score-meta` / `.tag-badge`，格式以角标呈现，压缩 padding / 圆角 / 最小高度。
+  - 卡片渲染（L1503–1512）：新增格式图标节点（卡片布局隐藏、列表布局显示），保留 `.score-cover`（卡片 / 小图标布局使用）；同一套 DOM 靠容器 `data-view` 切样式，不渲染三套。
+  - 视图偏好：`gs_shelf_view` 初始化（校验 ∈ card/list/grid-sm，默认 card）、切换写回 + 菜单勾选态；与排序偏好一样在 GP-lite 往返后保持（localStorage 跨整页跳转保留，无需额外会话快照）。
+  - 回归：`.card-edit-btn`、`.select-mark`、长按多选、`batch-bar`、`hydrateCovers` 封面异步加载在三种布局下均正常。
+- **`js/services/storage/db.js`**：不改（视图偏好是纯本地 UI 状态，不进备份）。
+
+### T4 GP-lite 跟随系统外观
+
+- **`gp-lite/engine/pages/player.template.html`**（源模板，**不手改 `player.html` 产物**）
+  - head 防闪烁脚本（L7–12）改为三态解析：`gs_theme==='deep'→deep`、`==='light'→light`、`auto` / null / 非法 → `window.matchMedia('(prefers-color-scheme: dark)').matches ? 'deep' : 'light'`；抽一个全局解析函数（如 `window.__gpResolveTheme`）供主脚本复用，避免两处口径漂移。
+  - 新增 `matchMedia('(prefers-color-scheme: dark)')` 的 `change` 监听：仅当偏好为 `auto`（或未设置）时，系统变化更新 `document.documentElement.dataset.theme` 并调用已有的 `syncTabTheme()`（L3872–3875）重绘 tab 谱面 SVG；CSS 变量部分由 `html[data-theme]` 选择器自动切换。
+  - `storage` 回调（L3878–3883）改用同一解析函数处理 `event.newValue`（当前 `=== 'deep' ? deep : light` 会把 auto 误判为 light）；`gs-theme-changed` 监听（L3877）保留（独立页面虽收不到主 App 跨文档事件，但无害）。
+  - 核对两处 `theme: currentTabTheme()` 渲染入口（约 L3861、L5414）在 `data-theme` 变化后经 `syncTabTheme` / 对应重绘覆盖，避免遗漏 JS 绘制视图。
+- **重建产物**：`node gp-lite/engine/proto/build-player.mjs` 生成 `gp-lite/player.html`（该产物被 git 跟踪，需随模板一起提交；`gp-lite/editor.html` 若同脚本生成则一并核对）。
+- **测试 / 检查**：`npm test`（含 `gp-lite/engine/tests/sheet-u1-tokens.test.mjs` 等主题 / token 断言，若现有用例断言 head 脚本字符串则按新口径更新）+ `npm run check`；必要时为三态解析补一个轻量 Node 单测（纯函数可抽取则测，否则以手工 + DevTools 模拟为准）。
 
 ## 边界
 
@@ -47,17 +110,15 @@
   3. 用户本人实测通过后，还需要**当轮明确说出「发布 / 发正式版 / 可以发」**；验收通过本身不构成发布授权。
   4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
   5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
-- **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
-- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束按用户当时意愿清理；只清该任务目录，不碰项目内 `lab/` 与其他任务 TEMP。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，均不手改；`lab/` 为本地试验目录（原型 / 试验页 / 临时验证脚本），已加入 `.gitignore`、不入库，其 `lab/audio-lab/audio-lab.html` 由本机直接 `node lab/audio-lab/build-audio-lab.mjs` 构建（无入库 npm script）。
+- **真机协作**：T1 / T3 建议真机复核交互与观感，T4 必须用户本人真机验收；动真机前先告知「开始」并获同意，结束明确交还设备，需要接管时单独请求。
+- 临时文件、探针、截图放 `%TEMP%\guitarshell\pre-stage4-batch\`，任务结束按用户当时意愿清理；只清该任务目录，不碰项目内 `lab/` 与其他任务 TEMP。
+- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由构建脚本生成、不手改；`lab/` 为本地试验目录，长期保留、不入库。
+- **本批禁止项**：不做 mini 自定义任意拍号（T1）；不做顶栏一键视图切换方案 B（T3，先用方案 A）；不新增数据库字段 / 不升 DB_VERSION（T2 复用 `lastReadAt`）；不抽 GP-lite 共享主题模块（T4）；不做 320 以下窄屏专项（T3 仅保证 320 不溢出，遵循 TASK §1 非目标）；不主动扩展到阶段四播放页大专项、练习计划 v2、release-finalize `--apply`；不碰版本号、不推 `main`、不打 tag、不建 Release。
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
-- 主 App 综合 UI 回归（深 / 浅 × 四 Tab + 三弹层 + 320 边界）用 `npm run regress:ui`（`scripts/regress-ui-cdp.mjs`，需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；Python 单场景脚本见 `tests/browser/`（索引见其 README）。
-- `gs_028` / `gs_030` / `gs_032` 三条关键浏览器冒烟已接入 CI `browser-smoke`（每次 push / PR 自动跑固定 360×900 / deep 一组，artifact 传日志与截图）；CI 绿不替代本人真机验收，发版前仍按回归分层人工复核。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
-- 音频 / 音色 / 包络类改动先在本地 `lab/` 试验台（`lab/audio-lab/audio-lab.html`，目录不入库）出 A/B 卡，用户亲耳通过后才改产品代码、出 dev 包。
-- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `npm test`（统一跑 `gp-lite/engine/tests` 与 `tests` 下全部 Node 单测，基线数以实际运行为准）必须通过。
-- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`。
+- 小修回归固定先跑 360×900 / deep 一组（四抽一）；**T1 / T3 触及交互、布局断点与主题**，升级到 320 边界 + 浅色 + 真机；T4 系统主题跟随以真机为准（Web 用 DevTools 模拟 `prefers-color-scheme` 做开发自检）。
+- 主 App 综合 UI 回归（深 / 浅 × 四 Tab + 弹层 + 320 边界）用 `npm run regress:ui`（需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；`gs_028/030/032` 三冒烟已上 CI，发版前仍按分层人工复核。
+- 每完成一个任务立即提交推送 `dev`，不攒批量；提交前 `npm run check` 与 `npm test`（基线数以实际运行为准）必须通过。
+- 用户可见代码改动同批写入 `CHANGELOG.md` 的 `[Unreleased]`（规则 13，按新增 / 修复 / 变更三段），不等到发版前补账。
+- 全部完成后统一打 dev APK 交用户真机验收；通过且当轮明确「发布」后，按 [VERSIONING.md](../../docs/Standard/VERSIONING.md) 与 [RELEASE_CHECKLIST.md](../Standard/RELEASE_CHECKLIST.md) 合并发版（版本号届时定，默认候选 `0.3.10`）；发布后归档本档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md`（本地、不入库），重建空的根 `CURRENT_TASK.md`，并同步 TASK.md §4 与 CHANGELOG。
