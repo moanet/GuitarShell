@@ -17,6 +17,7 @@ import { sniffScoreText, withScoreExtension } from '../services/score/score-text
 import { parseTextScore, readTextBlob } from '../services/score/text-score.js';
 import { inspectGpFile } from '../services/score/gp-import.js';
 import { icon } from '../services/ui/icons.js';
+import { adoptBase } from '../ui/base-sheet.js';
 
 let pdfjsLib = null;
 
@@ -26,9 +27,9 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
 }[ch]));
 
 const readerCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg0); color: var(--txt); overflow: hidden; position: relative; }
+  /* D1：:host 的 user-select/touch-callout/tap-highlight/字体/color/box-sizing 与表单元素选择恢复由 base-sheet 基线提供；
+     主阅读宿主保留 --bg0 底与 flex 纵向/overflow/定位布局（D1 主 Tab 四组件保留 bg0，不设全局 line-height/background 之外的重复） */
+  :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg0); overflow: hidden; position: relative; }
   :host(.reader-fullscreen) {
     position: fixed; inset: 0; z-index: 1000;
     width: 100vw; height: 100vh; height: 100dvh;
@@ -43,8 +44,8 @@ const readerCSS = `
     justify-content: center;
   }
   :host(.reader-fullscreen.single-page-fullscreen) .page-box { margin-bottom: 0; }
-  button, label, input, select { outline: none !important; -webkit-tap-highlight-color: transparent !important; }
-  :host, * { -webkit-tap-highlight-color: transparent !important; }
+  /* D6/D1：全局 button,label,input,select 的 outline!important 裸删（焦点环交基线 button:focus-visible 与下方类级规则）；
+     :host,* 的 tap-highlight!important 裸删，tap-highlight 由基线 :host 统一 transparent 并继承到各元素 */
   
   /* UI-3：标题栏对齐 GP-lite 播放页顶栏（UI-2 定稿）——纯 --bg0 底、无下边框，
      UI-6：阅读内容区 .viewer 与全屏 host 同步由 --viewer 改为 --bg0，标题栏与页面底色统一；内容层次改由 PDF/图片纸张 + 投影、txt/md 章节高亮与分隔线承担。 */
@@ -60,7 +61,7 @@ const readerCSS = `
   .tool-btn::after { content: ''; position: absolute; inset: -2px 0; border-radius: inherit; }
   .tool-btn:active { background: var(--surface-hover); border-color: var(--line-warm); }
   .tool-btn:disabled { opacity: .38; cursor: default; }
-  .tool-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+  .tool-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } /* D6：环色统一 accent 实色、offset 1→2 */
   .tool-btn .ti { width: 18px; height: 18px; display: grid; place-items: center; flex: none; position: relative; pointer-events: none; }
   .tool-btn .ti svg { display: block; width: 18px; height: 18px; }
   .tool-btn .tl { pointer-events: none; }
@@ -169,7 +170,7 @@ const readerCSS = `
   }
   .manage-btn.active { background: rgba(var(--primary-rgb), .18); border-color: var(--primary); color: var(--accent-text); }
   .search-inp:disabled, .sort-btn:disabled { opacity: .45; cursor: not-allowed; }
-  .import-btn:focus-visible, .import-folder:focus-visible, .tag-chip:focus-visible, .manage-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .import-btn:focus-visible, .import-folder:focus-visible, .tag-chip:focus-visible, .manage-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .shelf-view { flex: 1; min-height: 0; overflow-y: auto; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; align-content: start; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; margin: 0 auto; box-sizing: border-box; width: 100%; }
   @media (max-width: 640px) {
@@ -243,7 +244,7 @@ const readerCSS = `
   }
   .card-edit-btn::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
   .card-edit-btn:hover { background: rgba(var(--primary-rgb), .26); }
-  .card-edit-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .card-edit-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .batch-bar {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 160; display: none;
@@ -263,7 +264,7 @@ const readerCSS = `
   .batch-btn.tag { border-color: var(--primary); color: var(--accent-text); background: rgba(var(--primary-rgb), .12); }
   .batch-btn.delete { border-color: rgba(var(--danger-rgb), .5); color: var(--danger); background: rgba(var(--danger-rgb), .10); }
   .batch-btn:disabled { opacity: .4; cursor: not-allowed; }
-  .batch-btn:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .batch-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .viewer { flex: 1; overflow: auto; position: relative; background: var(--bg0); cursor: grab; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; display: none; }
   .viewer:active { cursor: grabbing; }
@@ -303,7 +304,7 @@ const readerCSS = `
     color: var(--accent-text); border: 1px solid var(--line-warm); background: transparent;
   }
   .empty-action.secondary:hover { background: rgba(var(--primary-rgb), 0.10); }
-  .empty-action:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .empty-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .zoom-controls { position: absolute; bottom: calc(30px + env(safe-area-inset-bottom, 0px)); right: calc(20px + env(safe-area-inset-right, 0px)); display: none; flex-direction: column; gap: 8px; z-index: 20; transition: opacity 0.25s ease; }
   .zoom-controls.faded { opacity: 0.15; }
   .zoom-btn { width: 44px; height: 44px; border-radius: 50%; background: rgba(var(--bg1-rgb), 0.92); border: 1px solid var(--line-warm); color: var(--accent-text); font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; line-height: 0; }
@@ -368,7 +369,7 @@ const readerCSS = `
     line-height: 1.2; white-space: nowrap; cursor: pointer; position: relative;
     overflow: hidden; touch-action: none; -webkit-tap-highlight-color: transparent;
   }
-  .zen-unlock:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 3px; }
+  .zen-unlock:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } /* D6：offset 3→2，环色统一 accent */
   .zen-unlock .zen-progress {
     position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--primary);
     transform: scaleX(0); transform-origin: left center; opacity: .9;
@@ -396,19 +397,23 @@ const readerCSS = `
   .toast { position: absolute; left: 50%; bottom: 100px; transform: translate(-50%, 10px); width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; text-align: center; background: rgba(var(--accent-rgb), 0.92); color: var(--on-accent); padding: 10px 20px; border-radius: 14px; font-size: 14px; font-weight: 700; z-index: 400; opacity: 0; pointer-events: none; transition: 0.3s; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-  .action-sheet-mask, .modal-mask { position: absolute; inset: 0; background: rgba(var(--shadow-rgb),0.6); display: none; align-items: flex-end; z-index: 200; }
+  /* base-override: 类名非基线 .mask，就地统一 var(--mask)+blur2（D4-2，原 shadow-rgb .6 无 blur），保留定位/显隐/对齐 */
+  .action-sheet-mask, .modal-mask { position: absolute; inset: 0; background: var(--mask); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); display: none; align-items: flex-end; z-index: 200; }
   .action-sheet-mask.show, .modal-mask.show { display: flex; }
-  .action-sheet { width: 100%; max-height: 80vh; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--surface-raised); border-radius: 16px 16px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform 0.2s; }
+  .action-sheet { width: 100%; max-height: 80vh; box-sizing: border-box; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--surface-raised); border-radius: 18px 18px 0 0; padding: 20px 20px calc(20px + env(safe-area-inset-bottom, 0px)); /* D4：底部动作表顶部圆角 16→18 */ display: flex; flex-direction: column; gap: 12px; transform: translateY(100%); transition: transform 0.2s; }
   .action-sheet-mask.show .action-sheet { transform: translateY(0); }
   .action-sheet .action-btn { display: flex; align-items: center; gap: 12px; justify-content: center; width: 100%; box-sizing: border-box; background: var(--surface-hover); color: var(--txt); border: none; padding: 16px; border-radius: 10px; font-size: 16px; cursor: pointer; }
   .action-sheet .action-btn.cancel { background: transparent; color: var(--muted); }
 
   .modal-mask { align-items: flex-start; justify-content: center; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: max(20px, env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px)); }
-  .modal-box { box-sizing: border-box; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: auto 0; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 16px; padding: 20px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 16px; }
-  .modal-box h3 { margin: 0; text-align: center; color: var(--accent-text); font-size: 18px; }
+  .modal-box { box-sizing: border-box; max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; margin: auto 0; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 18px; padding: 20px; width: 100%; max-width: 360px; /* D4：居中模态圆角 16→18 */ display: flex; flex-direction: column; gap: 16px; }
+  .modal-box h3 { margin: 0; text-align: center; color: var(--accent-text); font-size: 16px; } /* D4：对话框标题 18→16（规范：16 留给对话框标题，18 仅品牌名） */
   .modal-field { display: flex; flex-direction: column; gap: 6px; }
   .modal-field label { font-size: 12px; color: var(--muted); }
-  .modal-inp { padding: 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-deep); color: var(--txt); font-size: 14px; outline: none; }
+  /* base-override: D2-3 模态内嵌输入——圆角 8→10、删 outline:none，聚焦边框 primary 由基线 :focus 提供（文本输入不叠 outline 外环，D2-1）；
+     surface-deep 内嵌底为 D2 允许的私有背景覆盖（裁决 L99/L115）；提升为 input.modal-inp 平级压过基线 input[type=text/number]，
+     并显式保留 padding12/自然高/normal 行高，抵消基线注入的 pad10-12/min-h44/line-height1.4，除圆角外几何零回归 */
+  input.modal-inp { padding: 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--surface-deep); color: var(--txt); font-size: 14px; min-height: auto; line-height: normal; }
   .modal-footer { display: flex; gap: 10px; margin-top: 8px; }
   .modal-btn { flex: 1; padding: 12px; border-radius: 8px; border: none; font-size: 14px; font-weight: bold; cursor: pointer; }
   .modal-btn.cancel { background: var(--line-strong); color: var(--txt); }
@@ -450,8 +455,10 @@ const readerCSS = `
     align-items: center; justify-content: center;
     font-size: 30px; color: rgba(var(--tint-rgb),0.35); font-weight: bold;
     user-select: none; -webkit-user-select: none;
+    /* base-override: 透明翻页热区刻意无焦点环（D6），!important 压过基线 button/[tabindex] 环 */
     outline: none !important; -webkit-tap-highlight-color: transparent !important;
   }
+  /* base-override: 同上，:focus/:focus-visible/:active 均刻意无环（D6） */
   .nav-zone:focus, .nav-zone:focus-visible, .nav-zone:active { outline: none !important; }
   .nav-zone.show { display: flex; }
   .nav-zone:hover, .nav-zone:active { opacity: 1; background: rgba(var(--shadow-rgb),0.18); }
@@ -479,7 +486,7 @@ const readerCSS = `
   /* 打卡弹窗内的「阅读进度」区 */
   .progress-readout { font-size: 13px; color: var(--accent-text); font-weight: bold; }
   .modal-check-row { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); cursor: pointer; }
-  .modal-check-row input[type="checkbox"] { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+  .modal-check-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; } /* D2-4：勾选框 16→20 对齐规范 §5.2 */
   .modal-btn:disabled { opacity: 0.6; cursor: not-allowed; }
   .split-note { font-size: 12px; color: var(--muted); line-height: 1.6; margin: -4px 0 0; }
   .split-page-row { display: flex; gap: 10px; }
@@ -526,20 +533,23 @@ const readerCSS = `
   }
 
   /* 页级书签面板 */
+  /* base-override: 书签底表遮罩 ID 异于基线 .mask，就地统一 var(--mask)+blur2（D4-2，补 S0 漏审：原 shadow-rgb .55 无 blur），保留显隐 */
   #bookmarkMask {
-    position: absolute; inset: 0; background: rgba(var(--shadow-rgb),.55);
+    position: absolute; inset: 0; background: var(--mask); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
     display: none; z-index: 80;
   }
   #bookmarkMask.show { display: block; }
   .bm-panel {
     position: absolute; left: 0; right: 0; bottom: 0; max-height: 72%;
-    background: var(--surface-deep); border-top: 1px solid var(--line-strong); border-radius: 16px 16px 0 0;
+    background: var(--surface-deep); border-top: 1px solid var(--line-strong); border-radius: 18px 18px 0 0; /* D4：书签底表面板顶部圆角 16→18 */
     display: flex; flex-direction: column; padding: 14px 16px calc(18px + env(safe-area-inset-bottom, 0px));
     box-shadow: 0 -10px 30px rgba(var(--shadow-rgb),.5);
   }
   .bm-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
   .bm-title { font-size: 14px; font-weight: bold; color: var(--txt); }
-  .bm-close { background: transparent; border: none; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; padding: 0 4px; }
+  /* D4-3：文字 × 视觉不变，::after 外扩热区到约 44（原 padding 0 4px 热区约 22×20 偏小） */
+  .bm-close { position: relative; background: transparent; border: none; color: var(--muted); font-size: 20px; cursor: pointer; line-height: 1; padding: 0 4px; }
+  .bm-close::after { content: ''; position: absolute; inset: -12px; border-radius: 50%; }
   .bm-add {
     width: 100%; padding: 10px; margin-bottom: 10px; border-radius: 10px; cursor: pointer;
     border: 1px solid var(--line-warm); background: rgba(var(--primary-rgb),.12); color: var(--accent-text); font-size: 13px; font-weight: bold;
@@ -871,7 +881,9 @@ class SheetReader extends HTMLElement {
   }
 
   connectedCallback() {
-    this.shadowRoot.innerHTML = `<style>${readerCSS}</style>${readerHTML}`;
+    // 纯 HTML 先入 DOM；基线 + 组件 CSS 由 adoptBase 统一注入（现代双 adopted 数组 / 降级双 <style>），须先 innerHTML 再 adoptBase
+    this.shadowRoot.innerHTML = readerHTML;
+    adoptBase(this.shadowRoot, readerCSS);
     this.initLogic();
     this.loadShelf();
 
