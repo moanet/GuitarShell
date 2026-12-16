@@ -193,7 +193,7 @@
 ### 阶段批次与排期（2026-12-16 定工作顺序：Palette Lab 收尾 → CI 测试接入 → 阶段四；前两项已收口，当前主线为阶段四（待立项）；dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0，排在 CI 档之后）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
-* **发布工具链（工程小专项，0.3.10 发布前，可插空、不改主线顺序）**：发布后机械收口脚本化，先做只读草稿版 `scripts/release-finalize.mjs`（自动取 Release/asset ID、远端 digest、APK 字节/SHA、tag/commit，打印可直接粘贴的 TASK 基线行与 CHANGELOG「发布」块、归档命令与 commit message，不写文件、不碰 git），0.3.10 实战后再评估是否升级 `--apply`；发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机，可在主线间隙插空。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
+* **发布工具链（工程小专项，0.3.10 发布前，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已就位（零写入：取 Release/asset ID、远端 digest、APK 字节/SHA、tag/commit，打印 TASK 基线行、CHANGELOG「发布」块、归档与 git 命令草稿；已用 0.3.9 真实数据回放，TASK 四行与 CHANGELOG 发布块逐字一致），待 0.3.10 发布实战一次，之后再评估是否升级 `--apply`；发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
 用户自测项（不进助手任务队列）：
 
