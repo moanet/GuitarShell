@@ -26,6 +26,19 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[ch]));
 
+// 书架排序偏好（跨启动持久化；GP-lite 整页往返另用 sessionStorage 快照恢复滚动 / 搜索 / 标签）
+const SHELF_SORT_KEY = 'gs_shelf_sort';
+const SHELF_SORT_MODES = ['newest', 'oldest', 'name', 'recent'];
+function readShelfSortPref() {
+  try {
+    const saved = localStorage.getItem(SHELF_SORT_KEY);
+    return SHELF_SORT_MODES.includes(saved) ? saved : 'newest';
+  } catch (err) { return 'newest'; } // 隐私模式 / file:// 存储不可用：默认最新添加
+}
+function writeShelfSortPref(mode) {
+  try { localStorage.setItem(SHELF_SORT_KEY, mode); } catch (err) { /* 静默降级 */ }
+}
+
 const readerCSS = `
   /* D1：:host 的 user-select/touch-callout/tap-highlight/字体/color/box-sizing 与表单元素选择恢复由 base-sheet 基线提供；
      主阅读宿主保留 --bg0 底与 flex 纵向/overflow/定位布局（D1 主 Tab 四组件保留 bg0，不设全局 line-height/background 之外的重复） */
@@ -624,6 +637,7 @@ const readerHTML = `
           <button class="sort-opt active" type="button" role="option" data-sort="newest" aria-selected="true">最新添加<span class="sort-check">${icon('check', 14)}</span></button>
           <button class="sort-opt" type="button" role="option" data-sort="oldest" aria-selected="false">最旧添加<span class="sort-check">${icon('check', 14)}</span></button>
           <button class="sort-opt" type="button" role="option" data-sort="name" aria-selected="false">按名称 A-Z<span class="sort-check">${icon('check', 14)}</span></button>
+          <button class="sort-opt" type="button" role="option" data-sort="recent" aria-selected="false">最近阅读<span class="sort-check">${icon('check', 14)}</span></button>
         </div>
         <div class="sort-scrim" id="sortScrim" hidden></div>
       </div>
@@ -842,7 +856,8 @@ class SheetReader extends HTMLElement {
     this.filteredScores = [];
     this.searchKeyword = '';
     this.activeTags = [];
-    this.sortMode = 'newest';
+    this.sortMode = readShelfSortPref();
+    this.shelfScrollBeforeReader = 0; // 进入阅读器前的书架滚动位置，供「最近阅读」返回重排后恢复
     this.manageMode = false;
     this.selectedIds = new Set();
     this.shelfLongPressTimer = null;
@@ -1452,6 +1467,12 @@ class SheetReader extends HTMLElement {
         if (this.sortMode === 'newest') return b.createdAt - a.createdAt;
         if (this.sortMode === 'oldest') return a.createdAt - b.createdAt;
         if (this.sortMode === 'name') return a.name.localeCompare(b.name);
+        if (this.sortMode === 'recent') {
+          // 最近阅读：lastReadAt 降序；从未打开（均为 0）或时间相同按添加时间降序兜底，保证沉底且组内有序
+          const byRead = (b.lastReadAt || 0) - (a.lastReadAt || 0);
+          if (byRead !== 0) return byRead;
+          return b.createdAt - a.createdAt;
+        }
         return 0;
       });
 
@@ -1699,8 +1720,19 @@ class SheetReader extends HTMLElement {
       showToast(changed > 0 ? `已更新 ${changed} 份乐谱的标签` : '没有需要变更的标签');
     };
 
-    const sortLabels = { newest: '最新添加', oldest: '最旧添加', name: '按名称 A-Z' };
+    const sortLabels = { newest: '最新添加', oldest: '最旧添加', name: '按名称 A-Z', recent: '最近阅读' };
     const sortOptions = Array.from(sortMenu.querySelectorAll('.sort-opt'));
+    // 持久化偏好（或 GP-lite 往返快照）可能不是 HTML 默认的 newest：首次绑定即把 label / 勾选态同步到当前 sortMode
+    const syncSortUI = (mode) => {
+      if (!sortLabels[mode]) return;
+      sortLabel.textContent = sortLabels[mode];
+      sortOptions.forEach((opt) => {
+        const active = opt.dataset.sort === mode;
+        opt.classList.toggle('active', active);
+        opt.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    };
+    syncSortUI(this.sortMode);
 
     // 从 GP-lite 整页返回：恢复搜索词 / 标签 / 排序到状态与控件（滚动位置在 loadShelf 渲染后恢复）
     const restoreShelfSession = () => {
@@ -1746,12 +1778,8 @@ class SheetReader extends HTMLElement {
     const setSortMode = (mode) => {
       if (!sortLabels[mode]) return;
       this.sortMode = mode;
-      sortLabel.textContent = sortLabels[mode];
-      sortOptions.forEach((opt) => {
-        const active = opt.dataset.sort === mode;
-        opt.classList.toggle('active', active);
-        opt.setAttribute('aria-selected', active ? 'true' : 'false');
-      });
+      writeShelfSortPref(mode);
+      syncSortUI(mode);
       this.renderList();
     };
     this.setSortMode = setSortMode;
@@ -2503,12 +2531,16 @@ class SheetReader extends HTMLElement {
     const saveReadingProgress = async (withToast) => {
       if (!this.currentScoreId) return false;
       const pos = getReadingPosition();
+      const readAt = Date.now();
       await dbService.updateScore(this.currentScoreId, {
         lastReadPage: pos.page,
         lastReadPageRatio: pos.ratio,
         lastReadScrollY: pos.scrollY,
-        lastReadAt: Date.now()
+        lastReadAt: readAt
       });
+      // 同步内存记录：返回书架时 closeReader 不重新读库，「最近阅读」排序需用最新时间即时重排
+      const memScore = this.allScores.find((s) => s.id === this.currentScoreId);
+      if (memScore) memScore.lastReadAt = readAt;
       this.lastKnownPosition = pos;
       if (withToast) {
         if (this.currentFormat === SCORE_FORMAT.TEXT) showToast('已保存文本谱阅读位置');
@@ -2516,6 +2548,19 @@ class SheetReader extends HTMLElement {
       }
       return true;
     };
+
+    // 打开乐谱瞬间记录「最近阅读」时间（touch:false 不刷 updatedAt，避免把打开动作算成内容修改）；
+    // 写库 + 同步内存，不阻塞阅读渲染；GP-lite 整页跳转前必须 await，否则页面卸载会丢未完成的 IndexedDB 写。
+    const touchScoreRead = async (scoreId) => {
+      if (!scoreId) return;
+      const readAt = Date.now();
+      try {
+        await dbService.updateScore(scoreId, { lastReadAt: readAt }, { touch: false });
+      } catch (err) { console.warn('更新最近阅读时间失败', err); return; }
+      const memScore = this.allScores.find((s) => s.id === scoreId);
+      if (memScore) memScore.lastReadAt = readAt;
+    };
+    this.touchScoreRead = touchScoreRead;
 
     // 弱自动兜底：每 5 分钟存一次（仅在阅读页可见时才写，避免隐藏时写 0）
     const stopAutoSave = () => {
@@ -2717,7 +2762,7 @@ class SheetReader extends HTMLElement {
       if (native) params.set('app', '1');
     };
 
-    const openGpLiteDraft = (text, name, format, scoreId = '') => {
+    const openGpLiteDraft = async (text, name, format, scoreId = '') => {
       localStorage.setItem('gs-gp-lite-source', text);
       localStorage.setItem('gs-gp-lite-name', name);
       localStorage.setItem('gs-gp-lite-format', format);
@@ -2726,16 +2771,19 @@ class SheetReader extends HTMLElement {
       if (scoreId !== '' && scoreId != null) params.set('scoreId', String(scoreId));
       appendGpLiteBuildHint(params);
       saveShelfSession();
+      // 整页跳转前先落「最近阅读」时间，否则页面卸载会丢未完成的 IndexedDB 写
+      await touchScoreRead(scoreId);
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
-    const openGpLiteRecord = (score) => {
+    const openGpLiteRecord = async (score) => {
       const id = score?.id || score?.scoreId || '';
       if (id === '' || id == null) { showToast('乐谱记录不可用'); return; }
       const params = new URLSearchParams({ scoreId: String(id), format: 'gp' });
       appendNativeAppParam(params);
       appendGpLiteBuildHint(params);
       saveShelfSession();
+      await touchScoreRead(id);
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
@@ -2743,13 +2791,13 @@ class SheetReader extends HTMLElement {
       if (!score || !score.fileBlob) { showToast('乐谱文件不可用'); return; }
       const rawName = score.name || score.fileBlob.name || '';
       if (isGpScore(rawName)) {
-        openGpLiteRecord(score);
+        await openGpLiteRecord(score);
         return;
       }
       try {
         const text = await readTextBlob(score.fileBlob);
         const format = gpLiteFormat(rawName);
-        openGpLiteDraft(text, rawName || `未命名.${format}`, format, score.id || score.scoreId || '');
+        await openGpLiteDraft(text, rawName || `未命名.${format}`, format, score.id || score.scoreId || '');
       } catch (err) {
         console.error('GP-lite 打开失败', err);
         showToast('GP-lite 打开失败');
@@ -2785,6 +2833,8 @@ class SheetReader extends HTMLElement {
       if (typeof updateBookmarkBadge === 'function') updateBookmarkBadge();
       $('bookmarkMask').classList.remove('show');
       
+      // 首次从书架进入阅读器前保存滚动位置（切歌时已在阅读态，不覆盖），供「最近阅读」返回重排后恢复
+      if (!this.classList.contains('reading')) this.shelfScrollBeforeReader = shelfView.scrollTop || 0;
       shelfView.style.display = 'none';
       filterBar.style.display = 'none';
       this.classList.add('reading');
@@ -2877,6 +2927,8 @@ class SheetReader extends HTMLElement {
       startAutoSave();
       // 读谱期间保持屏幕常亮，直到返回书架 / 切走读谱页
       wakeLock.acquire('reader');
+      // 打开瞬间即记「最近阅读」（须在上面 fresh 进度恢复读取之后，避免污染「上次阅读时间」提示）
+      await touchScoreRead(fileId || (scoreData && scoreData.id) || '');
     };
 
     const closeReader = async () => {
@@ -2914,6 +2966,15 @@ class SheetReader extends HTMLElement {
 
       btnBack.style.display = 'none'; shelfView.style.display = 'grid'; filterBar.style.display = 'flex';
       this.classList.remove('reading');
+      // 「最近阅读」排序：返回书架时按最新 lastReadAt 重排并保持滚动位置；其他排序不依赖阅读时间，保留原 DOM 与位置
+      if (this.sortMode === 'recent') {
+        const keepScroll = shelfView.scrollTop || this.shelfScrollBeforeReader || 0;
+        this.renderList();
+        const restoreScroll = () => { shelfView.scrollTop = keepScroll; };
+        requestAnimationFrame(() => requestAnimationFrame(restoreScroll));
+        setTimeout(restoreScroll, 140); // 封面 / 字体首帧后高度校正，与 loadShelf 恢复范式一致
+        this.shelfScrollBeforeReader = 0;
+      }
       setReaderMoreOpen(false);
       if (this.observer) this.observer.disconnect();
       if (this.destroyPdf) this.destroyPdf();
@@ -2935,7 +2996,7 @@ class SheetReader extends HTMLElement {
         const rawName = this.currentFileBlob.name || this.currentFileNameWithExt || '';
         const format = gpLiteFormat(rawName);
         const name = rawName || `${this.currentFileName || '未命名'}.${format}`;
-        openGpLiteDraft(text, name, format, this.currentScoreId || '');
+        await openGpLiteDraft(text, name, format, this.currentScoreId || '');
       } catch (err) {
         console.error('GP-lite 打开失败', err);
         showToast('GP-lite 打开失败');
