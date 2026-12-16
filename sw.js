@@ -13,7 +13,9 @@ const APP_VERSION = '0.3.9';
 //     base-sheet/layout.css/metronome 样式资源内容变更，升一档刷新 r7 缓存；发版随版本自然重建。
 // r9：S5.5 真机二次反馈滚动条 6px 仍偏粗（当前仅位置指示、无拖拽），base-sheet/layout.css 宽度 6→4px，
 //     样式资源内容变更，升一档刷新 r8 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r9';
+// r10：②预节拍选择器专项，metronome 两个原生 select 改应用内底部 option sheet（metronome.js/icons.js 资源变更），
+//      升一档刷新 r9 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r10';
 
 const ASSETS_TO_CACHE = [
   './',

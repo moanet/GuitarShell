@@ -234,12 +234,51 @@ const metronomeCSS = `
   }
   .follow-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
   .follow-grid label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
-  .follow-grid input, .follow-grid select {
+  .follow-grid input, .follow-grid .picker-trigger {
     width: 100%; height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
     background: var(--surface-raised); color: var(--heading); font-size: 14px; outline: none; box-sizing: border-box;
   }
-  .follow-grid input:focus, .follow-grid select:focus { border-color: var(--primary); }
+  .follow-grid input:focus, .follow-grid .picker-trigger:focus { border-color: var(--primary); }
+  /* 自定义选择器触发器：左值 + 右 chevron，外观对齐原 select；键盘焦点环走基线 button:focus-visible（D2-1 不叠输入框外环） */
+  .picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .picker-trigger .picker-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .picker-trigger .picker-chevron { flex: 0 0 auto; display: inline-flex; color: var(--muted); }
+  .picker-trigger[aria-expanded="true"] { border-color: var(--primary); }
   .follow-hint { font-size: 11px; color: var(--muted); line-height: 1.4; }
+  /* 预节拍选择器：应用内底部 option sheet，替代原生 select（复用 tuner note-picker 范式，口径 D1/D3/D5） */
+  .prebeat-picker-mask {
+    position: absolute; inset: 0; z-index: 200;
+    display: flex; align-items: flex-end; justify-content: center;
+    background: var(--mask); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+    opacity: 0; pointer-events: none; transition: opacity .18s;
+  }
+  .prebeat-picker-mask[hidden] { display: none; }
+  .prebeat-picker-mask.show { opacity: 1; pointer-events: auto; }
+  .prebeat-picker-sheet {
+    width: 90%; max-width: 400px; max-height: 72%;
+    display: flex; flex-direction: column; gap: 8px;
+    padding: 12px 14px max(24px, calc(14px + env(safe-area-inset-bottom, 0px)));
+    border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: none;
+    background: linear-gradient(180deg, var(--surface-raised), var(--surface-deep));
+    box-shadow: 0 -12px 40px rgba(var(--shadow-rgb), .32);
+    transform: translateY(100%); transition: transform .2s; outline: none;
+  }
+  .prebeat-picker-mask.show .prebeat-picker-sheet { transform: translateY(0); }
+  .prebeat-picker-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .prebeat-picker-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--heading); }
+  .prebeat-picker-close {
+    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; padding: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid var(--line); background: var(--surface-raised); color: var(--muted); cursor: pointer;
+  }
+  .prebeat-picker-close:active { background: var(--surface-hover); }
+  .prebeat-picker-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
+  .prebeat-option {
+    min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--surface-raised); color: var(--txt); font-family: inherit; font-size: 14px; font-weight: 600;
+    cursor: pointer; padding: 0 12px;
+  }
+  .prebeat-option.active { border-color: var(--accent); background: rgba(var(--primary-rgb), .14); color: var(--accent-text); }
   .meter-guess { color: var(--heading); }
   .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 14px; color: var(--muted); padding: 4px 0; box-sizing: border-box; cursor: pointer; }
   .switch-row + .switch-row { border-top: 1px solid var(--line); margin-top: 0; }
@@ -299,7 +338,7 @@ const metronomeCSS = `
   .audio-mode-row { display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; }
   .audio-mode-row .check-row { font-size: 14px; }
   .audio-mode-hint { font-size: 11px; line-height: 1.4; color: var(--muted); }
-  .settings-panel input:disabled, .settings-panel select:disabled {
+  .settings-panel input:disabled, .settings-panel .picker-trigger:disabled {
     opacity: .45; cursor: not-allowed;
   }
   .accent-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
@@ -507,19 +546,21 @@ const metronomeHTML = `
         <div class="follow-info" id="followAudioInfo">未选择音频</div>
         <div class="follow-grid">
           <label>首拍偏移（ms）<input id="followAudioOffset" type="number" inputmode="numeric" min="-3000" max="3000" step="10" value="0"></label>
-          <label>预节拍（小节）<select id="followAudioPrebeat">
-            <option value="0">无</option>
-            <option value="1">1 小节</option>
-            <option value="2">2 小节</option>
-            <option value="4">4 小节</option>
-          </select></label>
+          <label>预节拍（小节）
+            <button type="button" class="picker-trigger" id="followAudioPrebeat" aria-haspopup="dialog" aria-expanded="false" aria-label="预节拍（小节）">
+              <span class="picker-value">无</span>
+              <span class="picker-chevron" aria-hidden="true">${icon('chevronDown', 16)}</span>
+            </button>
+          </label>
         </div>
         <label class="check-row"><input type="checkbox" id="followAudioLoop"> 单曲循环</label>
         <div class="follow-grid" id="followAudioPrebeatModeRow" style="grid-template-columns:1fr">
-          <label>预节拍模式<select id="followAudioPrebeatMode">
-            <option value="first">仅第一遍</option>
-            <option value="every">每次循环</option>
-          </select></label>
+          <label>预节拍模式
+            <button type="button" class="picker-trigger" id="followAudioPrebeatMode" aria-haspopup="dialog" aria-expanded="false" aria-label="预节拍模式">
+              <span class="picker-value">仅第一遍</span>
+              <span class="picker-chevron" aria-hidden="true">${icon('chevronDown', 16)}</span>
+            </button>
+          </label>
         </div>
         <div class="follow-hint">跟练：开始播放音频；测速：只分析并调整 BPM，开始不播放音频。分析结果仅供参考，可用 TAP 或手动修正。</div>
       </div>
@@ -528,6 +569,16 @@ const metronomeHTML = `
     <div class="settings-footer">
       <button class="settings-done" id="btnDoneSettings" type="button">完成</button>
     </div>
+  </div>
+</div>
+
+<div class="prebeat-picker-mask" id="prebeatPickerMask" hidden aria-hidden="true">
+  <div class="prebeat-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="prebeatPickerTitle" tabindex="-1">
+    <div class="prebeat-picker-head">
+      <h2 class="prebeat-picker-title" id="prebeatPickerTitle">预节拍</h2>
+      <button class="prebeat-picker-close" id="prebeatPickerClose" type="button" aria-label="关闭选择">${icon('close', 18)}</button>
+    </div>
+    <div class="prebeat-picker-list" id="prebeatPickerList" role="listbox" aria-label="预节拍选项"></div>
   </div>
 </div>
 `;
@@ -627,6 +678,8 @@ class GuitarMetronome extends HTMLElement {
     this.stop();
     if (this._settingsLayerOff) { this._settingsLayerOff(); this._settingsLayerOff = null; }
     if (this._settingsSwipeOff) { this._settingsSwipeOff(); this._settingsSwipeOff = null; }
+    if (this._prebeatPickerLayerOff) { this._prebeatPickerLayerOff(); this._prebeatPickerLayerOff = null; }
+    if (this._prebeatPickerEscHandler) { document.removeEventListener('keydown', this._prebeatPickerEscHandler); this._prebeatPickerEscHandler = null; }
     if (this._fitSettingsPanel) { window.removeEventListener('resize', this._fitSettingsPanel); this._fitSettingsPanel = null; }
     // 移除监听
     window.removeEventListener('bpm-changed', this.handleGlobalBpmChange);
@@ -684,6 +737,10 @@ class GuitarMetronome extends HTMLElement {
     const followAudioPrebeat = $('followAudioPrebeat');
     const followAudioPrebeatMode = $('followAudioPrebeatMode');
     const followAudioPrebeatModeRow = $('followAudioPrebeatModeRow');
+    const prebeatPickerMask = $('prebeatPickerMask');
+    const prebeatPickerList = $('prebeatPickerList');
+    const prebeatPickerTitle = $('prebeatPickerTitle');
+    const prebeatPickerClose = $('prebeatPickerClose');
     const followAudioLoop = $('followAudioLoop');
     const audioFollowMode = $('audioFollowMode'), audioTempoMode = $('audioTempoMode');
     const audioModeHint = $('audioModeHint');
@@ -1385,6 +1442,47 @@ class GuitarMetronome extends HTMLElement {
       }
     };
 
+    // 预节拍选择器字段配置（②专项）：bars=预节拍小节（number 0/1/2/4），mode=预节拍模式（boolean）
+    const PREBEAT_OPTIONS = {
+      bars: {
+        title: '预节拍（小节）',
+        options: [
+          { value: 0, label: '无' },
+          { value: 1, label: '1 小节' },
+          { value: 2, label: '2 小节' },
+          { value: 4, label: '4 小节' }
+        ],
+        current: () => this.followAudio.prebeatBars,
+        apply: (v) => { this.followAudio.prebeatBars = v; }
+      },
+      mode: {
+        title: '预节拍模式',
+        options: [
+          { value: 'first', label: '仅第一遍' },
+          { value: 'every', label: '每次循环' }
+        ],
+        current: () => (this.followAudio.prebeatEveryLoop ? 'every' : 'first'),
+        apply: (v) => { this.followAudio.prebeatEveryLoop = v === 'every'; }
+      }
+    };
+    const prebeatOptionLabel = (field) => {
+      const cfg = PREBEAT_OPTIONS[field];
+      if (!cfg) return '';
+      const hit = cfg.options.find((o) => o.value === cfg.current());
+      return hit ? hit.label : '';
+    };
+    // 把两个 trigger 按钮的文本 / aria-label 同步到当前状态（替代原 select.value 回填）
+    const syncPrebeatPickerUI = () => {
+      const barsLabel = prebeatOptionLabel('bars');
+      const modeLabel = prebeatOptionLabel('mode');
+      const barsVal = followAudioPrebeat ? followAudioPrebeat.querySelector('.picker-value') : null;
+      const modeVal = followAudioPrebeatMode ? followAudioPrebeatMode.querySelector('.picker-value') : null;
+      if (barsVal) barsVal.textContent = barsLabel;
+      if (modeVal) modeVal.textContent = modeLabel;
+      if (followAudioPrebeat) followAudioPrebeat.setAttribute('aria-label', `预节拍（小节），当前：${barsLabel}`);
+      if (followAudioPrebeatMode) followAudioPrebeatMode.setAttribute('aria-label', `预节拍模式，当前：${modeLabel}`);
+    };
+
     const updateFollowAudioUI = () => {
       const fa = this.followAudio;
       if (fa.loading) {
@@ -1403,8 +1501,7 @@ class GuitarMetronome extends HTMLElement {
       }
       followAudioLoop.checked = fa.loop;
       followAudioOffset.value = fa.offsetMs;
-      followAudioPrebeat.value = String(fa.prebeatBars);
-      followAudioPrebeatMode.value = fa.prebeatEveryLoop ? 'every' : 'first';
+      syncPrebeatPickerUI();
       followAudioPrebeatModeRow.style.display = (this.audioMode === 'follow' && fa.loop && fa.prebeatBars > 0) ? '' : 'none';
       updateAudioModeUI();
       updateMeterUI();
@@ -1574,17 +1671,104 @@ class GuitarMetronome extends HTMLElement {
       saveSettings();
       if (this.isRunning && this.followAudio.buffer) showToast('循环设置将在下次开始生效');
     };
-    followAudioPrebeat.onchange = () => {
-      this.followAudio.prebeatBars = Math.min(4, Math.max(0, parseInt(followAudioPrebeat.value, 10) || 0));
+    // 预节拍选择器：trigger 点击开 sheet，选项选中即写状态 / 刷新 / 保存 / 提示（②专项，复用 tuner note-picker 范式）
+    const closePrebeatPicker = () => {
+      if (this._prebeatPickerLayerOff) {
+        this._prebeatPickerLayerOff();
+        this._prebeatPickerLayerOff = null;
+      }
+      if (this._prebeatPickerEscHandler) {
+        document.removeEventListener('keydown', this._prebeatPickerEscHandler);
+        this._prebeatPickerEscHandler = null;
+      }
+      const field = this._prebeatPickerField;
+      this._prebeatPickerOpen = false;
+      this._prebeatPickerField = null;
+      if (prebeatPickerMask) {
+        prebeatPickerMask.classList.remove('show');
+        prebeatPickerMask.setAttribute('aria-hidden', 'true');
+        setTimeout(() => {
+          if (!prebeatPickerMask.classList.contains('show')) prebeatPickerMask.hidden = true;
+        }, 220);
+      }
+      if (followAudioPrebeat) followAudioPrebeat.setAttribute('aria-expanded', 'false');
+      if (followAudioPrebeatMode) followAudioPrebeatMode.setAttribute('aria-expanded', 'false');
+      // 焦点归还触发按钮
+      if (field === 'bars' && followAudioPrebeat) followAudioPrebeat.focus({ preventScroll: true });
+      else if (field === 'mode' && followAudioPrebeatMode) followAudioPrebeatMode.focus({ preventScroll: true });
+    };
+    const applyPrebeat = (field, value) => {
+      const cfg = PREBEAT_OPTIONS[field];
+      if (!cfg) return;
+      cfg.apply(value);
       updateFollowAudioUI();
       saveSettings();
-      if (this.isRunning && this.followAudio.buffer) showToast('预节拍将在下次开始生效');
+      if (this.isRunning && this.followAudio.buffer) {
+        showToast(field === 'bars' ? '预节拍将在下次开始生效' : '预节拍模式将在下次开始生效');
+      }
     };
-    followAudioPrebeatMode.onchange = () => {
-      this.followAudio.prebeatEveryLoop = followAudioPrebeatMode.value === 'every';
-      saveSettings();
-      if (this.isRunning && this.followAudio.buffer) showToast('预节拍模式将在下次开始生效');
+    const renderPrebeatOptions = (field) => {
+      const cfg = PREBEAT_OPTIONS[field];
+      if (!cfg || !prebeatPickerList) return;
+      prebeatPickerList.innerHTML = '';
+      const current = cfg.current();
+      for (const opt of cfg.options) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'prebeat-option';
+        btn.textContent = opt.label;
+        btn.setAttribute('role', 'option');
+        const active = opt.value === current;
+        btn.setAttribute('aria-selected', String(active));
+        if (active) btn.classList.add('active');
+        btn.addEventListener('click', () => {
+          applyPrebeat(field, opt.value);
+          closePrebeatPicker();
+        });
+        prebeatPickerList.appendChild(btn);
+      }
     };
+    const openPrebeatPicker = (field) => {
+      const cfg = PREBEAT_OPTIONS[field];
+      if (!cfg || !prebeatPickerMask) return;
+      if (this._prebeatPickerOpen) closePrebeatPicker();
+      this._prebeatPickerField = field;
+      if (prebeatPickerTitle) prebeatPickerTitle.textContent = cfg.title;
+      renderPrebeatOptions(field);
+      prebeatPickerMask.hidden = false;
+      prebeatPickerMask.setAttribute('aria-hidden', 'false');
+      this._prebeatPickerOpen = true;
+      this._prebeatPickerLayerOff = registerLayer({
+        id: 'metronome-prebeat-picker',
+        close: closePrebeatPicker
+      });
+      requestAnimationFrame(() => {
+        if (!this._prebeatPickerOpen) return;
+        prebeatPickerMask.classList.add('show');
+        const selected = prebeatPickerList.querySelector('.prebeat-option.active');
+        if (selected) {
+          try { selected.scrollIntoView({ block: 'nearest' }); } catch (err) {}
+          selected.focus({ preventScroll: true });
+        } else {
+          const sheet = prebeatPickerMask.querySelector('.prebeat-picker-sheet');
+          if (sheet) sheet.focus({ preventScroll: true });
+        }
+      });
+      if (this._prebeatPickerEscHandler) document.removeEventListener('keydown', this._prebeatPickerEscHandler);
+      this._prebeatPickerEscHandler = (e) => {
+        if (e.key === 'Escape' && this._prebeatPickerOpen) {
+          e.stopPropagation();
+          closePrebeatPicker();
+        }
+      };
+      document.addEventListener('keydown', this._prebeatPickerEscHandler);
+      if (followAudioPrebeat) followAudioPrebeat.setAttribute('aria-expanded', String(field === 'bars'));
+      if (followAudioPrebeatMode) followAudioPrebeatMode.setAttribute('aria-expanded', String(field === 'mode'));
+    };
+    followAudioPrebeat.addEventListener('click', () => openPrebeatPicker('bars'));
+    followAudioPrebeatMode.addEventListener('click', () => openPrebeatPicker('mode'));
+    if (prebeatPickerClose) prebeatPickerClose.addEventListener('click', closePrebeatPicker);
+    bindBackdrop(prebeatPickerMask, closePrebeatPicker);
 
     // ==================== B 批：震动 ====================
     const updateFlashUI = () => {

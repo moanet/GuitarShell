@@ -188,6 +188,9 @@ const ICON_PATHS = {
   chevronUp: `
     <path d="m18 15-6-6-6 6"/>
   `,
+  chevronDown: `
+    <path d="m6 9 6 6 6-6"/>
+  `,
 };
 
 export function icon(name, size = 18) {
