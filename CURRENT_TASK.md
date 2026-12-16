@@ -19,7 +19,7 @@
 | S0 | 冲突裁决表与取值冻结（立项第一步，不写代码） | P0 | 八组件基线现状 vs 规范逐项拍板 | 产出《基线取值与冲突裁决表》（8 维度），用户逐项确认；「预期视觉变化清单」冻结（弹层圆角 16→18、开关 42×24→44×26 等） | 已完成（`cf10882`） |
 | S1 | 建 `js/ui/base-sheet.js` 并接入 | P0 | 七类基线收进一份 CSSStyleSheet，含降级 | 导出 `baseSheet`/`adoptBase()`；单个 shadow root 挂载无异常；`sw.js` 清单加 `./js/ui/base-sheet.js` 且 check 绿；不支持 adoptedStyleSheets 时退回 `<style>` 注入 | 已完成（`8c630da`） |
 | S2 | `app-dialog` 迁样板 | P0 | 最小组件验证可行性、层叠顺序与真机表现 | computed 前后一致（S0 冻结的预期变化除外）；深浅弹窗符合冻结口径；组件私有规则能覆盖基线（层叠断言通过）；真机通过 | CDP 已过·待真机（`bc8180b`） |
-| S3 | `check` 加样式两规则（先告警，不阻断存量） | P0 | 色值与基线重复可被门禁发现 | `npm run check` 输出规则 1/2 报告；规则 1 豁免分享两文件、规则 2 识别 `base-override`；S3 阶段存量只报告不失败 | 待开工 |
+| S3 | `check` 加样式两规则（先告警，不阻断存量） | P0 | 色值与基线重复可被门禁发现 | `npm run check` 输出规则 1/2 报告；规则 1 豁免分享两文件、规则 2 识别 `base-override`；S3 阶段存量只报告不失败 | 已完成（`d0e7dbc`） |
 | S4 | 清零 App 内硬编码色值（分享两文件豁免） | P1 | App 内颜色只来自 token | 规则 1 对 App 内组件硬失败通过；分享两文件按专用固定 token / 固定色处理并在 S0 表注明；CDP 前后色值一致 | 待开工 |
 | S5 | 逐组件迁移（七个，分享两组件按豁免口径） | P1 | 各组件删净重复基线 | 每组件规则 2 计数归零（`base-override` 豁免除外）；视觉零回归（S0 预期变化除外）；每组件单独提交 | 待开工 |
 | S6 | 规范补节 + 收口 | P1 | 分层归属成文，规则 2 转硬失败 | 本机 UI_DESIGN_SPEC 含「样式分层归属」；规则 2 阈值 0 阻断（豁免就位）；`npm run check` 全绿；CHANGELOG 同批补齐 | 待开工 |
@@ -162,7 +162,7 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0、S1 已完成；S2 自动化已过、待真机验收（见下）；S3–S6 待开工。
+> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0、S1、S3 已完成；S2 自动化已过、待真机验收（见下）；S4–S6 待开工。
 
 ```markdown
 ### S<ID> <任务名>（`<提交 hash>`）
@@ -182,6 +182,11 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 - 关键断言：`adoptBase(sr, dialogCSS)` 双路径落地；Edge 158 CDP 360×900 深浅共 46 项断言全过（双 adopted 数组 `[base,comp]` 层叠、基线 r14/min-h44/padding10-16/14/700/border-box/焦点环/`.mask` 用 `var(--mask)`+blur2/`:host` 字体；组件私有 `.box` r18、h3 16、`.extra` r9 与颜色变体保留；360 无溢出、`@media` 360 适配正常）；`npm run check` 绿；Node mock 验证降级双 `<style>` DOM 顺序、现代双 adopted 数组顺序与幂等；`npm run regress:ui` 深浅两组 + 320 边界 0 失败 0 异常。
 - 异常（关键架构发现，影响 S5 模式）：实测 **adoptedStyleSheets 同特异性会反压 shadow 内 `<style>`**——`.btn:disabled` 组件 `.55` 被基线 `.5` 压过（即任务书 L117 预警情形）。按 fallback 改为：组件 CSS 也构造为 CSSStyleSheet，统一 `adoptedStyleSheets=[baseSheet, componentSheet]`，数组顺序保证组件在后胜出；降级路径改为基线/组件双 `<style>`（基线 prepend 最前、组件次之）。另修正时序：`adoptBase` 必须在 `innerHTML` 之后调用，否则降级 prepend 的基线会被 innerHTML 覆盖。**S5 起其余七组件统一沿用此模式：innerHTML 只放纯 HTML（删掉 `<style>${css}</style>`），CSS 文本传 `adoptBase(sr, css)`。** 缓存：S2 改了清单内 base-sheet.js/app-dialog.js，按 TASK.md §8 避坑指南 1 将 CACHE_NAME 后缀 r4→r5 强制刷新（dev 不 bump APP_VERSION，发版随版本自然重建）。
 - 待真机确认：① `.extra` 全宽次级钮 S0 未裁决，S2 保留 r9/13px/600 私有外观并加 `base-override` 注释（不套 `.btn` 基类），真机复核是否也统一 r14；② 已批准的预期变化在真机观感：遮罩 deep `.68→var(--mask)=.6`、light 转中性 `.38`，主按钮 r9→14 且高约 44，h3 18→16，键盘焦点环 accent-text→accent 实色；③ 真机视觉验收须用户本人（headless CDP 不算真机），验收前 dev 保持 0.3.9 不 bump。CDP 脚本与原始输出留 `%TEMP%\guitarshell\style-base-sheet\s2-app-dialog-cdp-v2.mjs`（S6 归档前保留）。
+
+### S3 `check` 样式两规则（`d0e7dbc`）
+- 关键断言：`npm run check` exit 0 且打印规则 1/2 报告；规则 1 只抽 `xxxCSS` 模板（canvas 绘制色天然排除），App 内非豁免文件命中 8 处（metronome L211 `var(--danger,#e5484d)` 回退 1、settings L256–258 外观胶囊渐变 6、sheet-reader L88 `rgba(0,0,0,.18)` 1）；规则 2 命中 13 条裸元素规则（metronome 3 / practice-log 2 / settings 2 / share-bg-crop 1 / share-preview 1 / sheet-reader 2 / tuner 2，app-dialog 已归零），行号与选择器同 TEMP 原型一致；分享两文件规则 1 豁免、规则 2 仍查（D9 公共基线仍迁移）；`base-override` 前导注释豁免经临时注释端到端验证（13→12、豁免 0→1）后已还原；既有 47 JS / SW / 12+4 主 CTA 守护全绿。
+- 口径决策：① 规则 1 不扫 CSS 注释（注释不渲染，避免 metronome L23–25 历史说明里的 `#1E1B18/#FCF8F1` 制造噪音），故 App 内真实 8 处 vs S0 近似「约 10」差 2 个注释 hex；② `var(--token, fallback)` 内 fallback hex 如实报告，S4 裁决去留；③ 白名单 `rgba(var(--*-rgb),a)` 用括号配对解析（嵌套 `var()` 不能用 `[^)]*`，原型首版误报已修）；④ 文件内 `STYLE_COLORS_STRICT` / `STYLE_BASE_DUP_STRICT` 双开关默认 false（告警不阻断），S4 / S6 各置 true 即转硬失败，命中走既有 `fail()` 统一退出码。
+- 异常：无；临时验证注释已还原，提交前 `git status` 仅剩 check.mjs。
 
 ## 已定口径
 
