@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.9-dev-style-base-sheet
 
-- **状态**：阶段三「Shadow DOM 样式基线层抽取（base-sheet）」**已立项**（2026-12-16 用户拍板为下一阶段，先于阶段四播放页专项）；S0–S6 均待开工，**第一步 S0 先出《基线取值与冲突裁决表》交用户逐项拍板，冻结后才动 S1/S2 代码**。本档由本地预制书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（2026-12-15 评审版）启用，已按 v0.3.9 核对漂移（见「技术落点·漂移核对」）。
+- **状态**：阶段三「Shadow DOM 样式基线层抽取（base-sheet）」**已立项**（2026-12-16 用户拍板为下一阶段，先于阶段四播放页专项）；**S0–S5 代码与自动化验证已完成（S2/S5 待用户本人真机验收），S6 待开工**——S0 裁决 19 项已冻结，S1 基线模块、S2 app-dialog 样板、S3 门禁、S4 色值清零、S5 七组件迁移均已推 dev（详见任务表与执行记录）。本档由本地预制书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（2026-12-15 评审版）启用，已按 v0.3.9 核对漂移（见「技术落点·漂移核对」）。
 - **目标版本**：随 dev 累积进下一稳定版，默认末位 +1 为 **0.3.10**（进入 `0.4.x` 需单独决定，构建前锁定、不预占）；验收前不 bump 四处版本字段，dev 包仍为 `0.3.9-dev.<时间戳>` / code 160（VERSIONING.md §2.1/§3）。
 - **基线**：当前已发布稳定版 `0.3.9` / `versionCode 160`（2026-12-15，tag `v0.3.9`）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md)（阶段二 2a–2d/2c，已随 0.3.9 发布）；阶段一 1a–1e 见同目录 `CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md`。
@@ -21,7 +21,7 @@
 | S2 | `app-dialog` 迁样板 | P0 | 最小组件验证可行性、层叠顺序与真机表现 | computed 前后一致（S0 冻结的预期变化除外）；深浅弹窗符合冻结口径；组件私有规则能覆盖基线（层叠断言通过）；真机通过 | CDP 已过·待真机（`bc8180b`） |
 | S3 | `check` 加样式两规则（先告警，不阻断存量） | P0 | 色值与基线重复可被门禁发现 | `npm run check` 输出规则 1/2 报告；规则 1 豁免分享两文件、规则 2 识别 `base-override`；S3 阶段存量只报告不失败 | 已完成（`d0e7dbc`） |
 | S4 | 清零 App 内硬编码色值（分享两文件豁免） | P1 | App 内颜色只来自 token | 规则 1 对 App 内组件硬失败通过；分享两文件按专用固定 token / 固定色处理并在 S0 表注明；CDP 前后色值一致 | 已完成（`3b7fe7e`，sw `e1c4003`） |
-| S5 | 逐组件迁移（七个，分享两组件按豁免口径） | P1 | 各组件删净重复基线 | 每组件规则 2 计数归零（`base-override` 豁免除外）；视觉零回归（S0 预期变化除外）；每组件单独提交 | 待开工 |
+| S5 | 逐组件迁移（七个，分享两组件按豁免口径） | P1 | 各组件删净重复基线 | 每组件规则 2 计数归零（`base-override` 豁免除外）；视觉零回归（S0 预期变化除外）；每组件单独提交 | 代码+CDP 全绿·待真机（七组件 `ad71784`→`9f88c70`，sw `9582204`） |
 | S6 | 规范补节 + 收口 | P1 | 分层归属成文，规则 2 转硬失败 | 本机 UI_DESIGN_SPEC 含「样式分层归属」；规则 2 阈值 0 阻断（豁免就位）；`npm run check` 全绿；CHANGELOG 同批补齐 | 待开工 |
 
 > 规则：一行一个可独立验收任务；「验收」列只写可观察现象 / 关键断言，完整落点、CDP 断言、对比度、截图与排查过程放表后「技术落点 / 验收口径 / 执行记录」。原初稿 S1–S6 编号保留，新增 S0 为立项前置；原 S3「三项规则」中的规则 3（全仓字号 / 圆角 / 间距体检）已按用户拍板移出，S3 只留规则 1/2。
@@ -162,7 +162,7 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0、S1、S3、S4 已完成；S2 自动化已过、待真机验收（见下）；S5–S6 待开工。
+> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0、S1、S3、S4 已完成；S2、S5 自动化已过、待真机验收（见下）；S6 待开工。
 
 ```markdown
 ### S<ID> <任务名>（`<提交 hash>`）
@@ -192,6 +192,13 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 - 关键断言：规则 1 置硬失败（`STYLE_COLORS_STRICT=true`）后 `npm run check` exit 0，App 内非豁免文件命中 0 处；规则 2 仍 13 条告警（S6 才转硬失败），分布 metronome 3 / practice-log 2 / settings 2 / share-bg-crop 1 / share-preview 1 / sheet-reader 2 / tuner 2、app-dialog 0。8 处 App 内裸色等价替换、computed 零变化：metronome L211 删 `var(--danger,#e5484d)` 冗余 fallback（`--danger` 两主题均定义）；settings L256–258 外观胶囊 6 个 hex 属跨主题预览色板，抽成 4 个不随 `data-theme` 切换的固定 token（`--preview-deep-bg/light-bg/deep-primary/light-primary`，layout.css 顶部独立 `:root` 块）；sheet-reader L88 菜单阴影 `rgba(0,0,0,.18)` 改固定 `--shadow-popover`（浅主题 `--shadow-color` 是暖棕、不能直接替换，故新增固定阴影 token 保两主题 computed 不变）。CDP 探针法（shadowRoot 内临时挂探针读 computed 后删除）深浅两主题各 9 项共 18 断言全 PASS（胶囊 6 色两主题均解析为固定 token 的 rgb、菜单阴影两主题均 `rgba(0,0,0,.18)`、`--danger` 深 `#b54a42`/浅 `#a63e36` 且 shadow 内可解析）；临时注入 `#ff00ff` 反向验证 check exit 1 并报 `metronome.js:16 #ff00ff`，还原后 exit 0。
 - 异常：① 修复规则 2 一个真实行号 bug——`firstNonSpace` 先把 head 区域注释压缩成单空格再取 index、却把该索引当原始 `headRaw` 偏移算 `selRel`，头部区域含注释时行号偏上（注入 probe 时 input 实际 L17 误报 L16）；改为注释等长替换（`' '.repeat(m.length)`）后再匹配，修复后注入场景正确报 L17、干净基线行号不变。② 提交前 `git diff --check` 报 metronome.js:211 / sheet-reader.js:88 两个 trailing whitespace，字节级核实行尾无空格（HEAD 同），根因是这两个文件在 git 索引中历史即为 CRLF（`git ls-files --eol`：`i/crlf w/crlf`，其余 4 个改动文件 `i/lf`），`core.autocrlf=true` 不规范化 CRLF blob、`core.whitespace` 未含 `cr-at-eol`，git 把新增行尾 `\r` 提示为尾随空白；pre-commit 仅跑 `node scripts/check-workspace.mjs`（不跑 `git diff --check`），不阻断提交。未整文件转 LF（会产生数千行行尾 diff、混入格式噪音），保持原 CRLF；日后若统一行尾应另开 `.gitattributes` + renormalize 独立提交，不混进功能提交。
 - 豁免与缓存：分享两文件按 D9-1 整体豁免规则 1、保留固定值，S4 无代码改动（规则 2 仍扫，公共基线留 S5 迁）；S4 改了被 SW 缓存的 layout.css + 3 个组件 js，按 TASK.md §8 避坑指南 1 将 `CACHE_NAME` 后缀 r5→r6（check.mjs 为 Node 脚本，不进 SW 缓存）。
+
+### S5 逐组件迁移七组件（代码 `ad71784`→`9f88c70`，sw `9582204`；CDP 已过·待真机）
+- **提交链（按迁移顺序，均已推 dev）**：share-bg-crop `ad71784` → share-preview `15830ba` → practice-log `b8cf7db` → settings `01b02e3` → metronome `8523b0a` → tuner `2342f75` → sheet-reader `9f88c70`；缓存后缀 r6→r7 `9582204`（APP_VERSION 维持 0.3.9，dev 不 bump）。S2 app-dialog `bc8180b` 已先行、不计入 S5。
+- **关键断言**：`npm run check` 规则 1 硬失败 0 处；规则 2 全仓剩余 0 条、`base-override` 豁免 4 条（metronome `input.knob-num`/`input.pattern-name`、tuner `input.custom-name`、sheet-reader `input.modal-inp`），S6 可安全置阈值 0。七组件各自 CDP 360×900 深浅两主题全 PASS（每主题断言数 crop 43 / preview 52 / practice-log 27 / settings 34 / metronome 54 / tuner 51 / sheet-reader 约 70），覆盖 computed 零回归、组件私有层叠胜出、弹层显隐、关闭钮热区、焦点环 CSSOM、无横向溢出；`npm run regress:ui` 深浅 ×360/320 四 Tab + 排序/设置抽屉/调音器设置三弹层 0 failure、0 runtime-error。统一落地 D1（删散落 host/表单恢复/tap-highlight/全局 outline 重复，主 Tab 四组件保留 `--bg0`、浮层 host 透明）、D4（弹层圆角 18、对话框标题 16、遮罩 `var(--mask)`+blur2、关闭钮热区 44）、D6（焦点环 accent 2px/offset2、删五处全局 `outline:none!important`）、D7（基线细滚动条，preview `.swatches`/sheet-reader `.tag-bar` 有意隐藏特异性胜出保留）、D8（safe-area 保留）。
+- **各组件要点**：① share-bg-crop/preview 按 D9 保留导出画布固定色（crop `#000` 底+九宫格参考线、preview 色板白/深边），只迁公共基线；D3-2 按钮 r11→14/min-h44，D4-3 关闭钮 `::after` 热区（crop inset-7、preview inset-6），preview `.sheet` r20→18、D5-1 `.slider` 38×22 保留加豁免。② practice-log 字体栈补全（清单⑩，Android 无可见变化）；旧 `!important` 全局压制解除后 `.heat-cell.selected/.today` 状态轮廓恢复（设计本有、非新增样式）；`.inp` 已合规交基线、`.btn-submit` 46/r16 不动；D8-2 是否补 safe-area 留真机。③ settings 浮层 host 透明、`.mask` 删私有背景交基线、`.cloud-field input` 紧凑 12px/pad0 10 加豁免（D2-2）、`.cloud-remember` 15px 勾选不在 D2-4 统一范围、`.close::after` 已合规不动。④ metronome `.settings-mask` 就地改 `var(--mask)`+blur2；补审 S0 漏审的单类 input 特异性陷阱（`.knob-num` 34px 旋钮大数字、`.pattern-name` 节奏名提权 `input.xxx` 保私有外观，各加豁免）；`.switch` 44×26 已合规不动。⑤ tuner D5 开关 42×24→44×26、thumb16→20、`.switch-row` 补 min-h44；双遮罩 `.settings-mask`/`.note-picker-mask` 就地改值；`.editor-actions button` r9/13（D3-3）与 `.custom-name`（自然高约 39px）提权加豁免；`#settingsTitle`（tabindex=-1）刻意无环。⑥ sheet-reader 体量最大：`.modal-inp` 提权 `input.modal-inp` 保 `--surface-deep` 内嵌底并显式 `min-height:auto/line-height:normal` 抵消基线 44/1.4（CDP 外框 rectHeight 零回归、差≤3px），checkbox 16→20；三弹层 `.action-sheet/.modal-box/.bm-panel` r16→18、`.modal-box h3` 18→16、`.bm-close::after` inset-12 补热区；补审第三个遮罩 `#bookmarkMask`（原 `.55` 无 blur，S0 audit 漏列）；`.nav-zone` 为无 tabindex 的 div、刻意无环。
+- **异常 / 踩坑**：① headless `document.hasFocus()=false` 致真实 `:focus`/`:focus-visible` 伪类不匹配（activeElement 正确但 matches=false），焦点断言改 CSSOM 规则存在性，真实键盘环与聚焦边框留真机；② `getComputedStyle().height` 受 box-sizing 语义影响（border-box 报外高、content-box 报内容高，modal-inp 有基线 45px vs 移除基线 16px 是语义差、非回归），零回归高度改用 `getBoundingClientRect().height`；`display:none` 祖先内元素无布局，测量前须先打开弹层；CSSOM `cssText` 冒号后带空格，字符串匹配须先去空格（D7 一次误报即此）；③ 跨 shadowRoot 同名 id（metronome/tuner 均有 `settingsMask`），组件内查询限定 `host.shadowRoot`；④ metronome/sheet-reader/tuner 为 `i/crlf w/crlf`，`git diff --check` 对新增行 `\r` 提示属已知、pre-commit 仅跑 check-workspace 不阻断，不整文件转 LF（避免数千行行尾噪音），统一行尾另开 `.gitattributes`+renormalize 独立提交；⑤ sheet-reader `.loading` 的 `.7` 是功能状态遮罩（非弹层 backdrop，不在 D4-2 枚举的 .56–.82），保留待 S6/真机定夺。
+- **真机验收（待用户本人，助手 CDP/截图/ADB 不算）**：dev 包 `dist/dev/GuitarShell-dev-20261216-1555-9582204.apk`（versionName `0.3.9-dev.20261216-1555` / code 160，HEAD `9582204` 无 dirty）。深浅两主题重点：四主 Tab + 全局设置抽屉、app-dialog 确认弹窗、练习记录表单/热力图/底部提交钮、节拍器底弹设置（旋钮大数字/节奏名输入/开关）、调音器双弹层（开关尺寸/自定义名称紧凑输入/A4 校准卡）、阅读器三弹层（动作表/模态/书签遮罩、modal-inp 圆角与勾选框、书签 × 热区）、分享卡预览与背景裁剪导出图；另看键盘焦点环、按钮按压、弹层顶圆角、遮罩深浅主题观感、shadow 滚动条、安全区；控制台无 `CSSStyleSheet`/`adoptedStyleSheets` 报错。验收通过前 dev 保持 0.3.9 不 bump、不推 main、不发版。
 
 ## 已定口径
 
