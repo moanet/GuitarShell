@@ -7,7 +7,9 @@ const APP_VERSION = '0.3.9';
 //     发版随版本自然重建。
 // r6：S4 清零 App 内硬编码色值（layout.css 新增跨主题固定 token，metronome/settings/sheet-reader 改引用），
 //     样式资源内容变更，升一档刷新 r5 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r6';
+// r7：S5 七组件（share-bg-crop/share-preview/practice-log/settings/metronome/tuner/sheet-reader）
+//     迁移 base-sheet 基线，组件样式资源内容变更，升一档刷新 r6 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r7';
 
 const ASSETS_TO_CACHE = [
   './',
