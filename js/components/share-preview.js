@@ -16,6 +16,7 @@ import {
 import { showToast } from '../services/ui/toast.js';
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 import './share-bg-crop.js';
+import { adoptBase } from '../ui/base-sheet.js';
 
 function readShareBg() {
   try {
@@ -32,37 +33,35 @@ function writeShareBg(id) {
 }
 
 const previewCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  :host {
-    position: fixed; inset: 0; z-index: 1450; display: block;
-    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
-    color: var(--txt);
-  }
+  /* :host 字体/颜色/user-select/box-sizing 与表单恢复选择由 base-sheet 基线提供（D1）；此处只留浮层定位 */
+  :host { position: fixed; inset: 0; z-index: 1450; display: block; }
   .mask {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     padding: max(16px, env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
-    background: rgba(var(--shadow-rgb), .72); backdrop-filter: blur(3px);
-    opacity: 0; transition: opacity .18s ease; box-sizing: border-box;
+    /* 遮罩底色 var(--mask) + blur(2px) 由 base-sheet .mask 基线统一（S0 D4-2；原 shadow-rgb .72 / blur3 属冻结的预期变化）；此处只留布局、安全区 padding 与淡入过渡 */
+    opacity: 0; transition: opacity .18s ease;
   }
   .mask.show { opacity: 1; }
   .sheet {
     width: min(100%, 400px); max-height: 100%; overflow-y: auto;
-    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: 20px;
-    box-shadow: 0 24px 64px var(--shadow-color); padding: 16px; box-sizing: border-box;
+    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: 18px;
+    box-shadow: 0 24px 64px var(--shadow-color); padding: 16px;
     display: flex; flex-direction: column; gap: 12px;
   }
   .sheet > * { flex: 0 0 auto; }
   .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .title { font-size: 15px; font-weight: 700; color: var(--heading); letter-spacing: .5px; }
   .close {
+    position: relative;
     width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-strong);
-    background: var(--surface-raised); color: var(--txt); font-size: 18px; cursor: pointer;
-    display: grid; place-items: center; font-family: inherit;
+    background: var(--surface-raised); color: var(--txt); font-size: 18px;
+    display: grid; place-items: center;
   }
+  /* D4-3：视觉 32×32，::after 外扩 6px 把触控热区补到 44×44（视觉不变） */
+  .close::after { content: ''; position: absolute; inset: -6px; }
   /* 预览边缘不画深色描边或底色，否则浅色卡片会露出黑边 */
   .preview {
-    flex: 0 0 auto; align-self: center; max-width: 100%; box-sizing: border-box;
+    flex: 0 0 auto; align-self: center; max-width: 100%;
     height: min(430px, calc(100vh - 300px));
     height: min(430px, calc(100dvh - 300px));
     aspect-ratio: 9 / 16;
@@ -73,6 +72,7 @@ const previewCSS = `
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .switch { display: inline-flex; align-items: center; gap: 9px; font-size: 12px; color: var(--txt-soft); cursor: pointer; }
   .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  /* base-override: 导出画布紧凑开关（D5-1 裁决保留 38×22，不随 tuner 44×26 放大） */
   .slider {
     width: 38px; height: 22px; border-radius: 999px; background: var(--line-strong);
     position: relative; transition: background .18s; flex: 0 0 auto;
@@ -92,14 +92,14 @@ const previewCSS = `
   }
   .swatches::-webkit-scrollbar { display: none; }
   .swatch {
-    width: 28px; height: 28px; padding: 0; border-radius: 50%; cursor: pointer;
-    border: 1px solid rgba(255,255,255,.16); box-sizing: border-box; flex: 0 0 auto;
+    width: 28px; height: 28px; padding: 0; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.16); flex: 0 0 auto;
   }
   .swatch[data-light="1"] { border-color: rgba(30,24,18,.28); }
   .swatch.selected {
     box-shadow: 0 0 0 2px var(--surface-raised), 0 0 0 3px var(--primary);
   }
-  .swatch:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .swatch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .swatch:disabled { opacity: .55; cursor: wait; }
   .swatch.custom {
     border-radius: 9px; border: 1px dashed rgba(var(--primary-rgb), .55);
@@ -119,17 +119,14 @@ const previewCSS = `
   .dim-range { flex: 1; min-width: 80px; accent-color: var(--primary); }
   .custom-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .custom-action {
-    border: none; background: transparent; color: var(--primary); font-family: inherit;
-    font-size: 12px; padding: 1px 0; cursor: pointer;
+    border: none; background: transparent; color: var(--primary);
+    font-size: 12px; padding: 1px 0;
   }
   .custom-action.danger { color: var(--danger, #B94A3A); }
   .custom-action:disabled { opacity: .5; cursor: wait; }
   .hint { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
   .footer { display: flex; gap: 10px; }
-  .btn {
-    padding: 12px; border-radius: 11px; font-size: 14px; font-weight: 700;
-    font-family: inherit; cursor: pointer; box-sizing: border-box;
-  }
+  /* .btn 尺寸/圆角/字号/字重/焦点环由 base-sheet 基线提供（r14 / min-h44 / pad10-16 / 14 / 700，D3-2 圆角 11→14）；此处只留并排 flex 比例与颜色变体 */
   .btn.primary {
     flex: 2; border: none;
     background: var(--primary); color: var(--on-primary);
@@ -137,6 +134,7 @@ const previewCSS = `
   .btn.secondary {
     flex: 1; border: 1px solid var(--line-strong); background: transparent; color: var(--txt);
   }
+  /* 组件私有禁用透明度 .55 / wait 光标覆盖基线 .5 / not-allowed（同特异性，组件 sheet 在后胜出，与 S2 同机制）；.btn[hidden] 必须保留，否则基线 .btn 的 inline-flex 会让 hidden 钮显示 */
   .btn:disabled { opacity: .55; cursor: wait; }
   .btn[hidden] { display: none; }
   @media (max-width: 360px) {
@@ -218,7 +216,10 @@ class GuitarSharePreview extends HTMLElement {
   connectedCallback() {
     if (this._built) return;
     this._built = true;
-    this.shadowRoot.innerHTML = `<style>${previewCSS}</style>${previewHTML}`;
+    // 纯 HTML 先入 DOM；基线 + 组件 CSS 由 adoptBase 统一注入（现代双 adopted 数组 / 降级双 <style>），
+    // 必须在 innerHTML 之后调用（降级 prepend 的基线才不会被覆盖），对齐 app-dialog S2 范式。
+    this.shadowRoot.innerHTML = previewHTML;
+    adoptBase(this.shadowRoot, previewCSS);
     this.$ = (id) => this.shadowRoot.getElementById(id);
     this.canvas = this.$('cardCanvas');
     this.native = isNativeShell();
