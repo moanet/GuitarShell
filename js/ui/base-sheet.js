@@ -95,9 +95,9 @@ a:focus-visible,
   outline-offset: 2px;
 }
 
-/* === 6. 滚动条（D7，S5.5 真机反馈 8px 偏粗→6px、滑块半透明）：与主文档 layout.css 母本同步 === */
+/* === 6. 滚动条（D7，S5.5 真机反馈：仅位置指示、无拖拽，8px→4px、滑块半透明）：与主文档 layout.css 母本同步 === */
 * { scrollbar-width: thin; scrollbar-color: rgba(var(--scroll-rgb), .55) transparent; }
-*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar { width: 4px; height: 4px; }
 *::-webkit-scrollbar-thumb { background: rgba(var(--scroll-rgb), .55); border-radius: 999px; }
 *::-webkit-scrollbar-track { background: transparent; }
 

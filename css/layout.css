@@ -389,9 +389,9 @@ body.reader-immersive .app-tabbar { display: none; }
   background: rgba(var(--bg1-rgb), 0.45);
 }
 
-/* 滚动条跟随当前主题色板（S5.5：真机反馈 8px 偏粗→6px，滑块半透明；与 base-sheet 同步） */
+/* 滚动条跟随当前主题色板（S5.5 真机二次反馈：仅位置指示、无拖拽，8px→4px，滑块半透明；与 base-sheet 同步） */
 * { scrollbar-width: thin; scrollbar-color: rgba(var(--scroll-rgb), .55) transparent; }
-*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar { width: 4px; height: 4px; }
 *::-webkit-scrollbar-thumb { background: rgba(var(--scroll-rgb), .55); border-radius: 999px; }
 *::-webkit-scrollbar-track { background: transparent; }
 
