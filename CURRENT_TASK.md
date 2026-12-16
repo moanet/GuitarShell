@@ -174,6 +174,83 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 
 （S0 裁决后按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。立项时已冻结的 4 项拍板与分层口径见上「立项拍板与口径」「分层口径」。）
 
+### 2026-12-16 S0 裁决冻结（用户「全部按建议」，19 项）
+
+> 基线 HEAD `5f025aa` / v0.3.9（code 160）。完整「文件:行 + 现状声明」明细在临时裁决表 `%TEMP%\guitarshell\style-base-sheet\基线取值与冲突裁决表.md`（不入库）；下列为 S1–S5 唯一取值依据，行号仅 S0 定位，动手时以符号名 / 选择器重新定位。
+
+**D1 `:host` 基线（S1 进 base-sheet）**
+
+- `:host{ font-family:"PingFang SC","Microsoft YaHei","Segoe UI",-apple-system,sans-serif; color:var(--txt); -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }`；另 `:host,:host *,:host *::before,:host *::after{ box-sizing:border-box; }`。
+- 表单元素恢复选择：`input,textarea,select,[contenteditable="true"]{ -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }`。
+- **不**在 `:host` 设全局 `line-height`（保持继承）、**不**设 `background`（主 Tab 四组件 metronome/practice-log/sheet-reader/tuner 保留 `var(--bg0)`，浮层四组件 host 透明）。
+- 迁移时删除组件内散落的 tap-highlight / user-select / box-sizing 重复声明。
+
+**D2 表单控件**
+
+- 文本类输入基线（`input[type=text/search/number/password/email/url]`、无 type 的 input、`textarea`、`select`、`[contenteditable]`）：高 44、`padding:10px 12px`、圆角 10、字号 14、`border:1px solid var(--line-strong)`、`background:var(--surface-raised)`、`color:var(--txt)`、`box-sizing:border-box`；背景允许组件私有覆盖（如 sheet-reader `.modal-inp` 用 `--surface-deep`）。
+- 聚焦口径（D2-1 选 A）：`:focus` 边框保持 `var(--primary)`（0.3.6 描边口径）；键盘 `:focus-visible` 由基线补 `outline:2px solid var(--accent); outline-offset:2px`，**通用焦点环排除文本输入类**，避免 primary 边 + accent 环双重。
+- D2-2：settings `.cloud-field input` 保留紧凑（12px 字号、`padding:0 10px`），加 `/* base-override: 云同步紧凑表单 */`，不统一到 14 / `10px 12px`。
+- D2-3：sheet-reader `.modal-inp` 圆角 8→10、删除其 `outline:none` 并补 `:focus-visible` 环。
+- D2-4：checkbox 统一 20×20（sheet-reader `.modal-check-row input` 16→20；metronome 已 20）。
+
+**D3 按钮**
+
+- 基线只放通用 reset（`button{ font-family:inherit; cursor:pointer; -webkit-tap-highlight-color:transparent; }`）、禁用默认 `opacity:.5`（组件已设 .45–.55 保留）、统一焦点环；可选 `.btn` 基础类：inline-flex 居中、gap 6、min-height 44、`padding:10px 16px`、圆角 14、字号 14 / 700、`border:1px solid transparent`；颜色变体（primary/secondary/cancel/confirm/danger）与 flex 布局留组件层。
+- D3-1：app-dialog `.btn` 圆角 9→14（高约 44 不变）。
+- D3-2：share-bg-crop / share-preview `.btn` 圆角 11→14（颜色仍按 D9 豁免）。
+- D3-3：tuner `.editor-actions button`（r9 / 13px）保留，加 `/* base-override: 二级调弦编辑紧凑双钮 */`。
+- 已合规主 CTA 与底部完成钮不动：practice-log `.btn-submit`、tuner `.btn-toggle`、metronome `.play-in-knob`、sheet-reader `.empty-action.primary`、metronome/tuner `.settings-done`（46 / r14）。
+
+**D4 弹层壳**
+
+- 圆角统一 18：sheet-reader `.action-sheet`（L401）、`.modal-box`（L407）、`.bm-panel`（L536）由 16→18；share-preview `.sheet`（L51）由 20→18（规范禁 20）。类名各异，base-sheet 不用统一选择器强覆盖，S5 逐组件改值。
+- 标题：app-dialog `h3`（L30）、sheet-reader `.modal-box h3`（L408）由 18→16（对话框标题 16，18 只给品牌名）。
+- D4-1：share 两组件 `.title` 15px 保留（导出工具面板，历史字号触达即改、非本档重点）。
+- D4-2 遮罩选 A：全部遮罩背景统一 `var(--mask)`（layout.css 深 `rgba(8,6,4,.6)` / 浅 `rgba(42,37,32,.38)`，分主题），blur 统一 2px；替换 `rgba(var(--shadow-rgb),.56/.6/.66/.68/.72/.82)` 魔法数与 0/3/4 不一 blur。**预期浅色主题遮罩变淡、转中性灰、blur 减小（已告知并批准）**。
+- D4-3：关闭钮热区补到 44（视觉不变）——share-bg-crop `.close`（视觉 30）加 `::after{inset:-7px}`；share-preview `.close`（32）加 `::after{inset:-6px}`；sheet-reader `.bm-close` 加 padding / `::after` 扩热区；settings `.close` 已有 `::after{inset:-6px}` 不动。
+- 内容 / 底部 padding 不强行统一：metronome/tuner 已合样板（content 16、footer `12 16 calc(12+safe)`、done 46）；app-dialog / `.modal-box` pad20 合对话框规范；share 面板与 `.action-sheet` 的形态差异保留。
+
+**D5 开关**
+
+- tuner `.switch-track` 42×24→44×26、`.switch-thumb` 16→20（top 2 / left 3，on 位移 left 21 不变）；颜色走 token 不动；`.switch-row` 热区 S5 用 CDP 核 ≥44，不足补 min-height。
+- D5-1：share-preview `.slider` 38×22 保留，加 `/* base-override: 导出画布紧凑开关 */`。
+- metronome `.switch` 44×26 已合规，不动。
+
+**D6 焦点环**
+
+- 统一 `:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }`，作用于 `button,a,[role="button"],[tabindex]:not([tabindex="-1"])`；**排除文本输入类**（按 D2-1）。
+- 删除 metronome / practice-log / tuner / settings / sheet-reader 五处全局 `outline:none!important` 裸删（含 `button:focus` 双删）；刻意无环元素保留私有 `outline:none` 并加 `/* base-override: 原因 */`：tuner `#settingsTitle`（tabindex=-1 标题）、sheet-reader `.nav-zone`（透明翻页热区）。
+- 环色统一 `var(--accent)` 实色（不用 accent-text / primary / 半透明 accent-rgb）；offset 统一 2（消除现存 1/2/3 并存）。
+
+**D7 滚动条**
+
+- 纳入基线，复制主文档 layout.css L378-382 母本：`*{ scrollbar-width:thin; scrollbar-color:var(--scroll) transparent; }`、`*::-webkit-scrollbar{ width:8px; height:8px; }`、thumb `var(--scroll)` radius 999、track transparent。
+- share-preview `.swatches`、sheet-reader `.tag-bar` 的 `::-webkit-scrollbar{display:none}` 为有意横向隐藏，特异性更高自动胜出，不豁免、不改动。
+
+**D8 安全区**
+
+- D8-1 选 A：base-sheet 仅提供工具类 `.safe-bottom{ padding-bottom:env(safe-area-inset-bottom,0px); }`、`.safe-top{ padding-top:env(safe-area-inset-top,0px); }` 与写法约定；**不用**结构选择器强制统一各组件基础 padding（现状 10/12/14/16/18/20 不一，避免布局变化与双份 env 叠加）。S5 逐组件把散落 `calc(X + env(...))` 收敛或保留。
+- D8-2：practice-log `.btn-submit` 无 safe-area，S5 迁移时 CDP / 真机实测是否贴底（Tab 页底栏可能已让位）再定补不补，S0 登记「待确认」。
+
+**D9 分享颜色豁免 + cloud-sync**
+
+- D9-1：share-preview / share-bg-crop 硬编码色（画布黑底 `#000`、裁剪参考线 / 色板白边与深色边等固定色）**整体豁免规则 1、保留固定值**，不抽 `--share-*` token（导出成品像素一致优先）；S3 规则 1 对两文件豁免并在白名单登记理由。两组件公共基线（`:host` / `.mask` / `.btn` / 焦点 / 滚动条）仍迁移，仅颜色与 D3-2 / D4-1 / D5-1 裁决保留的紧凑尺寸留组件层。
+- cloud-sync.js 经核实为 settings shadowRoot 内控制器（`CloudSyncController`，无 `*CSS`、不建 shadow、不注入样式），**不纳入**八组件基线。
+
+**预期视觉变化清单（冻结；S2/S5 CDP 单列，不混入回归断言，清单外 computed 差异一律视为回归）**
+
+1. 弹层圆角 4 容器→18（sheet-reader `.action-sheet` / `.modal-box` / `.bm-panel`、share-preview `.sheet`）。
+2. 对话框 / 模态标题 2 处 18→16（app-dialog `h3`、sheet-reader `.modal-box h3`）。
+3. 遮罩统一 `var(--mask)` + blur2（浅色主题变淡 / 转中性，已批准）。
+4. app-dialog / share 两组件按钮圆角 9 / 11→14。
+5. tuner 开关 42×24→44×26、滑块 16→20。
+6. 键盘 Tab 焦点环统一 accent 2px / offset2（鼠标 / 触摸不触发 `:focus-visible`，日常视觉基本不变）。
+7. shadow 内滚动条变 8px 细暖条（与主文档一致）。
+8. 三处关闭钮热区扩到 44（视觉不变）。
+9. sheet-reader `.modal-inp` 圆角 8→10 + 键盘环、checkbox 16→20。
+10. practice-log 字体栈补全（Android 无可见变化，桌面端对齐）。
+11. practice-log 底部安全区待 S5 实测后定。
+
 ## 边界与禁止事项
 
 **禁止**：
