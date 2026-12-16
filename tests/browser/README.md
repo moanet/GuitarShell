@@ -225,7 +225,7 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 - 同 target 轮询 `location.href` 与 `window.__m1.state()` 等新文档就绪（导航瞬间执行上下文销毁，用容错探针），`Page.addScriptToEvaluateOnNewDocument` 跨页收集未捕获异常；返回书架后 IndexedDB 持久化、CHO 二次跳转同样通过。
 - 默认 360×900；26 项 check 收集式断言，运行期无未捕获脚本异常。
 
-CI 只做 Python 语法编译；浏览器交互需要本机浏览器，仍在本地执行。
+CI（`.github/workflows/ci.yml`）含两个 job：`static-checks` 在 Node 22 跑 `npm run check`、`npm test`（全部 Node 单测）与 Python `compileall`；`browser-smoke` 在 Ubuntu 无头 Chrome 上以固定 `GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep` 串行运行 `gs_028` / `gs_030` / `gs_032`（脚本各自自启 8123 静态服务），失败时可在 artifact `browser-smoke-logs` 查看三条 stdout 日志与 `gs_028` / `gs_030` 截图。其余 Python 单场景脚本（`gs_001`–`gs_027`、`gs_029`、`gs_031` 等）与下文 Node 综合套件仍在本机 / 发版前执行。
 
 ## Node 综合 UI 回归（可选）
 
