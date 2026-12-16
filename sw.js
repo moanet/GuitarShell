@@ -5,7 +5,9 @@ const APP_VERSION = '0.3.9';
 //     升后缀强制清旧缓存，TASK.md §8 避坑指南 1）。
 // r5：S2 app-dialog 接入 base-sheet（双 adopted 层叠），组件资源内容变更，再升一档刷新 r4 缓存；
 //     发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r5';
+// r6：S4 清零 App 内硬编码色值（layout.css 新增跨主题固定 token，metronome/settings/sheet-reader 改引用），
+//     样式资源内容变更，升一档刷新 r5 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r6';
 
 const ASSETS_TO_CACHE = [
   './',
