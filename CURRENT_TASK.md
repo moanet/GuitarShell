@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.9-dev-ci-real-tests
 
-- **状态**：立项进行中（2026-12-16）。**C1 已完成**（`735555e`，`npm test` 入口，本机 254/254/0/0）；C2–C6 待开工。纯工程档，不产生用户可见行为变化、不预占版本号、不碰发布。
+- **状态**：进行中（2026-12-16）。**C1、C2 已完成**（C1 `735555e` 统一入口；C2 `6fd32b5` CI 接入并完成红绿门禁验证：坏提交 `f4f2519` 红 / 还原 `cdb2114` 绿）；C3–C6 待开工。纯工程档，不产生用户可见行为变化、不预占版本号、不碰发布。
 - **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`；Release ID / asset 与 APK 哈希见 [TASK.md](TASK.md) 基线表与 [CHANGELOG.md](CHANGELOG.md)）；dev 累积默认末位 +1 为 `0.3.10`，本档不 bump 版本号，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：Palette Lab 三项文档收尾（本地实验档，任务书 [docs/plan/palette-lab-plan.md](docs/plan/palette-lab-plan.md)，2026-12-16 完成、`docs/` 不入库）；此前阶段三 base-sheet 与②预节拍选择器均已真机验收并归档 [docs/archive/0.3.X/](docs/archive/0.3.X/)。
 - **依据**：[TASK.md](TASK.md) §4 回归分层与 §6.1 发布门禁 CI 条、[tests/browser/README.md](tests/browser/README.md)、[CHANGELOG.md](CHANGELOG.md)、预制书 [docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（本地 ignored）、[docs/plan/README.md](docs/plan/README.md) 立项规范。
@@ -16,7 +16,7 @@
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | C1 | 统一 Node 测试入口 | P0 | 一条跨平台命令跑全部 Node 测试 | 根目录 `npm test` 输出 `# tests 254 / # pass 254 / # fail 0`（本机 v22.23.2 实测 254/254/0/0、约 10s；CI 无真实样本时 skip 另记，fail 必须 0） | 已完成（`735555e`） |
-| C2 | CI 跑 Node 测试 | P0 | push/PR 上测试不通过即红 | setup-node 升 22 并加 `npm test` 步骤；故意改坏一处断言时该 job 红、还原后复绿（不提交坏断言） | 待开工 |
+| C2 | CI 跑 Node 测试 | P0 | push/PR 上测试不通过即红 | setup-node 升 22（实跑 v22.23.5）并加 `npm test`；首跑 254/237 pass/17 skip/fail 0；临时坏用例验证 job 红、删除还原后复绿（最终不留坏断言） | 已完成（`6fd32b5`；红绿 `f4f2519`→`cdb2114`） |
 | C3 | 修 CDP 握手兼容 | P0 | 新版 Chromium 下三条脚本可连，断言不改 | `gs_028/030/032` 三处 `create_connection` 加 `suppress_origin=True`；不再出现 `403 Forbidden`，断言条数与本地一致 | 待开工 |
 | C4 | CI 跑三条浏览器冒烟 | P0 | 真实交互在 CI 执行 | 新增 `browser-smoke` job，三条串行退出码均 0；job 总时长 < 10 分钟 | 待开工 |
 | C5 | 失败可诊断 | P1 | 红了能直接看现场 | artifact 含三条 stdout 日志与 `gs_028/030` 截图；缺 `websocket-client`（退出码 2）单独标注为环境问题 | 待开工 |
@@ -32,6 +32,13 @@
 
 - 关键断言：`package.json` scripts 加 `"test": "node --test \"gp-lite/engine/tests/*.test.mjs\" \"tests/*.test.mjs\""`（glob 加引号交 Node 22 自行展开，Windows PowerShell 与 Linux sh 均适用；`node --test <目录>` 不可用，会把目录当模块报 Cannot find module）。本机 `npm test` exit 0，`# tests 254 / # pass 254 / # fail 0 / # cancelled 0 / # skipped 0 / # todo 0`，duration ~10.2s（本机有 real 样本故 0 skip；CI 无样本时 skip 属口径 2）。
 - 异常：无。
+
+### C2 CI 跑 Node 测试（`6fd32b5`，2026-12-16；红绿验证 `f4f2519` / `cdb2114`）
+
+- 改动：`.github/workflows/ci.yml` 的 `setup-node` `20`→`22`，在 Static checks 后新增 `Node unit tests` 步骤 `npm test`（+4/−1）。测试零第三方依赖（66 个文件 import 全为相对路径或 `node:` 内置），CI 无需 `npm install`。
+- CI 首跑（run `49843581701`，`6fd32b5`，约 20s，success）：Node 实跑 **v22.23.5**；`npm test` 输出 `# tests 254 / # pass 237 / # fail 0 / # skipped 17`，duration 7.4s——glob 正确展开全部 254 个（排除「0 测试假绿」），17 skip 为 CI 无真实 GP 样本（口径 2），fail 0；Static checks / Python compileall 同绿。
+- 红绿门禁验证（按任务书）：新增临时 `tests/zz-ci-redcheck.test.mjs`（`assert.equal(1,2)`，被 `tests/*.test.mjs` 收集；本地先验 tests 255 / fail 1），提交 `f4f2519` 推送 → run `49844641486` **failure**：`Static checks` 仍 success、`Node unit tests` [failure]、后续步骤 skipped，日志 `not ok 255 ... 1 !== 2`、`tests 255 / pass 237 / fail 1 / skip 17`，证明门禁准确拦截；随即 `git rm` 删除该文件、本地恢复 254/254/0，提交 `cdb2114` 推送（首次 push 遇 GitHub 502，退避重试一次成功）→ run `49845283702` **success**，计数恢复 `254 / 237 / 17 / 0`。最终 HEAD 无坏断言；dev 历史保留临时坏提交与一次失败 run（任务书预期）。
+- 异常：还原提交首次 `git push` 遇 HTTP 502（GitHub 临时网关错误），重试即成功，非代码问题。
 
 ## 已定口径
 
