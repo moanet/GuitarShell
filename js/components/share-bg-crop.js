@@ -10,27 +10,23 @@ import {
 } from '../services/share/share-bg.js';
 import { showToast } from '../services/ui/toast.js';
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
+import { adoptBase } from '../ui/base-sheet.js';
 
 const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 
 const cropCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  :host {
-    position: fixed; inset: 0; z-index: 1470; display: block;
-    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
-    color: var(--txt);
-  }
+  /* :host 字体/颜色/user-select/box-sizing 与表单恢复选择由 base-sheet 基线提供（D1）；此处只留浮层定位 */
+  :host { position: fixed; inset: 0; z-index: 1470; display: block; }
   .mask {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     padding: max(14px, env(safe-area-inset-top, 0px)) 14px calc(14px + env(safe-area-inset-bottom, 0px));
-    background: rgba(var(--shadow-rgb), .82); backdrop-filter: blur(4px);
-    opacity: 0; transition: opacity .16s ease; box-sizing: border-box;
+    /* 遮罩底色 var(--mask) + blur(2px) 由 base-sheet .mask 基线统一（S0 D4-2；原 shadow-rgb .82 / blur4 属冻结的预期变化）；此处只留布局、安全区 padding 与淡入过渡 */
+    opacity: 0; transition: opacity .16s ease;
   }
   .mask.show { opacity: 1; }
   .panel {
-    width: min(100%, 420px); max-height: 100%; overflow-y: auto; box-sizing: border-box;
+    width: min(100%, 420px); max-height: 100%; overflow-y: auto;
     background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: 18px;
     box-shadow: 0 24px 64px var(--shadow-color); padding: 14px;
     display: flex; flex-direction: column; gap: 10px;
@@ -39,14 +35,17 @@ const cropCSS = `
   .head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .title { font-size: 15px; font-weight: 700; color: var(--heading); letter-spacing: .5px; }
   .close {
+    position: relative;
     width: 30px; height: 30px; border-radius: 50%; border: 1px solid var(--line-strong);
-    background: transparent; color: var(--txt); font-size: 18px; cursor: pointer;
-    display: grid; place-items: center; font-family: inherit;
+    background: transparent; color: var(--txt); font-size: 18px;
+    display: grid; place-items: center;
   }
+  /* D4-3：视觉 30×30，::after 外扩 7px 把触控热区补到 44×44（视觉不变） */
+  .close::after { content: ''; position: absolute; inset: -7px; }
   .frame {
     width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 0 auto; position: relative;
     background: #000; border-radius: 12px; overflow: hidden; touch-action: none;
-    border: 1px solid rgba(var(--primary-rgb), .28); box-sizing: border-box;
+    border: 1px solid rgba(var(--primary-rgb), .28);
   }
   .frame canvas {
     display: block; width: 100%; height: 100%; touch-action: none; cursor: grab;
@@ -62,20 +61,18 @@ const cropCSS = `
   .meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
   .zoom { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
   .reset {
-    border: none; background: transparent; color: var(--primary); font-family: inherit;
-    font-size: 12px; cursor: pointer; padding: 2px 0;
+    border: none; background: transparent; color: var(--primary);
+    font-size: 12px; padding: 2px 0;
   }
   .hint { margin: 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; }
   .actions { display: flex; gap: 10px; }
-  .btn {
-    padding: 12px; border-radius: 11px; font-size: 14px; font-weight: 700;
-    font-family: inherit; cursor: pointer; box-sizing: border-box;
-  }
+  /* .btn 尺寸/圆角/字号/字重/焦点环由 base-sheet 基线提供（r14 / min-h44 / pad10-16 / 14 / 700，D3-2 圆角 11→14）；此处只留并排 flex 比例与颜色变体 */
   .btn.secondary { flex: 1; border: 1px solid var(--line-strong); background: transparent; color: var(--txt); }
   .btn.primary {
     flex: 2; border: none;
     background: var(--primary); color: var(--on-primary);
   }
+  /* 组件私有禁用透明度 .55 / wait 光标覆盖基线 .5 / not-allowed（同特异性，组件 sheet 在后胜出，与 S2 同机制）；.reset 不套 .btn，仅保留自身禁用态 */
   .btn:disabled, .reset:disabled { opacity: .55; cursor: wait; }
   @media (max-width: 360px) {
     .panel { padding: 12px; gap: 9px; }
@@ -129,7 +126,10 @@ class GuitarShareBgCrop extends HTMLElement {
   connectedCallback() {
     if (this._built) return;
     this._built = true;
-    this.shadowRoot.innerHTML = `<style>${cropCSS}</style>${cropHTML}`;
+    // 纯 HTML 先入 DOM；基线 + 组件 CSS 由 adoptBase 统一注入（现代双 adopted 数组 / 降级双 <style>），
+    // 必须在 innerHTML 之后调用（降级 prepend 的基线才不会被覆盖），对齐 app-dialog S2 范式。
+    this.shadowRoot.innerHTML = cropHTML;
+    adoptBase(this.shadowRoot, cropCSS);
     this.$ = (id) => this.shadowRoot.getElementById(id);
     this.canvas = this.$('cropCanvas');
     this.ctx = this.canvas.getContext('2d');
