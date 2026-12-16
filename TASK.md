@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：v0.3.9 已发布（2026-12-15）；阶段三 base-sheet（S0–S6）已立项（2026-12-16，根 CURRENT_TASK 已启用，第一步 S0 冲突裁决表待拍板），阶段四播放页大专项未立项（可能 v0.4.0，规划在 docs/plan/，见 §4）。
+- **当前阶段**：v0.3.9 已发布（2026-12-15）；阶段三 base-sheet（S0–S6 + S5.5）已完成并经本人真机验收（2026-12-16）、任务档归档本地 docs/archive/0.3.X/，根 CURRENT_TASK 已重建为空闲模板；下一活跃项为节拍器预节拍 select 改应用内 sheet 小专项（待立项），其后 Palette Lab → CI → 阶段四播放页大专项（可能 v0.4.0，规划在 docs/plan/，见 §4）。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -190,13 +190,13 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-16 定工作顺序：阶段三 → Palette Lab → CI 测试接入 → 阶段四；Palette Lab 为本地实验档不发版，dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
+### 阶段批次与排期（2026-12-16 定工作顺序：②预节拍选择器专项 → Palette Lab → CI 测试接入 → 阶段四；阶段三 base-sheet 已完成归档；Palette Lab 为本地实验档不发版，dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
-* **阶段三 · 样式基线底座加固（base-sheet，S0–S6，已立项）**：把 8 个 Web Component 重复基线层（`:host` / 表单控件 / 按钮 / 弹层壳 / 焦点环 / 滚动条 / 安全区）抽到 `js/ui/base-sheet.js` 经 `adoptedStyleSheets` 共享，check 加色值 / 基线重复门禁、UI_DESIGN_SPEC 补分层归属；分享卡 / 裁剪器导出画布豁免色值门禁，第一步 S0 出冲突裁决表交用户拍板。**任务书已启用为根 [CURRENT_TASK.md](CURRENT_TASK.md)（H1 `CURRENT_TASK-0.3.9-dev-style-base-sheet`）**；预制原件留 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（本地不入库，仅存档）。
+* **节拍器预节拍选择器专项（S5.5 遗留，待立项，排在 Palette Lab 前）**：节拍器设置「音频跟练与测速」的「预节拍（小节）」「预节拍模式」两个原生 `<select>`（全 App 仅这 2 个，Android WebView 弹系统选择器）改为应用内底部 option sheet，复用 tuner `note-picker` 的 mask + 底部 sheet 视觉 / 交互，在 metronome 内轻量实现、不抽通用组件；单独 CDP + 真机验收。背景与方案见归档档 `docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-style-base-sheet.md` 的 S5.5 执行记录（本地不入库）。
 * **调色实验室 Palette Lab（本地实验档，阶段三完成后启动，排在 CI 之前，不占 dev 主线 / 不发版）**：配色 A/B 对比器（AI 生成候选 token + 双栏片段对比），阶段 0 半天最小版 + 决策门，通过后再做阶段 1 完整版；不占版本号 / 不进 APK / 不改 app 代码，产物进 `lab/` 与 `docs/Standard/palette/`。任务书见 [docs/plan/palette-lab-plan.md](docs/plan/palette-lab-plan.md)（本地不入库，2026-12-16 已按 0.3.9 复核）。
 * **CI 真机测试接入（C1–C6，纯工程，已排期在 Palette Lab 之后、阶段四前）**：把 Node 单测（`npm test`，0.3.9 实测 254 用例全绿）与三条浏览器冒烟（`gs_028/030/032`）接入 GitHub Actions；C1/C2 先落地（Node 22 + `npm test`），C3–C5 浏览器冒烟随后（Python 三条 + `suppress_origin`，Node 综合套件 `regress-ui-cdp.mjs` 暂不接 CI），C6 文档同批。0.3.9 预制任务书见 [docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（本地不入库），立项时复制为根 `CURRENT_TASK.md`。
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0，排在 CI 档之后）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
-* **发布工具链（工程小专项，0.3.10 发布前，可插空、不改主线顺序）**：发布后机械收口脚本化，先做只读草稿版 `scripts/release-finalize.mjs`（自动取 Release/asset ID、远端 digest、APK 字节/SHA、tag/commit，打印可直接粘贴的 TASK 基线行与 CHANGELOG「发布」块、归档命令与 commit message，不写文件、不碰 git），0.3.10 实战后再评估是否升级 `--apply`；发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机，可在阶段三间隙插空。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
+* **发布工具链（工程小专项，0.3.10 发布前，可插空、不改主线顺序）**：发布后机械收口脚本化，先做只读草稿版 `scripts/release-finalize.mjs`（自动取 Release/asset ID、远端 digest、APK 字节/SHA、tag/commit，打印可直接粘贴的 TASK 基线行与 CHANGELOG「发布」块、归档命令与 commit message，不写文件、不碰 git），0.3.10 实战后再评估是否升级 `--apply`；发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机，可在主线间隙插空。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
 用户自测项（不进助手任务队列）：
 
@@ -452,4 +452,4 @@ npm run apk:release
 | [docs/archive](docs/archive) | 归档 | 已完成阶段的任务档与一次性专项记录，按 `0.1.X` / `0.2.X` / `0.3.X` 分段；索引见 [docs/archive/README.md](docs/archive/README.md) |
 | [docs/history](docs/history) | 历史备份 | 早期探索留档：`功能完善指南`、gp-lite DEVLOG 与计划、`Sheet Music Engine` 原型整套（spec / lab / 基准图）；只读，不再同步 |
 | [docs/dev/0.1.27-dev-first-design.md](docs/dev/0.1.27-dev-first-design.md) | 历史 | `0.1.27` 期的一次性设计草稿 |
-| [docs/plan/](docs/plan) | 计划中（未启动） | 已排期 / 立项但未动工的单阶段任务书与专项规划（如阶段四播放页专项），本地不入库；立项时复制为根 `CURRENT_TASK.md`，完成后归档 `docs/archive`。阶段三 base-sheet 已于 2026-12-16 立项（根 `CURRENT_TASK.md` 启用），其预制原件仍留 [docs/dev/](docs/dev) |
+| [docs/plan/](docs/plan) | 计划中（未启动） | 已排期 / 立项但未动工的单阶段任务书与专项规划（如阶段四播放页专项），本地不入库；立项时复制为根 `CURRENT_TASK.md`，完成后归档 `docs/archive`。阶段三 base-sheet 已完成并归档 `docs/archive/0.3.X/`（2026-12-16），其预制原件留 [docs/dev/](docs/dev) |
