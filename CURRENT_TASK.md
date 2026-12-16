@@ -1,9 +1,9 @@
 # CURRENT_TASK-0.3.9-dev-shelf-metronome-batch
 
-- **状态**：进行中（2026-12-17 立项，T1–T4 待开工）。本档为「阶段四前插批」，讨论定稿后直接立项；`docs/plan/` 留同名预制原件（本地 ignored、不入库），根 `CURRENT_TASK.md` 为入库活跃开发档，批次完成后归档 `docs/archive/0.3.X/` 并重建空闲模板。
-- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`）；立项时 dev HEAD `960c698`。dev 累积默认末位 +1 为 `0.3.10`，本批**不预占版本号**，合并发版时按 [VERSIONING.md](../../docs/Standard/VERSIONING.md) 锁定；未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
-- **上一档**：CI 真机测试接入 C1–C6（已归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](../archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)）；阶段三 base-sheet / ②预节拍选择器已真机验收归档；Palette Lab 为本地实验档、不发版。
-- **依据**：[TASK.md](../../TASK.md) §4 活跃待办与 §6.1 发布门禁、[docs/Standard/UI_DESIGN_SPEC.md](../Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](../Standard/VERSIONING.md)、[CHANGELOG.md](../../CHANGELOG.md)。
+- **状态**：进行中（2026-12-17 立项；T4 代码完成 `b66b336`、待整批 dev APK 真机验收，T1/T2/T3 待开工）。本档为「阶段四前插批」，讨论定稿后直接立项；`docs/plan/` 留同名预制原件（本地 ignored、不入库），根 `CURRENT_TASK.md` 为入库活跃开发档，批次完成后归档 `docs/archive/0.3.X/` 并重建空闲模板。
+- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`）；立项时 dev HEAD `960c698`。dev 累积默认末位 +1 为 `0.3.10`，本批**不预占版本号**，合并发版时按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
+- **上一档**：CI 真机测试接入 C1–C6（已归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)）；阶段三 base-sheet / ②预节拍选择器已真机验收归档；Palette Lab 为本地实验档、不发版。
+- **依据**：[TASK.md](TASK.md) §4 活跃待办与 §6.1 发布门禁、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[CHANGELOG.md](CHANGELOG.md)。
 
 > 本档解决用户 2026-12-17 提出的 4 个体验问题：阅读器内 mini 节拍器快速改拍号、书架按「最近阅读」排序、书架高密度显示布局、GP-lite 不跟随系统外观。前三项为功能增强，第四项为 bug 修复；全部随阶段三已验收 UI 改动**合并发版**，不单独发 0.3.10。
 
@@ -22,7 +22,7 @@
 | T1 | mini 节拍器快速拍号 | P1 | 阅读器内一键改全局拍号，不必进主节拍器设置 | mini 的 BPM 旁显当前 `num/den`，弹层含 2/4、3/4、4/4、6/8；选中后 mini 显示与发声重音即时变化（播放中不中断），主节拍器同步、重开 App 保持；主节拍器改拍号后 mini 跟随 | 待开工 |
 | T2 | 书架「最近阅读」排序 | P1 | 按最近打开时间降序，最近看的在前 | 排序菜单新增「最近阅读」；打开普通谱与 GP-lite 谱均更新时间、返回书架顺序刷新；从未打开沉底；排序偏好持久化，默认仍为「最新添加」 | 待开工 |
 | T3 | 书架显示布局切换 | P1 | 列表 / 小图标两种高密度布局，一屏更多 | 排序菜单升级为「排序 + 视图」两段，卡片 / 列表 / 小图标单选并持久化；列表＝格式小图标 + 标题 + 格式 + 标签、无封面；小图标＝统一 3 列缩略图 + 标题、格式做角标；三种布局下点击 / 长按多选 / 编辑 / 选中 / 封面加载正常，360 与 320 不溢出 | 待开工 |
-| T4 | GP-lite 跟随系统外观 | P0 | 修 auto 下恒浅色、系统切换不跟随 | `gs_theme=auto` 或未设置时 GP-lite 按系统深浅色打开；系统外观切换时已打开的 GP-lite 实时跟随（CSS 变量 + 谱面重绘）；固定 light/deep 不受系统变化影响；改模板重建 `player.html`，`npm run check` + `npm test` 绿，真机由用户验收 | 待开工 |
+| T4 | GP-lite 跟随系统外观 | P0 | 修 auto 下恒浅色、系统切换不跟随 | `gs_theme=auto` 或未设置时 GP-lite 按系统深浅色打开；系统外观切换时已打开的 GP-lite 实时跟随（CSS 变量 + 谱面重绘）；固定 light/deep 不受系统变化影响；改模板重建 `player.html`，`npm run check` + `npm test` 绿，真机由用户验收 | 代码完成（`b66b336`），待真机验收 |
 
 > 「验收」列只写一两句可观察现象 / 关键断言；完整口径、落点与踩坑放表后「已定口径 / 技术落点」与「执行记录」。
 
@@ -30,11 +30,10 @@
 
 > 每完成一个任务追加一小节：关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常（误报 / 踩坑 / 处理，无则写「无」）+ 提交 hash；完整证据随档归档 `docs/archive/`（本地不入库），不堆进任务书。
 
-```markdown
-### T<ID> <任务名>（`<提交 hash>`，2026-12-17）
-- 关键断言：<一两句>
-- 异常：<无 / 踩坑与处理>
-```
+### T4 GP-lite 跟随系统外观（`b66b336`，2026-12-17）
+
+- 关键断言：head 防闪烁脚本改为 `window.__gpResolveTheme` 三态解析（`deep`/`light` 直取，`auto`/null/非法走 `matchMedia('(prefers-color-scheme: dark)')`，无 matchMedia 或异常兜底 `light`）；新增系统深浅色 `change` 监听（仅 auto 偏好跟随，变化时写 `data-theme` 并调 `syncTabTheme()` 重绘 tab SVG，兼容老 `addListener`），`storage` 回调改走同一解析；`sheet-u1-tokens` 8/8 通过（旧锁死字符串断言替换为三态 + 监听 2 条），全量 `npm test` 254/254、`npm run check` 绿（47 JS，规则 1/2 均 0，base-override 豁免 4）；`build-player.mjs` 重建 `gp-lite/player.html`（706,848 字节 / 30 模块，随模板提交）。
+- 异常：无。第二处 `currentTabTheme()`（`window.__m1.state()` 调试导出字段，约 L5456）为实时读取、非渲染入口，主题变化后下次 `state()` 即新值，无需额外重绘；唯一 SVG 渲染入口（`renderWindow` 内，约 L3880）已由 `syncTabTheme()` 覆盖。真机「系统切深浅色后打开 GP-lite / GP-lite 开着时切系统主题是否实时跟随」待整批 dev APK 由用户本人验收，助手 ADB / 截图 / 自动化不算。
 
 ## 已定口径（2026-12-17 用户逐条拍板）
 
@@ -121,4 +120,4 @@
 - 主 App 综合 UI 回归（深 / 浅 × 四 Tab + 弹层 + 320 边界）用 `npm run regress:ui`（需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；`gs_028/030/032` 三冒烟已上 CI，发版前仍按分层人工复核。
 - 每完成一个任务立即提交推送 `dev`，不攒批量；提交前 `npm run check` 与 `npm test`（基线数以实际运行为准）必须通过。
 - 用户可见代码改动同批写入 `CHANGELOG.md` 的 `[Unreleased]`（规则 13，按新增 / 修复 / 变更三段），不等到发版前补账。
-- 全部完成后统一打 dev APK 交用户真机验收；通过且当轮明确「发布」后，按 [VERSIONING.md](../../docs/Standard/VERSIONING.md) 与 [RELEASE_CHECKLIST.md](../Standard/RELEASE_CHECKLIST.md) 合并发版（版本号届时定，默认候选 `0.3.10`）；发布后归档本档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md`（本地、不入库），重建空的根 `CURRENT_TASK.md`，并同步 TASK.md §4 与 CHANGELOG。
+- 全部完成后统一打 dev APK 交用户真机验收；通过且当轮明确「发布」后，按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 [RELEASE_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md) 合并发版（版本号届时定，默认候选 `0.3.10`）；发布后归档本档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md`（本地、不入库），重建空的根 `CURRENT_TASK.md`，并同步 TASK.md §4 与 CHANGELOG。
