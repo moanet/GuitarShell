@@ -20,6 +20,7 @@ import {
 } from '../services/storage/storage-stats.js';
 import { icon } from '../services/ui/icons.js';
 import { CloudSyncController } from './cloud-sync.js';
+import { adoptBase } from '../ui/base-sheet.js';
 
 // 外观偏好三态 + 一个置灰占位项（D1，2026-12-15 拍板）：
 // auto 跟随系统 / light 浅色模式 / deep 深色模式；other 为「其他外观」占位，不可选、不进存储。
@@ -49,18 +50,13 @@ const themeOptionsHTML = THEME_PREFS.map((option) => `
 `).join('');
 
 const settingsCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  button, label, input, select { outline: none !important; -webkit-tap-highlight-color: transparent !important; }
-  :host, * { box-sizing: border-box; -webkit-tap-highlight-color: transparent !important; }
-  :host {
-    position: fixed; inset: 0; z-index: 1000; pointer-events: none;
-    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
-    color: var(--txt);
-  }
+  /* :host 字体栈/color/user-select/tap-highlight/box-sizing 与表单恢复由 base-sheet 基线提供（D1）；
+     抽屉为浮层 host，保持透明（无 background），仅留定位/层叠/穿透；删除全局 outline:none!important（D6-3），
+     焦点环交基线（.close 环色另统一为 accent） */
+  :host { position: fixed; inset: 0; z-index: 1000; pointer-events: none; }
   .mask {
     position: absolute; inset: 0; display: flex; justify-content: flex-end;
-    background: var(--mask); backdrop-filter: blur(3px);
+    /* 遮罩背景 var(--mask) + blur2 由 base-sheet .mask 统一提供（D4-2，原 blur3 收敛为 2） */
     opacity: 0; pointer-events: none; transition: opacity .24s ease;
   }
   .mask.show { opacity: 1; pointer-events: auto; }
@@ -89,7 +85,7 @@ const settingsCSS = `
   }
   .close::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
   .close:active { background: var(--surface-hover); }
-  .close:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+  .close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
   .card { background: var(--card-bg); border: 1px solid var(--line); border-radius: 16px; padding: 12px; }
   .card-head { display: flex; align-items: center; gap: 8px; min-height: 36px; margin-bottom: 10px; }
@@ -159,6 +155,7 @@ const settingsCSS = `
   .cloud-dot.unknown { background: var(--danger-text); }
   .cloud-field { margin-top: 9px; }
   .cloud-field label { display: block; margin: 0 2px 4px; font-size: 11px; font-weight: 600; color: var(--muted); }
+  /* base-override: 云同步紧凑表单（12px 字号 / padding 0 10px，D2-2 有意保留，覆盖基线 14px / 10px 12px） */
   .cloud-field input {
     width: 100%; height: 44px; padding: 0 10px; border-radius: 10px;
     border: 1px solid var(--line-strong); background: var(--surface-raised);
@@ -425,7 +422,10 @@ class GuitarSettings extends HTMLElement {
   }
 
   connectedCallback() {
-    this.shadowRoot.innerHTML = `<style>${settingsCSS}</style>${settingsHTML}`;
+    // 纯 HTML 先入 DOM；基线 + 组件 CSS 由 adoptBase 统一注入（现代双 adopted 数组 / 降级双 <style>），
+    // 必须在 innerHTML 之后调用（降级 prepend 的基线才不会被覆盖），对齐 app-dialog S2 范式。
+    this.shadowRoot.innerHTML = settingsHTML;
+    adoptBase(this.shadowRoot, settingsCSS);
     this.$ = (id) => this.shadowRoot.getElementById(id);
     this.$('appVer').textContent = `v${APP_VERSION}`;
     const appDev = this.$('appDev');
