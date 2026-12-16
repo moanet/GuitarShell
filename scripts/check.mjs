@@ -155,7 +155,7 @@ for (const [rel, selector] of gpLiteSolidControls) {
 //         规则上方紧邻的 `/* base-override: 原因 */` 注释豁免该条（S5 有意偏离）。
 // ==========================================
 const STYLE_COLORS_STRICT = true; // S4：规则1 清零 App 内色值，转硬失败（share-preview/share-bg-crop 仍按 D9 豁免）
-const STYLE_BASE_DUP_STRICT = false;
+const STYLE_BASE_DUP_STRICT = true; // S6：规则2 基线重复阈值 0 转硬失败（S5 后剩余 0 条，base-override 豁免 4 条就位）
 const COLOR_EXEMPT_FILES = new Set(['share-preview.js', 'share-bg-crop.js']);
 
 function lineOfIndex(src, idx) {
