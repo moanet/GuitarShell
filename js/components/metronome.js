@@ -10,10 +10,11 @@ import { bindSheetSwipe } from '../services/ui/sheet-swipe.js';
 import { themeColor, onThemeChange, drawDialArc } from '../services/app/theme.js';
 import { dbService } from '../services/storage/db.js';
 import { icon } from '../services/ui/icons.js';
+import { adoptBase } from '../ui/base-sheet.js';
 
 const metronomeCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+  /* :host user-select/touch-callout/tap-highlight/字体/color/box-sizing 与表单恢复由 base-sheet 基线提供（D1）；
+     主 Tab 保留 var(--bg0) 背景、全屏 flex 布局与 position:relative（供 .settings-mask 定位） */
   :host {
     display: flex;
     flex-direction: column;
@@ -27,11 +28,8 @@ const metronomeCSS = `
     position: relative;
   }
 
-  button {
-    outline: none !important;
-    -webkit-tap-highlight-color: transparent !important;
-  }
-  button:focus, button:focus-visible { outline: none !important; }
+  /* 删除全局 button{outline:none!important} 与 button:focus 双删（D6-3）：焦点环交基线 button:focus-visible；
+     .settings-panel 内按钮/输入框的 !important 环由下方类级规则保留 */
   
   .main-inner {
     position: relative;
@@ -94,7 +92,10 @@ const metronomeCSS = `
   .knob-step::before { content:''; position:absolute; inset:-8px; border-radius:50%; }
   .knob-step:active{transform:scale(.9);background:rgba(var(--primary-rgb),.18)}
   
-  .knob-num { width:64px;border:none;outline:none;background:transparent; text-align:center; font-size:34px;font-weight:700;color: var(--heading); font-variant-numeric:tabular-nums;padding:0; caret-color:var(--primary); pointer-events:auto; touch-action: manipulation; }
+  /* base-override: 旋钮中央 BPM 内联数字（type=text 但非表单输入），保留无边框/透明底/34px 大数字；
+     选择器提升为 input.knob-num（0,1,1）以压过基线 input[type=text] 控件样式（同特异性、组件 sheet 在后），
+     并显式重置基线注入的 min-height/radius/line-height，避免被当成普通输入框（S5 补审 S0 漏审的特殊控件） */
+  input.knob-num { width:64px;min-height:0;padding:0;border:none;border-radius:0;outline:none;background:transparent; text-align:center; font-size:34px;font-weight:700;line-height:inherit;color: var(--heading); font-variant-numeric:tabular-nums; caret-color:var(--primary); pointer-events:auto; touch-action: manipulation; box-sizing:border-box; }
   .knob-unit { font-size:10px;letter-spacing:2px;color:var(--muted); margin-top:2px; }
   
   .play-in-knob { margin-top:10px; padding:0 28px; min-width:140px; height:46px; border-radius:16px; border:0; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; letter-spacing:5px; color:var(--on-primary); background:var(--primary); box-shadow:0 6px 16px rgba(var(--primary-rgb),.18); pointer-events:auto; }
@@ -111,7 +112,7 @@ const metronomeCSS = `
   .bottom-settings:active { transform:scale(.95); background:rgba(var(--primary-rgb),.10); }
 
   .settings-mask {
-    position: absolute; inset: 0; background: rgba(var(--shadow-rgb),.6); backdrop-filter: blur(4px);
+    position: absolute; inset: 0; /* D4-2 异名遮罩逐组件对齐基线：var(--mask)+blur2（原 shadow-rgb .6 / blur4） */ background: var(--mask); backdrop-filter: blur(2px);
     display: flex; align-items: flex-end; justify-content: center; z-index: 100;
     opacity: 0; pointer-events: none; transition: opacity .2s;
   }
@@ -210,7 +211,9 @@ const metronomeCSS = `
   .pattern-chip .p-del::before { content:''; position:absolute; inset:-12px; border-radius:50%; }
   .pattern-chip .p-del:hover { color: var(--danger); background: rgba(var(--shadow-rgb),.12); }
   .pattern-save-row { display: flex; gap: 6px; }
-  .pattern-name {
+  /* base-override: 节奏型名称输入（私有类，保留 var(--heading) 文字色与 flex 布局；提升为 input.pattern-name
+     以平级压过基线 input[type=text]，与同面板 .ts-custom input 等「类+元素」选择器口径一致，S5 零回归） */
+  input.pattern-name {
     flex: 1 1 0; min-width: 0; height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
     background: var(--surface-raised); color: var(--heading); font-size: 14px; outline: none; box-sizing: border-box;
   }
@@ -610,7 +613,10 @@ class GuitarMetronome extends HTMLElement {
   }
 
   connectedCallback() {
-    this.shadowRoot.innerHTML = `<style>${metronomeCSS}</style>${metronomeHTML}`;
+    // 纯 HTML 先入 DOM；基线 + 组件 CSS 由 adoptBase 统一注入（现代双 adopted 数组 / 降级双 <style>），
+    // 必须在 innerHTML 之后调用（降级 prepend 的基线才不会被覆盖），对齐 app-dialog S2 范式。
+    this.shadowRoot.innerHTML = metronomeHTML;
+    adoptBase(this.shadowRoot, metronomeCSS);
     this.initLogic();
     
     // 监听来自其他组件的 BPM 广播
