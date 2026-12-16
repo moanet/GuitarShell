@@ -37,8 +37,20 @@ test('页面里不再出现 --text 这个未定义变量', () => {
   assert.equal(player.includes('var(--text)'), false);
 });
 
-test('浅色主题变量被真正命中（启动脚本无条件写 dataset.theme）', () => {
-  assert.match(player, /document\.documentElement\.dataset\.theme = storedTheme === 'deep' \? 'deep' : 'light'/);
+test('启动脚本按三态解析主题（auto/未设置跟随系统）并写入 dataset.theme', () => {
+  // 模板与构建产物都必须含统一解析函数与系统主题查询，且不再保留「非 deep 即 light」的旧写法
+  for (const source of [template, player]) {
+    assert.match(source, /__gpResolveTheme/);
+    assert.match(source, /prefers-color-scheme:\s*dark/);
+    assert.match(source, /dataset\.theme\s*=\s*window\.__gpResolveTheme/);
+    assert.doesNotMatch(source, /storedTheme === 'deep' \? 'deep' : 'light'/);
+  }
+});
+
+test('运行时监听系统外观变化，仅 auto 偏好跟随；storage 回调走同一解析', () => {
+  assert.match(player, /addEventListener\('change', onChange\)/);
+  assert.match(player, /pref === 'light' \|\| pref === 'deep'\) return/);
+  assert.match(player, /__gpResolveTheme\(event\.newValue\)/);
 });
 
 test('生成物的深色 token 与 layout.css 一致', () => {

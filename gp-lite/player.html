@@ -5,10 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>播放 · Sheet Music Engine</title>
 <script>
-  try {
-    const storedTheme = localStorage.getItem('gs_theme');
-    document.documentElement.dataset.theme = storedTheme === 'deep' ? 'deep' : 'light';
-  } catch { /* file:// 或隐私模式下 localStorage 不可用，保持默认浅色 */ }
+  // 主题三态与主 App js/services/app/theme.js 同口径：gs_theme 存偏好 auto/light/deep；
+  // auto（含未设置 / 非法值）按系统 prefers-color-scheme 解析。本页是整页跳转打开的独立
+  // 文档，收不到主 App 的 gs-theme-changed，故自行解析，并在页面主脚本里监听系统变化。
+  (function () {
+    function systemTheme() {
+      try {
+        if (window.matchMedia) {
+          const mq = window.matchMedia('(prefers-color-scheme: dark)');
+          if (mq && typeof mq.matches === 'boolean') return mq.matches ? 'deep' : 'light';
+        }
+      } catch (err) { /* 老 WebView 异常走兜底 */ }
+      return 'light'; // 与历史默认一致：无 matchMedia / 异常时浅色
+    }
+    // 供页面主脚本（系统变化 / storage 回调）复用，避免两处口径漂移
+    window.__gpResolveTheme = function (stored) {
+      return stored === 'deep' || stored === 'light' ? stored : systemTheme();
+    };
+    try {
+      document.documentElement.dataset.theme = window.__gpResolveTheme(localStorage.getItem('gs_theme'));
+    } catch (err) {
+      document.documentElement.dataset.theme = 'light'; // file:// 或隐私模式 localStorage 不可用
+    }
+  })();
 </script>
 <style>
   /* 深 / 浅两套 token 由 build-player.mjs 从 css/layout.css 原样注入，页面内不再写色值。 */
@@ -16221,9 +16240,32 @@ function syncTabTheme() {
 }
 
 window.addEventListener('gs-theme-changed', syncTabTheme);
+// 系统外观变化：仅当偏好为 auto（或未设置 / 非法）时跟随；固定 light/deep 不跟随。
+// 本页是整页跳转打开的独立文档，主 App 的 gs-theme-changed 跨不过文档，系统切换靠这里监听。
+(function watchSystemTheme() {
+  if (!window.matchMedia) return;
+  let mq;
+  try { mq = window.matchMedia('(prefers-color-scheme: dark)'); } catch (err) { return; }
+  if (!mq) return;
+  const onChange = (event) => {
+    let pref = null;
+    try { pref = localStorage.getItem('gs_theme'); } catch (err) { pref = null; }
+    if (pref === 'light' || pref === 'deep') return; // 固定主题不受系统变化影响
+    const next = event && event.matches ? 'deep' : 'light';
+    if (document.documentElement.dataset.theme !== next) {
+      document.documentElement.dataset.theme = next;
+      syncTabTheme();
+    }
+  };
+  if (typeof mq.addEventListener === 'function') mq.addEventListener('change', onChange);
+  else if (typeof mq.addListener === 'function') mq.addListener(onChange); // 老 WebView 兼容
+})();
+// 跨标签页 / 主 App 改 gs_theme：走同一三态解析（同标签页整页跳转主要靠重载，此监听覆盖另一标签页）
 window.addEventListener('storage', (event) => {
   if (event.key !== 'gs_theme') return;
-  const next = event.newValue === 'deep' ? 'deep' : 'light';
+  const next = window.__gpResolveTheme
+    ? window.__gpResolveTheme(event.newValue)
+    : (event.newValue === 'deep' ? 'deep' : 'light');
   document.documentElement.dataset.theme = next;
   syncTabTheme();
 });
