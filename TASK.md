@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：v0.3.9 已发布（2026-12-15）；阶段三 base-sheet（S0–S6 + S5.5）与②预节拍选择器专项（S1–S4）均已完成并经本人真机验收（2026-12-16）、任务档归档本地 docs/archive/0.3.X/，根 CURRENT_TASK 为空闲模板；当前活跃项为 Palette Lab 调色实验室（本地实验档，排 CI 前；阶段 1 页面重构已完成并 CDP 自检通过、待本人浏览器试用，完整 token-spec 等文档资产随后单独做），其后 CI → 阶段四播放页大专项（可能 v0.4.0，规划在 docs/plan/，见 §4）。
+- **当前阶段**：v0.3.9 已发布（2026-12-15）；阶段三 base-sheet（S0–S6 + S5.5）与②预节拍选择器专项（S1–S4）均已完成并经本人真机验收（2026-12-16）、任务档归档本地 docs/archive/0.3.X/，根 CURRENT_TASK 为空闲模板；当前活跃项为 Palette Lab 调色实验室（本地实验档，排 CI 前；截图墙＋A深/B浅/C候选三栏对比重构完成、CDP 回归通过，待本人刷新试用，完整 token-spec 等文档资产随后单独做），其后 CI → 阶段四播放页大专项（可能 v0.4.0，规划在 docs/plan/，见 §4）。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -192,7 +192,7 @@
 
 ### 阶段批次与排期（2026-12-16 定工作顺序：Palette Lab → CI 测试接入 → 阶段四；阶段三 base-sheet 与②预节拍选择器专项均已完成归档；Palette Lab 为本地实验档不发版，dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
-* **调色实验室 Palette Lab（进行中·阶段 1 页面重构完成待试用，本地实验档，排 CI 前，不占 dev 主线 / 不发版）**：候选配色预览 / A/B 对比器。阶段 0 双栏对比经本人试用认可（「A/B 是对的」），阶段 1 已按反馈重构：默认主显候选配色下的手机长屏（书架 / 六线谱播放条 / 调音器 / 节拍器 / 设置 5 片段，六线谱对齐真机），A/B 折叠为开关按需展开，候选改单套完整配色（不分深浅）、工具外壳固定中性；示例候选 79 项完整派生（含节拍器 / 旋钮等组件色），25 项锁定 token 强制回基线，CDP 30 项断言全绿，待本人刷新 `lab/palette-lab.html` 试用。完整 `token-spec.md`、硬编码盘点、reference 回灌自检、旧 palette 参考并入等文档资产随后单独做。不占版本号 / 不进 APK / 不改 app 代码。任务书见 [docs/plan/palette-lab-plan.md](docs/plan/palette-lab-plan.md)（本地不入库；按用户要求只在 plan 建档 + 本处登记，不复制根 `CURRENT_TASK.md`）。
+* **调色实验室 Palette Lab（进行中·截图墙+三栏对比重构完成待试用，本地实验档，排 CI 前，不占 dev 主线 / 不发版）**：候选配色预览 / 多套横评工具。阶段 0 双栏对比经本人试用认可；阶段 1 经两轮形态修订最终定案：第一行＝C 栏候选下 5 个完整手机界面截图墙（乐谱书架 / 节拍器 / 调音器 / 练习记录 / 全局设置，按真机 390×844 设计稿等比缩放、参考 `docs/screenshots/` 真机截图高保真），第二行＝每个界面一行、并排 A 深色基线 / B 浅色基线 / C 候选三栏；三栏均可经栏头「换色」独立载入 JSON，顶部主载入固定进 C，「恢复基准」一键复位 A/B（C 不动），新候选默认进 C；候选为单套完整配色（不分深浅）、工具外壳固定中性不随候选变，青瓷示例 79 项内联，25 项锁定 token（语义色 / 红指针 / 品牌 / 预览色）强制回基线。CDP 自检与分区截图回归通过、0 控制台错误，待本人刷新 `lab/palette-lab.html` 试用。完整 `token-spec.md`、硬编码盘点、reference 回灌自检、旧 palette 参考并入随后单独做。不占版本号 / 不进 APK / 不改 app 代码。任务书见 [docs/plan/palette-lab-plan.md](docs/plan/palette-lab-plan.md)（本地不入库；只在 plan 建档＋本处登记，不复制根 `CURRENT_TASK.md`）。
 * **CI 真机测试接入（C1–C6，纯工程，已排期在 Palette Lab 之后、阶段四前）**：把 Node 单测（`npm test`，0.3.9 实测 254 用例全绿）与三条浏览器冒烟（`gs_028/030/032`）接入 GitHub Actions；C1/C2 先落地（Node 22 + `npm test`），C3–C5 浏览器冒烟随后（Python 三条 + `suppress_origin`，Node 综合套件 `regress-ui-cdp.mjs` 暂不接 CI），C6 文档同批。0.3.9 预制任务书见 [docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/plan/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)（本地不入库），立项时复制为根 `CURRENT_TASK.md`。
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0，排在 CI 档之后）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
 * **发布工具链（工程小专项，0.3.10 发布前，可插空、不改主线顺序）**：发布后机械收口脚本化，先做只读草稿版 `scripts/release-finalize.mjs`（自动取 Release/asset ID、远端 digest、APK 字节/SHA、tag/commit，打印可直接粘贴的 TASK 基线行与 CHANGELOG「发布」块、归档命令与 commit message，不写文件、不碰 git），0.3.10 实战后再评估是否升级 `--apply`；发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机，可在主线间隙插空。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
