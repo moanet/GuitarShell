@@ -20,7 +20,7 @@
 | S1 | 建 `js/ui/base-sheet.js` 并接入 | P0 | 七类基线收进一份 CSSStyleSheet，含降级 | 导出 `baseSheet`/`adoptBase()`；单个 shadow root 挂载无异常；`sw.js` 清单加 `./js/ui/base-sheet.js` 且 check 绿；不支持 adoptedStyleSheets 时退回 `<style>` 注入 | 已完成（`8c630da`） |
 | S2 | `app-dialog` 迁样板 | P0 | 最小组件验证可行性、层叠顺序与真机表现 | computed 前后一致（S0 冻结的预期变化除外）；深浅弹窗符合冻结口径；组件私有规则能覆盖基线（层叠断言通过）；真机通过 | CDP 已过·待真机（`bc8180b`） |
 | S3 | `check` 加样式两规则（先告警，不阻断存量） | P0 | 色值与基线重复可被门禁发现 | `npm run check` 输出规则 1/2 报告；规则 1 豁免分享两文件、规则 2 识别 `base-override`；S3 阶段存量只报告不失败 | 已完成（`d0e7dbc`） |
-| S4 | 清零 App 内硬编码色值（分享两文件豁免） | P1 | App 内颜色只来自 token | 规则 1 对 App 内组件硬失败通过；分享两文件按专用固定 token / 固定色处理并在 S0 表注明；CDP 前后色值一致 | 待开工 |
+| S4 | 清零 App 内硬编码色值（分享两文件豁免） | P1 | App 内颜色只来自 token | 规则 1 对 App 内组件硬失败通过；分享两文件按专用固定 token / 固定色处理并在 S0 表注明；CDP 前后色值一致 | 已完成（`3b7fe7e`，sw `e1c4003`） |
 | S5 | 逐组件迁移（七个，分享两组件按豁免口径） | P1 | 各组件删净重复基线 | 每组件规则 2 计数归零（`base-override` 豁免除外）；视觉零回归（S0 预期变化除外）；每组件单独提交 | 待开工 |
 | S6 | 规范补节 + 收口 | P1 | 分层归属成文，规则 2 转硬失败 | 本机 UI_DESIGN_SPEC 含「样式分层归属」；规则 2 阈值 0 阻断（豁免就位）；`npm run check` 全绿；CHANGELOG 同批补齐 | 待开工 |
 
@@ -162,7 +162,7 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0、S1、S3 已完成；S2 自动化已过、待真机验收（见下）；S4–S6 待开工。
+> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0、S1、S3、S4 已完成；S2 自动化已过、待真机验收（见下）；S5–S6 待开工。
 
 ```markdown
 ### S<ID> <任务名>（`<提交 hash>`）
@@ -187,6 +187,11 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 - 关键断言：`npm run check` exit 0 且打印规则 1/2 报告；规则 1 只抽 `xxxCSS` 模板（canvas 绘制色天然排除），App 内非豁免文件命中 8 处（metronome L211 `var(--danger,#e5484d)` 回退 1、settings L256–258 外观胶囊渐变 6、sheet-reader L88 `rgba(0,0,0,.18)` 1）；规则 2 命中 13 条裸元素规则（metronome 3 / practice-log 2 / settings 2 / share-bg-crop 1 / share-preview 1 / sheet-reader 2 / tuner 2，app-dialog 已归零），行号与选择器同 TEMP 原型一致；分享两文件规则 1 豁免、规则 2 仍查（D9 公共基线仍迁移）；`base-override` 前导注释豁免经临时注释端到端验证（13→12、豁免 0→1）后已还原；既有 47 JS / SW / 12+4 主 CTA 守护全绿。
 - 口径决策：① 规则 1 不扫 CSS 注释（注释不渲染，避免 metronome L23–25 历史说明里的 `#1E1B18/#FCF8F1` 制造噪音），故 App 内真实 8 处 vs S0 近似「约 10」差 2 个注释 hex；② `var(--token, fallback)` 内 fallback hex 如实报告，S4 裁决去留；③ 白名单 `rgba(var(--*-rgb),a)` 用括号配对解析（嵌套 `var()` 不能用 `[^)]*`，原型首版误报已修）；④ 文件内 `STYLE_COLORS_STRICT` / `STYLE_BASE_DUP_STRICT` 双开关默认 false（告警不阻断），S4 / S6 各置 true 即转硬失败，命中走既有 `fail()` 统一退出码。
 - 异常：无；临时验证注释已还原，提交前 `git status` 仅剩 check.mjs。
+
+### S4 清零 App 内硬编码色值（`3b7fe7e`，sw `e1c4003`）
+- 关键断言：规则 1 置硬失败（`STYLE_COLORS_STRICT=true`）后 `npm run check` exit 0，App 内非豁免文件命中 0 处；规则 2 仍 13 条告警（S6 才转硬失败），分布 metronome 3 / practice-log 2 / settings 2 / share-bg-crop 1 / share-preview 1 / sheet-reader 2 / tuner 2、app-dialog 0。8 处 App 内裸色等价替换、computed 零变化：metronome L211 删 `var(--danger,#e5484d)` 冗余 fallback（`--danger` 两主题均定义）；settings L256–258 外观胶囊 6 个 hex 属跨主题预览色板，抽成 4 个不随 `data-theme` 切换的固定 token（`--preview-deep-bg/light-bg/deep-primary/light-primary`，layout.css 顶部独立 `:root` 块）；sheet-reader L88 菜单阴影 `rgba(0,0,0,.18)` 改固定 `--shadow-popover`（浅主题 `--shadow-color` 是暖棕、不能直接替换，故新增固定阴影 token 保两主题 computed 不变）。CDP 探针法（shadowRoot 内临时挂探针读 computed 后删除）深浅两主题各 9 项共 18 断言全 PASS（胶囊 6 色两主题均解析为固定 token 的 rgb、菜单阴影两主题均 `rgba(0,0,0,.18)`、`--danger` 深 `#b54a42`/浅 `#a63e36` 且 shadow 内可解析）；临时注入 `#ff00ff` 反向验证 check exit 1 并报 `metronome.js:16 #ff00ff`，还原后 exit 0。
+- 异常：① 修复规则 2 一个真实行号 bug——`firstNonSpace` 先把 head 区域注释压缩成单空格再取 index、却把该索引当原始 `headRaw` 偏移算 `selRel`，头部区域含注释时行号偏上（注入 probe 时 input 实际 L17 误报 L16）；改为注释等长替换（`' '.repeat(m.length)`）后再匹配，修复后注入场景正确报 L17、干净基线行号不变。② 提交前 `git diff --check` 报 metronome.js:211 / sheet-reader.js:88 两个 trailing whitespace，字节级核实行尾无空格（HEAD 同），根因是这两个文件在 git 索引中历史即为 CRLF（`git ls-files --eol`：`i/crlf w/crlf`，其余 4 个改动文件 `i/lf`），`core.autocrlf=true` 不规范化 CRLF blob、`core.whitespace` 未含 `cr-at-eol`，git 把新增行尾 `\r` 提示为尾随空白；pre-commit 仅跑 `node scripts/check-workspace.mjs`（不跑 `git diff --check`），不阻断提交。未整文件转 LF（会产生数千行行尾 diff、混入格式噪音），保持原 CRLF；日后若统一行尾应另开 `.gitattributes` + renormalize 独立提交，不混进功能提交。
+- 豁免与缓存：分享两文件按 D9-1 整体豁免规则 1、保留固定值，S4 无代码改动（规则 2 仍扫，公共基线留 S5 迁）；S4 改了被 SW 缓存的 layout.css + 3 个组件 js，按 TASK.md §8 避坑指南 1 将 `CACHE_NAME` 后缀 r5→r6（check.mjs 为 Node 脚本，不进 SW 缓存）。
 
 ## 已定口径
 
