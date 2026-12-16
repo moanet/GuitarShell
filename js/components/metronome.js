@@ -242,43 +242,45 @@ const metronomeCSS = `
   /* 自定义选择器触发器：左值 + 右 chevron，外观对齐原 select；键盘焦点环走基线 button:focus-visible（D2-1 不叠输入框外环） */
   .picker-trigger { display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .picker-trigger .picker-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .picker-trigger .picker-chevron { flex: 0 0 auto; display: inline-flex; color: var(--muted); }
+  .picker-trigger .picker-chevron { flex: 0 0 auto; display: inline-flex; color: var(--muted); transition: transform .18s ease; }
   .picker-trigger[aria-expanded="true"] { border-color: var(--primary); }
+  .picker-trigger[aria-expanded="true"] .picker-chevron { transform: rotate(180deg); }
   .follow-hint { font-size: 11px; color: var(--muted); line-height: 1.4; }
-  /* 预节拍选择器：应用内底部 option sheet，替代原生 select（复用 tuner note-picker 范式，口径 D1/D3/D5） */
+  /* 预节拍选择器：锚定 trigger 的轻量下拉菜单，替代原生 select（透明捕获层不压暗、无标题/X、单列；真机反馈由底部 sheet 改此形态） */
   .prebeat-picker-mask {
     position: absolute; inset: 0; z-index: 200;
-    display: flex; align-items: flex-end; justify-content: center;
-    background: var(--mask); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
-    opacity: 0; pointer-events: none; transition: opacity .18s;
+    background: transparent; pointer-events: none;
   }
   .prebeat-picker-mask[hidden] { display: none; }
-  .prebeat-picker-mask.show { opacity: 1; pointer-events: auto; }
+  .prebeat-picker-mask.show { pointer-events: auto; }
   .prebeat-picker-sheet {
-    width: 90%; max-width: 400px; max-height: 72%;
-    display: flex; flex-direction: column; gap: 8px;
-    padding: 12px 14px max(24px, calc(14px + env(safe-area-inset-bottom, 0px)));
-    border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: none;
-    background: linear-gradient(180deg, var(--surface-raised), var(--surface-deep));
-    box-shadow: 0 -12px 40px rgba(var(--shadow-rgb), .32);
-    transform: translateY(100%); transition: transform .2s; outline: none;
+    position: absolute; z-index: 1; box-sizing: border-box;
+    max-width: calc(100% - 16px); max-height: 240px;
+    overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 4px; border-radius: 12px; border: 1px solid var(--line-strong);
+    background: var(--surface-raised);
+    box-shadow: 0 10px 30px rgba(var(--shadow-rgb), .30), 0 2px 8px rgba(var(--shadow-rgb), .16);
+    display: flex; flex-direction: column; gap: 2px; outline: none;
+    opacity: 0; transform: translateY(-4px) scale(.98); transform-origin: top center;
+    transition: opacity .16s ease, transform .16s ease;
   }
-  .prebeat-picker-mask.show .prebeat-picker-sheet { transform: translateY(0); }
-  .prebeat-picker-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .prebeat-picker-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--heading); }
-  .prebeat-picker-close {
-    flex: 0 0 auto; width: 36px; height: 36px; border-radius: 50%; padding: 0;
-    display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid var(--line); background: var(--surface-raised); color: var(--muted); cursor: pointer;
-  }
-  .prebeat-picker-close:active { background: var(--surface-hover); }
-  .prebeat-picker-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 2px; }
+  .prebeat-picker-mask.show .prebeat-picker-sheet { opacity: 1; transform: translateY(0) scale(1); }
+  /* 下拉无标题 / 关闭按钮：点选项、点外部透明层、Esc 或 Android 返回键关闭 */
+  .prebeat-picker-list { display: flex; flex-direction: column; gap: 2px; }
   .prebeat-option {
-    min-height: 44px; border-radius: 10px; border: 1px solid var(--line);
-    background: var(--surface-raised); color: var(--txt); font-family: inherit; font-size: 14px; font-weight: 600;
-    cursor: pointer; padding: 0 12px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    width: 100%; min-height: 40px; padding: 0 10px 0 12px; box-sizing: border-box;
+    border-radius: 8px; border: 1px solid transparent;
+    background: transparent; color: var(--txt); font-family: inherit; font-size: 14px; font-weight: 500;
+    text-align: left; cursor: pointer;
   }
-  .prebeat-option.active { border-color: var(--accent); background: rgba(var(--primary-rgb), .14); color: var(--accent-text); }
+  .prebeat-option:active { background: var(--surface-hover); }
+  @media (hover: hover) { .prebeat-option:hover { background: var(--surface-hover); } }
+  .prebeat-option:focus-visible { outline: none; background: var(--surface-hover); }
+  .prebeat-option.active { background: rgba(var(--primary-rgb), .14); color: var(--accent-text); font-weight: 600; }
+  .prebeat-option-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .prebeat-option-check { flex: 0 0 auto; display: inline-flex; color: var(--accent); }
+  .prebeat-option-check.is-placeholder { visibility: hidden; }
   .meter-guess { color: var(--heading); }
   .switch-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 44px; font-size: 14px; color: var(--muted); padding: 4px 0; box-sizing: border-box; cursor: pointer; }
   .switch-row + .switch-row { border-top: 1px solid var(--line); margin-top: 0; }
@@ -547,7 +549,7 @@ const metronomeHTML = `
         <div class="follow-grid">
           <label>首拍偏移（ms）<input id="followAudioOffset" type="number" inputmode="numeric" min="-3000" max="3000" step="10" value="0"></label>
           <label>预节拍（小节）
-            <button type="button" class="picker-trigger" id="followAudioPrebeat" aria-haspopup="dialog" aria-expanded="false" aria-label="预节拍（小节）">
+            <button type="button" class="picker-trigger" id="followAudioPrebeat" aria-haspopup="listbox" aria-expanded="false" aria-label="预节拍（小节）">
               <span class="picker-value">无</span>
               <span class="picker-chevron" aria-hidden="true">${icon('chevronDown', 16)}</span>
             </button>
@@ -556,7 +558,7 @@ const metronomeHTML = `
         <label class="check-row"><input type="checkbox" id="followAudioLoop"> 单曲循环</label>
         <div class="follow-grid" id="followAudioPrebeatModeRow" style="grid-template-columns:1fr">
           <label>预节拍模式
-            <button type="button" class="picker-trigger" id="followAudioPrebeatMode" aria-haspopup="dialog" aria-expanded="false" aria-label="预节拍模式">
+            <button type="button" class="picker-trigger" id="followAudioPrebeatMode" aria-haspopup="listbox" aria-expanded="false" aria-label="预节拍模式">
               <span class="picker-value">仅第一遍</span>
               <span class="picker-chevron" aria-hidden="true">${icon('chevronDown', 16)}</span>
             </button>
@@ -573,11 +575,7 @@ const metronomeHTML = `
 </div>
 
 <div class="prebeat-picker-mask" id="prebeatPickerMask" hidden aria-hidden="true">
-  <div class="prebeat-picker-sheet" role="dialog" aria-modal="true" aria-labelledby="prebeatPickerTitle" tabindex="-1">
-    <div class="prebeat-picker-head">
-      <h2 class="prebeat-picker-title" id="prebeatPickerTitle">预节拍</h2>
-      <button class="prebeat-picker-close" id="prebeatPickerClose" type="button" aria-label="关闭选择">${icon('close', 18)}</button>
-    </div>
+  <div class="prebeat-picker-sheet" id="prebeatPickerSheet">
     <div class="prebeat-picker-list" id="prebeatPickerList" role="listbox" aria-label="预节拍选项"></div>
   </div>
 </div>
@@ -738,9 +736,8 @@ class GuitarMetronome extends HTMLElement {
     const followAudioPrebeatMode = $('followAudioPrebeatMode');
     const followAudioPrebeatModeRow = $('followAudioPrebeatModeRow');
     const prebeatPickerMask = $('prebeatPickerMask');
+    const prebeatPickerSheet = $('prebeatPickerSheet');
     const prebeatPickerList = $('prebeatPickerList');
-    const prebeatPickerTitle = $('prebeatPickerTitle');
-    const prebeatPickerClose = $('prebeatPickerClose');
     const followAudioLoop = $('followAudioLoop');
     const audioFollowMode = $('audioFollowMode'), audioTempoMode = $('audioTempoMode');
     const audioModeHint = $('audioModeHint');
@@ -939,8 +936,9 @@ class GuitarMetronome extends HTMLElement {
             const fa = d.followAudio;
             if (typeof fa.loop === 'boolean') this.followAudio.loop = fa.loop;
             if (Number.isFinite(fa.prebeatBars)) {
-              const bars = Math.min(4, Math.max(0, Math.round(fa.prebeatBars)));
-              this.followAudio.prebeatBars = [0, 1, 2, 4].includes(bars) ? bars : 0;
+              // 下拉仅提供 0/1/2 小节；旧版 4 小节值收敛到新上限 2
+              const bars = Math.min(2, Math.max(0, Math.round(fa.prebeatBars)));
+              this.followAudio.prebeatBars = [0, 1, 2].includes(bars) ? bars : 0;
             }
             if (typeof fa.prebeatEveryLoop === 'boolean') {
               this.followAudio.prebeatEveryLoop = fa.prebeatEveryLoop;
@@ -1442,15 +1440,14 @@ class GuitarMetronome extends HTMLElement {
       }
     };
 
-    // 预节拍选择器字段配置（②专项）：bars=预节拍小节（number 0/1/2/4），mode=预节拍模式（boolean）
+    // 预节拍选择器字段配置（②专项，真机反馈由底部 sheet 改为锚定 trigger 的下拉）：bars=预节拍小节（number 0/1/2），mode=预节拍模式（boolean）
     const PREBEAT_OPTIONS = {
       bars: {
         title: '预节拍（小节）',
         options: [
           { value: 0, label: '无' },
           { value: 1, label: '1 小节' },
-          { value: 2, label: '2 小节' },
-          { value: 4, label: '4 小节' }
+          { value: 2, label: '2 小节' }
         ],
         current: () => this.followAudio.prebeatBars,
         apply: (v) => { this.followAudio.prebeatBars = v; }
@@ -1713,14 +1710,15 @@ class GuitarMetronome extends HTMLElement {
       prebeatPickerList.innerHTML = '';
       const current = cfg.current();
       for (const opt of cfg.options) {
+        const active = opt.value === current;
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'prebeat-option';
-        btn.textContent = opt.label;
+        btn.className = 'prebeat-option' + (active ? ' active' : '');
         btn.setAttribute('role', 'option');
-        const active = opt.value === current;
         btn.setAttribute('aria-selected', String(active));
-        if (active) btn.classList.add('active');
+        btn.innerHTML =
+          `<span class="prebeat-option-label">${opt.label}</span>` +
+          `<span class="prebeat-option-check${active ? '' : ' is-placeholder'}" aria-hidden="true">${icon('check', 16)}</span>`;
         btn.addEventListener('click', () => {
           applyPrebeat(field, opt.value);
           closePrebeatPicker();
@@ -1728,16 +1726,45 @@ class GuitarMetronome extends HTMLElement {
         prebeatPickerList.appendChild(btn);
       }
     };
+    // 下拉卡片锚定当前 trigger：与 trigger 等宽、贴其下方 6px；下方空间不足时向上展开；水平 clamp 不越界
+    const positionPrebeatSheet = (field) => {
+      if (!prebeatPickerMask || !prebeatPickerSheet) return;
+      const trigger = field === 'bars' ? followAudioPrebeat : followAudioPrebeatMode;
+      if (!trigger) return;
+      const maskRect = prebeatPickerMask.getBoundingClientRect();
+      const tRect = trigger.getBoundingClientRect();
+      // 先按 trigger 等宽设好，再强制布局测实际宽高（max-width / border 可能修正宽度）
+      prebeatPickerSheet.style.width = `${tRect.width}px`;
+      const sheetW = prebeatPickerSheet.offsetWidth || tRect.width;
+      const sheetH = prebeatPickerSheet.offsetHeight || 0;
+      let left = tRect.left - maskRect.left;
+      let top = tRect.bottom - maskRect.top + 6;
+      const maxLeft = maskRect.width - sheetW - 8;
+      if (left > maxLeft) left = Math.max(8, maxLeft);
+      if (left < 8) left = 8;
+      if (sheetH && top + sheetH > maskRect.height - 8) {
+        const upTop = tRect.top - maskRect.top - sheetH - 6;
+        top = upTop >= 8 ? upTop : Math.max(8, maskRect.height - sheetH - 8);
+      }
+      prebeatPickerSheet.style.left = `${left}px`;
+      prebeatPickerSheet.style.top = `${top}px`;
+    };
     const openPrebeatPicker = (field) => {
       const cfg = PREBEAT_OPTIONS[field];
       if (!cfg || !prebeatPickerMask) return;
+      const triggerEl = field === 'bars' ? followAudioPrebeat : followAudioPrebeatMode;
+      if (!triggerEl) return;
+      const triggerRect = triggerEl.getBoundingClientRect();
+      if (triggerRect.width === 0 && triggerRect.height === 0) return; // 控件不可见（如 modeRow 隐藏）时不打开
       if (this._prebeatPickerOpen) closePrebeatPicker();
       this._prebeatPickerField = field;
-      if (prebeatPickerTitle) prebeatPickerTitle.textContent = cfg.title;
       renderPrebeatOptions(field);
+      if (prebeatPickerList) prebeatPickerList.setAttribute('aria-label', cfg.title);
       prebeatPickerMask.hidden = false;
       prebeatPickerMask.setAttribute('aria-hidden', 'false');
       this._prebeatPickerOpen = true;
+      // sheet 已可见（display 非 none），先定位测高，下一帧再加 show 播放展开动画
+      positionPrebeatSheet(field);
       this._prebeatPickerLayerOff = registerLayer({
         id: 'metronome-prebeat-picker',
         close: closePrebeatPicker
@@ -1745,14 +1772,9 @@ class GuitarMetronome extends HTMLElement {
       requestAnimationFrame(() => {
         if (!this._prebeatPickerOpen) return;
         prebeatPickerMask.classList.add('show');
-        const selected = prebeatPickerList.querySelector('.prebeat-option.active');
-        if (selected) {
-          try { selected.scrollIntoView({ block: 'nearest' }); } catch (err) {}
-          selected.focus({ preventScroll: true });
-        } else {
-          const sheet = prebeatPickerMask.querySelector('.prebeat-picker-sheet');
-          if (sheet) sheet.focus({ preventScroll: true });
-        }
+        const selected = prebeatPickerList.querySelector('.prebeat-option.active')
+          || prebeatPickerList.querySelector('.prebeat-option');
+        if (selected) selected.focus({ preventScroll: true });
       });
       if (this._prebeatPickerEscHandler) document.removeEventListener('keydown', this._prebeatPickerEscHandler);
       this._prebeatPickerEscHandler = (e) => {
@@ -1767,7 +1789,6 @@ class GuitarMetronome extends HTMLElement {
     };
     followAudioPrebeat.addEventListener('click', () => openPrebeatPicker('bars'));
     followAudioPrebeatMode.addEventListener('click', () => openPrebeatPicker('mode'));
-    if (prebeatPickerClose) prebeatPickerClose.addEventListener('click', closePrebeatPicker);
     bindBackdrop(prebeatPickerMask, closePrebeatPicker);
 
     // ==================== B 批：震动 ====================
