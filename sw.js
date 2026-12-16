@@ -15,7 +15,9 @@ const APP_VERSION = '0.3.9';
 //     样式资源内容变更，升一档刷新 r8 缓存；发版随版本自然重建。
 // r10：②预节拍选择器专项，metronome 两个原生 select 改应用内底部 option sheet（metronome.js/icons.js 资源变更），
 //      升一档刷新 r9 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r10';
+// r11：②预节拍选择器真机反馈返工，底部 option sheet 改为锚定 trigger 的轻量下拉菜单、小节选项 4→3
+//      （metronome.js 资源变更），升一档刷新 r10 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r11';
 
 const ASSETS_TO_CACHE = [
   './',
