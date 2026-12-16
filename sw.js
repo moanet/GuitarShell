@@ -1,7 +1,9 @@
 // 改版本时两处同步：这里 + js/services/app/version.js（SW 是 classic script，无法 import）
 const APP_VERSION = '0.3.9';
 // r3：0.2.0 服务层按功能域拆分，旧缓存路径全部失效，强制重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r3';
+// r4：阶段三 base-sheet 新增共享基线并自 S2 起接入组件；dev 不 bump APP_VERSION，
+//     升后缀强制清旧缓存，避免 cache-first 喂旧组件（TASK.md §8 避坑指南 1）；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r4';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -42,6 +44,7 @@ const ASSETS_TO_CACHE = [
   './js/services/app/gallery-picker.js',
   // 自定义调准音效：音频放进 assets/ 后取消下一行注释，并同步 audio.js 的 CUSTOM_CHIME_URL
   // './assets/tuner-ding.mp3',
+  './js/ui/base-sheet.js',
   './js/components/app-dialog.js',
   './js/components/metronome.js',
   './js/components/sheet-reader.js',
