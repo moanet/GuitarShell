@@ -22,6 +22,7 @@ import {
   formatTuningNotes
 } from '../services/audio/tunings.js';
 import { icon } from '../services/ui/icons.js';
+import { adoptBase } from '../ui/base-sheet.js';
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 import { bindSheetSwipe } from '../services/ui/sheet-swipe.js';
 
@@ -57,10 +58,9 @@ const REFERENCE_LEVELS = {
 };
 
 const tunerCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  button, label, input, select { outline: none !important; -webkit-tap-highlight-color: transparent !important; }
-  :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg0); /* 配色专项任务3：宿主渐变改平为纯 --bg0，与乐谱/记录/节拍器宿主统一（口径8②） */ color: var(--txt); overflow: hidden; font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif; align-items: center; justify-content: flex-start; }
+  /* :host user-select/touch-callout/tap-highlight/字体/color/box-sizing 与表单恢复由 base-sheet 基线提供（D1）；
+     全局 button,label,input,select 的 outline!important 裸删（D6-3），焦点环交基线与下方类级 :focus-visible */
+  :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg0); /* 配色专项任务3：宿主渐变改平为纯 --bg0，与乐谱/记录/节拍器宿主统一（口径8②）；color/font-family 交基线 :host */ overflow: hidden; align-items: center; justify-content: flex-start; }
 
   .container { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 500px; padding: 16px 20px; gap: 20px; box-sizing: border-box; }
 
@@ -162,7 +162,8 @@ const tunerCSS = `
     .btn-toggle { width: 140px; flex-basis: 140px; padding: 0 14px; font-size: 16px; gap: 6px; }
   }
 
-  .settings-mask { position: absolute; inset: 0; z-index: 500; display: flex; align-items: flex-end; justify-content: center; background: rgba(var(--shadow-rgb), 0.66); opacity: 0; pointer-events: none; transition: opacity 0.18s; }
+  /* base-override: 类名非基线 .mask，就地统一 var(--mask)+blur2（D4-2），保留本组件定位/显隐 */
+  .settings-mask { position: absolute; inset: 0; z-index: 500; display: flex; align-items: flex-end; justify-content: center; background: var(--mask); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.18s; }
   .settings-mask.show { opacity: 1; pointer-events: auto; }
   .settings-sheet { width: 90%; max-width: 400px; max-height: 90%; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; gap: 0; padding: 0; border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: none; background: linear-gradient(180deg, var(--surface-raised), var(--surface-deep)); box-shadow: 0 -12px 40px rgba(var(--shadow-rgb), 0.32); transform: translateY(100%); transition: transform 0.2s; will-change: transform; }
   .settings-mask.show .settings-sheet { transform: translateY(0); }
@@ -170,6 +171,7 @@ const tunerCSS = `
   .sheet-grabber { flex: none; width: 44px; height: 4px; margin: 8px auto 0; border-radius: 999px; background: var(--line-strong); opacity: 0.75; touch-action: none; }
   .sheet-head { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface-raised); touch-action: none; }
   .sheet-title { margin: 0; font-size: 16px; font-weight: 700; color: var(--heading); }
+  /* base-override: 标题为非交互焦点容器，刻意无焦点环（D6）；ID 特异性压过基线 :focus-visible */
   #settingsTitle:focus, #settingsTitle:focus-visible { outline: none; }
   .icon-btn { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-hover); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
   .settings-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
@@ -220,20 +222,24 @@ const tunerCSS = `
     .a4-line .step-btn { width: 24px; height: 24px; }
     .a4-line .mini-chip { padding: 4px 7px; font-size: 11px; }
   }
-  .switch-row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-raised); color: var(--txt); text-align: left; cursor: pointer; font-family: inherit; }
+  .switch-row { width: 100%; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 8px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-raised); color: var(--txt); text-align: left; cursor: pointer; font-family: inherit; }
   .switch-row:disabled { opacity: 0.55; cursor: not-allowed; }
   .switch-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .switch-title { font-size: 13px; font-weight: 600; color: var(--heading); }
   .switch-help { font-size: 10px; color: var(--muted); }
-  .switch-track { flex: none; width: 42px; height: 24px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-raised); position: relative; transition: background 0.15s, border-color 0.15s; }
-  .switch-thumb { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: left 0.15s, background 0.15s; }
+  .switch-track { flex: none; width: 44px; height: 26px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-raised); position: relative; transition: background 0.15s, border-color 0.15s; }
+  .switch-thumb { position: absolute; top: 2px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--muted); transition: left 0.15s, background 0.15s; }
   .switch-row[aria-pressed="true"] .switch-track { border-color: var(--primary); background: rgba(var(--primary-rgb), 0.24); }
   .switch-row[aria-pressed="true"] .switch-thumb { left: 21px; background: var(--primary); }
   .sheet-subhead { display: flex; align-items: center; gap: 8px; }
   .sheet-subhead h3 { margin: 0; font-size: 16px; color: var(--heading); }
   .custom-field { display: flex; flex-direction: column; gap: 5px; }
   .custom-field label, .note-field-label { font-size: 11px; color: var(--muted); }
-  .custom-name { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-deep); color: var(--txt); font-size: 14px; font-family: inherit; }
+  /* base-override: 自定义调弦二级编辑弹层的紧凑内嵌名称输入（与 .editor-actions 同属密集操作区，D3-3 口径）；
+     提升为 input.custom-name 平级压过基线 input:not([type])，保留 surface-deep 内嵌底与紧凑 pad9/r9（D2 背景允许私有覆盖）；
+     min-height:auto / line-height:normal 显式抵消基线注入的 44px 与 1.4，保持迁移前自然高（约39px）与 normal 行高（零回归）；
+     聚焦边框 primary 仍走基线 :focus（D2 统一反馈，非私有覆盖） */
+  input.custom-name { width: 100%; box-sizing: border-box; padding: 9px 10px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-deep); color: var(--txt); font-size: 14px; font-family: inherit; min-height: auto; line-height: normal; }
   .notes-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .note-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
   .note-field-btn { width: 100%; min-height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 9px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--heading); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
@@ -241,13 +247,15 @@ const tunerCSS = `
   .note-field-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note-field-chevron { flex: none; color: var(--muted); display: inline-flex; transform: rotate(90deg); }
   .editor-actions { display: flex; gap: 8px; margin-top: 2px; }
+  /* base-override: 二级弹层密集操作的紧凑按钮（r9/13px），D3-3 批准保留，不套基线 .btn 的 r14/min-h44 */
   .editor-actions button { flex: 1; padding: 11px 10px; border-radius: 9px; border: 1px solid var(--line-strong); font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
   .btn-reset { background: var(--surface-hover); color: var(--txt); }
   /* 选择器带上 .editor-actions，确保胜过「.editor-actions button」的 1px 边框 */
   .editor-actions .btn-save { background: var(--primary); color: var(--on-primary); border: 0; padding: 12px 11px; }
 
   /* 自定义调弦音高选择：应用内底部弹层，替代原生 select */
-  .note-picker-mask { position: absolute; inset: 0; z-index: 600; display: flex; align-items: flex-end; justify-content: center; background: rgba(var(--shadow-rgb), 0.56); opacity: 0; pointer-events: none; transition: opacity 0.18s; }
+  /* base-override: 类名非基线 .mask，就地统一 var(--mask)+blur2（D4-2），保留本组件定位/显隐 */
+  .note-picker-mask { position: absolute; inset: 0; z-index: 600; display: flex; align-items: flex-end; justify-content: center; background: var(--mask); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); opacity: 0; pointer-events: none; transition: opacity 0.18s; }
   .note-picker-mask.show { opacity: 1; pointer-events: auto; }
   .note-picker-sheet { width: 90%; max-width: 400px; max-height: 72%; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px max(24px, calc(14px + env(safe-area-inset-bottom, 0px))); border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: none; background: linear-gradient(180deg, var(--surface-raised), var(--surface-deep)); box-shadow: 0 -12px 40px rgba(var(--shadow-rgb), 0.32); transform: translateY(100%); transition: transform 0.2s; }
   .note-picker-mask.show .note-picker-sheet { transform: translateY(0); }
@@ -1055,7 +1063,8 @@ class GuitarTuner extends HTMLElement {
   }
 
   connectedCallback() {
-    this.shadowRoot.innerHTML = `<style>${tunerCSS}</style>${tunerHTML}`;
+    this.shadowRoot.innerHTML = tunerHTML;
+    adoptBase(this.shadowRoot, tunerCSS);
     this.initLogic();
     // 切到别的页面就立刻关麦，回来时按钮已是「开启麦克风」
     this.handleTabChange = (e) => {
