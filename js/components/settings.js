@@ -253,9 +253,9 @@ const settingsCSS = `
   .theme-pill { width: 30px; height: 20px; }
   .theme-pill-mini { width: 22px; height: 14px; }
   .theme-pill i, .theme-pill-mini i { display: none; }
-  .theme-pill.pill-auto, .theme-pill-mini.pill-auto { background-image: linear-gradient(90deg, #161412 0 50%, #F6F3EC 50% 100%); }
-  .theme-pill.pill-light, .theme-pill-mini.pill-light { background-image: linear-gradient(90deg, #F6F3EC 0 50%, #A83F16 50% 100%); }
-  .theme-pill.pill-deep, .theme-pill-mini.pill-deep { background-image: linear-gradient(90deg, #161412 0 50%, #D29C56 50% 100%); }
+  .theme-pill.pill-auto, .theme-pill-mini.pill-auto { background-image: linear-gradient(90deg, var(--preview-deep-bg) 0 50%, var(--preview-light-bg) 50% 100%); }
+  .theme-pill.pill-light, .theme-pill-mini.pill-light { background-image: linear-gradient(90deg, var(--preview-light-bg) 0 50%, var(--preview-light-primary) 50% 100%); }
+  .theme-pill.pill-deep, .theme-pill-mini.pill-deep { background-image: linear-gradient(90deg, var(--preview-deep-bg) 0 50%, var(--preview-deep-primary) 50% 100%); }
   .theme-pill.pill-other, .theme-pill-mini.pill-other { background: var(--muted); }
 
   /* 存储：展开体 */

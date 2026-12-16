@@ -85,7 +85,7 @@ const readerCSS = `
     width: min(220px, calc(100vw - 24px)); padding: 6px; box-sizing: border-box;
     display: flex; flex-direction: column; gap: 2px;
     border: 1px solid var(--line); border-radius: 14px;
-    background: var(--surface-raised); box-shadow: 0 12px 34px rgba(0,0,0,.18);
+    background: var(--surface-raised); box-shadow: var(--shadow-popover);
   }
   .reader-more[hidden] { display: none; }
   .reader-more .tool-btn {

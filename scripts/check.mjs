@@ -154,7 +154,7 @@ for (const [rel, selector] of gpLiteSolidControls) {
 // 规则 2：组件 CSS 内以 input/select/textarea/button/[contenteditable 起头的裸元素规则即重复基线；
 //         规则上方紧邻的 `/* base-override: 原因 */` 注释豁免该条（S5 有意偏离）。
 // ==========================================
-const STYLE_COLORS_STRICT = false;
+const STYLE_COLORS_STRICT = true; // S4：规则1 清零 App 内色值，转硬失败（share-preview/share-bg-crop 仍按 D9 豁免）
 const STYLE_BASE_DUP_STRICT = false;
 const COLOR_EXEMPT_FILES = new Set(['share-preview.js', 'share-bg-crop.js']);
 
@@ -264,7 +264,9 @@ function scanBaselineDuplicates(css) {
       const override = comments.some((c) => /base-override/.test(c));
       const headText = headRaw.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim();
       if (headText && !headText.startsWith('@') && BASE_TARGET_RE.test(headText)) {
-        const firstNonSpace = headRaw.replace(/\/\*[\s\S]*?\*\//g, ' ').match(/\S/);
+        // 注释须等长替换后再取偏移；若压缩成单空格，selRel 会与原始 headRaw 错位、行号偏上
+        const headNoComments = headRaw.replace(/\/\*[\s\S]*?\*\//g, (m) => ' '.repeat(m.length));
+        const firstNonSpace = headNoComments.match(/\S/);
         const selRel = firstNonSpace ? lastBoundary + 1 + firstNonSpace.index : i;
         hits.push({ selector: headText.slice(0, 100), selRel, override });
       }
@@ -321,7 +323,7 @@ for (const rel of jsFiles) {
   }
 }
 
-console.log('── 样式分层门禁（阶段三 S3 告警模式，不阻断；S4/S6 转硬失败）──');
+console.log(`── 样式分层门禁（规则1 ${STYLE_COLORS_STRICT ? '硬失败' : '告警'}；规则2 ${STYLE_BASE_DUP_STRICT ? '硬失败' : '告警'}）──`);
 if (colorReports.length) {
   console.log(`规则1 硬编码色值：App 内 ${colorTotal} 处（share-preview/share-bg-crop 豁免；不扫 CSS 注释）`);
   for (const r of colorReports) {
@@ -349,4 +351,4 @@ if (failures.length) {
 }
 
 console.log(`检查通过：v${displayVersion}，${jsFiles.length} 个 JS 文件，SW 缓存与版本一致。`);
-console.log(`样式门禁（S3 告警模式）：规则1 硬编码色值 ${colorTotal} 处；规则2 剩余基线 ${dupTotal} 条、base-override 豁免 ${dupExemptTotal} 条。`);
+console.log(`样式门禁：规则1 硬编码色值 ${colorTotal} 处（${STYLE_COLORS_STRICT ? '硬失败' : '告警'}）；规则2 剩余基线 ${dupTotal} 条、base-override 豁免 ${dupExemptTotal} 条（${STYLE_BASE_DUP_STRICT ? '硬失败' : '告警'}）。`);

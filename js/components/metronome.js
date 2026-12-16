@@ -208,7 +208,7 @@ const metronomeCSS = `
     background: transparent; color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer;
   }
   .pattern-chip .p-del::before { content:''; position:absolute; inset:-12px; border-radius:50%; }
-  .pattern-chip .p-del:hover { color: var(--danger, #e5484d); background: rgba(var(--shadow-rgb),.12); }
+  .pattern-chip .p-del:hover { color: var(--danger); background: rgba(var(--shadow-rgb),.12); }
   .pattern-save-row { display: flex; gap: 6px; }
   .pattern-name {
     flex: 1 1 0; min-width: 0; height: 44px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);

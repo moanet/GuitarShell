@@ -1,3 +1,15 @@
+/* ===== 跨主题固定值（不随 data-theme 切换；S4 清零组件内裸色值）=====
+   1) 主题选择器胶囊预览色板：同一胶囊需同屏展示深/浅两套代表色，无法用当前主题 var()，故固定；
+      若日后调整深/浅主题代表色（--bg0/--primary），需同步此处。
+   2) --shadow-popover：浮层菜单阴影，两主题统一，保持 S4 前 sheet-reader .reader-more 的 computed 不变。 */
+:root {
+  --preview-deep-bg: #161412;
+  --preview-light-bg: #F6F3EC;
+  --preview-deep-primary: #D29C56;
+  --preview-light-primary: #A83F16;
+  --shadow-popover: 0 12px 34px rgba(0, 0, 0, .18);
+}
+
 :root, html[data-theme="deep"] {
   /* ===== 中性暗室·暖金点睛（默认主题，A 方案；2026-12-14 定稿）===== */
   color-scheme: dark;
