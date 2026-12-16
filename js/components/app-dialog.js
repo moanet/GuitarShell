@@ -5,19 +5,15 @@
 // ==========================================
 
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
+import { adoptBase } from '../ui/base-sheet.js';
 
 const dialogCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  :host {
-    position: fixed; inset: 0; z-index: 1400; display: block;
-    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", -apple-system, sans-serif;
-    color: var(--txt);
-  }
+  /* :host 字体/颜色/user-select/box-sizing 由 base-sheet 基线提供；此处只留弹窗定位 */
+  :host { position: fixed; inset: 0; z-index: 1400; display: block; }
   .mask {
     position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
     padding: max(20px, env(safe-area-inset-top, 0px)) 16px calc(20px + env(safe-area-inset-bottom, 0px));
-    background: rgba(var(--shadow-rgb), .68); backdrop-filter: blur(2px);
+    /* 遮罩底色 var(--mask) + blur(2px) 由 base-sheet .mask 基线统一（S0 D4-2）；此处只留布局与过渡 */
     opacity: 0; transition: opacity .18s ease;
   }
   .mask.show { opacity: 1; }
@@ -27,26 +23,28 @@ const dialogCSS = `
     box-shadow: 0 24px 64px var(--shadow-color); padding: 20px;
     display: flex; flex-direction: column; gap: 14px;
   }
-  h3 { margin: 0; text-align: center; color: var(--accent-text); font-size: 18px; line-height: 1.4; }
+  h3 { margin: 0; text-align: center; color: var(--accent-text); font-size: 16px; line-height: 1.4; }
   .message { margin: 0; font-size: 13px; line-height: 1.7; color: var(--txt-soft); white-space: pre-line; text-align: center; }
   .details { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-deep); border: 1px solid var(--line); }
   .details[hidden], .extra[hidden], .message[hidden] { display: none !important; }
   .detail-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; font-size: 12px; line-height: 1.5; }
   .detail-row .k { color: var(--muted); flex: none; }
   .detail-row .v { color: var(--txt); text-align: right; min-width: 0; overflow-wrap: anywhere; }
+  /* base-override: 全宽次级操作钮，刻意保留 13px/600/r9 描边外观，不套 .btn 主按钮基类（S0 未冻结其圆角，S2 先保持现状，真机复核） */
   .extra {
     width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line-warm);
-    background: transparent; color: var(--accent-text); font-size: 13px; font-weight: 600; cursor: pointer;
+    background: transparent; color: var(--accent-text); font-size: 13px; font-weight: 600;
   }
   .extra:hover { background: rgba(var(--primary-rgb), .12); }
   .extra:disabled { opacity: .55; cursor: wait; }
   .footer { display: flex; gap: 10px; margin-top: 2px; }
-  .btn { flex: 1; padding: 12px; border-radius: 9px; border: none; font-size: 14px; font-weight: 700; cursor: pointer; }
+  /* .btn 尺寸/圆角/字号/字重/焦点环由 base-sheet 基线提供（r14/min-h44/14/700/accent 环）；此处只留并排布局与颜色变体 */
+  .btn { flex: 1; }
   .btn.cancel { background: var(--line-strong); color: var(--txt); }
   .btn.confirm { background: var(--primary); color: var(--on-primary); }
   .btn.danger { background: var(--danger); color: var(--on-danger); }
+  /* 组件私有禁用透明度 .55 覆盖基线 .5（同特异性，组件 <style> 在后胜出，S2 层叠断言点） */
   .btn:disabled { opacity: .55; cursor: not-allowed; }
-  .btn:focus-visible, .extra:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
   @media (max-width: 360px) {
     .box { padding: 16px; gap: 12px; }
     .footer { flex-direction: column-reverse; }
@@ -90,7 +88,11 @@ class GuitarDialog extends HTMLElement {
   connectedCallback() {
     if (this._rootBuilt) return;
     this._rootBuilt = true;
-    this.shadowRoot.innerHTML = `<style>${dialogCSS}</style>${dialogHTML}`;
+    // 组件 HTML 先入 DOM；基线 + 组件 CSS 由 adoptBase 统一注入（现代双 adopted 数组顺序 /
+    // 降级双 <style> DOM 顺序），保证基线在前、组件在后，同特异性组件覆盖基线。
+    // S2 实测 adopted 会反压 tree <style>，故组件 CSS 也走 adopted（任务书 L117 fallback）。
+    this.shadowRoot.innerHTML = dialogHTML;
+    adoptBase(this.shadowRoot, dialogCSS);
     this._mask = this.shadowRoot.querySelector('.mask');
     this._title = this.shadowRoot.querySelector('#dlgTitle');
     this._message = this.shadowRoot.querySelector('#dlgMessage');

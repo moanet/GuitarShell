@@ -118,19 +118,46 @@ if (typeof CSSStyleSheet !== 'undefined') {
 
 const adopted = new WeakSet();
 
-// 把基线挂到指定 shadowRoot：优先 adoptedStyleSheets（基线在前），否则在 shadow 最前注入 <style>。
-// 幂等：同一 shadowRoot 只注入一次，避免重复 adopt / prepend。
-export function adoptBase(shadowRoot) {
+// 把基线（+ 可选的组件自身 CSS）挂到指定 shadowRoot。
+// 实测（Edge 158 / Chromium）：adoptedStyleSheets 同特异性时会反压 shadow 内的 <style>，
+// 因此组件 CSS 也必须走 adopted，统一用数组顺序控制层叠：[baseSheet, componentSheet]，
+// 基线在前、组件在后，同特异性时组件覆盖基线（任务书 S2 层叠断言 / L117 fallback）。
+// 老 WebView 降级：基线与组件各注入一个 <style>，DOM 顺序为 基线 → 组件 → HTML，组件在后胜出。
+// 幂等：同一 shadowRoot 只注入一次。调用方应先设置好 shadowRoot.innerHTML（纯 HTML），再调用本函数。
+export function adoptBase(shadowRoot, componentCSS = '') {
   if (!shadowRoot || adopted.has(shadowRoot)) return;
+
   if (baseSheet && 'adoptedStyleSheets' in shadowRoot) {
+    const sheets = [baseSheet];
+    if (componentCSS) {
+      try {
+        const componentSheet = new CSSStyleSheet();
+        componentSheet.replaceSync(componentCSS);
+        sheets.push(componentSheet);
+      } catch {
+        // 组件 sheet 构造失败时退回 tree <style>（理论上不应发生，CSS 为自有合法文本）
+        const fallback = document.createElement('style');
+        fallback.setAttribute('data-component-sheet', '');
+        fallback.textContent = componentCSS;
+        shadowRoot.appendChild(fallback);
+      }
+    }
     const existing = Array.from(shadowRoot.adoptedStyleSheets || []);
-    shadowRoot.adoptedStyleSheets = [baseSheet, ...existing];
+    shadowRoot.adoptedStyleSheets = [...sheets, ...existing];
     adopted.add(shadowRoot);
     return;
   }
-  const style = document.createElement('style');
-  style.setAttribute('data-base-sheet', '');
-  style.textContent = BASE_CSS_TEXT;
-  shadowRoot.prepend(style);
+
+  // 降级路径：先放组件 <style>，再 prepend 基线 <style>，使 DOM 顺序为 基线 → 组件 → HTML。
+  if (componentCSS) {
+    const componentStyle = document.createElement('style');
+    componentStyle.setAttribute('data-component-sheet', '');
+    componentStyle.textContent = componentCSS;
+    shadowRoot.prepend(componentStyle);
+  }
+  const baseStyle = document.createElement('style');
+  baseStyle.setAttribute('data-base-sheet', '');
+  baseStyle.textContent = BASE_CSS_TEXT;
+  shadowRoot.prepend(baseStyle);
   adopted.add(shadowRoot);
 }
