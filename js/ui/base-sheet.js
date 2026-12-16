@@ -44,6 +44,7 @@ textarea, select, [contenteditable="true"] {
   color: var(--txt);
   background: var(--surface-raised);
   border: 1px solid var(--line-strong);
+  outline: none; /* D2-1：文本输入不叠 outline 外环，焦点由下方 :focus 边框 primary 承担 */
   box-sizing: border-box;
 }
 textarea, [contenteditable="true"] { height: auto; }
@@ -94,10 +95,10 @@ a:focus-visible,
   outline-offset: 2px;
 }
 
-/* === 6. 滚动条（D7）：复制主文档 layout.css 母本，shadow 内对齐 === */
-* { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 999px; }
+/* === 6. 滚动条（D7，S5.5 真机反馈 8px 偏粗→6px、滑块半透明）：与主文档 layout.css 母本同步 === */
+* { scrollbar-width: thin; scrollbar-color: rgba(var(--scroll-rgb), .55) transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb { background: rgba(var(--scroll-rgb), .55); border-radius: 999px; }
 *::-webkit-scrollbar-track { background: transparent; }
 
 /* === 7. 安全区工具类（D8）：仅补 env 增量，不统一各组件基础 padding === */

@@ -135,9 +135,7 @@ const metronomeCSS = `
   .settings-sub { margin-top:3px; font-size:11px; line-height:1.3; color:var(--muted); }
   .settings-done:focus-visible { outline:2px solid var(--accent) !important; outline-offset:2px !important; }
   .settings-panel button:focus-visible,
-  .settings-panel .switch:focus-visible,
-  .settings-panel input:focus-visible,
-  .settings-panel select:focus-visible { outline:2px solid var(--accent) !important; outline-offset:2px !important; }
+  .settings-panel .switch:focus-visible { outline:2px solid var(--accent) !important; outline-offset:2px !important; }
   .settings-content { flex:1 1 auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; -webkit-overflow-scrolling:touch; padding:16px; display:flex; flex-direction:column; gap:12px; }
   .settings-footer { flex:0 0 auto; padding:12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top:1px solid var(--line); background:var(--bg1); }
   .settings-done {

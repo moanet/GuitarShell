@@ -9,7 +9,9 @@ const APP_VERSION = '0.3.9';
 //     样式资源内容变更，升一档刷新 r5 缓存；发版随版本自然重建。
 // r7：S5 七组件（share-bg-crop/share-preview/practice-log/settings/metronome/tuner/sheet-reader）
 //     迁移 base-sheet 基线，组件样式资源内容变更，升一档刷新 r6 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r7';
+// r8：S5.5 真机反馈补丁（metronome 输入框/select 焦点去外环、全局滚动条统一 6px 半透明），
+//     base-sheet/layout.css/metronome 样式资源内容变更，升一档刷新 r7 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r8';
 
 const ASSETS_TO_CACHE = [
   './',

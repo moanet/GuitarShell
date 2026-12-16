@@ -41,6 +41,7 @@
   --line-strong: #4E4536;
   --line-warm: #8C6B3D;
   --scroll: #8C6B3D;
+  --scroll-rgb: 140, 107, 61;
 
   --primary: #D29C56;
   --secondary: #F6EFE1;
@@ -155,6 +156,7 @@ html[data-theme="light"] {
   --line-strong: #CFC7B5;
   --line-warm: #C06A2E;
   --scroll: #C06A2E;
+  --scroll-rgb: 192, 106, 46;
 
   --primary: #A83F16;
   --secondary: #2B2722;
@@ -387,10 +389,10 @@ body.reader-immersive .app-tabbar { display: none; }
   background: rgba(var(--bg1-rgb), 0.45);
 }
 
-/* 滚动条跟随当前主题色板 */
-* { scrollbar-width: thin; scrollbar-color: var(--scroll) transparent; }
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-thumb { background: var(--scroll); border-radius: 999px; }
+/* 滚动条跟随当前主题色板（S5.5：真机反馈 8px 偏粗→6px，滑块半透明；与 base-sheet 同步） */
+* { scrollbar-width: thin; scrollbar-color: rgba(var(--scroll-rgb), .55) transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb { background: rgba(var(--scroll-rgb), .55); border-radius: 999px; }
 *::-webkit-scrollbar-track { background: transparent; }
 
 button:focus, button:focus-visible {
@@ -398,7 +400,9 @@ button:focus, button:focus-visible {
 }
 button { -webkit-tap-highlight-color: transparent; }
 html, body, * { -webkit-tap-highlight-color: transparent; }
-input:focus-visible, select:focus-visible {
-  outline: 2px solid rgba(var(--accent-rgb), 0.55);
-  outline-offset: 2px;
+/* D2-1（阶段三 S5.5 对齐）：文本输入焦点不叠 outline 外环，统一由边框 primary 承担；
+   Shadow 组件内由 js/ui/base-sheet.js 兜底，此处约束主文档 light DOM（当前无表单控件，留作口径）。 */
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--primary);
 }
