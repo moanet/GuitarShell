@@ -2,6 +2,7 @@ import { dbService } from '../services/storage/db.js';
 import { showConfirm } from './app-dialog.js';
 import { getTodayPracticeSummary } from '../services/share/share-card.js';
 import { icon } from '../services/ui/icons.js';
+import { adoptBase } from '../ui/base-sheet.js';
 
 // 练习内容名称可能来自备份恢复（他人数据），进 innerHTML 前必须转义
 const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
@@ -9,10 +10,10 @@ const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
 }[ch]));
 
 const logCSS = `
-  :host { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  input, textarea, select, [contenteditable="true"] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-  button, label, input, select { outline: none !important; -webkit-tap-highlight-color: transparent !important; }
-  :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg0); color: var(--txt); overflow: hidden; font-family: -apple-system, sans-serif; }
+  /* :host 字体栈（D1 补全中文栈）/color/user-select/tap-highlight/box-sizing 与表单恢复由 base-sheet 基线提供；
+     主 Tab 保留 var(--bg0) 背景与全屏 flex 布局（D1 不统一背景）；删除全局 outline:none!important（D6-3，焦点环交基线，
+     连带恢复 .heat-cell.selected/.today 被旧 !important 压制的状态轮廓） */
+  :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg0); overflow: hidden; }
   .stats-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; margin: 10px 4px 0; padding: 10px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
   .stats-line .stat-val { font-size: 14px; font-weight: 700; color: var(--accent-text); }
   .stats-line .stats-sep { color: var(--muted-soft); margin: 0 3px; }
@@ -146,7 +147,7 @@ const logCSS = `
   .heat-cell { box-sizing: border-box; width: 100%; aspect-ratio: 1; border-radius: 8px; background: var(--bg1); border: 1px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--muted); }
   .heat-cell[type="button"] { padding: 0; font: inherit; font-size: 11px; font-weight: 600; cursor: pointer; -webkit-appearance: none; appearance: none; }
   .heat-cell[type="button"]:active { transform: scale(.96); }
-  .heat-cell[type="button"]:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+  .heat-cell[type="button"]:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
   .heat-cell.selected { outline: 2px solid var(--accent); outline-offset: 1px; }
   .heat-cell.l1, .heat-key.l1 { background: rgba(var(--primary-rgb), .22); border-color: transparent; color: var(--txt); }
   .heat-cell.l2, .heat-key.l2 { background: rgba(var(--primary-rgb), .40); border-color: transparent; color: var(--txt); }
@@ -256,7 +257,10 @@ class GuitarPracticeLog extends HTMLElement {
   }
 
   connectedCallback() {
-    this.shadowRoot.innerHTML = `<style>${logCSS}</style>${logHTML}`;
+    // 纯 HTML 先入 DOM；基线 + 组件 CSS 由 adoptBase 统一注入（现代双 adopted 数组 / 降级双 <style>），
+    // 必须在 innerHTML 之后调用（降级 prepend 的基线才不会被覆盖），对齐 app-dialog S2 范式。
+    this.shadowRoot.innerHTML = logHTML;
+    adoptBase(this.shadowRoot, logCSS);
     this.initLogic();
 
     // 核心：监听来自其他组件（如看谱器）的更新广播
