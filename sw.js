@@ -1,9 +1,11 @@
 // 改版本时两处同步：这里 + js/services/app/version.js（SW 是 classic script，无法 import）
 const APP_VERSION = '0.3.9';
 // r3：0.2.0 服务层按功能域拆分，旧缓存路径全部失效，强制重建。
-// r4：阶段三 base-sheet 新增共享基线并自 S2 起接入组件；dev 不 bump APP_VERSION，
-//     升后缀强制清旧缓存，避免 cache-first 喂旧组件（TASK.md §8 避坑指南 1）；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r4';
+// r4：阶段三 base-sheet 新增共享基线并注册进缓存清单（dev 不 bump APP_VERSION，
+//     升后缀强制清旧缓存，TASK.md §8 避坑指南 1）。
+// r5：S2 app-dialog 接入 base-sheet（双 adopted 层叠），组件资源内容变更，再升一档刷新 r4 缓存；
+//     发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r5';
 
 const ASSETS_TO_CACHE = [
   './',
