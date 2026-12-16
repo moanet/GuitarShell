@@ -30,3 +30,69 @@ jobs:
 
       - name: Compile browser regression scripts
         run: python -m compileall -q tests/browser
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install websocket-client
+        run: python -m pip install --quiet websocket-client
+
+      - name: Install Noto CJK fonts
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+
+      - name: Locate Chromium
+        run: |
+          found=""
+          for b in google-chrome google-chrome-stable chromium chromium-browser; do
+            if command -v "$b" >/dev/null 2>&1; then
+              found="$(command -v "$b")"
+              echo "GS_BROWSER=$found" >> "$GITHUB_ENV"
+              echo "Found browser: $found"
+              "$found" --version
+              break
+            fi
+          done
+          if [ -z "$found" ]; then
+            echo "::error::未找到 Chromium/Chrome（ubuntu-latest 应预装 google-chrome）"
+            exit 1
+          fi
+
+      - name: Run browser smoke (gs_028 / gs_030 / gs_032)
+        run: |
+          set +e
+          set +o pipefail
+          mkdir -p browser-logs/shots
+          overall=0
+          for s in gs_028 gs_030 gs_032; do
+            echo "==================== $s ===================="
+            GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python "tests/browser/$s.py" 2>&1 | tee "browser-logs/$s.log"
+            code=${PIPESTATUS[0]}
+            echo "$s exit=$code"
+            echo "$code" > "browser-logs/$s.exit"
+            if [ "$code" -eq 2 ]; then
+              echo "::warning::$s 退出码 2：缺少 websocket-client（环境依赖问题，非断言失败）"
+            fi
+            if [ "$code" -ne 0 ]; then overall=1; fi
+          done
+          shopt -s nullglob
+          cp /tmp/gs_028_*.png /tmp/gs_030_*.png browser-logs/shots/ 2>/dev/null || true
+          echo "overall=$overall"
+          exit "$overall"
+
+      - name: Upload browser smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-smoke-logs
+          path: browser-logs/
+          if-no-files-found: warn
