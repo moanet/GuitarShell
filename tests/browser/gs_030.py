@@ -74,7 +74,7 @@ def start_server():
 
 class CDP:
     def __init__(self, url):
-        self.ws = create_connection(url, timeout=180)
+        self.ws = create_connection(url, timeout=180, suppress_origin=True)
         self.n = 0
 
     def cmd(self, method, params=None):
