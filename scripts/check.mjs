@@ -142,6 +142,206 @@ for (const [rel, selector] of gpLiteSolidControls) {
     fail(`${selector}（${rel}）不应画可见 solid 边框`);
   }
 }
+
+// ==========================================
+// 阶段三 S3：样式分层门禁（规则 1 色值 / 规则 2 基线重复）
+// S3 只告警、不阻断存量；S4 规则 1 清零后把 STYLE_COLORS_STRICT 置 true，
+// S6 规则 2 阈值 0 时把 STYLE_BASE_DUP_STRICT 置 true（命中即 fail，走末尾统一退出码）。
+// 规则 1：只抽组件 `const xxxCSS = `...`` 模板文本（不整文件扫，避免误报 canvas 绘制色）；
+//         报 hex 与非白名单 rgb/rgba，白名单仅 rgba(var(--*-rgb), a)；
+//         豁免 share-preview / share-bg-crop（D9 导出画布固定色）；不扫 CSS 注释（注释不渲染），
+//         排除 ${} 插值与 url(#...) fragment。
+// 规则 2：组件 CSS 内以 input/select/textarea/button/[contenteditable 起头的裸元素规则即重复基线；
+//         规则上方紧邻的 `/* base-override: 原因 */` 注释豁免该条（S5 有意偏离）。
+// ==========================================
+const STYLE_COLORS_STRICT = false;
+const STYLE_BASE_DUP_STRICT = false;
+const COLOR_EXEMPT_FILES = new Set(['share-preview.js', 'share-bg-crop.js']);
+
+function lineOfIndex(src, idx) {
+  let n = 1;
+  for (let i = 0; i < idx; i++) if (src.charCodeAt(i) === 10) n++;
+  return n;
+}
+function keepLength(text, re) {
+  return text.replace(re, (m) => ' '.repeat(m.length));
+}
+function stripCssComments(text) {
+  return keepLength(text, /\/\*[\s\S]*?\*\//g);
+}
+function stripInterpolations(text) {
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    if (text[i] === '$' && text[i + 1] === '{') {
+      let depth = 1;
+      let j = i + 2;
+      while (j < text.length && depth > 0) {
+        if (text[j] === '{') depth++;
+        else if (text[j] === '}') depth--;
+        j++;
+      }
+      out += ' '.repeat(j - i);
+      i = j;
+    } else {
+      out += text[i];
+      i++;
+    }
+  }
+  return out;
+}
+function stripUrlFragment(text) {
+  return keepLength(text, /url\(\s*#[\w-]+\s*\)/g);
+}
+function extractCssConstants(src) {
+  const re = /const\s+([A-Za-z_$][\w$]*CSS)\s*=\s*`/g;
+  const out = [];
+  let m;
+  while ((m = re.exec(src))) {
+    const contentStart = m.index + m[0].length;
+    let i = contentStart;
+    while (i < src.length) {
+      if (src[i] === '\\') { i += 2; continue; }
+      if (src[i] === '`') break;
+      i++;
+    }
+    out.push({ name: m[1], css: src.slice(contentStart, i), contentStart });
+    re.lastIndex = i + 1;
+  }
+  return out;
+}
+const RGB_VAR_RE = /^var\(\s*--[A-Za-z0-9-]+-rgb\s*\)(?:\s*,|$)/;
+function scanColorViolations(css) {
+  const clean = stripUrlFragment(stripInterpolations(stripCssComments(css)));
+  const hits = [];
+  for (const m of clean.matchAll(/#[0-9a-fA-F]{3,8}\b/g)) {
+    hits.push({ kind: 'hex', value: m[0], rel: m.index });
+  }
+  // rgba?() 内含嵌套 var(...)，须按括号配对取完整参数，不能用 [^)]*
+  const fnRe = /rgba?\s*\(/g;
+  let fm;
+  while ((fm = fnRe.exec(clean))) {
+    const open = fm.index + fm[0].length - 1;
+    let depth = 1;
+    let j = open + 1;
+    while (j < clean.length && depth > 0) {
+      if (clean[j] === '(') depth++;
+      else if (clean[j] === ')') depth--;
+      if (depth === 0) break;
+      j++;
+    }
+    const close = j;
+    const args = clean.slice(open + 1, close);
+    if (RGB_VAR_RE.test(args.trim())) { fnRe.lastIndex = close + 1; continue; }
+    hits.push({ kind: 'rgba', value: clean.slice(fm.index, close + 1).replace(/\s+/g, ' ').trim(), rel: fm.index });
+    fnRe.lastIndex = close + 1;
+  }
+  return hits;
+}
+const BASE_TARGET_RE = /^(input|select|textarea|button|\[contenteditable\b)/;
+function scanBaselineDuplicates(css) {
+  const hits = [];
+  const n = css.length;
+  let i = 0;
+  let lastBoundary = -1;
+  while (i < n) {
+    const ch = css[i];
+    if (ch === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      i = end === -1 ? n : end + 2;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const q = ch;
+      i++;
+      while (i < n && css[i] !== q) { if (css[i] === '\\') i++; i++; }
+      i++;
+      continue;
+    }
+    if (ch === '{') {
+      const headRaw = css.slice(lastBoundary + 1, i);
+      const comments = [...headRaw.matchAll(/\/\*([\s\S]*?)\*\//g)].map((x) => x[1]);
+      const override = comments.some((c) => /base-override/.test(c));
+      const headText = headRaw.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim();
+      if (headText && !headText.startsWith('@') && BASE_TARGET_RE.test(headText)) {
+        const firstNonSpace = headRaw.replace(/\/\*[\s\S]*?\*\//g, ' ').match(/\S/);
+        const selRel = firstNonSpace ? lastBoundary + 1 + firstNonSpace.index : i;
+        hits.push({ selector: headText.slice(0, 100), selRel, override });
+      }
+      lastBoundary = i;
+      i++;
+      continue;
+    }
+    if (ch === '}' || ch === ';') { lastBoundary = i; i++; continue; }
+    i++;
+  }
+  return hits;
+}
+
+const colorReports = [];
+const dupReports = [];
+let colorTotal = 0;
+let dupTotal = 0;
+let dupExemptTotal = 0;
+for (const rel of jsFiles) {
+  if (!rel.startsWith('js/components/')) continue;
+  const src = read(rel);
+  const consts = extractCssConstants(src);
+  if (!consts.length) continue;
+  const fileBase = rel.split('/').pop();
+  const colorExempt = COLOR_EXEMPT_FILES.has(fileBase);
+  for (const c of consts) {
+    if (!colorExempt) {
+      const items = scanColorViolations(c.css).map((it) => ({
+        ...it,
+        line: lineOfIndex(src, c.contentStart + it.rel)
+      }));
+      if (items.length) {
+        colorTotal += items.length;
+        colorReports.push({ rel, name: c.name, items });
+        for (const it of items) {
+          if (STYLE_COLORS_STRICT) fail(`规则1 硬编码色值 ${rel}:${it.line} ${it.value}（${c.name}）`);
+        }
+      }
+    }
+    const dups = scanBaselineDuplicates(c.css).map((d) => ({
+      ...d,
+      line: lineOfIndex(src, c.contentStart + d.selRel)
+    }));
+    if (dups.length) {
+      const active = dups.filter((d) => !d.override);
+      const exempt = dups.filter((d) => d.override);
+      dupTotal += active.length;
+      dupExemptTotal += exempt.length;
+      dupReports.push({ rel, name: c.name, active, exempt });
+      for (const d of active) {
+        if (STYLE_BASE_DUP_STRICT) fail(`规则2 基线重复 ${rel}:${d.line} ${d.selector}（${c.name}）`);
+      }
+    }
+  }
+}
+
+console.log('── 样式分层门禁（阶段三 S3 告警模式，不阻断；S4/S6 转硬失败）──');
+if (colorReports.length) {
+  console.log(`规则1 硬编码色值：App 内 ${colorTotal} 处（share-preview/share-bg-crop 豁免；不扫 CSS 注释）`);
+  for (const r of colorReports) {
+    console.log(`  ${r.rel} [${r.name}] 硬编码 ${r.items.length} 处：`);
+    for (const it of r.items) console.log(`    L${it.line}  ${it.value}`);
+  }
+} else {
+  console.log('规则1 硬编码色值：0 处（App 内非豁免文件）');
+}
+if (dupReports.length) {
+  console.log(`规则2 基线重复：剩余 ${dupTotal} 条，base-override 豁免 ${dupExemptTotal} 条（S6 阈值 0 阻断）`);
+  for (const r of dupReports) {
+    console.log(`  ${r.rel} [${r.name}] 剩余基线 ${r.active.length} 条${r.exempt.length ? `，豁免 ${r.exempt.length} 条` : ''}：`);
+    for (const d of r.active) console.log(`    L${d.line}  ${d.selector} {`);
+    for (const d of r.exempt) console.log(`    L${d.line}  [base-override 豁免] ${d.selector} {`);
+  }
+} else {
+  console.log('规则2 基线重复：0 条');
+}
+
 if (failures.length) {
   console.error('检查失败：');
   failures.forEach((msg) => console.error(`- ${msg}`));
@@ -149,3 +349,4 @@ if (failures.length) {
 }
 
 console.log(`检查通过：v${displayVersion}，${jsFiles.length} 个 JS 文件，SW 缓存与版本一致。`);
+console.log(`样式门禁（S3 告警模式）：规则1 硬编码色值 ${colorTotal} 处；规则2 剩余基线 ${dupTotal} 条、base-override 豁免 ${dupExemptTotal} 条。`);
