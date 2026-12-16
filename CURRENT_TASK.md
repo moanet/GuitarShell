@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.9-dev-style-base-sheet
 
-- **状态**：阶段三「Shadow DOM 样式基线层抽取（base-sheet）」**已立项**（2026-12-16 用户拍板为下一阶段，先于阶段四播放页专项）；**S0–S5 已完成并经用户本人真机验收通过（2026-12-16，S2 app-dialog 与 S5 七组件同包）；S5.5 真机反馈基线补丁（输入框焦点去外环、滚动条统一 6px）代码与 CDP 已完成（`905d511`，sw r8）、待用户真机复验，S6 待 S5.5 真机通过后开工**——S0 裁决 19 项已冻结，S1 基线模块、S2 app-dialog 样板、S3 门禁、S4 色值清零、S5 七组件迁移均已推 dev（详见任务表与执行记录）。本档由本地预制书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（2026-12-15 评审版）启用，已按 v0.3.9 核对漂移（见「技术落点·漂移核对」）。
+- **状态**：阶段三「Shadow DOM 样式基线层抽取（base-sheet）」**已立项**（2026-12-16 用户拍板为下一阶段，先于阶段四播放页专项）；**S0–S5 已完成并经用户本人真机验收通过（2026-12-16，S2 app-dialog 与 S5 七组件同包）；S5.5 真机反馈基线补丁：①输入框焦点去外环已真机通过；②滚动条经真机二次反馈由 6px 再收细至 4px（代码 `ba537ac`、sw r9，gp-lite 产物同步 `4613108`），待用户真机复验，S6 待 S5.5 全部真机通过后开工**——S0 裁决 19 项已冻结，S1 基线模块、S2 app-dialog 样板、S3 门禁、S4 色值清零、S5 七组件迁移均已推 dev（详见任务表与执行记录）。本档由本地预制书 `docs/dev/CURRENT_TASK-0.3.8-dev-style-base-sheet.md`（2026-12-15 评审版）启用，已按 v0.3.9 核对漂移（见「技术落点·漂移核对」）。
 - **目标版本**：随 dev 累积进下一稳定版，默认末位 +1 为 **0.3.10**（进入 `0.4.x` 需单独决定，构建前锁定、不预占）；验收前不 bump 四处版本字段，dev 包仍为 `0.3.9-dev.<时间戳>` / code 160（VERSIONING.md §2.1/§3）。
 - **基线**：当前已发布稳定版 `0.3.9` / `versionCode 160`（2026-12-15，tag `v0.3.9`）。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md](docs/archive/0.3.X/CURRENT_TASK-0.3.8-dev-stage2-appearance.md)（阶段二 2a–2d/2c，已随 0.3.9 发布）；阶段一 1a–1e 见同目录 `CURRENT_TASK-0.3.8-dev-stage1-ux-quickfix.md`。
@@ -22,7 +22,7 @@
 | S3 | `check` 加样式两规则（先告警，不阻断存量） | P0 | 色值与基线重复可被门禁发现 | `npm run check` 输出规则 1/2 报告；规则 1 豁免分享两文件、规则 2 识别 `base-override`；S3 阶段存量只报告不失败 | 已完成（`d0e7dbc`） |
 | S4 | 清零 App 内硬编码色值（分享两文件豁免） | P1 | App 内颜色只来自 token | 规则 1 对 App 内组件硬失败通过；分享两文件按专用固定 token / 固定色处理并在 S0 表注明；CDP 前后色值一致 | 已完成（`3b7fe7e`，sw `e1c4003`） |
 | S5 | 逐组件迁移（七个，分享两组件按豁免口径） | P1 | 各组件删净重复基线 | 每组件规则 2 计数归零（`base-override` 豁免除外）；视觉零回归（S0 预期变化除外）；每组件单独提交 | 已完成（真机通过，七组件 `ad71784`→`9f88c70`，sw `9582204`） |
-| S5.5 | 真机反馈基线补丁：输入框焦点去外环 + 滚动条统一 6px | P1 | 修 S5 真机发现的两处基线缺陷（①③） | 节拍器设置内 input/select 聚焦仅边框 primary 高亮、无外圈套边（base-sheet 兜底 outline:none）；shadow 与主文档滚动条统一 6px + 半透明滑块，深浅主题一致 | 代码/CDP 完成待真机（`905d511`） |
+| S5.5 | 真机反馈基线补丁：输入框焦点去外环 + 滚动条收细至 4px | P1 | 修 S5 真机发现的两处基线缺陷（①③） | 节拍器设置内 input/select 聚焦仅边框 primary 高亮、无外圈套边（base-sheet 兜底 outline:none）；shadow 与主文档滚动条统一 4px + 半透明滑块（仅位置指示、无拖拽），深浅主题一致 | ①真机通过；②4px 待真机（`ba537ac`） |
 | S6 | 规范补节 + 收口 | P1 | 分层归属成文，规则 2 转硬失败 | 本机 UI_DESIGN_SPEC 含「样式分层归属」；规则 2 阈值 0 阻断（豁免就位）；`npm run check` 全绿；CHANGELOG 同批补齐 | 待开工 |
 
 > 规则：一行一个可独立验收任务；「验收」列只写可观察现象 / 关键断言，完整落点、CDP 断言、对比度、截图与排查过程放表后「技术落点 / 验收口径 / 执行记录」。原初稿 S1–S6 编号保留，新增 S0 为立项前置；原 S3「三项规则」中的规则 3（全仓字号 / 圆角 / 间距体检）已按用户拍板移出，S3 只留规则 1/2。
@@ -163,7 +163,7 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0–S5 已完成并真机通过（2026-12-16）；S5.5 代码/CDP 完成待真机（`905d511`）；S6 待 S5.5 真机通过后开工。
+> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。S0–S5 已完成并真机通过（2026-12-16）；S5.5 ①焦点外环真机通过、②滚动条 4px 待真机（`ba537ac`）；S6 待 S5.5 全部真机通过后开工。
 
 ```markdown
 ### S<ID> <任务名>（`<提交 hash>`）
@@ -202,10 +202,11 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 - **真机验收（待用户本人，助手 CDP/截图/ADB 不算）**：dev 包 `dist/dev/GuitarShell-dev-20261216-1555-9582204.apk`（versionName `0.3.9-dev.20261216-1555` / code 160，HEAD `9582204` 无 dirty）。深浅两主题重点：四主 Tab + 全局设置抽屉、app-dialog 确认弹窗、练习记录表单/热力图/底部提交钮、节拍器底弹设置（旋钮大数字/节奏名输入/开关）、调音器双弹层（开关尺寸/自定义名称紧凑输入/A4 校准卡）、阅读器三弹层（动作表/模态/书签遮罩、modal-inp 圆角与勾选框、书签 × 热区）、分享卡预览与背景裁剪导出图；另看键盘焦点环、按钮按压、弹层顶圆角、遮罩深浅主题观感、shadow 滚动条、安全区；控制台无 `CSSStyleSheet`/`adoptedStyleSheets` 报错。验收通过前 dev 保持 0.3.9 不 bump、不推 main、不发版。
 - **真机反馈（2026-12-16，用户本人）**：③ 浅色主题遮罩变淡转中性观感「无感，可以」（D4-2 预期变化真机通过）；① D8-2 practice-log 底部提交钮安全区、② sheet-reader `.loading` 遮罩两项用户未定位到具体位置，授权按助手建议——经 CDP 布局分析 `.btn-submit` 位于可折叠表单卡片内、非贴底固定栏（不贴屏幕底，全局底栏已占位），**决定不补 safe-area、维持现状**；`.loading`（.7）为加载功能状态遮罩、非弹层 backdrop（不在 D4-2 枚举的 .56–.82），**决定保留 .7、不并入 `var(--mask)`**。两项均无代码改动。**2026-12-16 用户确认「这次改动的都可以通过了，S5 转已完成」**（S2 app-dialog 同包一并通过）；同时真机新发现 3 个问题：① 节拍器设置内几乎所有输入框聚焦时，边框 primary 高亮外另套一圈更大的 accent 高亮——根因 metronome.js L139-140 私有 `.settings-panel input/select:focus-visible{outline:2px accent!important;offset:2}` 违反 D2-1（文本输入应只留边框），`!important` 还压过各输入框私有 `outline:none`，属 S5 漏删残留（headless 无真实焦点、`:focus-visible` 不匹配，CDP 未抓到）；② 节拍器设置-音频跟练与测速的「预节拍（小节）」「预节拍模式」仍是原生 `<select>` 系统弹窗（全 App 仅这 2 个，属交互改造、非样式回归）；③ 滚动条偏粗（阅读器/乐谱/节拍器设置/节奏型/记录等；base-sheet 与 layout.css 两处母本均 8px，真机观感粗且滑块用实色棕/橙偏重）。处置（用户已拍板）：①③ 纳入 **S5.5 基线补丁**——删 metronome 输入框/下拉外环（保留 button/.switch 环）、base-sheet 表单基线补 `outline:none` 兜底、layout.css L401-404 按 D2-1 对齐（该全局规则当前无 light DOM 表单命中，属口径对齐）；滚动条两处母本 8→6px、thumb 改 `rgba(var(--scroll-rgb),.55)` 并在两主题新增 `--scroll-rgb`（不改现有 `--scroll` 值）。② 排 **S6 收口后单独立项**：在 metronome 内做轻量应用内选项 sheet（复用 tuner `note-picker` 的 mask+底部 sheet 模式，不抽通用组件），单独打包真机验。
 
-### S5.5 真机反馈基线补丁（`905d511`，sw r8；CDP 已过·待真机）
-- 关键断言：① 删 metronome `.settings-panel input/select:focus-visible` 外环（保留 button/.switch 环），base-sheet 表单基线补 `outline:none`、`:focus` 边框 primary 声明在位；③ base-sheet 与 layout.css 双母本滚动条 8→6px、thumb/scrollbar-color 改 `rgba(var(--scroll-rgb),.55)`，两主题新增 `--scroll-rgb`（深 140,107,61 / 浅 192,106,46，不动原 `--scroll` 值）。专项 CDP 深浅各 20 项全 PASS（focus emulation 下部分控件实测聚焦边框 primary、outline none；滚动条 computed 6px + 半透明色）；`npm run check` 绿（规则1 0、规则2 剩余 0/豁免 4、SW 一致），`npm run regress:ui` 深浅×360/320 四 Tab+三弹层 0 failure/0 runtime-error。
-- 异常：headless `hasFocus=false` 致真实 `:focus` 不匹配，脚本开 `Emulation.setFocusEmulationEnabled` 后部分控件可实测聚焦边框，其余以 CSSOM 规则 + 非伪类 computed 兜底，真实聚焦观感留真机；首版脚本正则在注入模板字符串中被吞反斜杠误报，改字符串 split 解析后通过（脚本留 TEMP 不入库）。
-- 待真机：新 dev 包待构建交付；重点节拍器设置各输入框聚焦只剩边框 primary、无外圈，阅读器/乐谱/节拍器设置/节奏型/记录滚动条变细且滑块更淡（深浅各一次）。②预节拍原生 select 系统弹窗不属本补丁，排 S6 后专项。
+### S5.5 真机反馈基线补丁（代码 `905d511`→`ba537ac`，sw r8→r9，gp-lite 产物 `4613108`；CDP 已过·①真机通过）
+- 关键断言：① 删 metronome `.settings-panel input/select:focus-visible` 外环（保留 button/.switch 环），base-sheet 表单基线补 `outline:none`、`:focus` 边框 primary 在位；③ base-sheet 与 layout.css 双母本滚动条最终 **4px**（8→6→4，真机二次反馈 6px 仍偏粗；用户说明滚动条当前仅位置指示、不支持拖动，可做细），thumb/scrollbar-color 为 `rgba(var(--scroll-rgb),.55)`，两主题 `--scroll-rgb`（深 140,107,61 / 浅 192,106,46，不动原 `--scroll`）。首轮专项 CDP 深浅各 20 项 + 4px 复核 deep 20 项全 PASS；`npm run check` 绿（规则1 0、规则2 剩余 0/豁免 4、SW 一致），首轮 `regress:ui` 深浅×360/320 四 Tab+三弹层 0 failure/0 异常，gp-lite 253/253。
+- 真机反馈（2026-12-16，用户本人）：① 聚焦外环「没问题了」，通过；② 滚动条 6px 仍偏粗，「反正目前还没有拖动功能，只是指示位置的功能」，遂再收细至 4px（`ba537ac`，sw r9）；`build:gp-lite` 重新生成 player.html 同步 `--scroll-rgb` token（`4613108`，该页滚动条仅 `.meta` 横向隐藏、不消费此变量，无视觉变化）。
+- 异常：headless `hasFocus=false` 致真实 `:focus` 不匹配，脚本开 `Emulation.setFocusEmulationEnabled` 后部分控件可实测聚焦边框，其余以 CSSOM + 非伪类 computed 兜底；首版脚本正则在注入模板字符串被吞反斜杠误报，改 split 解析后通过（TEMP 脚本不入库）。
+- 待真机：4px dev 包待装机复验滚动条（深浅各一次）。②预节拍原生 select 系统弹窗不属本补丁，排 S6 后专项。
 
 ## 已定口径
 
@@ -277,7 +278,7 @@ S2 已先迁 `app-dialog`（样板）；S5 迁其余七个，按当前 CSS 常�
 ### 2026-12-16 S5.5 真机反馈修订（D2-1 补漏 / D7 数值回调；与旧条目冲突以本条为准）
 
 - **D2-1 补漏（焦点外环）**：S5 迁移时 metronome 私有 `.settings-panel button/.switch/input/select:focus-visible{outline:2px accent!important;offset:2}` 中 input/select 两个选择器漏删，真机触摸文本框时 `:focus-visible` 匹配、`!important` 压过各输入框私有 `outline:none`，表现为边框外另套一圈 accent 外环（headless 无真实焦点未抓到）。S5.5 删 input/select 选择器（button/.switch 环保留），base-sheet 表单基线补 `outline:none` 兜底；`css/layout.css` 原全局 `input/select:focus-visible{outline:2px rgba(var(--accent-rgb),.55);offset:2}` 同步按 D2-1 改为 `input/select/textarea:focus{outline:none;border-color:var(--primary)}`（该全局规则当前无 light DOM 表单命中，属口径对齐）。
-- **D7 数值回调（滚动条 8→6px、滑块半透明）**：真机反馈 8px 偏粗、实色滑块偏重。S5.5 将 base-sheet 与 layout.css 两处母本统一为 `width/height:6px`、`scrollbar-color` 与 thumb 背景改 `rgba(var(--scroll-rgb),.55)`（track 仍 transparent、radius 999）；两主题新增 `--scroll-rgb`（深 `140,107,61`、浅 `192,106,46`），不改原 `--scroll` 色值（守「新增 token 可以、改值不行」）。本条覆盖 D7 原文与「预期视觉变化清单」第 7 条的 8px 口径（终态 6px 半透明）；share-preview `.swatches`、sheet-reader `.tag-bar` 有意隐藏横向滚动条的豁免不变。
+- **D7 数值回调（滚动条 8→6→4px、滑块半透明）**：真机反馈 8px 偏粗、实色滑块偏重，首轮收至 6px；用户真机再反馈 6px 仍偏粗，并说明滚动条当前仅作位置指示、不支持拖动，遂二次收细至 **4px**（`ba537ac`，sw r9）。base-sheet 与 layout.css 两处母本统一为 `width/height:4px`、`scrollbar-color` 与 thumb 背景 `rgba(var(--scroll-rgb),.55)`（track transparent、radius 999）；两主题新增 `--scroll-rgb`（深 `140,107,61`、浅 `192,106,46`），不改原 `--scroll` 色值（守「新增 token 可以、改值不行」）。本条覆盖 D7 原文与「预期视觉变化清单」第 7 条的 8px 口径（终态 4px 半透明）；share-preview `.swatches`、sheet-reader `.tag-bar` 有意隐藏横向滚动条的豁免不变。**若未来滚动条支持拖动，需重新评估加宽热区。**
 
 **预期视觉变化清单（冻结；S2/S5 CDP 单列，不混入回归断言，清单外 computed 差异一律视为回归）**
 
