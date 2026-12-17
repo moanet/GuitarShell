@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.3.10] — 2026-12-17
+
 **新增**
 
 - 持续集成新增自动化测试门禁（纯工程，不改变 App 功能与界面）：`npm test` 统一执行全部 Node 单测（`gp-lite/engine/tests` 与 `tests` 下）；GitHub Actions 在静态检查之外新增 `browser-smoke` 任务，于 Ubuntu 无头 Chrome 以固定 360×900 / 深色串行运行 `gs_028`（记录页存储）、`gs_030`（全局外壳与设置抽屉）、`gs_032`（书架到 GP-lite 跨页）三条关键浏览器冒烟，失败时自动上传三条运行日志与页面截图 artifact，便于直接定位现场。

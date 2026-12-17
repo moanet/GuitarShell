@@ -1,5 +1,5 @@
 // 改版本时两处同步：这里 + js/services/app/version.js（SW 是 classic script，无法 import）
-const APP_VERSION = '0.3.9';
+const APP_VERSION = '0.3.10';
 // r3：0.2.0 服务层按功能域拆分，旧缓存路径全部失效，强制重建。
 // r4：阶段三 base-sheet 新增共享基线并注册进缓存清单（dev 不 bump APP_VERSION，
 //     升后缀强制清旧缓存，TASK.md §8 避坑指南 1）。
