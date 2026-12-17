@@ -194,7 +194,7 @@
 ### 阶段批次与排期（2026-12-17 更新：v0.3.10 已发布，阶段三 / 预节拍 / CI / 发布工具链只读版与 T1–T4 均随版收口；下一候选为阶段四播放页大专项，未立项，可能 v0.4.0；dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0，下一候选）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
-* **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 发布实战（生成 TASK 基线 / CHANGELOG 发布块 / 归档与 git 命令草稿，零写入）；后续再评估是否升级 `--apply`，发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
+* **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 实战，发布后三处防坑已修（`12a1e17` 在 dev 累积、随 0.3.11 进 main：归档已完成判定防空模板覆盖、`git add` 补 `CURRENT_TASK.md`、`--upload-note` 支持文件 / stdin 与反引号转义识别）；`--apply` 按需再评估，发布执行脚本 `release-publish.mjs` 参数化沉淀（P1）留到 0.3.11 发布前。不碰 App / 不发版 / 无真机；规划与 0.3.10 实战复盘见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
 用户自测项（不进助手任务队列）：
 
