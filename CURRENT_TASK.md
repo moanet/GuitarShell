@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.10-dev-player-landscape
 
-- **状态**：**进行中**（2026-12-17 立项）。阶段四「播放页大专项」：横屏双轨适配 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入 chrome 方案。按 **0.3.11 起步、小批迭代**，不预占 0.4.0（进 0.4.x 需用户单独决定）；P0 量化复现先行（浏览器 CDP + 真机一起），P1–P3 分批独立验收。
+- **状态**：**进行中**（2026-12-17 立项）。阶段四「播放页大专项」：横屏双轨适配 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入 chrome 方案。按 **0.3.11 起步、小批迭代**，不预占 0.4.0（进 0.4.x 需用户单独决定）；P0 量化复现已完成（浏览器 + 真机）；**P3 slur 根治已完成并经用户真机 dev 包验收通过（产品提交 `d28a8a0`，全量 256 测试）**；P1 悬浮条、P2 双轨 fit-height 待启动；P4「宽度根治」（原方案三）已登记为独立专项、P3 后做。
 - **基线**：起始稳定版 `0.3.10` / `versionCode 161`（2026-12-17 已发布，tag `v0.3.10`）；立项时 dev HEAD `a3f4677`（含发布工具链 P0 修复 `12a1e17` 与文档同步 `a3f4677`，均未进 main）。**目标版本不预占**：首个稳定快照默认候选 `0.3.11`（末位 +1），构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；若跨多批可能拆 `0.3.11` / `0.3.12`，进 `0.4.x` 单独决定。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md)（T1–T4 书架 / mini 拍号 / 布局 / GP-lite 主题，已随 0.3.10 发布归档）；阶段三 base-sheet / 预节拍 / CI 档同目录。
 - **依据**：[TASK.md](TASK.md) §4、[docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地 ignored，完整规划与原始复现记录）、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)。
@@ -19,10 +19,11 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 横屏高度预算（chrome 完整/折叠、viewer、pair、可滚性）+ 双轨复现截图；slur 复现路径与根因方向；探针仅在 `%TEMP%`、零产品代码改动 | 进行中：浏览器三视口 + 真机 838×358 双轨/单轨几何已量化（见执行记录）；slur 真机未复现，待谱文件/指认 |
+| P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 横屏高度预算（chrome 完整/折叠、viewer、pair、可滚性）+ 双轨复现截图；slur 复现路径与根因方向；探针仅在 `%TEMP%`、零产品代码改动 | 已完成（`d4c0ed5` 浏览器基线、`c5b9b81` 真机复测；slur 根因在 P3 用用户谱定位，见下） |
 | P1 | 横屏 chrome 压缩 + 悬浮控制条 overlay | P1 | 播放中折叠小条脱离文档流悬浮，topbar / meta 联动让位，轻触唤出 | 横屏播放时 `#transport` 不占文档流、viewer 高度增加；悬浮条可播放 / 停止 / 节拍器 / 速度，轻触谱面唤出完整控件；竖屏 360/320、深 / 浅主题、播放 / 暂停 / 结束 / 切谱不回归；dev 包由用户真机验收 | 待启动 |
 | P2 | 双轨 fit-height 适配 + 紧凑纵向度量 | P1 | 整对横屏尽量一屏可读，缩放后播放跟随不错位 | 先在 lab 出横屏对比原型并经用户拍板；`scale=viewerH/pairH` 设可读性下限（0.72–0.8 待 P0 数据定），低于下限可滚且整对居中；逐小节 / 双轨跟随坐标换算正确；收紧 laneGap / pairGap / 技术行 / 歌词后 pair 高下降；`check`+`test` 绿，dev 包真机验收 | 待启动 |
-| P3 | slur 连音线渲染 / 避让修复 | P1 | 拥挤谱面 slur 正常绘制，不靠缩放掩盖 | 《难忘的一天》19/20 小节及回归 fixture 的 slur 可见（截图 / 断言）；补 slur 单测；`check`+`test` 绿，dev 包真机验收 | 待启动 |
+| P3 | slur 连音线渲染 / 避让修复 | P1 | 拥挤谱面 slur 正常绘制，不靠缩放掩盖 | 19 两 tie 弧恢复、目标音隐藏跨弧；密排列距均匀，rest 上移 B/G 间、slideIn 保留 `s` 不重叠；三视口 + 真机 dev 包通过，新增 2 条密排 tie 回归测试 | 已完成（`d28a8a0`） |
+| P4 | 宽度根治（原方案三，独立专项） | P2 | 真实估宽 + 装箱/分行重写，解决整体偏密 | `naturalWidthOf` 改真实列宽估宽、`packedLinePlans` 装箱/分行重写；横屏密集小节拿更宽 box（一行 3–4 小节而非硬塞 5 个），竖屏 B 口径不横滚/不拆行/保留一行多完整小节预读；多谱回归 + 浏览器/真机双验收 + 独立 dev 包 | 待启动（P3 验收后，建议 0.3.11 后续小批） |
 
 > 「验收」列只写一两句可观察现象 / 关键断言；完整口径、代码落点、CDP 原始数据、截图清单与踩坑放表后「已定口径 / 技术落点 / 执行记录」，归档时随档进 `docs/archive/`（本地不入库）。
 
@@ -74,6 +75,26 @@
 - **真机临时设置（已全部恢复并验证）**：`stay_on_while_plugged_in` 2→7→**2**；`user_rotation` 0→1→**0**（`accelerometer_rotation` 始终 0）；媒体音量（扬声器 STREAM_MUSIC 0–150、按设备独立记忆）操作前 `settings volume_music=5`（粗档），adb 音量键误降到 0 后用 `cmd media_session volume --stream 3 --set 50` 恢复到 **50**（≈粗档 5，dumpsys 验证 speaker=50）；铃声 STREAM_RING 始终 4 未变，耳机/蓝牙等设备音量（52/60/49）未触碰。**50 系按 settings 粗档 5 线性映射的最佳推断、非操作前 speaker 细粒度实测值，已请用户确认/微调**；设备已回竖屏书架（real-13）、焦点 MainActivity，已交还。
 - **踩坑**：① release 包无 webview socket 不能 CDP（区别于 debug/dev）；② 该 MIUI 无 `/system/bin/media`、`adb shell media` 不存在，改用 `cmd media_session volume`（`--get/--set/--adj`，`--stream 3`=媒体）；③ `input keyevent VOLUME_*` 有延迟/丢键（UP×1 采样仍 0、UP×5 才到 40，步长约 8），精确恢复用 `--set`；④ 截图须 `screencap -p /sdcard/x.png`+`adb pull`+`rm`，勿用 `exec-out > file`（PowerShell 文本重定向损坏 PNG）；⑤ 未先静音即播放约 42s（后已暂停），后续真机播放先 `--set 0`。
 - **截图**（`%TEMP%\guitarshell\player-landscape-t0\shots\`）：real-02 竖屏书架、real-03 竖屏播放 19–22、real-04 横屏 15–19、real-05 横屏 20–23、real-06 返回后竖屏书架（方向策略）、real-07 世外桃源横屏双轨首屏、real-08 A 轨 57、real-09 B 轨 57 空谱、real-10 播放预备拍、real-11 暂停+音量面板、real-12 暂停态+⌄、real-13 恢复后竖屏书架。
+
+### P3 slur 连音线渲染 / 避让修复（2026-12-17，已完成；产品提交 `d28a8a0`，回归测试与本档文档随后提交）
+
+> 谱：用户提供《难忘的一天 尾奏solo 新修指法 练习.gp》（33 小节单轨；只读副本 `%TEMP%\guitarshell\slur-diagnose\sample.gp`，不入库）；lab 四方案对比在 `lab/slur-m19-compare/`（本地 ignored，长期保留）。
+
+- **根因（均在密排）**：① **tie 弧被静默跳过**——`drawTies` 用统一 `metrics` 算源/目标半宽，密排时各 box 独立缩字号（`box.fontScale`）但弧度量未随缩，源音半宽偏大、命中旧条件 `x2 > x1 + 0.8`，19 小节两条 tie 弧整条不画（非排版遮挡、非数据缺失：GPIF Slur=0，弧线均为 Tie/Hopo）。② **列距畸形**——`buildColumnAnchors` 极端密排分支只对音符 tick 等距（`FLOOR=3.5` 畸形等距），rest 由 tick 插值落在相邻音符列之间，窄列距下贴邻音（11/13 小节 gap<2px）、开头 rest 与首音同列（16/25），16/17/18 第一拍挤成一团。③ **rest/slideIn 相撞**——rest 固定画在 G/D 中线，与 D/A 弦 slideIn 斜线和 `s` 叠；slideIn 的 `s` 原在斜线中点上方，事件列修复后恰与 rest 同列。
+- **修复（`tab-layout.js` 1 处 + `tab-render-svg.js` 4 处，已重新 build player/editor.html）**：
+  - `buildColumnAnchors`：极端分支（`!fitsAt(MIN_SCALE=0.68)`）把 rest tick 与音符 tick 合并去重排序成 `events`，在小节内边距间等距铺开（rest 独立列），首尾边界 anchor 保留；可塞下时返回 `null` 保持 tick 线性均分，删除 `FLOOR=3.5` 畸形松弛。
+  - `drawTies`：源/目标半宽按各自 `box.fontScale` 经 `scaledMetrics` 计算；同 system 弧去掉 `x2>x1+0.8` 静默跳过，改 `MIN_ARC=2.6` 端点 clamp 保证弧可见（弧尾略越隐藏目标列心，即 GTP 跨隐藏目标音画法）。
+  - `drawTiePath`：拱高随弧长自适应 `clamp(|x2-x1|*0.38, 2.2, 6)`，替代固定 5px。
+  - `drawRests`：四分/八分折线及附点上移到 `upperMid=(stringY[2]+stringY[3])/2`（B/G 弦间），避开 D/A 弦 slideIn；whole/half 横块仍用 `mid`（G/D 间）。
+  - `drawSlideIn`：**恢复独立 `s` 字母**（用户口径：GTP 无独立字母但我们画，用 `s` 不用 GTP 的 `sl`）；斜线 `x2=note.x-half-1.5、x1=x2-9.5、y1=y±7.5`，`s` 放斜线起点外侧 `(x1-sSize*0.42-1.4, y1)`，与斜线组成 `s↗首音`，避开 rest 与首音数字。
+  - W4「tie 目标音不印数字」是 `e0c051c` 已在 `v0.3.10` 的既有机制（`drawNotes` 的 `suppressed` Set + `collectTieTargets`），本轮未改；弧恢复 + 列距均匀后隐藏与跨弧在密排下正确呈现（全谱直出 `tie-suppressed=28` 与 `tie-arc=28` 一一对应）。
+- **验证**：
+  - `npm test` **256/256**（新增 `gp-lite/engine/tests/tab-render-tie-dense.test.mjs` 2 条：合成 16 音密排 + tie；同一用例在修复前 `c5b9b81` 于 `fontScale=0.68` 时 `arcs=0`、新代码 `arcs=1/bad=0`，worktree 对比确认测试有效；另含开头 rest 场景）；`npm run check` 通过（硬编码色值 0、基线 0、SW 版本一致）。
+  - 自写 CDP `collision-check.mjs`（getBBox 检测 rest vs 文字、slideIn `s` vs 数字）：w820/w383 两档 rest=12、s=6，**colliding=0**。
+  - 真实产品页 CDP 三视口（`product-verify.mjs` / `product-verify-m13.mjs`，用 `measurePoint(bar,0.5)` 精确定位）：横 838×358、竖 393×873、小屏 360×800 下 11–20 小节无重叠/越界/横向滚动；19 两 tie 弧 + 8 数字（隐藏第 3 个 14、第 8 个 13）、16 rest + 两 `s↗`、11/13 rest 干净；竖屏按用户拍板 **B 方案**（不横滚、不拆小节、一行 1–2 个完整小节保留预读）。
+  - dev 包 `GuitarShell-dev-20261217-1827-d28a8a0.apk`（versionName `0.3.10-dev.20261217-1827`、versionCode 161，干净提交无 `-dirty`）装真机 ca14b16，用户本人反馈「感觉都很好，没有看出问题」（2026-12-17）。
+- **异常 / 踩坑**：① 验收脚本初版用 `textContent===bar` 取最小 top 匹配小节号，`13` 被 m3 品数字 13 误匹配、定位到 1–5 小节；改 `window.__m1.measurePoint(bar,0.5)`（内部按 `box.index===bar-1`）精确对齐。② 固定把 rest 上移 B/G 间并非通用解：m11 rest 上段距 B 弦 `6` 约 3px、m13 下段距 G 弦 `5` 约 6px（零碰撞但偏紧），动态垂直选带（按 rest 附近窗口各弦音符选最空弦间）留 P4。③ 等距 anchors 只排音符列会让 rest 插值贴邻音/与首音同列，必须把 rest 纳入 events。④ slideIn 的 `s` 不能放斜线中点上方（事件列修复后与 rest 同列相叠），放斜线起点外侧才安全。⑤ 竖屏 B 口径（不横滚/不拆行/一行多完整小节）已落实，360 窄屏边界通过。
+- **截图**（`%TEMP%\guitarshell\slur-diagnose\shots\`，不入库）：`product/verify/verify-land838-m16.png`（横 15–19）、`verify2-land838-m13.png`（横 11–14）、`verify-port393-m15.png`（竖 15–20）、`verify-small360-m16.png`（360 边界）、`render/zoom-*.png`（16/19/11/13/m3/m24/m31 高倍）。
 
 ## 已定口径（2026-12-17 用户逐条拍板）
 
@@ -134,5 +155,5 @@
 
 - 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及横屏断点、主题 token、原生壳、手势、布局 / 数据或单组失败时升级到两组；谱面相关按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
 - 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `npm test`（统一跑 `gp-lite/engine/tests` 与 `tests` 下全部 Node 单测，基线数以实际运行为准）必须通过；用户可见代码改动同批写 `CHANGELOG.md` 的 `[Unreleased]`（纯文档 / 探针提交不写）。
-- P1/P2/P3 各自独立打 dev 包交用户真机验收；P2 先 lab 原型拍板；全部完成后按 VERSIONING 锁定版本，发布当轮归档本档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`，并同步 TASK.md §4 与 CHANGELOG。
+- P1/P2/P3/P4 各自独立打 dev 包交用户真机验收；P2 先 lab 原型拍板；全部完成后按 VERSIONING 锁定版本，发布当轮归档本档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`，并同步 TASK.md §4 与 CHANGELOG。
 - 只在用户明确要求时出 dev 包；未经用户本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
