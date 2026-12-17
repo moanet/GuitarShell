@@ -254,8 +254,6 @@ const readerCSS = `
   .score-icon { font-size: 36px; margin-bottom: 8px; }
   .score-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding-top: 1px; }
   .score-name { font-size: 14px; text-align: left; display: -webkit-box; width: 100%; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; margin-top: 0; word-break: break-word; }
-  /* T3：文件名内层 span；card 视图下 display:contents 不产生盒子，外层 -webkit-box 两行截断照常生效 */
-  .score-name-inner { display: contents; }
   .score-meta { font-size: 11px; color: var(--muted); text-align: left; margin-top: 4px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (min-width: 341px) and (max-width: 380px) {
     .score-cover { width: 72px; flex-basis: 72px; box-sizing: border-box; }
@@ -297,6 +295,9 @@ const readerCSS = `
   /* ===== T3 书架显示布局：同一套卡片 DOM，靠容器 data-view 切样式（card 默认 / list 列表 / grid-sm 小图标） ===== */
   .shelf-view[data-view="list"] { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; }
   .shelf-view[data-view="grid-sm"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+  /* 固定高度滚动 grid 在内容溢出时，隐式 auto 行会被压缩（卡片塌陷、内部 overflow:hidden 裁切文字/封面）；
+     max-content 强制行高按卡片内容撑开、超出正常滚动。card 视图卡片有 min-height:148 兜底，不受影响 */
+  .shelf-view[data-view="list"], .shelf-view[data-view="grid-sm"] { grid-auto-rows: max-content; }
   /* 新增节点默认隐藏（card 布局不显示），仅在对应视图覆盖为 flex / inline-flex */
   .score-format-icon, .score-format-badge { display: none; }
 
@@ -313,10 +314,10 @@ const readerCSS = `
     flex-direction: row; flex-wrap: wrap; align-items: center;
     column-gap: 8px; row-gap: 3px; padding-top: 0; padding-right: 30px; min-width: 0;
   }
-  /* T3 真机反馈：list 文件名独占首行、单行横滑（不再省略号压扁）；min-width:0 让 flex 子项可收缩，滚动区不顶破 .score-info（右侧 30px 由 .score-info padding 避让编辑/多选钮） */
+  /* list 文件名独占首行、固定单行省略（不横滑、无滚动条）；min-width:0 让 flex 子项可收缩，右侧 30px 由 .score-info padding 避让编辑/多选钮 */
   .shelf-view[data-view="list"] .score-name {
     flex: 1 1 100%; width: 100%; min-width: 0; margin: 0; font-size: 14px;
-    display: block; white-space: nowrap; word-break: normal; overflow-x: auto; overflow-y: hidden;
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal;
     -webkit-line-clamp: unset; -webkit-box-orient: initial;
   }
   .shelf-view[data-view="list"] .score-meta { width: auto; margin-top: 0; flex: 0 1 auto; min-width: 0; }
@@ -331,15 +332,11 @@ const readerCSS = `
   .shelf-view[data-view="grid-sm"] .score-cover { width: 100%; flex: 0 0 auto; aspect-ratio: 1 / 1; border-radius: 7px; }
   .shelf-view[data-view="grid-sm"] .score-format-icon { display: none; }
   .shelf-view[data-view="grid-sm"] .score-info { padding-top: 0; align-items: center; text-align: center; }
-  /* T3 真机反馈：小图标卡封面改 1:1 方形，标题强制单行横滑；短名靠内层 min-width:100% 撑满居中，长名 width:max-content 撑开可滑，margin-inline:auto 在溢出时退化为 0 保证左端可达 */
+  /* 小图标卡封面 1:1 方形，标题固定单行省略、居中（不横滑、无滚动条） */
   .shelf-view[data-view="grid-sm"] .score-name {
-    width: 100%; min-width: 0; margin: 0; font-size: 12px; line-height: 1.3;
-    display: flex; overflow-x: auto; overflow-y: hidden;
-    -webkit-line-clamp: unset; -webkit-box-orient: initial; word-break: normal;
-  }
-  .shelf-view[data-view="grid-sm"] .score-name-inner {
-    display: block; margin-left: auto; margin-right: auto; min-width: 100%; width: max-content;
-    text-align: center; white-space: nowrap;
+    width: 100%; min-width: 0; margin: 0; font-size: 12px; line-height: 1.3; text-align: center;
+    display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; word-break: normal;
+    -webkit-line-clamp: unset; -webkit-box-orient: initial;
   }
   .shelf-view[data-view="grid-sm"] .score-meta,
   .shelf-view[data-view="grid-sm"] .tag-badge { display: none; }
@@ -1667,7 +1664,7 @@ class SheetReader extends HTMLElement {
           </div>
           <div class="score-format-icon" aria-hidden="true">${formatSvg}</div>
           <div class="score-info">
-            <div class="score-name" title="${escapeHtml(score.name)}"><span class="score-name-inner">${escapeHtml(score.name)}</span></div>
+            <div class="score-name" title="${escapeHtml(score.name)}">${escapeHtml(score.name)}</div>
             <div class="score-meta">${escapeHtml(metaText)}</div>
             ${tags.length ? `<span class="tag-badge" title="${escapeHtml(tags.join('，'))}">${escapeHtml(badgeText)}</span>` : ''}
           </div>
