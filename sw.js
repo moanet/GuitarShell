@@ -17,7 +17,10 @@ const APP_VERSION = '0.3.9';
 //      升一档刷新 r9 缓存；发版随版本自然重建。
 // r11：②预节拍选择器真机反馈返工，底部 option sheet 改为锚定 trigger 的轻量下拉菜单、小节选项 4→3
 //      （metronome.js 资源变更），升一档刷新 r10 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r11';
+// r12：T1 mini 拍号移入展开区、T2 GP-lite 返回首帧底色（index.html 内联主题解析补 auto 口径）、
+//      T3 书架列表/小图标布局（sheet-reader.js）、T4 GP-lite 跟随系统外观；本批资源变更漏升后缀，
+//      补升一档强制重建缓存，避免覆盖安装时 cache-first 命中旧 SW 缓存。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r12';
 
 const ASSETS_TO_CACHE = [
   './',
