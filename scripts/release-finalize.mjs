@@ -9,19 +9,28 @@
 //   - 所有结果只打印到 stdout，由人工核对后自行 Edit / 提交。
 //
 // 用法：
-//   node scripts/release-finalize.mjs --ver 0.3.9 [--code 160]
+//   node scripts/release-finalize.mjs --ver 0.3.10 [--code 161]
 //       [--repo moanet/GuitarShell]
 //       [--archive-name CURRENT_TASK-0.3.9-dev-xxx]
 //       [--upload-note "GitHub API 上传一次成功，"]
+//       [--upload-note-file <path> | --upload-note-stdin]
 //
 //   --ver            目标版本（缺省读 package.json 的 version）
 //   --code           versionCode（缺省读 android/app/build.gradle 的 baseVersionCode）
 //   --repo           GitHub 仓库（默认 moanet/GuitarShell）
-//   --archive-name   归档任务档名（不含 .md；缺省读根 CURRENT_TASK.md 的 H1，
-//                    若 H1 是空闲模板 CURRENT_TASK 则只打印占位命令）
+//   --archive-name   归档任务档名（不含 .md；缺省读根 CURRENT_TASK.md 的 H1）。
+//                    若根 H1 已是空闲模板 CURRENT_TASK（说明归档 Copy + 根重建大概率已完成），
+//                    即使显式传入本参数，第③节也只做「历史命令留档 + 归档文件存在性核对」，
+//                    不再打印可直接复制执行的 Copy 命令，避免用空模板覆盖已归档任务档。
 //   --upload-note    发布块中「；」与「远端 digest」之间的人工过程措辞，
 //                    默认空（规划 §4.3：上传一次成功 / 跳过 / 重传等过程不自动写，
-//                    由人工按实际填写；回放历史版本时可显式传入以逐字对齐）
+//                    由人工按实际填写；回放历史版本时可显式传入以逐字对齐）。
+//                    PowerShell 下措辞含 Markdown 反引号 ` 时必须用【单引号】包裹，
+//                    双引号会把反引号当转义符吞掉导致回放误报；长文本 / 含反引号时
+//                    优先改用 --upload-note-file 或 --upload-note-stdin 从文件 / 管道读入。
+//   --upload-note-file <path>  从文件读过程措辞（相对当前工作目录；path 为 - 时读 stdin）。
+//   --upload-note-stdin        从标准输入读过程措辞（管道传入，规避 shell 转义）。
+//                    优先级：--upload-note ＞ --upload-note-file ＞ --upload-note-stdin ＞ 空。
 //
 // 数据来源：
 //   GitHub Release API（GS_GH_TOKEN 环境变量；缺省匿名访问公开仓库，限额 60/h）
@@ -35,11 +44,11 @@
 // 字段映射 / 人工边界 / 验收口径见 docs/plan/release-tooling-plan.md §4/§5/§8。
 // ============================================================
 
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const B = '`'; // Markdown 反引号，避免模板字符串转义混乱
@@ -83,14 +92,19 @@ function git(args) {
 }
 
 function parseArgs(argv) {
-  const a = { ver: null, code: null, repo: REPO_DEFAULT, archiveName: null, uploadNote: '' };
+  const a = {
+    ver: null, code: null, repo: REPO_DEFAULT, archiveName: null,
+    uploadNote: null, uploadNoteFile: null, uploadNoteStdin: false
+  };
   for (let i = 2; i < argv.length; i++) {
     const x = argv[i];
     if (x === '--ver') a.ver = argv[++i];
     else if (x === '--code') a.code = argv[++i];
     else if (x === '--repo') a.repo = argv[++i];
     else if (x === '--archive-name') a.archiveName = argv[++i];
-    else if (x === '--upload-note') a.uploadNote = argv[++i] || '';
+    else if (x === '--upload-note') a.uploadNote = argv[++i] ?? '';
+    else if (x === '--upload-note-file') a.uploadNoteFile = argv[++i];
+    else if (x === '--upload-note-stdin') a.uploadNoteStdin = true;
     else if (x === '-h' || x === '--help') a.help = true;
     else {
       console.error(`未知参数：${x}`);
@@ -103,11 +117,42 @@ function parseArgs(argv) {
 const args = parseArgs(process.argv);
 if (args.help) {
   console.log(`用法：node scripts/release-finalize.mjs --ver <x.y.z> [--code <n>] [--repo <owner/repo>]
-  [--archive-name <任务档名>] [--upload-note "<过程措辞>"]
+  [--archive-name <任务档名>]
+  [--upload-note "<过程措辞>"] [--upload-note-file <path> | --upload-note-stdin]
+
+  --upload-note        发布块过程措辞（默认空）。PowerShell 含反引号 \` 时务必用单引号包裹，
+                       双引号会把反引号当转义符吞掉导致回放误报；长文本建议改用文件 / stdin。
+  --upload-note-file   从文件读过程措辞（相对当前工作目录；path 为 - 时读 stdin）。
+  --upload-note-stdin  从标准输入读过程措辞（管道传入，规避 shell 转义）。
 
 只读生成 TASK 基线 / CHANGELOG 发布块 / 归档与 git 命令草稿，不写盘、不执行 git 写操作。
 详见 docs/plan/release-tooling-plan.md。`);
   process.exit(0);
+}
+
+// 解析 --upload-note 来源（优先级：命令行 > 文件 > stdin > 空）。
+// 走文件 / stdin 是为规避 PowerShell 双引号把 Markdown 反引号当转义符吞掉（0.3.10 实战踩坑）。
+let uploadNote = args.uploadNote ?? '';
+if (args.uploadNote === null) {
+  if (args.uploadNoteFile) {
+    const p = args.uploadNoteFile;
+    if (p === '-') {
+      if (process.stdin.isTTY) {
+        fail('--upload-note-file - 需从管道读 stdin，但当前 stdin 是终端；请用管道传入，或改用具体文件路径。');
+      }
+      uploadNote = readFileSync(0, 'utf8');
+    } else {
+      const fp = resolve(process.cwd(), p);
+      if (!existsSync(fp)) fail(`--upload-note-file 找不到文件：${fp}（相对当前工作目录解析）。`);
+      uploadNote = readFileSync(fp, 'utf8');
+    }
+  } else if (args.uploadNoteStdin) {
+    if (process.stdin.isTTY) {
+      fail('--upload-note-stdin 需从管道读 stdin，但当前 stdin 是终端；请用管道传入，或改用 --upload-note-file / --upload-note。');
+    }
+    uploadNote = readFileSync(0, 'utf8');
+  }
+  uploadNote = uploadNote.replace(/\r?\n+$/, ''); // 去掉文件 / 管道末尾换行，保留内部换行
 }
 
 // 运行前工作区快照（结尾对比，证明脚本零写入）
@@ -259,7 +304,7 @@ const releaseBlock =
   `> 发布：tag ${B}v${ver}${B}（指向版本提交 ${B}${tagShort}${B}），Release ID ${B}${rid}${B}，` +
   `asset ${B}GuitarShell-${ver}.apk${B}（asset ID ${B}${aid}${B}），` +
   `本地 ${B}dist/GuitarShell-${ver}.apk${B}（${B}${thousands(bytes)}${B} 字节，SHA-256 ${B}${shaUpper}${B}）；` +
-  `${args.uploadNote}远端 digest 与本地一致。`;
+  `${uploadNote}远端 digest 与本地一致。`;
 
 // 回放：读磁盘 CHANGELOG 该版本块下的「> 发布：」行做逐字比对
 const clText = readText('CHANGELOG.md') || '';
@@ -284,13 +329,20 @@ if (clStart >= 0) {
   }
 }
 
-// ---------------- 8. 归档名（读根 CURRENT_TASK.md H1） ----------------
+// ---------------- 8. 归档名 / 根 CURRENT_TASK 状态（读 H1） ----------------
 
 const ctText = readText('CURRENT_TASK.md') || '';
 const h1Line = ctText.split(/\r?\n/).find((l) => /^#\s+/.test(l)) || '';
 const h1Name = h1Line.replace(/^#\s+/, '').trim();
-const isIdleH1 = /^CURRENT_TASK\s*$/.test(h1Name);
-const archiveName = args.archiveName || (!isIdleH1 && h1Name ? h1Name : '');
+// idle：H1 已是空闲模板（归档 Copy + 根重建为模板通常都已完成）；active：H1 仍是具体任务档名（发布当时待归档）。
+const ctState = /^CURRENT_TASK\s*$/.test(h1Name) ? 'idle' : (h1Name ? 'active' : 'unknown');
+// 归档名：显式 --archive-name 优先；否则仅在根仍是任务档（active）时取 H1；idle 时缺省为空（无法从模板反推归档名）。
+const archiveName = args.archiveName || (ctState === 'active' ? h1Name : '');
+// 显式给了归档名、但根已是空闲模板：说明归档 + 重建在脚本运行前已完成（典型回放场景）。
+// 此时绝不能再打印可直接复制的 Copy 命令——当前根是空模板，复制会覆盖已归档任务档。
+const archiveAlreadyDone = Boolean(args.archiveName) && ctState === 'idle';
+const archiveTargetRel = archiveName ? `${ARCHIVE_DIR}/${archiveName}.md` : '';
+const archiveTargetExists = archiveTargetRel ? existsSync(join(ROOT, archiveTargetRel)) : false;
 
 // ================= 输出 =================
 
@@ -351,10 +403,25 @@ console.log(`  > 版本号 ${B}${ver}${B} / ${B}versionCode ${code}${B}。本版
 console.log('  ── 发布块（机械生成，可直接复制）');
 console.log(`  ${releaseBlock}`);
 if (replay && diskReleaseLine) {
-  console.log(diskReleaseLine === releaseBlock
-    ? '  ✅ 与磁盘 CHANGELOG 该版本发布块逐字一致'
-    : '  ⚠️ 与磁盘发布块有差异（见下；若差异仅为过程措辞，可用 --upload-note 传入后重跑）：');
-  if (diskReleaseLine !== releaseBlock) {
+  if (diskReleaseLine === releaseBlock) {
+    console.log('  ✅ 与磁盘 CHANGELOG 该版本发布块逐字一致');
+  } else {
+    // 宽松归一化：去 Markdown 反引号（\x60）+ 折叠连续空白。归一化后一致，多半是 shell 吞反引号 / 空白差异，
+    // 而非 ID / SHA / 字节等机械数据错误——0.3.10 实战中 PowerShell 双引号吞掉了 note 里的反引号。
+    const loose = (s) => s.replace(/\x60/g, '').replace(/\s+/g, ' ').trim();
+    const looseEqual = loose(diskReleaseLine) === loose(releaseBlock);
+    console.log(looseEqual
+      ? '  ⚠️ 严格逐字不一致，但去掉反引号 / 折叠空白后内容一致——疑似 shell 转义吞掉 Markdown 反引号（PowerShell 双引号）或空白差异，机械数据本身应无误：'
+      : '  ⚠️ 与磁盘发布块有真实内容差异（ID / SHA / 字节 / 过程措辞等；见下两行）：');
+    if (looseEqual) {
+      console.log('    处理：PowerShell 用【单引号】重传 --upload-note，或改用 --upload-note-file / --upload-note-stdin 后重跑；磁盘内容通常无需改动。');
+    } else {
+      console.log('    处理：核对 --ver / --code / --upload-note 是否与磁盘一致，或磁盘发布块是否被手工改过。');
+    }
+    let fd = 0;
+    const minLen = Math.min(diskReleaseLine.length, releaseBlock.length);
+    while (fd < minLen && diskReleaseLine[fd] === releaseBlock[fd]) fd++;
+    console.log(`    首个差异约在第 ${fd + 1} 字符（两行长度 ${diskReleaseLine.length} vs ${releaseBlock.length}）`);
     console.log(`    磁盘: ${diskReleaseLine}`);
     console.log(`    生成: ${releaseBlock}`);
   }
@@ -368,11 +435,26 @@ console.log('  **新增** / **修复** / **变更** 下逐条补入；Release no
 
 // ---- ③ 归档命令 ----
 console.log('\n[3/5] 归档命令（docs/ 被 .gitignore 忽略、不入库；仅打印，不执行）');
-if (archiveName) {
-  console.log(`  Copy-Item -LiteralPath "CURRENT_TASK.md" -Destination "${ARCHIVE_DIR}/${archiveName}.md" -Force`);
-  console.log(`  归档名取自根 CURRENT_TASK.md H1：${archiveName}`);
+if (archiveAlreadyDone) {
+  // 根已是空闲模板 + 显式归档名：归档 / 重建应已完成，只做留档与存在性核对，不打印可直接复制的 Copy。
+  console.log('  ⚠️ 检测到根 CURRENT_TASK.md 的 H1 已是空闲模板（# CURRENT_TASK），归档 + 重建似乎已完成。');
+  console.log(`  归档目标：${archiveTargetRel}`);
+  if (archiveTargetExists) {
+    console.log(`  ✅ 该归档文件已存在（${statSync(join(ROOT, archiveTargetRel)).size} 字节），与「已归档」判断吻合。`);
+  } else {
+    console.log('  ❌ 但该归档目标文件不存在：可能尚未归档、归档名不同，或归档后被移动；请人工核对 docs/archive/0.3.X/ 后再决定，切勿直接复制当前根文件。');
+  }
+  console.log('  下面的 Copy 命令仅为发布当时的历史命令留档，【请勿再执行】（当前根是空模板，复制会覆盖已归档任务档）：');
+  console.log(`  # [已执行·勿重复] Copy-Item -LiteralPath "CURRENT_TASK.md" -Destination "${archiveTargetRel}" -Force`);
+} else if (archiveName) {
+  console.log(`  Copy-Item -LiteralPath "CURRENT_TASK.md" -Destination "${archiveTargetRel}" -Force`);
+  console.log(`  归档名${args.archiveName ? '取自 --archive-name' : '取自根 CURRENT_TASK.md H1'}：${archiveName}`);
+  console.log('  执行 Copy 归档后，再把根 CURRENT_TASK.md 重建为空闲模板（见 [4/5] 的 add 前提）。');
 } else {
   console.log('  当前根 CURRENT_TASK.md 为空闲模板（H1 无任务后缀），无进行中任务档可归档。');
+  if (replay) {
+    console.log('  · 回放模式：若本版任务档已归档并重建，本节可忽略；如需核对归档文件，可用 --archive-name <归档名> 重跑（会做存在性检查）。');
+  }
   console.log('  发布当时应在任务档状态下运行；或显式指定：');
   console.log(`  Copy-Item -LiteralPath "CURRENT_TASK.md" -Destination "${ARCHIVE_DIR}/CURRENT_TASK-<起始稳定版>-dev-<主题>.md" -Force`);
   console.log('  （也可用 --archive-name CURRENT_TASK-<起始稳定版>-dev-<主题> 让脚本打印具体命令）');
@@ -380,8 +462,13 @@ if (archiveName) {
 
 // ---- ④ git 命令序列 ----
 console.log('\n[4/5] 建议 git 命令序列（仅打印；只读版不执行任何 git 写操作）');
-console.log('  git add TASK.md CHANGELOG.md');
-console.log(`  git commit -m "docs(release): ${ver} 发布收口（基线/CHANGELOG 发布块/归档）"`);
+if (replay) {
+  console.log('  · 回放模式：若收口提交 / 推送已完成，以下命令仅为历史留档，请勿重复执行；当前 HEAD 与 tag 关系见 [5/5]。');
+}
+console.log('  git add TASK.md CHANGELOG.md CURRENT_TASK.md');
+console.log('  # 三个文件一起暂存：CURRENT_TASK.md 须已按第③节 Copy 归档并重建为空闲模板；');
+console.log('  # 若根 CURRENT_TASK.md 仍是任务档（尚未归档 / 重建），先完成第③节再 add，避免把任务档状态提交入库。');
+console.log(`  git commit -m "docs(release): ${ver} 发布收口（基线/CHANGELOG 发布块/任务档归档重建）"`);
 console.log('  git push origin dev');
 console.log('  # 发布当轮纯文档收尾（dev 推送后）：ff 合 main 并推送，不打 tag / 不发 Release / 不构建 APK；');
 console.log('  # 需人工确认后单独执行（阶段 2 的 --ff-main 才会自动化，当前只读版不执行）：');
@@ -408,7 +495,7 @@ console.log(`  当前 HEAD          : ${headShort || '（git 不可用）'}`);
 if (tagShort && headShort && tagShort !== headShort) {
   console.log('  ℹ️ 当前 HEAD 与 tag 提交不同：发布当时二者应一致；回放历史版本时 HEAD 在 dev 最新属正常。');
 }
-console.log(`  归档目标           : ${archiveName ? `${ARCHIVE_DIR}/${archiveName}.md` : '（空闲模板，见第③节占位）'}`);
+console.log(`  归档目标           : ${archiveTargetRel || '（空闲模板，见第③节占位）'}${archiveAlreadyDone ? '（根已为空闲模板，判定已归档，见第③节）' : ''}`);
 
 const statusAfter = git(['status', '--porcelain']).stdout;
 console.log('');
