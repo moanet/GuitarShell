@@ -76,7 +76,7 @@
 - **踩坑**：① release 包无 webview socket 不能 CDP（区别于 debug/dev）；② 该 MIUI 无 `/system/bin/media`、`adb shell media` 不存在，改用 `cmd media_session volume`（`--get/--set/--adj`，`--stream 3`=媒体）；③ `input keyevent VOLUME_*` 有延迟/丢键（UP×1 采样仍 0、UP×5 才到 40，步长约 8），精确恢复用 `--set`；④ 截图须 `screencap -p /sdcard/x.png`+`adb pull`+`rm`，勿用 `exec-out > file`（PowerShell 文本重定向损坏 PNG）；⑤ 未先静音即播放约 42s（后已暂停），后续真机播放先 `--set 0`。
 - **截图**（`%TEMP%\guitarshell\player-landscape-t0\shots\`）：real-02 竖屏书架、real-03 竖屏播放 19–22、real-04 横屏 15–19、real-05 横屏 20–23、real-06 返回后竖屏书架（方向策略）、real-07 世外桃源横屏双轨首屏、real-08 A 轨 57、real-09 B 轨 57 空谱、real-10 播放预备拍、real-11 暂停+音量面板、real-12 暂停态+⌄、real-13 恢复后竖屏书架。
 
-### P3 slur 连音线渲染 / 避让修复（2026-12-17，已完成；产品提交 `d28a8a0`，回归测试与本档文档随后提交）
+### P3 slur 连音线渲染 / 避让修复（2026-12-17，已完成；产品提交 `d28a8a0`、回归测试 `b647d3f`）
 
 > 谱：用户提供《难忘的一天 尾奏solo 新修指法 练习.gp》（33 小节单轨；只读副本 `%TEMP%\guitarshell\slur-diagnose\sample.gp`，不入库）；lab 四方案对比在 `lab/slur-m19-compare/`（本地 ignored，长期保留）。
 
