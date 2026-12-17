@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.10-dev-player-landscape
 
-- **状态**：**进行中**（2026-12-17 立项）。阶段四「播放页大专项」：横屏双轨适配 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入 chrome 方案。按 **0.3.11 起步、小批迭代**，不预占 0.4.0（进 0.4.x 需用户单独决定）；P0 量化复现已完成（浏览器 + 真机）；**P3 slur 根治已完成并经用户真机 dev 包验收通过（产品提交 `d28a8a0`，全量 256 测试）**；P1 悬浮条、P2 双轨 fit-height 待启动；P4「宽度根治」（原方案三）已登记为独立专项、P3 后做。
+- **状态**：**进行中**（2026-12-17 立项）。阶段四「播放页大专项」：横屏双轨适配 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入 chrome 方案。按 **0.3.11 起步、小批迭代**，不预占 0.4.0（进 0.4.x 需用户单独决定）；P0 量化复现已完成（浏览器 + 真机）；**P3 slur 根治已完成并经用户真机 dev 包验收通过（产品提交 `d28a8a0`，全量 256 测试）**；**P1 悬浮 overlay 进行中**（2026-12-17 晚启动，按口径直接改产品代码 + dev 包真机看）；**本轮不发 0.3.11**、dev 继续累积；P2 双轨 fit-height **暂缓**（用户有更优方案，P1 完成后另开任务书讨论）；P4「宽度根治」继续待排期（待 P2 新方案讨论后综合评估）。
 - **基线**：起始稳定版 `0.3.10` / `versionCode 161`（2026-12-17 已发布，tag `v0.3.10`）；立项时 dev HEAD `a3f4677`（含发布工具链 P0 修复 `12a1e17` 与文档同步 `a3f4677`，均未进 main）。**目标版本不预占**：首个稳定快照默认候选 `0.3.11`（末位 +1），构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；若跨多批可能拆 `0.3.11` / `0.3.12`，进 `0.4.x` 单独决定。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md)（T1–T4 书架 / mini 拍号 / 布局 / GP-lite 主题，已随 0.3.10 发布归档）；阶段三 base-sheet / 预节拍 / CI 档同目录。
 - **依据**：[TASK.md](TASK.md) §4、[docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地 ignored，完整规划与原始复现记录）、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)。
@@ -20,10 +20,10 @@
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 横屏高度预算（chrome 完整/折叠、viewer、pair、可滚性）+ 双轨复现截图；slur 复现路径与根因方向；探针仅在 `%TEMP%`、零产品代码改动 | 已完成（`d4c0ed5` 浏览器基线、`c5b9b81` 真机复测；slur 根因在 P3 用用户谱定位，见下） |
-| P1 | 横屏 chrome 压缩 + 悬浮控制条 overlay | P1 | 播放中折叠小条脱离文档流悬浮，topbar / meta 联动让位，轻触唤出 | 横屏播放时 `#transport` 不占文档流、viewer 高度增加；悬浮条可播放 / 停止 / 节拍器 / 速度，轻触谱面唤出完整控件；竖屏 360/320、深 / 浅主题、播放 / 暂停 / 结束 / 切谱不回归；dev 包由用户真机验收 | 待启动 |
-| P2 | 双轨 fit-height 适配 + 紧凑纵向度量 | P1 | 整对横屏尽量一屏可读，缩放后播放跟随不错位 | 先在 lab 出横屏对比原型并经用户拍板；`scale=viewerH/pairH` 设可读性下限（0.72–0.8 待 P0 数据定），低于下限可滚且整对居中；逐小节 / 双轨跟随坐标换算正确；收紧 laneGap / pairGap / 技术行 / 歌词后 pair 高下降；`check`+`test` 绿，dev 包真机验收 | 待启动 |
+| P1 | 横屏 chrome 压缩 + 悬浮控制条 overlay | P1 | 播放中折叠小条脱离文档流悬浮，topbar / meta 联动让位，轻触唤出 | 横屏播放时 `#transport` 不占文档流、viewer 高度增加；悬浮条可播放 / 停止 / 节拍器 / 速度，轻触谱面唤出完整控件；竖屏 360/320、深 / 浅主题、播放 / 暂停 / 结束 / 切谱不回归；dev 包由用户真机验收 | 进行中（2026-12-17 晚启动） |
+| P2 | 双轨 fit-height 适配 + 紧凑纵向度量 | P1 | 整对横屏尽量一屏可读，缩放后播放跟随不错位 | 先在 lab 出横屏对比原型并经用户拍板；`scale=viewerH/pairH` 设可读性下限（0.72–0.8 待 P0 数据定），低于下限可滚且整对居中；逐小节 / 双轨跟随坐标换算正确；收紧 laneGap / pairGap / 技术行 / 歌词后 pair 高下降；`check`+`test` 绿，dev 包真机验收 | 暂缓（用户有更优方案，P1 后另开任务书讨论） |
 | P3 | slur 连音线渲染 / 避让修复 | P1 | 拥挤谱面 slur 正常绘制，不靠缩放掩盖 | 19 两 tie 弧恢复、目标音隐藏跨弧；密排列距均匀，rest 上移 B/G 间、slideIn 保留 `s` 不重叠；三视口 + 真机 dev 包通过，新增 2 条密排 tie 回归测试 | 已完成（`d28a8a0`） |
-| P4 | 宽度根治（原方案三，独立专项） | P2 | 真实估宽 + 装箱/分行重写，解决整体偏密 | `naturalWidthOf` 改真实列宽估宽、`packedLinePlans` 装箱/分行重写；横屏密集小节拿更宽 box（一行 3–4 小节而非硬塞 5 个），竖屏 B 口径不横滚/不拆行/保留一行多完整小节预读；多谱回归 + 浏览器/真机双验收 + 独立 dev 包 | 待启动（P3 验收后，建议 0.3.11 后续小批） |
+| P4 | 宽度根治（原方案三，独立专项） | P2 | 真实估宽 + 装箱/分行重写，解决整体偏密 | `naturalWidthOf` 改真实列宽估宽、`packedLinePlans` 装箱/分行重写；横屏密集小节拿更宽 box（一行 3–4 小节而非硬塞 5 个），竖屏 B 口径不横滚/不拆行/保留一行多完整小节预读；多谱回归 + 浏览器/真机双验收 + 独立 dev 包 | 待排期（待 P2 新方案讨论后综合评估） |
 
 > 「验收」列只写一两句可观察现象 / 关键断言；完整口径、代码落点、CDP 原始数据、截图清单与踩坑放表后「已定口径 / 技术落点 / 执行记录」，归档时随档进 `docs/archive/`（本地不入库）。
 
@@ -105,6 +105,7 @@
 5. **slur 独立成批**：P3 与 P2 缩放**不打包**，根因 / 验收口径独立；P3 根因分析可与 P1/P2 并行，修复独立提交、独立 dev 包。
 6. **批次顺序与节奏**：P0 → P1 → P2 → P3（P3 根因分析可提前并行）；每批独立 dev 包 + 用户本人真机验收 + 立即推 dev，不攒批量；双轨横屏左右分栏（A 左 B 右）为远期可选，本专项不做。
 7. **谱来源**：双轨几何基线用仓库内多轨 fixture（`gp-lite/engine/tests/fixtures/gp/real/guitarpro8__layout-configuration-multi-track-all.gp`、`gp-lite/engine/tests/fixtures/gp/synthetic/m18-dual.gp`）；《难忘的一天》19/20 小节 slur 复现需用户提供谱文件，或在真机 / 已加载该谱的浏览器中复测（仓库不含该用户谱）。
+8. **2026-12-17 晚节奏决策**：本轮**不发 0.3.11**，dev 继续累积；先推进并做完 **P1**（按口径直接改产品代码 + dev 包真机看，真机再调）；**P2 双轨 fit-height 暂缓**——用户有更优主意，P1 完成后另开任务书讨论优化；**P4 宽度根治继续待排期**，待 P2 讨论后综合意见再评估是否调整。
 
 ## 技术落点
 
