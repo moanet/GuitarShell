@@ -290,6 +290,8 @@
   body.transport-collapsed #transport .tool-break { display: none !important; }
   #transport-toggle { display: none; width: 30px; height: 30px; padding: 0; }
   body.transport-collapsed #transport-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  /* P1：停止键与悬浮倍速控件仅在横屏矮视口的悬浮控制条中出现；竖屏保持原控制条（显示规则见横屏媒体查询） */
+  #stop, .float-speed { display: none; }
   /* U5 · 底部 sheet 弹层：遮罩 + 抓手 + 标题 + 内容 + 完成 */
   .app-mask {
     position: fixed;
@@ -1194,6 +1196,13 @@
     .more-panel,
     .pair-panel { width: min(92vw, 400px); }
   }
+  /* 竖屏折叠态单行：状态文字可收缩省略，给末尾展开钮留位。
+     窄屏 .status 默认 flex:1 0 100%（shrink:0），折叠态 nowrap 时会把 #transport-toggle 挤出视口
+     （播放自动折叠且非 is-paused 时展开钮消失，只能点条内空白展开）；仅折叠态 + 仅竖屏，
+     不影响竖屏展开态（状态仍独占第二行）与横屏悬浮条。 */
+  @media (max-width: 620px) and (orientation: portrait) {
+    body.transport-collapsed #transport .status { flex: 1 1 0%; min-width: 0; }
+  }
   @media (orientation: landscape) and (max-height: 520px) {
     .shell {
       max-width: none;
@@ -1237,7 +1246,89 @@
     .check { gap: 4px; font-size: 11px; }
     .pick-btn { padding: 4px 5px; font-size: 11px; }
     .seg-btn { min-height: 22px; padding: 0 5px; font-size: 11px; }
-    .viewer { margin-top: 4px; }
+    .viewer { margin-top: 2px; }
+
+    /* ===== P1 横屏悬浮控制条（方案①：折叠小条脱流为底部悬浮 overlay，不占 viewer 布局高度） ===== */
+    /* 顶部 chrome 轻度收紧，把高度让给谱面；真机挖孔 / 安全区仍由 env() 适配 */
+    .shell {
+      --shell-top-pad: max(2px, env(safe-area-inset-top, 0px));
+      padding-top: max(2px, env(safe-area-inset-top, 0px));
+      padding-bottom: max(2px, env(safe-area-inset-bottom, 0px));
+    }
+    #topbar { min-height: 38px; padding-bottom: 2px; }
+    .meta {
+      min-height: 20px;
+      padding-top: 8px;
+      padding-bottom: 8px;
+      margin: -8px 0 -4px;
+    }
+    /* 控制条脱流：折叠胶囊 / 展开面板都固定在底部居中悬浮，折叠↔展开切换不跳动、不占 viewer 布局高度 */
+    body.transport-collapsed #transport,
+    body:not(.transport-collapsed) #transport {
+      position: fixed;
+      left: 50%;
+      bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%);
+      z-index: 40;
+      width: max-content;
+      max-width: calc(100vw - 12px);
+      margin: 0;
+      padding: 5px 8px;
+      gap: 6px;
+      flex-wrap: nowrap;
+      align-items: center;
+      border-radius: 999px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      box-shadow: 0 8px 24px var(--shadow-color);
+      -webkit-backdrop-filter: blur(10px);
+      backdrop-filter: blur(10px);
+      overflow: visible;
+    }
+    body.transport-collapsed #transport { min-height: 0; padding: 4px 8px; }
+    body:not(.transport-collapsed) #transport { border-radius: 16px; padding: 5px 10px; }
+    /* 折叠态保留节拍器（其余 .check 仍按全局折叠规则隐藏）；停止 / 倍速控件显示 */
+    body.transport-collapsed #transport label.metronome-check { display: inline-flex !important; }
+    #stop { display: inline-flex; align-items: center; }
+    .float-speed { display: inline-flex; position: relative; align-items: center; flex: none; }
+    /* 展开态也显示收起开关（全局默认仅折叠态显示），箭头随状态翻转 */
+    body:not(.transport-collapsed) #transport-toggle { display: inline-flex; align-items: center; justify-content: center; }
+    body:not(.transport-collapsed) #transport-toggle svg { transform: rotate(180deg); }
+    /* 状态文字在悬浮条内可收缩省略，避免挤爆胶囊 */
+    #transport .status { flex: 0 1 auto; max-width: 220px; }
+    /* 谱面底部避让悬浮条，保证最后一行可滚到悬浮条上方 */
+    #stage { padding-bottom: calc(54px + env(safe-area-inset-bottom, 0px)); }
+    /* 倍速快捷控件：按钮 + 向上弹出的七档预设（与「更多」内 #speed-presets 同源） */
+    .float-speed-btn {
+      display: inline-flex; align-items: center; gap: 3px;
+      min-height: 28px; padding: 4px 8px;
+      font-size: 11px; font-weight: 700; border-radius: 999px;
+    }
+    .float-speed-caret { flex: none; opacity: .7; }
+    .float-speed-pop {
+      position: absolute;
+      bottom: calc(100% + 6px);
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex; gap: 2px;
+      padding: 4px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px var(--shadow-color);
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .float-speed-pop[hidden] { display: none; }
+    .float-speed-opt {
+      flex: none; min-width: 34px; min-height: 26px; padding: 0 6px;
+      border: 0; border-radius: 8px;
+      background: transparent; color: var(--muted);
+      font: inherit; font-size: 11px; line-height: 1; cursor: pointer;
+    }
+    .float-speed-opt:hover { background: var(--surface-hover); }
+    .float-speed-opt.is-on { background: var(--accent); color: var(--on-primary); }
+    .float-speed-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .more-panel,
     .pair-panel,
     .pick-sheet {
@@ -1273,11 +1364,27 @@
 
   <div class="toolbar" id="transport">
     <button class="play-btn" id="play" type="button">播放</button>
+    <button class="ghost-btn stop-btn" id="stop" type="button" aria-label="停止并回到起点" title="停止并回到起点">停止</button>
     <button class="ghost-btn restart-btn" id="restart" type="button" aria-label="从头播放" title="回到起点播放" hidden>从头</button>
     <button class="ghost-btn" id="back" type="button" hidden>回到播放位置</button>
     <label class="check"><input id="follow" type="checkbox" checked><span class="check-visual" aria-hidden="true"></span> 跟随</label>
-    <label class="check"><input id="metronome" type="checkbox"><span class="check-visual" aria-hidden="true"></span> 节拍器</label>
+    <label class="check metronome-check"><input id="metronome" type="checkbox"><span class="check-visual" aria-hidden="true"></span> 节拍器</label>
     <label class="check"><input id="countin-on" type="checkbox"><span class="check-visual" aria-hidden="true"></span> 预备拍</label>
+    <div class="float-speed" id="float-speed-wrap">
+      <button class="ghost-btn float-speed-btn" id="float-speed" type="button" aria-haspopup="true" aria-expanded="false" aria-label="播放倍速" title="播放倍速">
+        <span id="float-speed-label">1×</span>
+        <svg class="float-speed-caret" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="float-speed-pop" id="float-speed-pop" role="menu" aria-label="倍速预设" hidden>
+        <button type="button" class="float-speed-opt" data-factor="0.25" role="menuitemradio" aria-pressed="false">0.25×</button>
+        <button type="button" class="float-speed-opt" data-factor="0.5" role="menuitemradio" aria-pressed="false">0.5×</button>
+        <button type="button" class="float-speed-opt" data-factor="0.75" role="menuitemradio" aria-pressed="false">0.75×</button>
+        <button type="button" class="float-speed-opt" data-factor="1" role="menuitemradio" aria-pressed="false">1×</button>
+        <button type="button" class="float-speed-opt" data-factor="1.25" role="menuitemradio" aria-pressed="false">1.25×</button>
+        <button type="button" class="float-speed-opt" data-factor="1.5" role="menuitemradio" aria-pressed="false">1.5×</button>
+        <button type="button" class="float-speed-opt" data-factor="2" role="menuitemradio" aria-pressed="false">2×</button>
+      </div>
+    </div>
     <span class="status" id="status">就绪</span>
     <button class="ghost-btn" id="transport-toggle" type="button" aria-label="展开控制条" title="展开控制条"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
   </div>
@@ -1721,6 +1828,11 @@ const pairPanelCloseBtn = $('pair-panel-close');
 const pairMixList = $('pair-mix-list');
 const transportEl = $('transport');
 const transportToggle = $('transport-toggle');
+const stopBtn = $('stop');
+const floatSpeedWrap = $('float-speed-wrap');
+const floatSpeedBtn = $('float-speed');
+const floatSpeedLabel = $('float-speed-label');
+const floatSpeedPop = $('float-speed-pop');
 const logSaveBtn = $('log-save');
 
 const APP_MODE = (() => {
@@ -1958,7 +2070,16 @@ function setMoreOpen(open) {
 function setTransportCollapsed(collapsed) {
   const next = Boolean(collapsed);
   document.body.classList.toggle('transport-collapsed', next);
-  if (transportToggle) transportToggle.setAttribute('aria-expanded', String(!next));
+  if (transportToggle) {
+    transportToggle.setAttribute('aria-expanded', String(!next));
+    // 横屏悬浮条展开态也显示该钮（收起），同步无障碍标签；竖屏展开态钮隐藏，标签不影响
+    transportToggle.setAttribute('aria-label', next ? '展开控制条' : '收起控制条');
+    transportToggle.title = next ? '展开控制条' : '收起控制条';
+  }
+}
+// P1：是否命中横屏矮视口悬浮断点（与 CSS @media (orientation: landscape) and (max-height: 520px) 保持一致）
+function isCompactLandscape() {
+  return window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
 }
 
 moreBtn.addEventListener('click', (event) => {
@@ -2007,12 +2128,44 @@ window.addEventListener('keydown', (event) => {
 });
 transportToggle.addEventListener('click', (event) => {
   event.stopPropagation();
-  setTransportCollapsed(false);
+  // P1：横屏悬浮条展开态也显示此钮，改为折叠 / 展开双向切换；竖屏展开态钮隐藏，等价于只展开
+  setTransportCollapsed(!document.body.classList.contains('transport-collapsed'));
 });
 transportEl.addEventListener('click', (event) => {
   if (!document.body.classList.contains('transport-collapsed')) return;
-  if (event.target.closest('#play') || event.target.closest('#restart') || event.target.closest('#transport-toggle')) return;
+  // 点任意可交互控件（播放 / 停止 / 从头 / 回到位置 / 勾选 / 倍速 / 开关）都不触发空白展开，
+  // 只有点状态文字或条内空白才展开完整控件。
+  if (event.target.closest('button, input, label, a, .float-speed-pop')) return;
   setTransportCollapsed(false);
+});
+// P1：停止键——停止并回到起点（区别于暂停保留位置）；stopPlayback 幂等，就绪态点击无副作用
+stopBtn?.addEventListener('click', () => stopPlayback('已停止'));
+// P1：悬浮倍速弹层（复用 applySpeedFactor / syncSpeedPresets，与「更多」内七档同源）
+function setFloatSpeedOpen(open) {
+  if (!floatSpeedPop) return;
+  floatSpeedPop.hidden = !open;
+  floatSpeedBtn?.setAttribute('aria-expanded', String(open));
+}
+floatSpeedBtn?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  setFloatSpeedOpen(floatSpeedPop.hidden);
+});
+floatSpeedPop?.addEventListener('click', (event) => {
+  const btn = event.target.closest('[data-factor]');
+  if (!btn) return;
+  applySpeedFactor(btn.dataset.factor);
+  setFloatSpeedOpen(false);
+});
+document.addEventListener('click', (event) => {
+  if (floatSpeedPop && !floatSpeedPop.hidden && floatSpeedWrap && !floatSpeedWrap.contains(event.target)) {
+    setFloatSpeedOpen(false);
+  }
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && floatSpeedPop && !floatSpeedPop.hidden) {
+    setFloatSpeedOpen(false);
+    floatSpeedBtn?.focus();
+  }
 });
 
 let currentTab = null;
@@ -2314,15 +2467,26 @@ function setBpm(value, options = {}) {
 // 档位高亮按「当前 BPM 与 原速×档位 的绝对差」反查：档位值由 base×f 精确算出，
 // 手动 ±/输入偏离档位值超过 0.5 BPM 即不高亮；原速提醒（is-adjusted / 原速钮）不受影响。
 function syncSpeedPresets() {
-  if (!speedPresets) return;
   const base = baseTempo();
   const current = currentTempo();
-  speedPresets.querySelectorAll('[data-factor]').forEach((btn) => {
-    const f = Number(btn.dataset.factor);
-    const active = Number.isFinite(f) && Math.abs(current - base * f) < 0.5;
-    btn.classList.toggle('is-on', active);
-    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
-  });
+  const mark = (root) => {
+    if (!root) return;
+    root.querySelectorAll('[data-factor]').forEach((btn) => {
+      const f = Number(btn.dataset.factor);
+      const active = Number.isFinite(f) && Math.abs(current - base * f) < 0.5;
+      btn.classList.toggle('is-on', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  };
+  // 「更多」面板内的七档预设
+  mark(speedPresets);
+  // P1：横屏悬浮条内的七档弹层，与主预设同源同步高亮
+  mark(floatSpeedPop);
+  // P1：悬浮倍速按钮标签显示当前倍率（手动微调后显示实际倍率，如 1.03×）
+  if (floatSpeedLabel) {
+    const factor = base > 0 ? current / base : 1;
+    floatSpeedLabel.textContent = `${String(Math.round(factor * 100) / 100)}×`;
+  }
 }
 
 function applySpeedFactor(factor) {
@@ -4077,6 +4241,10 @@ stage.addEventListener('pointerup', (event) => {
   const dx = event.clientX - start.x;
   const dy = event.clientY - start.y;
   if (Math.hypot(dx, dy) > SEEK_MOVE_LIMIT || performance.now() - start.at > SEEK_HOLD_LIMIT) return;
+  // P1：横屏矮视口折叠悬浮条下，轻点谱面同时唤出完整控件（不影响下方 seek / 循环选段）
+  if (isCompactLandscape() && document.body.classList.contains('transport-collapsed')) {
+    setTransportCollapsed(false);
+  }
   if (playMode === 'tab' && loopBox.checked) {
     const bar = measureBarAtPoint(event.clientX, event.clientY);
     if (bar) applyLoopPick(bar);
