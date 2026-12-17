@@ -1374,6 +1374,8 @@ class SheetReader extends HTMLElement {
       // bfcache 命中返回时主 App 不重载、状态本就在内存：清掉一次性会话备份，避免普通刷新误恢复
       if (event.persisted) {
         try { sessionStorage.removeItem(SHELF_SESSION_KEY); } catch (err) { /* ignore */ }
+        // T2 真机反馈：GP-lite 整页跳转若命中 bfcache，DOM 仍是跳转前旧顺序；按最新 lastReadAt 增量移动现有卡片（不重建、不碰封面）
+        if (this.reorderShelfForRecent) this.reorderShelfForRecent();
         evaluateBackToTop();
       }
     };
@@ -1709,6 +1711,33 @@ class SheetReader extends HTMLElement {
       hydrateCovers(this.filteredScores);
       // 列表重建后内容高度 / 滚动位置可能变化，下一帧重评回到顶部钮
       requestAnimationFrame(() => { if (this.evaluateBackToTop) this.evaluateBackToTop(); });
+    };
+
+    // T2：bfcache 命中返回（GP/GT/CHO 整页跳转）时，按「最近阅读」增量重排现有卡片节点。
+    // 只 appendChild 移动已存在的 .score-card（节点与已加载封面保留，不重建、不重新解码、不手动改滚动）；
+    // 比较器与 renderList 的 recent 分支保持一致（lastReadAt 降序，相同按 createdAt 降序）。
+    this.reorderShelfForRecent = () => {
+      if (this.sortMode !== 'recent') return;
+      if (!shelfView || !Array.isArray(this.filteredScores) || this.filteredScores.length === 0) return;
+      const cardById = new Map();
+      shelfView.querySelectorAll('.score-card[data-score-id]').forEach((card) => {
+        cardById.set(card.dataset.scoreId, card);
+      });
+      if (cardById.size === 0) return;
+      const ordered = this.filteredScores.slice().sort((a, b) => {
+        const byRead = (b.lastReadAt || 0) - (a.lastReadAt || 0);
+        if (byRead !== 0) return byRead;
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+      let moved = 0;
+      ordered.forEach((score) => {
+        const card = cardById.get(String(score.id));
+        if (card && card.parentElement === shelfView) {
+          shelfView.appendChild(card); // appendChild 对已存在节点是移动而非重建，封面与滚动位置保留
+          moved += 1;
+        }
+      });
+      if (moved > 0 && this.evaluateBackToTop) this.evaluateBackToTop();
     };
 
     this.loadShelf = async () => {

@@ -20,6 +20,8 @@
         var theme = stored === 'light' ? 'light' : 'deep';
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+        // T2 真机反馈：GP-lite 整页返回重载时，外部 CSS 应用前先铺主题底色，消除 WebView 默认白帧（与 --bg0 同值）
+        document.documentElement.style.backgroundColor = theme === 'light' ? '#F6F3EC' : '#161412';
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute('content', theme === 'light' ? '#F6F3EC' : '#161412');
       } catch (err) {}
