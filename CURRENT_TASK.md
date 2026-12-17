@@ -5,7 +5,7 @@
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md)（T1–T4 书架 / mini 拍号 / 布局 / GP-lite 主题，已随 0.3.10 发布归档）；阶段三 base-sheet / 预节拍 / CI 档同目录。
 - **依据**：[TASK.md](TASK.md) §4、[docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地 ignored，完整规划与原始复现记录）、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)。
 
-> 本档解决用户 2026-12-12/13 真机记录的横屏播放问题：① 横屏谱面整体太靠下、顶部 chrome 挤占；② 横屏双轨整对在现有视口高度下显示不全（规划档记录 393 宽双轨整对约 370–428 px 高，横屏可用视口仅约 220–280 px，旧数据待 P0 重测）；③ 《难忘的一天》solo 第 19、20 小节排版过挤导致连音线（slur）不显示。另并入 #3 GP-lite 悬浮控制条（播放中自动隐藏、轻触唤出，为谱面腾空间）。2026-12-17 用户逐条拍板口径见「已定口径」。
+> 本档解决用户 2026-12-12/13 真机记录的横屏播放问题：① 横屏谱面整体太靠下、顶部 chrome 挤占；② 横屏双轨整对在现有视口高度下显示不全（P0 实测：浏览器双轨整对 480–508px vs 横屏 viewer 235–268px，真机 838×358 viewer≈232–236dp 下 A/B 须滚动切换，见执行记录）；③ 《难忘的一天》solo 第 19、20 小节排版过挤导致连音线（slur）不显示。另并入 #3 GP-lite 悬浮控制条（播放中自动隐藏、轻触唤出，为谱面腾空间）。2026-12-17 用户逐条拍板口径见「已定口径」。
 
 ## 本档目标
 
@@ -19,7 +19,7 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 横屏高度预算（chrome 完整/折叠、viewer、pair、可滚性）+ 双轨复现截图；slur 复现路径与根因方向；探针仅在 `%TEMP%`、零产品代码改动 | 进行中：浏览器 CDP 三视口已量化（见执行记录），真机复测 + slur 根因待办 |
+| P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 横屏高度预算（chrome 完整/折叠、viewer、pair、可滚性）+ 双轨复现截图；slur 复现路径与根因方向；探针仅在 `%TEMP%`、零产品代码改动 | 进行中：浏览器三视口 + 真机 838×358 双轨/单轨几何已量化（见执行记录）；slur 真机未复现，待谱文件/指认 |
 | P1 | 横屏 chrome 压缩 + 悬浮控制条 overlay | P1 | 播放中折叠小条脱离文档流悬浮，topbar / meta 联动让位，轻触唤出 | 横屏播放时 `#transport` 不占文档流、viewer 高度增加；悬浮条可播放 / 停止 / 节拍器 / 速度，轻触谱面唤出完整控件；竖屏 360/320、深 / 浅主题、播放 / 暂停 / 结束 / 切谱不回归；dev 包由用户真机验收 | 待启动 |
 | P2 | 双轨 fit-height 适配 + 紧凑纵向度量 | P1 | 整对横屏尽量一屏可读，缩放后播放跟随不错位 | 先在 lab 出横屏对比原型并经用户拍板；`scale=viewerH/pairH` 设可读性下限（0.72–0.8 待 P0 数据定），低于下限可滚且整对居中；逐小节 / 双轨跟随坐标换算正确；收紧 laneGap / pairGap / 技术行 / 歌词后 pair 高下降；`check`+`test` 绿，dev 包真机验收 | 待启动 |
 | P3 | slur 连音线渲染 / 避让修复 | P1 | 拥挤谱面 slur 正常绘制，不靠缩放掩盖 | 《难忘的一天》19/20 小节及回归 fixture 的 slur 可见（截图 / 断言）；补 slur 单测；`check`+`test` 绿，dev 包真机验收 | 待启动 |
@@ -36,7 +36,7 @@
 - 异常：<误报 / 踩坑 / 处理；无则写「无」>
 ```
 
-### P0 横屏量化复现 · 浏览器 CDP 侧（2026-12-17，进行中：真机 / slur 待办）
+### P0 横屏量化复现 · 浏览器 CDP 侧（2026-12-17，已完成）
 
 探针 `%TEMP%\guitarshell\player-landscape-t0\t0-measure-v4.mjs`（隔离 CDP target + 独立 Edge profile `p0-edge-v3` 端口 9433 + 仓库根静态服务 8123；每次新建专属 target、结束 `/json/close`，不碰其他标签页）。双轨 fixture 用 `gp-lite/engine/tests/fixtures/gp/synthetic/m18-dual.gp`（当前唯一可导入双轨谱：2 小节、A=音轨1 标准调弦 / B=Steel Guitar Drop D，`trackCount=2`）。零产品代码改动。
 
@@ -60,7 +60,20 @@
 
 **截图**（`%TEMP%\guitarshell\player-landscape-t0\shots\`）：`m18-852x393-pair-full/-pair-bottom/-pair-collapsed/-single.png`、`m18n-800x360-*.png`、`m18p-393x852-*.png`；关键证据：800×360 pair-full（B 轨整轨在视口外）、393×852 pair-full（A1/B1/A2 折行堆叠、两轨头可见）、852 pair-full（B 头仅露 18px）。
 
-**P0 剩余待办**：真机横屏复测（需用户连手机 + USB 调试授权；助手先告知「开始接管」、结束交还；测 360×800 旋转横屏与 393 宽真机，核对 chrome 实际高度 / 安全区 / 手势条）；slur 19/20 小节复现路径与根因方向（待谱文件 / 真机）；多 system 双轨真实几何（可选，构造 fixture 或真机）。
+**P0 剩余待办（浏览器侧）**：slur 19/20 小节复现路径与根因方向（真机 0.3.10 单轨未复现，见下「真机侧」，待用户提供谱文件 / 指认）；多 system 双轨真实几何已由真机《世外桃源》69 小节部分覆盖（见下），构造多 system fixture 为可选；真机手动折叠小条（点 ⌄ 的 42px 态）未截，浏览器已有数据，P1 改造时补真机。
+
+### P0 横屏量化复现 · 真机侧（2026-12-17，真机几何已完成；slur 待谱文件）
+
+设备 Redmi Note 12 Turbo（marble/23049RAD8C，Android 13 SDK33，1080×2400@440dpi，CSS≈393×873；横屏 config `w838dp h358dp`，横屏 `mAppBounds=Rect(94,0-2400,1080)` 左侧 94px≈34dp 挖孔安全区，竖屏顶部 94px）。包 `com.guitarshell` 0.3.10/161 **release 无 DEBUGGABLE、无 webview_devtools socket，不可 CDP**，真机仅 adb 截图 + dumpsys 目测，精确盒高以浏览器 JSON 为准。
+
+- **方向策略（新）**：播放页跟随系统旋转（`user_rotation=1` 横屏、归 0 竖屏），**书架锁竖屏**——横屏播放页 BACK 回书架自动转竖屏（real-06）；竖屏书架再开谱、系统仍横屏时播放页直接横屏（real-07）。
+- **横屏 chrome / viewer（《世外桃源》69 小节双轨，838×358）**：三行 chrome 均不换行（状态栏+标题≈61dp、meta 胶囊≈29dp、transport≈36dp，合计目测≈126dp），viewer≈232–236dp（比浏览器 393 高模拟的 268 更挤、接近 800×360 的 235）；左侧 94px 挖孔避让生效、谱面从 x≈110 物理起未被遮；838dp 宽一行 5 小节（《难忘的一天》15–19）。
+- **双轨同屏（《世外桃源.gp》69 小节，双轨，90BPM/C，特殊调弦 e/B/A/D/A/D）**：默认「同屏」（meta「双轨同屏」），恢复上次位置到 57 小节（1–56 小节 A 轨空/前奏，从头播放跟随到第 1 小节）；viewer≈232dp 下**首屏只显示一个轨的 system**——real-08 A 轨 57（有音符+滑音线）、上滑一次 real-09 B 轨 57（**空谱**，疑该轨此小节休止/伴奏内容在别处，待确认），两图各只含一轨、**A/B 无法同屏完整对照、须滚动切换**，与浏览器 m18 整对 480–508 vs viewer 235–268 一致，真实多 system 双轨谱同样复现；单 pair（A+B）高度接近/超过 viewer，P2 fit-height 必要性真机成立。
+- **单轨 slur 现状（《难忘的一天 尾奏solo 新修指法 练习.gp》33 小节单轨）**：竖屏 real-03（一行 2 小节）19/20 同行、上方弧线可见；横屏 real-04/05（一行 5 小节，15–19 / 20–23）19 行末上方 slur 可见，20–23 的 h/p/装饰音弧与 slur 均可见——**0.3.10 真机横屏单轨未复现「19/20 slur 不显示」**。可能限定双轨同屏/播放跟随/更窄视口/特定缩放，或所见为技巧弧而非普通 slur 主弧（P3 绘制函数未定位），或旧问题已间接变化；**需用户指认缺失的具体连音线 + 复现操作，或提供该 .gp 源文件**（手机 IndexedDB；可先在电脑搜同名）做 CDP 精确对比。
+- **播放/折叠控制（real-10/11/12）**：点播放→按钮变「暂停」、状态「预备拍 2/4」、右侧出现折叠 toggle ⌄；播放中 transport 切为播放控制行（暂停/回到播放位置/预备拍），**并非收成 42px 小条**；暂停后「继续/从头/回到播放位置/已暂停 42.7/245.3s」一行不换行、⌄ 可见；真正 42px 折叠小条需手动点 ⌄（本轮未点，避免改 App 折叠态；浏览器已有折叠数据/截图）。点播放从头开始（非上次位置），「回到播放位置」用于手动滚动后回播放头。
+- **真机临时设置（已全部恢复并验证）**：`stay_on_while_plugged_in` 2→7→**2**；`user_rotation` 0→1→**0**（`accelerometer_rotation` 始终 0）；媒体音量（扬声器 STREAM_MUSIC 0–150、按设备独立记忆）操作前 `settings volume_music=5`（粗档），adb 音量键误降到 0 后用 `cmd media_session volume --stream 3 --set 50` 恢复到 **50**（≈粗档 5，dumpsys 验证 speaker=50）；铃声 STREAM_RING 始终 4 未变，耳机/蓝牙等设备音量（52/60/49）未触碰。**50 系按 settings 粗档 5 线性映射的最佳推断、非操作前 speaker 细粒度实测值，已请用户确认/微调**；设备已回竖屏书架（real-13）、焦点 MainActivity，已交还。
+- **踩坑**：① release 包无 webview socket 不能 CDP（区别于 debug/dev）；② 该 MIUI 无 `/system/bin/media`、`adb shell media` 不存在，改用 `cmd media_session volume`（`--get/--set/--adj`，`--stream 3`=媒体）；③ `input keyevent VOLUME_*` 有延迟/丢键（UP×1 采样仍 0、UP×5 才到 40，步长约 8），精确恢复用 `--set`；④ 截图须 `screencap -p /sdcard/x.png`+`adb pull`+`rm`，勿用 `exec-out > file`（PowerShell 文本重定向损坏 PNG）；⑤ 未先静音即播放约 42s（后已暂停），后续真机播放先 `--set 0`。
+- **截图**（`%TEMP%\guitarshell\player-landscape-t0\shots\`）：real-02 竖屏书架、real-03 竖屏播放 19–22、real-04 横屏 15–19、real-05 横屏 20–23、real-06 返回后竖屏书架（方向策略）、real-07 世外桃源横屏双轨首屏、real-08 A 轨 57、real-09 B 轨 57 空谱、real-10 播放预备拍、real-11 暂停+音量面板、real-12 暂停态+⌄、real-13 恢复后竖屏书架。
 
 ## 已定口径（2026-12-17 用户逐条拍板）
 
