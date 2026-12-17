@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：v0.3.10 已发布（2026-12-17），阶段三 base-sheet、预节拍选择器、CI 接入、发布工具链只读版与 T1–T4 体验批均已随版收口（任务档归档本地 docs/archive/0.3.X/，证据见 CHANGELOG）；当前空闲，下一候选为阶段四播放页大专项（未立项，可能 v0.4.0，规划见 docs/plan/player-landscape-plan.md，见 §4）。
+- **当前阶段**：v0.3.10 已发布（2026-12-17），阶段三与 T1–T4 体验批均已随版收口（任务档归档本地 docs/archive/0.3.X/，证据见 CHANGELOG）；阶段四播放页大专项已于 2026-12-17 立项（0.3.11 起步、小批迭代，不预占 0.4.0），P0 横屏量化复现进行中，任务书见 [CURRENT_TASK.md](CURRENT_TASK.md)、规划见 docs/plan/player-landscape-plan.md（本地不入库），见 §4。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -191,9 +191,9 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-17 更新：v0.3.10 已发布，阶段三 / 预节拍 / CI / 发布工具链只读版与 T1–T4 均随版收口；下一候选为阶段四播放页大专项，未立项，可能 v0.4.0；dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
+### 阶段批次与排期（2026-12-17 更新：v0.3.10 已发布，阶段三 / 预节拍 / CI / 发布工具链只读版与 T1–T4 均随版收口；阶段四播放页大专项已立项（0.3.11 起步、P0–P3 见根 CURRENT_TASK.md，进行中）；dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
-* **阶段四 · 播放页大专项（未立项，可能 v0.4.0，下一候选）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
+* **阶段四 · 播放页大专项（2026-12-17 立项，进行中，任务书 [CURRENT_TASK.md](CURRENT_TASK.md)）**：0.3.11 起步、不预占 0.4.0，分 P0 横屏量化复现（浏览器 CDP + 真机）、P1 横屏 chrome 压缩 + 折叠小条改悬浮 overlay、P2 双轨 fit-height 缩放 + 紧凑度量（先 lab 原型拍板）、P3 slur 连音线独立修复；#3 悬浮控制条并入 P1。完整规划与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 实战，发布后三处防坑已修（`12a1e17` 在 dev 累积、随 0.3.11 进 main：归档已完成判定防空模板覆盖、`git add` 补 `CURRENT_TASK.md`、`--upload-note` 支持文件 / stdin 与反引号转义识别）；`--apply` 按需再评估，发布执行脚本 `release-publish.mjs` 参数化沉淀（P1）留到 0.3.11 发布前。不碰 App / 不发版 / 无真机；规划与 0.3.10 实战复盘见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
 用户自测项（不进助手任务队列）：
