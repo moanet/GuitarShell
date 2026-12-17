@@ -834,8 +834,6 @@ function buildColumnAnchors(box, metrics, rawTickToX) {
   // 品数字底色本身就比字形宽，两个底色贴住时弦线会从缝里漏出来成一个小点，
   // 所以还得多留 3px 的呼吸缝。
   const need = ticks.map((_, i) => (i === 0 ? 0 : halfs[i - 1] + halfs[i] + 3));
-  // 真的塞不下时的下限：宁可挤，也不能让列跑出小节或互相反超
-  const FLOOR = 3.5;
 
   let crowded = false;
   for (let i = 1; i < ticks.length; i += 1) {
@@ -862,29 +860,30 @@ function buildColumnAnchors(box, metrics, rawTickToX) {
     if (fitsAt(s)) { fitScale = s; break; }
     fitScale = MIN_SCALE;
   }
-  if (fitScale < 0.999) {
-    box.fontScale = fitScale;
-    if (fitsAt(fitScale)) return null;
+  if (fitScale < 0.999) box.fontScale = fitScale;
+
+  // 连最小字号（MIN_SCALE）都塞不下的极端密排（如横屏一行硬塞 5 小节的 16–20 小节）：
+  // 旧松弛在总宽不足时把开头几列压到 FLOOR=3.5 的畸形等距，造成数字重叠、tie 弧起止
+  // 倒挂被 drawTies 静默跳过。改为把音符列在小节内边距间等距铺开（一致、单调、不越界），
+  // 配合已设的最小字号；弧由 drawTies 端点夹紧兜底。宽度舒展（真实估宽 + 装箱 / 分行）
+  // 归「宽度根治」专项，不在本批。
+  if (!fitsAt(MIN_SCALE)) {
+    // 极端密排：把休止符也作为独立事件列参与等距。否则 rest 的 x 由 tick 插值落在相邻
+    // 音符列之间，窄列距下会贴到某一侧音符（11/13 小节 rest 与 B/G 弦数字 gap<2px），
+    // 开头 rest 还会和首音同列（16/25 小节）。事件列等距保证 rest 与音符之间也有间距。
+    const restTicks = (box.measure.items || [])
+      .filter((it) => Object.keys(it.kind || {})[0] === 'rest' && it.tick >= start && it.tick < end)
+      .map((it) => it.tick);
+    const events = Array.from(new Set([...ticks, ...restTicks])).sort((a, b) => a - b);
+    const gap = (right - left) / Math.max(1, events.length - 1);
+    const out = events.map((_, i) => left + i * gap);
+    const anchors = [];
+    if (events[0] > start) anchors.push({ tick: start, x: left });
+    events.forEach((tick, i) => anchors.push({ tick, x: out[i] }));
+    if (events[events.length - 1] < end) anchors.push({ tick: end, x: right });
+    return anchors;
   }
 
-  const out = xs.slice();
-  for (let iter = 0; iter < 16; iter += 1) {
-    for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + need[i]);
-    if (out[out.length - 1] > right) out[out.length - 1] = right;
-    for (let i = out.length - 2; i >= 0; i -= 1) out[i] = Math.min(out[i], out[i + 1] - need[i + 1]);
-    if (out[0] < left) out[0] = left;
-  }
-  // 空档不够（极密的十六 / 三十二分群）时退到最小可视间距，仍保持单调且不越界
-  for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + FLOOR);
-  if (out[out.length - 1] > right) out[out.length - 1] = right;
-  for (let i = out.length - 2; i >= 0; i -= 1) out[i] = Math.min(out[i], out[i + 1] - FLOOR);
-  if (out[0] < left) out[0] = left;
-  for (let i = 1; i < out.length; i += 1) out[i] = Math.max(out[i], out[i - 1] + 0.5);
-  if (out[0] < left - 0.01 || out[out.length - 1] > right + 0.01) return null;
-
-  const anchors = [];
-  if (ticks[0] > start) anchors.push({ tick: start, x: left });
-  ticks.forEach((tick, i) => anchors.push({ tick, x: out[i] }));
-  if (ticks[ticks.length - 1] < end) anchors.push({ tick: end, x: right });
-  return anchors;
+  // 缩放后可塞下：保持 tick 线性均分（rawTickToX），不重排。
+  return null;
 }

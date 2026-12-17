@@ -996,6 +996,9 @@ function attackX(box, tick, layout) {
 function drawRests(out, system, layout, color) {
   const gap = Number(layout.metrics?.stringGap) || 18;
   const mid = ((system.stringY[3] || 0) + (system.stringY[4] || 0)) / 2;
+  // 四分 / 八分折线休止符对齐 GTP：画在谱表中上部（B/G 弦之间），
+  // 避开下方 D/A 弦的进音滑斜线与 s 标记（窄列距下画在 G/D 中线会和 slideIn 叠在一起）。
+  const upperMid = ((system.stringY[2] || 0) + (system.stringY[3] || 0)) / 2;
   for (const box of system.measures) {
     for (const item of box.measure.items || []) {
       if (Object.keys(item.kind || {})[0] !== 'rest') continue;
@@ -1009,15 +1012,15 @@ function drawRests(out, system, layout, color) {
       } else if (kindName === 'half') {
         out.push(`<rect x="${round(x - 5)}" y="${round(mid - 6)}" width="10" height="4" rx="0.8" fill="${color.fret}"/>`);
       } else {
-        const top = mid - gap * 0.55;
-        const bottom = mid + gap * 0.55;
-        out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(mid - gap * 0.18)} L ${round(x + 2)} ${round(mid)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
+        const top = upperMid - gap * 0.55;
+        const bottom = upperMid + gap * 0.55;
+        out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(upperMid - gap * 0.18)} L ${round(x + 2)} ${round(upperMid)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
       }
       // 休止符附点：与音符附点分开命名，避免和品数字上的附点混在一起。
       const dotted = (item.modifiers || []).find((m) => m.dotted);
       if (dotted) {
         const count = Math.max(1, Number(dotted.dotted?.count) || 1);
-        const dotY = kindName === 'whole' ? mid - 6 : kindName === 'half' ? mid - 8 : mid;
+        const dotY = kindName === 'whole' ? mid - 6 : kindName === 'half' ? mid - 8 : upperMid;
         out.push(`<g class="rest-dotted-mark" data-dots="${count}">`);
         for (let i = 0; i < count; i += 1) {
           out.push(`<circle cx="${round(x + 8 + i * 4)}" cy="${round(dotY)}" r="1.5" fill="${color.fret}"/>`);
@@ -1489,13 +1492,18 @@ function drawGraceSlur(out, x1, x2, y, mark, metrics, color, { letter = true, mi
 function drawSlideIn(out, note, y, slideIn, metrics, color) {
   const half = note.size * 0.34;
   const above = slideIn?.direction === 'above';
-  const x1 = note.x - half - 10;
-  const x2 = note.x - half - 1;
-  const y1 = y + (above ? -7 : 7);
+  // 进音滑：一条从休止符 / 弦外斜入首音左侧的斜线，外加独立 s 字母（GTP 只画斜线，
+  // 本产品按用户口径保留 s）。s 放在斜线起点外侧（below 时为左下端），与斜线组成
+  // “s ↗ 首音”，避开小节开头休止符折线与首音数字；不能放斜线中点上方——窄列距下
+  // 那里与 rest 同列相叠（16 小节 t240 即此情形）。
+  const x2 = note.x - half - 1.5;
+  const x1 = x2 - 9.5;
   const y2 = y;
-  out.push(`<line class="slide-in-mark" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1"/>`);
-  out.push(text((x1 + x2) / 2 - 3, Math.min(y1, y2) - 4, 's', {
-    size: metrics.modifierFontSize,
+  const y1 = y + (above ? -7.5 : 7.5);
+  out.push(`<line class="slide-in-mark" x1="${round(x1)}" y1="${round(y1)}" x2="${round(x2)}" y2="${round(y2)}" stroke="${color.modifier}" stroke-width="1.1" stroke-linecap="round"/>`);
+  const sSize = metrics.modifierFontSize;
+  out.push(text(x1 - sSize * 0.42 - 1.4, y1, 's', {
+    size: sSize,
     weight: 600,
     fill: color.modifier,
     anchor: 'middle'
@@ -1558,23 +1566,33 @@ function drawTies(out, score, layout, color, { tieYOffset, systems }) {
         continue;
       }
 
-      const sourceFret = fretBoxMetrics(source.item, metrics);
       const targetItem = findTieTarget(target.measure, target.tick, source.string);
-      const targetFret = targetItem ? fretBoxMetrics(targetItem, metrics) : sourceFret;
       const sourceX = layout.tickToX(sourcePlace.box, fromTick);
       const targetPlace = target.place;
       const targetX = layout.tickToX(targetPlace.box, target.tick);
+      // 各小节可能独立缩了字号（box.fontScale）：弧的字宽度量 / 垂直偏移按各自缩放，
+      // 否则密排时源音半宽偏大、弧起点越过目标列，x2<=x1 被静默跳过（19 小节 tie A 根因）。
+      const sourceScale = sourcePlace.box.fontScale || 1;
+      const targetScale = targetPlace.box.fontScale || 1;
+      const sourceMetrics = sourceScale < 0.999 ? scaledMetrics(metrics, sourceScale) : metrics;
+      const targetMetrics = targetScale < 0.999 ? scaledMetrics(metrics, targetScale) : metrics;
+      const sourceFret = fretBoxMetrics(source.item, sourceMetrics);
+      const targetFret = targetItem ? fretBoxMetrics(targetItem, targetMetrics) : sourceFret;
       const side = tieSide(layout, sourcePlace, targetPlace, sourceX, targetX);
       const yBase = Math.max(sourceFret.size, targetFret.size) / 2 + tieYOffset;
 
       if (sourcePlace.system === targetPlace.system) {
         if (visible && !visible.has(sourcePlace.system)) continue;
-        // 目标音不印数字（W4），弧尾可以直接贴到列心，密集 16 分里才画得出来
+        // 目标音不印数字（W4），弧尾直接贴目标列心；源音从缩放后的数字右侧起弧。
         const x1 = sourceX + sourceFret.halfW + 1.2;
         const x2 = targetX - 1.5;
         const y = sourcePlace.system.stringY[source.string];
-        if (Number.isFinite(y) && x2 > x1 + 0.8) {
-          drawTiePath(out, color, side, 'full', x1, tieY(y, side, yBase), x2, tieY(y, side, yBase));
+        if (Number.isFinite(y)) {
+          // 密集小节列距可能小于弧长：端点夹紧到最小正长度，保证弧可见（不再静默跳过）；
+          // 弧尾略越过隐藏目标列心，正是 GTP 跨隐藏目标音的画法。
+          const MIN_ARC = 2.6;
+          const ax2 = Math.max(x2, x1 + MIN_ARC);
+          drawTiePath(out, color, side, 'full', x1, tieY(y, side, yBase), ax2, tieY(y, side, yBase));
         }
         continue;
       }
@@ -1720,8 +1738,11 @@ function tieY(y, side, offset) {
 }
 
 function drawTiePath(out, color, side, part, x1, y1, x2, y2) {
+  const span = Math.abs(x2 - x1);
   const cx = (x1 + x2) / 2;
-  const cy = side === 'above' ? Math.min(y1, y2) - 5 : Math.max(y1, y2) + 5;
+  // 拱高随弧长自适应：短弧（密排 / 端点夹紧兜底）拱得低，长弧更舒展，夹在 2.2–6px。
+  const arch = Math.max(2.2, Math.min(6, span * 0.38));
+  const cy = side === 'above' ? Math.min(y1, y2) - arch : Math.max(y1, y2) + arch;
   out.push(`<path class="tie-arc" data-tie-side="${side}" data-tie-part="${part}" d="M ${round(x1)} ${round(y1)} Q ${round(cx)} ${round(cy)} ${round(x2)} ${round(y2)}" fill="none" stroke="${color.modifier}" stroke-width="1.2" stroke-linecap="round"/>`);
 }
 
