@@ -17,7 +17,15 @@
     (function () {
       try {
         var stored = localStorage.getItem('gs_theme');
-        var theme = stored === 'light' ? 'light' : 'deep';
+        // 与 js/services/app/theme.js systemTheme() 同口径：仅 light/deep 直用，
+        // auto / 未设置 / 非法值按系统 prefers-color-scheme 解析，异常兜底 deep。
+        var theme = stored === 'light' || stored === 'deep' ? stored : 'deep';
+        if (stored !== 'light' && stored !== 'deep') {
+          try {
+            var mq = window.matchMedia('(prefers-color-scheme: dark)');
+            if (mq && typeof mq.matches === 'boolean') theme = mq.matches ? 'deep' : 'light';
+          } catch (e) {}
+        }
         document.documentElement.dataset.theme = theme;
         document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
         // T2 真机反馈：GP-lite 整页返回重载时，外部 CSS 应用前先铺主题底色，消除 WebView 默认白帧（与 --bg0 同值）

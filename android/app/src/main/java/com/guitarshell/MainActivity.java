@@ -160,6 +160,30 @@ public class MainActivity extends BridgeActivity {
             }
         }
         getWindow().getDecorView().setSystemUiVisibility(flags);
+        applyWebViewBackground(theme);
+    }
+
+    /**
+     * 主 WebView 背景对齐网页 --bg0（light #F6F3EC / deep #161412）。
+     * GP-lite 是同 WebView 整页跳转，返回 index.html 若 bfcache 未命中会重新加载，
+     * HTML/CSS 首帧前 WebView 默认白底会闪一下；原生层先铺主题底色消除该白帧（T2）。
+     * 主题切换由 ThemeBarsPlugin 经 applyThemeSystemBars 同步；webView 尚未就绪时 post 重试。
+     */
+    private void applyWebViewBackground(String theme) {
+        boolean light = "light".equals(theme);
+        int bg = light ? Color.rgb(246, 243, 236) : Color.rgb(22, 20, 18);
+        WebView webView = getBridge() != null ? getBridge().getWebView() : null;
+        if (webView != null) {
+            webView.setBackgroundColor(bg);
+            return;
+        }
+        View root = findViewById(android.R.id.content);
+        if (root != null) {
+            root.post(() -> {
+                WebView wv = getBridge() != null ? getBridge().getWebView() : null;
+                if (wv != null) wv.setBackgroundColor(bg);
+            });
+        }
     }
 
     private void showSplashOverlay(String theme) {
