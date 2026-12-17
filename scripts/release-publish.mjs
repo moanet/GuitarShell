@@ -125,9 +125,15 @@ const headers = {
 if (token) headers.Authorization = `Bearer ${token}`;
 
 async function api(path, options = {}) {
+  // JSON 写请求必须显式声明 Content-Type：undici 对字符串 body 默认按 text/plain 发送，
+  // GitHub release 写端点会因此返回空体 500（服务端却可能已落库，造成“报错但 draft 已建”）。
+  // 调用方已显式传入 Content-Type 时不覆盖（如非 JSON 上传走独立 fetch，不经此函数）。
+  const jsonHeaders = options.body && !options.headers?.['Content-Type']
+    ? { 'Content-Type': 'application/json' }
+    : {};
   const res = await fetch(apiBase + path, {
     ...options,
-    headers: { ...headers, ...(options.headers || {}) }
+    headers: { ...headers, ...jsonHeaders, ...(options.headers || {}) }
   });
   const text = await res.text();
   let json = null;
