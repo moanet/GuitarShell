@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.10-dev-player-landscape
 
-- **状态**：**进行中**（2026-12-17 立项）。阶段四「播放页大专项」：横屏双轨适配 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入 chrome 方案。按 **0.3.11 起步、小批迭代**，不预占 0.4.0（进 0.4.x 需用户单独决定）；P0 量化复现已完成（浏览器 + 真机）；**P3 slur 根治已完成并经用户真机 dev 包验收通过（产品提交 `d28a8a0`，全量 256 测试）**；**P1 悬浮 overlay 浏览器侧已完成**（产品提交 `d41ebcc`，CDP 45/45 + 256 测试 + check 全绿，dev 包待用户真机验收）；**本轮不发 0.3.11**、dev 继续累积；P2 双轨 fit-height **暂缓**（用户有更优方案，P1 完成后另开任务书讨论）；P4「宽度根治」继续待排期（待 P2 新方案讨论后综合评估）。
+- **状态**：**进行中**（2026-12-17 立项）。阶段四「播放页大专项」：横屏双轨适配 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入 chrome 方案。按 **0.3.11 起步、小批迭代**，不预占 0.4.0（进 0.4.x 需用户单独决定）；P0 量化复现已完成（浏览器 + 真机）；**P3 slur 根治已完成并经用户真机 dev 包验收通过（产品提交 `d28a8a0`，全量 256 测试）**；**P1 悬浮 overlay 浏览器侧已完成**（产品提交 `d41ebcc`，CDP 45/45 + 256 测试 + check 全绿）；**P1.1 真机反馈 A 组 7 项 chrome 小修浏览器侧已完成**（产品提交 `5cd6239`，CDP 53/53 + 256 测试 + check 全绿，P1+P1.1 合并 dev 包待真机；B 组音轨控制 + 双轨显示重构任务书已落盘 `docs/plan/track-mixer-plan.md` 待审）；**本轮不发 0.3.11**、dev 继续累积；P2 双轨 fit-height **暂缓**（用户有更优方案，P1 完成后另开任务书讨论）；P4「宽度根治」继续待排期（待 P2 新方案讨论后综合评估）。
 - **基线**：起始稳定版 `0.3.10` / `versionCode 161`（2026-12-17 已发布，tag `v0.3.10`）；立项时 dev HEAD `a3f4677`（含发布工具链 P0 修复 `12a1e17` 与文档同步 `a3f4677`，均未进 main）。**目标版本不预占**：首个稳定快照默认候选 `0.3.11`（末位 +1），构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；若跨多批可能拆 `0.3.11` / `0.3.12`，进 `0.4.x` 单独决定。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-shelf-metronome-batch.md)（T1–T4 书架 / mini 拍号 / 布局 / GP-lite 主题，已随 0.3.10 发布归档）；阶段三 base-sheet / 预节拍 / CI 档同目录。
 - **依据**：[TASK.md](TASK.md) §4、[docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地 ignored，完整规划与原始复现记录）、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)。
@@ -21,6 +21,7 @@
 | --- | --- | --- | --- | --- | --- |
 | P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 横屏高度预算（chrome 完整/折叠、viewer、pair、可滚性）+ 双轨复现截图；slur 复现路径与根因方向；探针仅在 `%TEMP%`、零产品代码改动 | 已完成（`d4c0ed5` 浏览器基线、`c5b9b81` 真机复测；slur 根因在 P3 用用户谱定位，见下） |
 | P1 | 横屏 chrome 压缩 + 悬浮控制条 overlay | P1 | 播放中折叠小条脱离文档流悬浮，topbar / meta 联动让位，轻触唤出 | 横屏播放时 `#transport` 不占文档流、viewer 高度增加；悬浮条可播放 / 停止 / 节拍器 / 速度，轻触谱面唤出完整控件；竖屏 360/320、深 / 浅主题、播放 / 暂停 / 结束 / 切谱不回归；dev 包由用户真机验收 | 已完成浏览器侧（`d41ebcc`），dev 包待真机验收 |
+| P1.1 | P1 真机反馈 A 组 chrome 小修（7 项） | P1 | 折叠只留播放控件、⌄ 纯图标、按钮化、播放半透明、首点谱面只展开、跟随当前行居中 | 折叠态无状态/meta、⌄ 无框纯图标、停止红钮/从头次级钮、播放中 .78 半透明（竖屏实色）、横屏折叠首点只展开不 seek、换行即居中；CDP 53/53 + 256 测试绿，待真机 | 浏览器侧完成（`5cd6239`），dev 包待真机 |
 | P2 | 双轨 fit-height 适配 + 紧凑纵向度量 | P1 | 整对横屏尽量一屏可读，缩放后播放跟随不错位 | 先在 lab 出横屏对比原型并经用户拍板；`scale=viewerH/pairH` 设可读性下限（0.72–0.8 待 P0 数据定），低于下限可滚且整对居中；逐小节 / 双轨跟随坐标换算正确；收紧 laneGap / pairGap / 技术行 / 歌词后 pair 高下降；`check`+`test` 绿，dev 包真机验收 | 暂缓（用户有更优方案，P1 后另开任务书讨论） |
 | P3 | slur 连音线渲染 / 避让修复 | P1 | 拥挤谱面 slur 正常绘制，不靠缩放掩盖 | 19 两 tie 弧恢复、目标音隐藏跨弧；密排列距均匀，rest 上移 B/G 间、slideIn 保留 `s` 不重叠；三视口 + 真机 dev 包通过，新增 2 条密排 tie 回归测试 | 已完成（`d28a8a0`） |
 | P4 | 宽度根治（原方案三，独立专项） | P2 | 真实估宽 + 装箱/分行重写，解决整体偏密 | `naturalWidthOf` 改真实列宽估宽、`packedLinePlans` 装箱/分行重写；横屏密集小节拿更宽 box（一行 3–4 小节而非硬塞 5 个），竖屏 B 口径不横滚/不拆行/保留一行多完整小节预读；多谱回归 + 浏览器/真机双验收 + 独立 dev 包 | 待排期（待 P2 新方案讨论后综合评估） |
@@ -108,6 +109,24 @@
 - **截图**（`%TEMP%\guitarshell\player-landscape-t0\shots\p1\`，不入库）：`p1-land-open-initial/-collapsed/-speed-pop/-speed-05/-expanded/-tap-expand/-scroll-bottom/-dark-collapsed/-dark-expanded.png`、`p1-port-expanded/-collapsed.png`、`p1-small360-collapsed.png`；竖屏 toggle 定位 `probe-A-long/-C-short/-A-strip.png` 与 `p1-toggle-probe.json`；全量 `p1-verify.json`。
 - **待真机验收重点（交付告知用户）**：① 横屏**未播放就绪态也悬浮**（当前为「始终悬浮」方案 a，备选「播放后才浮起」，真机感受后可改）；② 折叠态轻触谱面会同时定位（seek）+ 展开，确认是否符合预期（若只想展开不跳位置再调）；③ 真实播放 / 暂停 / 停止 / 切谱与自动折叠链路；④ 深 / 浅主题毛玻璃可读性、真机挖孔（左约 34dp）与底部手势条安全区；⑤ 838×358 下胶囊 / 面板宽度与暂停态多出「从头 / 回到位置」时是否拥挤。
 
+### P1.1 P1 真机反馈 A 组 chrome 小修（2026-12-17，浏览器侧完成；产品提交 `5cd6239`，dev 包待真机验收）
+
+> P1 首版 dev 包（`20261217-1953-d5fdb1b`）真机反馈 11 条，只读核查后拆 A/B 两组；A 组 7 项用户逐条拍板（第 4 条「宽度不挤」不改），B 组单开任务书 `docs/plan/track-mixer-plan.md`（本地 ignored，见「已定口径」第 9 条）。探针 `%TEMP%\guitarshell\p11-verify\p11-verify.mjs`（53 断言），截图同目录 `shots\`，不入库。
+
+- **实现（`score-viewport.js` + `sheet-b5.test.mjs` + `player.template.html`，重建 `player.html`/`editor.html`，`5cd6239`）**：
+  1. **折叠只留播放控件（项 8/9）**：`body.transport-collapsed` 下隐藏 `#transport .status` 与整行 `#meta`（拍速/拍号/调性/小节数/轨道数），点 ⌄ 展开后恢复；`setTransportCollapsed` 末尾 rAF 调 `renderWindow()` 重算窗口化（折叠改变 viewer/stage 高度）。
+  2. **⌄ 纯图标（项 5）**：`#transport-toggle` 去边框/填充/底色，36×36 透明圆底 + `--muted` chevron，`::after{inset:-4px}` 把热区补到 44px，`:active` 浅底；横竖屏统一；竖屏折叠态 `margin-left:auto` 把 ⌄ 推到右端，不再与左侧按钮挤。
+  3. **按钮化（项 3）**：`#stop` 改 `--danger` 实心红钮 + `--on-danger` 字、700 字重（浅 `#A63E36`/深 `#B54A42`）；`#restart`/`#back` 改 `--surface-sunken` 次级实心钮 + 1px `--line` 边（浅 `#ECE7DA`/深 `#24201B`），与橙主播放钮层级分明。
+  4. **播放中半透明（项 1）**：仅横屏矮视口 `body.is-playing.transport-collapsed #transport` 用 `rgba(var(--bg1-rgb),.78)`（`@supports color-mix` 时用 `color-mix(in srgb,var(--surface-raised) 78%,transparent)` 精确色），沿用胶囊基础阴影不另造（U2 阴影硬约束）；展开面板与竖屏折叠条仍实色。`is-playing` 由 `setStatus` 单点 `toggle(Boolean(playState))` 同步（播放/暂停/结束/失败都过 setStatus），`stopPlayback` 显式 remove 兜底。
+  5. **首次点谱面只展开不 seek（项 2）**：横屏折叠态 stage `pointerup` 命中 tap 后先 `setTransportCollapsed(false)` 并 `return`，不执行后续 seek/循环选段；展开后下一次点谱面才正常定位；竖屏折叠保持「点谱面即定位」不变。
+  6. **跟随当前行居中（项 11）**：`followScrollTopForSpan` 删除「已在 18%–82% 舒适带就 return null」短路，每次进入新行都按 `centered=state.top-max(0,(view-spanHeight)/2)` 滚到视口正中（首尾 clamp、段高于视口退化为顶对齐）；新增单测「已在舒适带内但偏离中心仍滚到正中」（scrollTop100→目标 60，到达后再调返回 null）。
+  7. 项 4「宽度不挤」按用户意见不改；项 6/7/10 等音轨相关归 B 组任务书。
+- **关键断言（CDP 53/53；838×358 浅/深 + 393×873 + 360×900 深）**：折叠态 `#meta`/`.status` `display:none`、展开恢复；toggle 无边框无填充（`border-width:0`、`background-color:transparent`、36×36、chevron path 存在、`::after` 热区）；停止钮底色浅 `rgb(166,62,54)`/深 `rgb(181,74,66)`、从头/回到位置浅 `rgb(236,231,218)`/深 `rgb(36,32,27)`；播放折叠胶囊 computed 底色浅 `color(srgb .992 .984 .965/.78)`=rgba(253,251,246,.78)、深 rgba(46,41,34,.78)，竖屏折叠仍实色 `rgb(253,251,246)`；横屏折叠首次 tap 后 `paused` 不变、播放钮仍「播放」、status 不变（只展开），第二次 tap 才 seek（`paused=true`、钮「继续」、status「已定位 第 13 小节 · 第 3 拍」、播放头落位）；360 宽 `scrollWidth=360` 无横溢；折叠后谱面仍渲染 344 个图形元素。
+- **门禁**：`npm test` **256/256**（新增 1 条居中用例，`# pass 256 # fail 0`）；`npm run check` 退出 0（硬编码色值 0、基线重复 0、SW 缓存一致）；`npm run build:gp-lite` 重建 `player.html` 721,937B / `editor.html` 444,643B（editor 因内联共享 `score-viewport.js` 同步 7 行）。
+- **异常 / 踩坑**：① 首跑 CDP 50/53，3 个 FAIL 均为**验收脚本 `parseColor` 不认识 Chromium 新版 `color(srgb r g b / a)` 序列化**（实际颜色/alpha 正确），修解析器（分量×255 取整、解析 `/a`）后重跑 53/53，非产品问题。② 半透明四档（.60/.72/.85/.92）在「胶囊压谱面留白」取景下差异细微，补 `frameBarAtY(17,292)` 把 15–19 小节谱表滚到胶囊后方（最坏取景）后差异清晰；**当前默认 .78（对齐阅读界面 zen-panel `rgba(var(--bg1-rgb),.78)`+blur10），最终 alpha 以用户真机观感为准**，若改值只调横屏块两处 `.78`（rgba 兜底 + color-mix）后重建。③ 后台 CDP target 无手势 `AudioContext` 挂起，真实播放/跟随/自动折叠链路仍交真机（与 P1 同限制），播放态用手动 `body.is-playing` class 模拟。
+- **截图**（`%TEMP%\guitarshell\p11-verify\shots\`，不入库）：`p11-land-1-open/-2-collapsed/-3-playing-078/-4-tap-expand-no-seek/-6-paused-buttons.png`、`p11-land-alpha-06/072/085/092.png`（压 15–19 小节谱面四档）、`p11-land-dark-1-playing/-2-collapsed/-3-open.png`、`p11-port-1-open/-2-collapsed-playing/-3-collapsed/-4-tap-seek/-5-buttons.png`、`p11-small360-dark-collapsed/-open.png`；全量 `p11-verify.json`。
+- **待真机验收重点**：① 真实播放自动折叠 + 播放中 .78 半透明在真机 WebView 的观感与 alpha（可对比四档图，必要时调）；② 横屏折叠首次点谱面只展开不 seek 的手感；③ 项 11 播放跟随当前行居中（首尾不强行居中、段高于视口顶对齐）；④ 竖屏播放中/暂停后折叠条按钮状态（CDP 因无法真播放，截图「继续/从头」是横屏 seek 后 paused 状态经 resize 残留，非 bug）；⑤ 停止红钮/从头/回到位置在真机的点击与配色；⑥ 折叠后谱面渲染与底部避让。
+
 ## 已定口径（2026-12-17 用户逐条拍板）
 
 1. **版本节奏**：不预占 `0.4.0`，按 `0.3.11` 起步、小批迭代；进入 `0.4.x` 需用户单独决定。构建前按 VERSIONING 锁定版本号，未获用户本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
@@ -118,6 +137,7 @@
 6. **批次顺序与节奏**：P0 → P1 → P2 → P3（P3 根因分析可提前并行）；每批独立 dev 包 + 用户本人真机验收 + 立即推 dev，不攒批量；双轨横屏左右分栏（A 左 B 右）为远期可选，本专项不做。
 7. **谱来源**：双轨几何基线用仓库内多轨 fixture（`gp-lite/engine/tests/fixtures/gp/real/guitarpro8__layout-configuration-multi-track-all.gp`、`gp-lite/engine/tests/fixtures/gp/synthetic/m18-dual.gp`）；《难忘的一天》19/20 小节 slur 复现需用户提供谱文件，或在真机 / 已加载该谱的浏览器中复测（仓库不含该用户谱）。
 8. **2026-12-17 晚节奏决策**：本轮**不发 0.3.11**，dev 继续累积；先推进并做完 **P1**（按口径直接改产品代码 + dev 包真机看，真机再调）；**P2 双轨 fit-height 暂缓**——用户有更优主意，P1 完成后另开任务书讨论优化；**P4 宽度根治继续待排期**，待 P2 讨论后综合意见再评估是否调整。
+9. **P1.1 真机反馈 A/B 分组（2026-12-17）**：P1 首版真机 11 条反馈拆 A/B——A 组 7 项（折叠只留播放控件、⌄ 纯图标、停止/从头按钮化、播放中半透明、首次点谱面只展开、跟随当前行居中；第 4 条「宽度不挤」不改）按建议直接改产品代码；B 组「音轨音频控制（M/S/音量/音色）+ 双轨显示勾选重构」单开任务书 `docs/plan/track-mixer-plan.md`（本地 ignored，D1–D10 决策、visibleTracks 模型、显示/发声解耦、lab B0–B4 先行），双轨同屏只用于看谱/示范播放（接受横屏整对超高时滚动/居中退化，fit-height 暂缓），跟练靠「显示勾选 + M/S/音量/音色」实现看 A 听 B/AB；B 组等 P1.1 真机通过 + 用户审任务书后进 B1 lab 原型。
 
 ## 技术落点
 
