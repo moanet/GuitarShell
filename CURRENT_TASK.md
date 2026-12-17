@@ -1,62 +1,92 @@
-# CURRENT_TASK
+# CURRENT_TASK-0.3.11-dev-track-mixer
 
-- **状态**：空闲。`0.3.11` 为当前已发布稳定版（2026-12-17，versionCode `162`）；阶段四播放页大专项 P0/P1/P1.1/P1.2/P3（横屏悬浮控制条与 chrome 收紧、密集谱面连音线 / 列距 / slide-in 根治、播放跟随当前行视觉居中）已随 `0.3.11` 发布（最终 dev 包 `20261217-2308-fe8543a` 经本人真机验收收口，正式包当轮豁免复测、已装机核对），任务档归档本地 [docs/archive/0.3.X/](docs/archive/0.3.X/)（`docs/` 不入库）。下一候选为 B 组「音轨控制 + 双轨显示重构」（任务书 [docs/plan/track-mixer-plan.md](docs/plan/track-mixer-plan.md)，本地不入库，待启动 B1 lab 原型；原阶段四 P2 双轨 fit-height 已并入其 B5）；P4「宽度根治」独立专项暂缓、视后续需要再启动。新批次动代码前先按规则 11/12 写本档任务书。
-- **基线**：`0.3.11` / `versionCode 162`（2026-12-17 已发布，tag `v0.3.11`；Release ID `486638415` / asset `896653536` 与 APK 哈希见 [TASK.md](TASK.md) 基线表与 [CHANGELOG.md](CHANGELOG.md)）；dev 累积默认末位 +1 为 `0.3.12`，进入 `0.4.x` 需单独决定，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md](docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md)（阶段四播放页大专项：横屏 chrome / 悬浮控制条、P3 密集谱面 slur 与列距根治，已随 0.3.11 发布，本地归档，`docs/` 不入库）；更早的阶段三 base-sheet / 预节拍 / CI 与 T1–T4 档见同目录。
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_MARKING_SPEC.md](docs/Standard/TAB_MARKING_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[TASK.md](TASK.md) 第 4 节；B 组规划见 [docs/plan/track-mixer-plan.md](docs/plan/track-mixer-plan.md)（本地不入库）。
+- **状态**：**进行中**（2026-12-18 立项）。B 组「音轨控制 + 双轨显示重构」：把「看哪几轨（显示）」与「听哪几轨 / 怎么听（M/S / 音量 / 音色）」统一进一个音轨面板，并用 `visibleTracks` 显示模型取代旧 `viewMode`+`trackSelect`，实现显示与发声解耦（看 A 听 B / AB）。**B0（P1.1/P1.2 chrome 小修）已随 0.3.11 真机验收收口**；当前进入 **B1 lab 原型**（音轨面板 + 勾选三态 + 看 A 听 B 示意 + 截图定口径），原型经用户拍板后才动产品代码。B5.1 横屏引导提示复用现成组件、**不进 lab**；B5.2 竖屏观感随 B4 真机回归。
+- **基线**：起始稳定版 `0.3.11` / `versionCode 162`（2026-12-17 已发布，tag `v0.3.11`；Release ID `486638415` / asset `896653536`，APK 哈希见 TASK.md 基线表与 CHANGELOG）；立项时 dev HEAD `7abff6f`（工作区干净）。**目标版本不预占**：首个稳定快照候选 `0.3.12`（末位 +1），进 `0.4.x` 需用户单独决定，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
+- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md](docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md)（阶段四播放页大专项，P0/P1/P1.1/P1.2/P3 已随 0.3.11 发布；其 P2 双轨 fit-height 已并入本档 B5、P4 宽度根治独立暂缓）。
+- **依据**：[TASK.md](TASK.md) §4、[docs/plan/track-mixer-plan.md](docs/plan/track-mixer-plan.md)（本地 ignored，完整 D1–D11 决策 / B0–B5 分期 / 代码落点 / 验收）、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)。
 
-> 本文件是空闲模板：无进行中阶段时保持本骨架；新批次开工先把 H1 改为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>`，再填头部元信息、本档目标、阶段任务表与口径。`docs/` 下规范与归档仅本机保留、不随 git 同步（见 TASK.md 开头「docs/ 只保留在本机」说明与 `.gitignore` 的 `docs/*`），文中 docs 链接只在本机有效。
+> 本档解决 2026-12-17 用户真机验收 P1 dev 包后提出的音轨 / 双轨问题（任务书 §来源）：旧「AB 同屏 / A/B 轨」视图切换 + 分散的双轨混音台（`#pair-panel`）+「更多」里的全局音色 / 音量三处入口割裂，且视图模式与发声轨耦合（single 只播 A），无法「看 A 谱、听 B 示范」。2026-12-18 用户真机初验竖屏双轨观感「不错」后拍板：双轨同屏主场景在**竖屏**，横屏不做 fit-height 缩放、勾 AB 仅给非阻断引导提示（提示但不拦）。逐条口径见「已定口径」。
 
 ## 本档目标
 
-（待填）立项时用两三句话写清这轮要解决的**用户可感知问题**，以及目标版本是否预占；不写实现方案。
+1. **统一音轨面板**：横屏悬浮条 `#play` 前加「音轨」按钮、点击上拉面板；竖屏入口放展开面板控件区（折叠条不放，避免挤出 `#transport-toggle`）、用底部 sheet；每轨一行 `[显示勾选] 轨名 · M · S · 音色 · 音量`，单轨谱仅 A 行，按轨数组渲染并预留 C/D。
+2. **显示模型重构 + 显示/发声解耦**：新增 `visibleTracks:boolean[]`（长度=轨数）作为谱面显示唯一来源，取代 `viewMode`+`trackSelect`；音频发声遍历全部轨、由 M/S/音量决定，与是否可见无关，支撑「看 A 听 B / AB」；旧 `#pair-mix`、`trackSelect` 与「更多」音色 / 音量区块移除；两套音量曲线合并为统一每轨模型（补响度回归测试 + 真机 A/B 试听）。
+3. **双轨显示（B5）**：B5.1 横屏勾 AB 给非阻断轻提示引导竖屏（复用 / 移植现成提示组件，不做 lab 形态对比、不锁方向、不拦截、不回退）；B5.2 竖屏 AB 同屏观感回归 + 必要时仅做**不缩放**的紧凑纵向间距微调（不做等比缩放与 scale 坐标换算）。
+
+**明确不做**：横屏 fit-height 等比缩放 / 缩放后坐标换算；强制锁竖屏；横屏禁用或回退 AB（用户明确否决「不让勾 AB」）；为 B5.1 单独跑 lab 形态对比；轨道录音 / 混音导出 / 多轨编辑与 C/D 实际解析（仅 UI 预留）；P4「宽度根治」（独立专项、暂缓）；网页版 / 桌面宽屏适配（另记 TASK.md §5，暂缓）。
+
+流程：**B1 lab 原型拍板 → B2 模型 / 引擎 → B3 UI 迁移 → B4 验收（CDP + `npm test`/`check` + dev 包交用户本人真机）→ 当轮明确发布后归档本档并重建空根档**；每完成一段立即推 dev，不攒批量。
 
 ## 阶段任务表
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| — | 待立项（下一候选：B 组音轨控制 + 双轨显示重构，任务书 docs/plan/track-mixer-plan.md，先 B1 lab 原型拍板） | — | — | — | — |
+| B0 | 前置 chrome 小修（P1.1/P1.2） | P1 | 播放半透明、⌄ 纯图标、停止 / 从头按钮化、折叠隐藏状态与 meta、跟随居中 | 已随 0.3.11 真机验收（dev 包 `20261217-2308-fe8543a`，产品提交 `8bffb5e` 等） | 已完成（随 `0.3.11`） |
+| B1 | lab 音轨面板原型 | P0 | 横屏悬浮条+播放前「音轨」上拉、竖屏展开入口+底部 sheet；A/B 行勾选/M/S/音色/音量；勾选联动 A/B/AB 三态 + 看 A 听 B 状态示意；出截图定形态 / checkbox 位 / M-S 配色 / 滑条密度 / 竖屏入口 | 原型可交互、三态联动正确、至少横 838×358 与竖 393×873 两形态截图；用户拍板面板形态与控件密度；B5.1 提示不进原型 | 待启动（本档立项后第一步，`lab/track-mixer-board/`） |
+| B2 | 模型 / 引擎 | P0 | `visibleTracks` + gpMeta 迁移 + 渲染过滤 + 显示/发声解耦 + 音量曲线统一 + 单测 | 新增迁移 / 解耦 / 音量 / M-S / 三态测试全绿；`npm test` 全绿、`npm run check` 通过；看 A 听 B 有测试覆盖 | 待启动（依赖 B1 口径） |
+| B3 | UI 迁移 | P0 | 横屏上拉面板 + 竖屏 sheet 入口 + 旧 `#pair-mix`/`trackSelect`/更多音色音量清理 + 主题 / 安全区 + B5.1 提示落地 | 三视口深浅主题面板可用、旧入口与死 CSS 无残留（check 基线）；竖屏折叠条 `#transport-toggle` 不溢出；B5.1 横屏勾 AB 出顶部非阻断提示、不压悬浮条 | 待启动 |
+| B4 | 验收 + dev 包真机 | P0 | CDP 三视口（838×358 / 393×873 / 360）× 深浅 + 全量测试 + dev 包交本人真机 | CDP 断言全过、`test`/`check` 绿；用户本人真机验收面板 / 看 A 听 B / 响度 / B5.1 提示 / B5.2 竖屏双轨；助手 ADB 不算 | 待启动 |
+| B5 | 双轨显示（原 P2） | P1 | B5.1 横屏引导竖屏提示（复用现成组件，随 B3 落地、B4 真机微调）；B5.2 竖屏观感回归 + 不缩放紧凑微调 | B5.1 提示但不拦、横屏仍可滚动看双轨、转竖屏完整呈现、横屏单轨不弹；B5.2 竖屏 A+B 上下对照 / 折行 / 滚动 / 跟随居中正常，微调前后对比截图 | 待启动（B5.1 可与 B1–B4 并行；B5.2 依赖 B2） |
 
-> 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言，不写「优化一下」「看着顺」；「状态」列只写简短结论 + 提交 hash。完整失败现象、选择器 / 行号、规格核对、CDP 原始输出、对比度数据、截图清单与排查过程放表后「执行记录」，并按下方紧凑模板控制篇幅。
+> 「验收」列只写一两句可观察现象 / 关键断言；完整口径、代码落点、CDP 原始数据、截图清单与踩坑放表后「已定口径 / 技术落点 / 执行记录」，归档时随档进 `docs/archive/`（本地不入库）。
 
 ## 执行记录（紧凑）
 
-> 每个任务完成后在任务表后追加一个小节；**只写关键断言 + 异常 + 提交 hash**，完整证据（CDP 原始输出、对比度、截图清单、排查过程、真机验收原话）随档归档 `docs/archive/`（本地不入库），不堆进任务书。无异常写「无」。
+> 每完成一个任务追加一小节：关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常（误报 / 踩坑 / 处理，无则写「无」）+ 提交 hash；完整证据随档归档 `docs/archive/`（本地不入库），不堆进任务书。
 
 ```markdown
-### T<ID> <任务名>（`<提交 hash>`）
+### B<ID> <任务名>（`<提交 hash>`）
 - 关键断言：<通过数 / 关键 computed 值 / 真机或自动化结论，一两句>
 - 异常：<误报 / 踩坑 / 处理；无则写「无」>
 ```
 
-（空闲时保留本骨架；立项后按任务复制小节。）
+（B1 完成后在此追加首节。）
 
 ## 已定口径
 
-（待填）用户当轮拍板的口径按条目编号追加，写明日期；与旧口径冲突时以新条目为准，旧条目保留但不删。
+> 2026-12-17 用户拍板 D1–D11；D7 / D11 于 2026-12-18 调整。完整表述见本地 `docs/plan/track-mixer-plan.md` §0。
+
+1. **D1 入口**：横屏悬浮条 `#play` 前加「音轨」按钮、上拉面板（用户确认暂时挡谱面没关系、横屏放得下）；竖屏折叠条不放（避免窄屏挤出 `#transport-toggle`），入口放展开面板控件区；最终位置 lab + 真机定，不行先暂定。
+2. **D2 面板内容**：每轨一行 `[显示勾选] 轨名 · M · S · 音色 · 音量`；单轨谱只显示 A 行；按轨数组渲染、预留 C/D（当前引擎最多 2 轨）。
+3. **D3 显示模型**：`visibleTracks:boolean[]` 取代 `viewMode`+`trackSelect`；`[true,true]`=AB 同屏、单勾=单轨；移除旧 `trackSelect` + `#pair-mix`。
+4. **D4 至少一轨**：都不勾时阻止取消最后一轨并 toast 提示。
+5. **D5 音频控制**：M/S 沿用 `pairMute/pairSolo` 调度（S 优先于 M；两 S 同播）；每轨音量 / 音色沿用现有 pair-panel 能力。
+6. **D6 音量 / 音色统一**：「更多」全局音色 `#voice-choice` 与全局音符音量 `#note-volume` 并入每轨面板（单轨谱=A 行）；单轨全局音量曲线与双轨每轨绝对增益合并为统一每轨模型，补响度回归测试 + 真机 A/B 试听。
+7. **D7 双轨定位 / 横竖屏分工（2026-12-18 调整）**：双轨同屏（A 上 B 下整对）= 看谱 / 示范，**主场景在竖屏**（用户真机初验不错）；横屏矮视口整对超高时**不做 fit-height 缩放**，维持滚动 / 居中退化兜底，勾 AB 给轻提示引导竖屏，**提示但不拦**（不强制旋转、不拦截、不回退单轨）；跟练 = 单轨显示 + 多轨音频混合（看 A 听 B / AB），横屏单轨宽幅预读不受影响。
+8. **D8 入口清理**：移除 meta 行 `trackSelect` 与 `#pair-mix`；「更多」移除音色 / 音量区块（保留 BPM / 倍速 / 变调夹 / 循环 / 记录 / 编辑 / 打开）。
+9. **D9 视觉规范**：按钮先纯文字（「音轨」），后续可换 SVG 图标，**不用 emoji**；M/S 激活配色、checkbox 位置、滑条密度由 lab 原型定。
+10. **D10 验收门槛**：浏览器 CDP + `npm test` / `check` 全绿 + dev 包交**用户本人真机**验收；助手 ADB 不算；正式发布需用户当轮明确「发布」+ 本人真机（或当轮明确豁免正式包复测，如 0.3.11）。
+11. **D11 P2/P4 归属（2026-12-18 调整 B5 方向）**：原阶段四 P2 fit-height 并入本专项 B5；B5 **不做横屏 fit-height 等比缩放 / scale 坐标换算**（横屏物理高度不足，硬缩 s≈0.5–0.6 低于可读性下限），改 B5.1 横屏引导提示（复用现成组件、不跑 lab 形态对比）+ B5.2 竖屏观感 / 不缩放紧凑微调；P4 宽度根治独立暂缓；网页版 / 桌面宽屏适配另记 TASK.md §5（暂缓，独立于 P4）。
+12. **编号约定（2026-12-18）**：本专项保持 `D1–D11`（决策）+ `B0–B5`（分期，含 B5.1/B5.2）现状，不做 B→P 改名（避免与旧阶段四归档档 P1–P4 撞号、也不改动历史引用）。
 
 ## 技术落点
 
-（待填）逐个文件写清改动位置与职责边界，便于下一轮直接定位。
+> 行号为 2026-12-18 快照（相对当前 dev `7abff6f`），会漂移；实现一律用锚点字符串定位。改 `player.template.html` 后必须 `npm run build:gp-lite` 重建 `gp-lite/player.html`，**不手改产物**。
+
+- **模板** `gp-lite/engine/pages/player.template.html`：
+  - transport：`#transport` L1433（横屏悬浮 CSS 约 L1323–1355，折叠半透明 `color-mix(...60%)` L1349–1355）、`#play` L1434（`.play-btn` L614，浅色主题用 `--success` 绿 L675–676）、`#transport-toggle` L1457（⌄ 纯图标，竖屏折叠态防溢出）。
+  - meta：`#pair-mix` L1423（旧「A/B 轨」chip，待移除）、`#meta-bpm` L1424、`#meta-chips` L1430（「单轨 / 双轨同屏」只读标识随旧入口移除后改可见轨摘要）。
+  - more：`#more-panel` L1469、`#voice-section` L1498（待移除）、`#volume-section` L1504（待移除）。
+  - pair：`#pair-panel` L1541（底部 sheet，`.pair-panel` CSS L326 / 横屏宽 L1252）、`#pair-mix-list` L1548（每轨行模板约 L4743–4785：M/S `data-pair-mix`、音量 range、音色 `data-pair-choice` L4766）。
+  - 提示：`#page-toast` L1539、`.page-toast` CSS L1026–1045（`.show` L1045）、`showPageToast()` L2358（2.6s、`aria-live`、`pointer-events:none`）。
+- **状态 / 调度 / 持久化**：`pairMute/pairSolo` 声明 L2247–2248；视图耦合点 `viewMode` 判定 L3146 / L3406 / `trackIndexes` L3781 与发声判定 L3783–3788（`anySolo ? pairSolo[index] : !pairMute[index]`，**B2 解耦核心**）；`applyTabScore()` L4601（`viewMode` 参数 L4609）；`syncTrackSelect()` L4883；M/S toggle L5043–5047；gpMeta 写入 L4852–4875 / L5015–5064 / L5681 / L5722–5724 / L5837–5839，加载恢复 L5279–5291（`savedViewMode` L5286），新谱重置 L5629–5633。
+- **渲染 / 布局 / 视口**：`gp-lite/engine/proto/tab-layout.js`（`layoutTab` / `layoutTabPair`，`laneGap`/`pairGap`、双轨不足 2 轨回退单轨）、`tab-render-svg.js`（轨头 M/S 标记约 L193–233、`layout.trackIndex` 与 `system.laneIndex/pairIndex`）、`score-viewport.js`（`spanForSystem` / `followScrollTopForSpan`，**全文件无 scale/zoom**）。
+- **音量 / 音色**：单轨全局 `#note-volume` 曲线约 L3163；双轨每轨绝对增益曲线约 L3212–3213（50%→1.0 / 75%→2.25 / 100%→4.0）、noteBus 直通 gain=1；音频调度 `gp-lite/engine/proto/audio-scheduler.js`，音色 `tone-voices.js` / `tone-lib.js`（四音色）。
+- **B5.1 提示移植参考**：阅读器 `js/components/sheet-reader.js` 的 `#progressBanner`（CSS 约 L586–602、DOM 约 L785–787、`showProgressBanner` 约 L2794–2829：顶部居中 accent 实底胶囊、`×` 关闭、2s 或滚动收起、独立于滚动容器）；播放器是独立页面不能直接 import，需照抄样式 + 一段 show/close 逻辑（属移植现成，非重新设计）。方向仅参考 `gp-lite/engine/proto/practice-orientation.js` 与 `android/.../OrientationPlugin.java`，**B5.1 不调用强制锁竖屏**。
+- **测试 / 门禁**：`npm test`（当前 256/256，含 pair-mix / viewMode 用例，实现前先 Grep 定位）、`npm run check`（47 个 JS、硬编码色值 0、基线重复 0、SW 缓存与版本一致）、`npm run build:gp-lite`、`npm run apk:dev`。
+- **lab 原型（B1）**：新建 `lab/track-mixer-board/`（纯静态 `index.html` + `board.mjs`，ESM 直接 `import` 真实引擎源文件 `/gp-lite/engine/proto/*.js`，走项目根静态服务；双轨 fixture 用 `gp-lite/engine/tests/fixtures/gp/synthetic/m18-dual.gp`，可复制一份到 lab 目录，参照 `lab/slur-m19-compare/` 范式）；完成后按 `lab/README.md` 约定更新其结构树与清单。lab 不入库、不进 APK / SW，长期保留不清理。
 
 ## 边界
 
-- **发布硬门槛（最高优先级）**：
-  1. 「打包正式版」只等于 `npm run apk:release` 出包 + 把 `dist/GuitarShell-<版本>.apk` 交给用户，**到此为止**；推 `main`、打 tag、建 Release、publish 一步都不许做。
-  2. 出包后必须由用户本人把该包装到真机上实测；助手 adb 安装、截图、日志、自动化测试都不算验收（除非用户当轮明确说「不用再实测」）。
-  3. 用户本人实测通过后，还需要**当轮明确说出「发布 / 发正式版 / 可以发」**；验收通过本身不构成发布授权。
-  4. 动手前先复述「版本号 / 验证人 / 发布指令」三项，等用户确认一致；缺一项就停在 dev。
-  5. 发布后 asset 不可替换、删除或重传；发现包有问题只能发新版本。
-- **真机协作**：动真机前必须先告知「开始」并获同意，结束明确交还设备；需要接管时单独请求。
-- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除。
-- `dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 生成，均不手改；`lab/` 为本地试验目录（原型 / 试验页 / 临时验证脚本），已加入 `.gitignore`、不入库，其 `lab/audio-lab.html` 由本机直接 `node lab/build-audio-lab.mjs` 构建（无入库 npm script）。
+- **发布硬门槛（最高优先级）**：①「打包正式版」只等于 `npm run apk:release` 出包 + 把 `dist/GuitarShell-<版本>.apk` 交用户，到此为止，推 `main` / 打 tag / 建 Release / publish 一步不做；②出包后必须用户本人真机实测，助手 adb 安装 / 截图 / 日志 / 自动化都不算验收（除非当轮明确豁免）；③本人实测通过后还需当轮明确说「发布 / 发正式版 / 可以发」，验收通过本身不构成发布授权；④动手前复述「版本号 / 验证人 / 发布指令」三项，缺一项停在 dev；⑤发布后 asset 不可替换 / 删除 / 重传，有问题发新版本。
+- **真机协作**：动真机前先告知「开始」并获同意，结束明确交还设备；需接管时单独请求。
+- **本专项特定边界**：B5.1 提示但不拦（不锁方向 / 不拦截 / 不回退 / 不隐藏横屏双轨）；不做横屏 fit-height 与 scale 坐标换算；不为 B5.1 单独做 lab 形态对比；显示与发声解耦必须有测试覆盖；音量统一有响度回归风险，须补单测 + 用户本人真机 A/B 试听，不得凭助手 ADB 判定响度；未经本人真机验收 + 当轮明确发布，构建始终保持 dev 版号。
+- 临时文件、截图、探针脚本放 `%TEMP%\guitarshell\<任务名>\`，任务结束删除；`dist/` 只放 APK 与 7z 备份；`gp-lite/player.html`、`gp-lite/editor.html` 由构建生成不手改；`lab/` 本地试验目录长期保留、绝不清理（2026-12-15 曾误删后恢复）。
 
 ## 回归与发布口径
 
-- 小修回归固定先跑 360×900 / deep 一组（四抽一）；触及横屏断点、320/360 布局断点、主题 token、原生壳、手势、数据 / 同步或单组失败时升级到两组。
-- 主 App 综合 UI 回归（深 / 浅 × 四 Tab + 三弹层 + 320 边界）用 `npm run regress:ui`（`scripts/regress-ui-cdp.mjs`，需自备 8123 静态服务与 9422 Edge CDP，见脚本头注释）；Python 单场景脚本见 `tests/browser/`（索引见其 README），`gs_028/030/032` 三冒烟已接入 CI `browser-smoke`。
-- 谱面相关改动按真机宽度 `393dp` 出样张，不用窄画布判断观感（见 `TAB_RENDER_SPEC.md` §7）。
-- 音频 / 音色 / 包络类改动先在本地 `lab/` 试验台（`lab/audio-lab.html`，目录不入库）出 A/B 卡，用户亲耳通过后才改产品代码、出 dev 包。
-- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `npm test`（统一跑 `gp-lite/engine/tests` 与 `tests` 下全部 Node 单测，基线数以实际运行为准）必须通过。
-- 只在你明确要求时出 dev 包；未经你本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
-- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`，并同步 TASK.md §4 与 CHANGELOG。
+- 本专项触及横屏断点、主题 token、播放调度 / 音频与布局，回归升级到**横 838×358、竖 393×873、窄 360×800 三视口 × 深 / 浅主题**（小修才固定 360×900/deep 一组四抽一）；谱面相关按真机宽度 393dp 出样张，不用窄画布判断观感。
+- 音频 / 音色 / 音量类改动先在 `lab/` 出 A/B 卡，用户亲耳通过后才改产品代码、出 dev 包。
+- 每完成一段立即推 `dev`，不攒批量；提交前 `npm run check` 与 `npm test` 必须通过（基线数以实际运行为准）；提交文档前先 `git status` / `git diff`，纯格式重排先 `git restore`，不混入格式噪音。
+- 只在明确要求时出 dev 包；未经本人真机验收与当轮明确「发布」，不推 `main`、不打 tag、不建 Release。
+- 全部完成后归档为 `docs/archive/0.3.X/CURRENT_TASK-0.3.11-dev-track-mixer.md`（本地、不入库），再重建空的 `CURRENT_TASK.md`，并同步 TASK.md §4 与 CHANGELOG；发布当轮的纯文档收尾按既定 GitFlow 规则 dev 推完后当轮 ff 合 main（不打 tag / 不发 Release / 不构建 APK）。
