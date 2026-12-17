@@ -288,8 +288,28 @@
   body.transport-collapsed #transport .pick,
   body.transport-collapsed #transport .control,
   body.transport-collapsed #transport .tool-break { display: none !important; }
-  #transport-toggle { display: none; width: 30px; height: 30px; padding: 0; }
-  body.transport-collapsed #transport-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  /* P1.1：折叠态只留播放控制——状态文字（就绪 / 只读 / 进度等）与整行 #meta（拍速 / 拍号 / 调性 /
+     小节数 / 轨道数）一律收起，点 ⌄ 展开后才显示；进度时间在展开面板可见。 */
+  body.transport-collapsed #transport .status { display: none; }
+  body.transport-collapsed #meta { display: none; }
+  /* P1.1：⌄ 折叠钮改为无边框、无填充的纯图标（横竖屏统一）；视觉 36px，::after 外扩补到 44px 热区 */
+  #transport-toggle {
+    display: none;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--muted);
+    align-items: center;
+    justify-content: center;
+  }
+  #transport-toggle::after { inset: -4px; }
+  #transport-toggle:active { background: var(--surface-hover); }
+  body.transport-collapsed #transport-toggle { display: inline-flex; }
   /* P1：停止键与悬浮倍速控件仅在横屏矮视口的悬浮控制条中出现；竖屏保持原控制条（显示规则见横屏媒体查询） */
   #stop, .float-speed { display: none; }
   /* U5 · 底部 sheet 弹层：遮罩 + 抓手 + 标题 + 内容 + 完成 */
@@ -632,6 +652,24 @@
     position: absolute;
     inset: -7px 0;
   }
+  /* P1.1：停止键做成与播放同规格的实心危险按钮（色板 --danger + --on-danger），不再是弱描边 ghost */
+  #stop.stop-btn {
+    border: 0;
+    background: var(--danger);
+    color: var(--on-danger);
+    font-weight: 700;
+  }
+  #stop.stop-btn:active { background: var(--danger); filter: brightness(.9); }
+  /* P1.1：从头 / 回到播放位置改为次级实心按钮（凹陷实底 + 细边），在悬浮胶囊里也能明确识别为按钮 */
+  #restart,
+  #back {
+    border: 1px solid var(--line);
+    background: var(--surface-sunken);
+    color: var(--ink);
+    font-weight: 600;
+  }
+  #restart:active,
+  #back:active { background: var(--surface-hover); }
   .check {
     position: relative;
     display: inline-flex;
@@ -1201,7 +1239,8 @@
      （播放自动折叠且非 is-paused 时展开钮消失，只能点条内空白展开）；仅折叠态 + 仅竖屏，
      不影响竖屏展开态（状态仍独占第二行）与横屏悬浮条。 */
   @media (max-width: 620px) and (orientation: portrait) {
-    body.transport-collapsed #transport .status { flex: 1 1 0%; min-width: 0; }
+    /* P1.1：折叠态 status 已全局隐藏，竖屏折叠条只剩播放钮 + ⌄；把 ⌄ 推到右端，避免两个按钮挤在左侧 */
+    body.transport-collapsed #transport-toggle { margin-left: auto; }
   }
   @media (orientation: landscape) and (max-height: 520px) {
     .shell {
@@ -1287,6 +1326,17 @@
     }
     body.transport-collapsed #transport { min-height: 0; padding: 4px 8px; }
     body:not(.transport-collapsed) #transport { border-radius: 16px; padding: 5px 10px; }
+    /* P1.1：播放中折叠胶囊固定半透明（参考阅读界面控件：半透明底 + blur）；展开面板仍用实色便于操作，
+       点谱面 / 胶囊空白 / ⌄ 展开即恢复实色。兜底用 --bg1-rgb；支持 color-mix 时用 surface-raised 精确色。 */
+    body.is-playing.transport-collapsed #transport {
+      /* 只覆盖底色为半透明；阴影沿用上方胶囊基础规则的 0 8px 24px var(--shadow-color)，不重复自造 */
+      background: rgba(var(--bg1-rgb), .78);
+    }
+    @supports (background: color-mix(in srgb, red 50%, transparent)) {
+      body.is-playing.transport-collapsed #transport {
+        background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
+      }
+    }
     /* 折叠态保留节拍器（其余 .check 仍按全局折叠规则隐藏）；停止 / 倍速控件显示 */
     body.transport-collapsed #transport label.metronome-check { display: inline-flex !important; }
     #stop { display: inline-flex; align-items: center; }
@@ -2076,6 +2126,9 @@ function setTransportCollapsed(collapsed) {
     transportToggle.setAttribute('aria-label', next ? '展开控制条' : '收起控制条');
     transportToggle.title = next ? '展开控制条' : '收起控制条';
   }
+  // P1.1：折叠态会隐藏整行 #meta（竖屏还会改变控制条高度），viewer/stage 高度随之变化；
+  // 下一帧按新视口重算窗口化渲染，避免底部留白 / 可见行数不更新。
+  requestAnimationFrame(() => { try { renderWindow(); } catch { /* 谱面未就绪时忽略 */ } });
 }
 // P1：是否命中横屏矮视口悬浮断点（与 CSS @media (orientation: landscape) and (max-height: 520px) 保持一致）
 function isCompactLandscape() {
@@ -2264,6 +2317,9 @@ const CHORDPRO_TICKS_PER_BAR = CHORDPRO_TICKS_PER_QUARTER * 4;
 
 function setStatus(text) {
   statusEl.textContent = text || '';
+  // P1.1：播放中折叠胶囊半透明（body.is-playing）。播放 / 暂停 / 停止 / 结束等状态都会经过
+  // setStatus，在此单点同步，避免在每个状态出口分散维护；class 未变时 toggle 为 no-op。
+  document.body.classList.toggle('is-playing', Boolean(playState));
 }
 
 function escapeHtml(value) {
@@ -4241,9 +4297,11 @@ stage.addEventListener('pointerup', (event) => {
   const dx = event.clientX - start.x;
   const dy = event.clientY - start.y;
   if (Math.hypot(dx, dy) > SEEK_MOVE_LIMIT || performance.now() - start.at > SEEK_HOLD_LIMIT) return;
-  // P1：横屏矮视口折叠悬浮条下，轻点谱面同时唤出完整控件（不影响下方 seek / 循环选段）
+  // P1.1：横屏矮视口折叠悬浮条下，首次轻点谱面只唤出完整控件、不跳播放位置（避免误触 seek /
+  // 循环选段）；展开后的下一次轻点才正常 seek。竖屏折叠态保持原“点谱面即定位”行为不变。
   if (isCompactLandscape() && document.body.classList.contains('transport-collapsed')) {
     setTransportCollapsed(false);
+    return;
   }
   if (playMode === 'tab' && loopBox.checked) {
     const bar = measureBarAtPoint(event.clientX, event.clientY);
@@ -4285,6 +4343,7 @@ function stopPlayback(message = '', { keepLine = false, suspend = true, saveSess
   clearScheduler();
   clearCountInSources();
   playState = null;
+  document.body.classList.remove('is-playing');
   practiceTimer.setPlaying(false);
   paused = false;
   pausedTick = 0;

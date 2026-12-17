@@ -7060,12 +7060,13 @@ function spanViewportState(span, scrollTop, viewportHeight) {
   };
 }
 
-// 整段跟随：越界后把这一整段（双轨=A 行+B 行）放到视口正中，一次滚到位。
-// 首尾内容受 0 / maxScrollTop 夹取，自然不会出现大片空白。
+// 整段跟随：每次进入新行都把这一整段（双轨=A 行+B 行）放到视口正中，一次滚到位。
+// P1.1：不再因“已落在 18%–82% 舒适带”而跳过居中——播放跟随时当前行始终居中（瞬时跳变）。
+// 段高于视口时 max(0,(view-spanHeight)/2)=0，退化为顶对齐；首尾内容受 0 / maxScrollTop 夹取，
+// 自然不会出现大片空白。
 function followScrollTopForSpan(layout, span, scrollTop, viewportHeight) {
   if (!span) return null;
   const state = spanViewportState(span, scrollTop, viewportHeight);
-  if (state.comfortable) return null;
 
   const view = Math.max(1, Number(viewportHeight) || 1);
   const spanHeight = Math.max(0, state.bottom - state.top);

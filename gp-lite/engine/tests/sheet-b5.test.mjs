@@ -233,6 +233,18 @@ test('单轨跟随稳健：首行与谱尾被滚动边界夹住，不出现反�
   assert.equal(followScrollTopForSpan(flat, spanForSystem(flat, tail), target, 600), null);
 });
 
+test('P1.1 换行即居中：已在舒适带内但偏离中心时仍滚到正中', () => {
+  // 视口 800 高、当前行 y=400/h=120、scrollTop=100：旧 18%–82% 舒适带判定 comfortable 不滚；
+  // P1.1 起每次跟随都居中到视口中央（centered = 400 - (800-120)/2 = 60）。
+  const layout = { height: 5000, systems: [] };
+  const span = spanForSystem(layout, { y: 400, height: 120 });
+  assert.equal(span.top, 400);
+  const target = followScrollTopForSpan(layout, span, 100, 800);
+  assert.equal(target, 60);
+  // 到达居中位置后不再产生重复目标
+  assert.equal(followScrollTopForSpan(layout, span, target, 800), null);
+});
+
 console.log('B5-c · 横向翻页');
 const paged390 = paginateSystems(layout390.systems, 616);
 
