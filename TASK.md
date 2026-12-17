@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：v0.3.9 已发布（2026-12-15）；阶段三 base-sheet、②预节拍选择器、Palette Lab 调色实验室、CI 真机测试接入（C1–C6）均已收口（任务档归档本地 docs/archive/0.3.X/，Palette Lab 为本地实验档、不发版）；**0.3.10 暂不单独发布**——阶段四前先做一批待讨论立项的新任务，完成后与阶段三已验收 UI 改动合并发版（版本号届时定），再进阶段四播放页大专项（未立项，可能 v0.4.0，规划见 docs/plan/player-landscape-plan.md，见 §4）；发布工具链只读脚本待下一次合并发版实战。
+- **当前阶段**：v0.3.9 已发布（2026-12-15）；阶段三 base-sheet、②预节拍选择器、Palette Lab 调色实验室、CI 真机测试接入（C1–C6）均已收口（任务档归档本地 docs/archive/0.3.X/，Palette Lab 为本地实验档、不发版）；**0.3.10 暂不单独发布**——阶段四前插批 T1–T4（mini 拍号 / 最近阅读 / 书架布局 / GP-lite 跟随系统）已完成并经本人真机验收通过（dev 包 `c97cca7`，见根 CURRENT_TASK.md），待阶段四前后续任务立项完成后与阶段三已验收 UI 改动合并发版（版本号届时定），再进阶段四播放页大专项（未立项，可能 v0.4.0，规划见 docs/plan/player-landscape-plan.md，见 §4）；发布工具链只读脚本待下一次合并发版实战。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -190,9 +190,9 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-17 更新：阶段三 / Palette Lab / CI 已收口；0.3.10 暂不单独发布，阶段四前插批已立项（T1–T4，见根 CURRENT_TASK.md，进行中），完成后与阶段三合并发版，再进阶段四（未立项，可能 v0.4.0）；dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
+### 阶段批次与排期（2026-12-17 更新：阶段三 / Palette Lab / CI 已收口；0.3.10 暂不单独发布，阶段四前插批 T1–T4 已完成并真机验收通过（见根 CURRENT_TASK.md，待合并发版），后续任务立项后与阶段三合并发版，再进阶段四（未立项，可能 v0.4.0）；dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
-* **阶段四前插批 · 书架/节拍器/GP-lite 体验批（2026-12-17 立项，进行中，任务书 [CURRENT_TASK.md](CURRENT_TASK.md)）**：T1 mini 节拍器快速拍号（写回全局并反向同步主节拍器，快捷档 2/4·3/4·4/4·6/8）；T2 书架「最近阅读」排序（复用已有 lastReadAt，排序偏好持久化、默认仍最新添加）；T3 书架列表/小图标布局（排序菜单升级「排序+视图」，列表＝格式图标+标题+格式+标签、小图标统一 3 列，视图偏好持久化）；T4 修 GP-lite 跟随系统外观（内联三态主题解析+系统监听，改模板重建 player.html，真机由用户验收）。完成后统一打 dev APK、与阶段三合并发版（版本号届时定，默认 0.3.10）。
+* **阶段四前插批 · 书架/节拍器/GP-lite 体验批（2026-12-17 立项，T1–T4 已完成并真机验收通过，待合并发版，任务书 [CURRENT_TASK.md](CURRENT_TASK.md)）**：mini 节拍器快速拍号、书架「最近阅读」排序、书架列表/小图标布局、GP-lite 跟随系统外观四项；dev 包 `c97cca7` 经本人真机通过，待与阶段四前后续任务合并发版（默认候选 `0.3.10`）。
 * **阶段四 · 播放页大专项（未立项，可能 v0.4.0，排在阶段四前插批之后）**：横屏双轨 / 谱面拥挤与连音线渲染，#3 悬浮控制条并入其 chrome 方案；完整现状、量化复现步骤与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库），立项时再写 `CURRENT_TASK` 任务书。
 * **发布工具链（工程小专项，下一次合并发版前，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已就位（零写入：取 Release/asset ID、远端 digest、APK 字节/SHA、tag/commit，打印 TASK 基线行、CHANGELOG「发布」块、归档与 git 命令草稿；已用 0.3.9 真实数据回放，TASK 四行与 CHANGELOG 发布块逐字一致），待下一次合并发版（0.3.10 或更高，届时定）实战一次，之后再评估是否升级 `--apply`；发布执行脚本 `release-publish.mjs` 参数化沉淀后置。不碰 App / 不发版 / 无真机。规划见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 

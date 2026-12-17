@@ -1,7 +1,7 @@
 # CURRENT_TASK-0.3.9-dev-shelf-metronome-batch
 
-- **状态**：进行中（2026-12-17 立项；T4 `b66b336`、T2 `9c56fd8`、T1 `b6523d2`、T3 `6e55f19` 代码全部完成，均待整批 dev APK 真机验收）。本档为「阶段四前插批」，讨论定稿后直接立项；`docs/plan/` 留同名预制原件（本地 ignored、不入库），根 `CURRENT_TASK.md` 为入库活跃开发档，批次完成后归档 `docs/archive/0.3.X/` 并重建空闲模板。
-- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`）；立项时 dev HEAD `960c698`。dev 累积默认末位 +1 为 `0.3.10`，本批**不预占版本号**，合并发版时按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
+- **状态**：**代码与真机验收均完成，待合并发版**（2026-12-17 立项；T1 `b6523d2`、T2 `9c56fd8`＋二轮 `7441ac3`、T3 `6e55f19`＋二轮 `27d4187`、T4 `b66b336`，SW 缓存 `c97cca7`；2026-12-17 由用户本人在 dev 包 `20261217-1216-c97cca7` 真机验收，反馈「全部都解决了」）。本档为「阶段四前插批」，讨论定稿后直接立项；`docs/plan/` 留同名预制原件（本地 ignored、不入库），根 `CURRENT_TASK.md` 为入库活跃开发档，**待与阶段四前后续任务合并发版后**再归档 `docs/archive/0.3.X/` 并重建空闲模板（当前不发布、不归档）。
+- **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`）；立项时 dev HEAD `960c698`。dev 累积默认末位 +1 为 `0.3.10`，本批**不预占版本号**，合并发版时按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；真机验收已通过（2026-12-17），但仍需当轮明确「发布」才碰正式版本号 / `main` / tag / Release；本批按用户定调暂不单独发 `0.3.10`，待阶段四前后续任务合并发版。
 - **上一档**：CI 真机测试接入 C1–C6（已归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)）；阶段三 base-sheet / ②预节拍选择器已真机验收归档；Palette Lab 为本地实验档、不发版。
 - **依据**：[TASK.md](TASK.md) §4 活跃待办与 §6.1 发布门禁、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[CHANGELOG.md](CHANGELOG.md)。
 
@@ -19,10 +19,10 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| T1 | mini 节拍器快速拍号 | P1 | 阅读器内一键改全局拍号，不必进主节拍器设置 | mini 的 BPM 旁显当前 `num/den`，弹层含 2/4、3/4、4/4、6/8；选中后 mini 显示与发声重音即时变化（播放中不中断），主节拍器同步、重开 App 保持；主节拍器改拍号后 mini 跟随 | 代码完成（`b6523d2`），待真机验收 |
-| T2 | 书架「最近阅读」排序 | P1 | 按最近打开时间降序，最近看的在前 | 排序菜单新增「最近阅读」；打开普通谱与 GP-lite 谱均更新时间、返回书架顺序刷新；从未打开沉底；排序偏好持久化，默认仍为「最新添加」 | 代码完成（`9c56fd8`），待真机验收 |
-| T3 | 书架显示布局切换 | P1 | 列表 / 小图标两种高密度布局，一屏更多 | 排序菜单升级为「排序 + 视图」两段，卡片 / 列表 / 小图标单选并持久化；列表＝格式小图标 + 标题 + 格式 + 标签、无封面；小图标＝统一 3 列缩略图 + 标题、格式做角标；三种布局下点击 / 长按多选 / 编辑 / 选中 / 封面加载正常，360 与 320 不溢出 | 代码完成（`6e55f19`），待真机验收 |
-| T4 | GP-lite 跟随系统外观 | P0 | 修 auto 下恒浅色、系统切换不跟随 | `gs_theme=auto` 或未设置时 GP-lite 按系统深浅色打开；系统外观切换时已打开的 GP-lite 实时跟随（CSS 变量 + 谱面重绘）；固定 light/deep 不受系统变化影响；改模板重建 `player.html`，`npm run check` + `npm test` 绿，真机由用户验收 | 代码完成（`b66b336`），待真机验收 |
+| T1 | mini 节拍器快速拍号 | P1 | 阅读器内一键改全局拍号，不必进主节拍器设置 | mini 的 BPM 旁显当前 `num/den`，弹层含 2/4、3/4、4/4、6/8；选中后 mini 显示与发声重音即时变化（播放中不中断），主节拍器同步、重开 App 保持；主节拍器改拍号后 mini 跟随 | 已完成（`b6523d2`），真机通过 |
+| T2 | 书架「最近阅读」排序 | P1 | 按最近打开时间降序，最近看的在前 | 排序菜单新增「最近阅读」；打开普通谱与 GP-lite 谱均更新时间、返回书架顺序刷新；从未打开沉底；排序偏好持久化，默认仍为「最新添加」 | 已完成（`9c56fd8`／二轮 `7441ac3`），真机通过 |
+| T3 | 书架显示布局切换 | P1 | 列表 / 小图标两种高密度布局，一屏更多 | 排序菜单升级为「排序 + 视图」两段，卡片 / 列表 / 小图标单选并持久化；列表＝格式小图标 + 标题 + 格式 + 标签、无封面；小图标＝统一 3 列缩略图 + 标题、格式做角标；三种布局下点击 / 长按多选 / 编辑 / 选中 / 封面加载正常，360 与 320 不溢出 | 已完成（`6e55f19`／二轮 `27d4187`），真机通过 |
+| T4 | GP-lite 跟随系统外观 | P0 | 修 auto 下恒浅色、系统切换不跟随 | `gs_theme=auto` 或未设置时 GP-lite 按系统深浅色打开；系统外观切换时已打开的 GP-lite 实时跟随（CSS 变量 + 谱面重绘）；固定 light/deep 不受系统变化影响；改模板重建 `player.html`，`npm run check` + `npm test` 绿，真机由用户验收 | 已完成（`b66b336`），真机通过 |
 
 > 「验收」列只写一两句可观察现象 / 关键断言；完整口径、落点与踩坑放表后「已定口径 / 技术落点」与「执行记录」。
 
@@ -49,6 +49,31 @@
 
 - 关键断言：排序菜单升级为「排序 4 项（含 T2 recent）+ 分隔线 + 视图 3 项」两段（`#sortMenu` 仍 role=listbox；视图项用独立 `.view-opt` / `data-view=card|list|grid-sm`，与 `.sort-opt` 委托隔离；`sortMenu.onclick` 改双分支，排序 / 视图点选后均 `closeSortMenu`）；`gs_shelf_view` 持久化（`readShelfViewPref/writeShelfViewPref`，校验 ∈ 三值、非法回退 card，默认 card），constructor 初始化 `this.viewMode`，`renderList` 开头与 initLogic 首次绑定两处同步 `shelfView.dataset.view`，GP-lite 整页往返靠 localStorage 保留、无需会话快照。同一套卡片 DOM 不渲染三套：模板在 `.score-cover` 内加 `.score-format-badge`（grid-sm 角标）、cover 后加 `.score-format-icon`（list 小图标，复用 formatSvg），新增模块级 `formatBadge`（PDF/IMG/GP/GPX/MD/CHO/GT/TXT，复用 score-format 的 fileExtension/textFormatLabel，未另立格式判定）。CSS 全靠容器 `[data-view]` 切：list＝单列（特异性压过窄屏 2/1 列媒体查询）、隐藏大 cover、32px 格式图标、info 改 row-wrap 使标题独占首行（line-clamp 1）+ 格式 / 标签次行横排、编辑 / 多选角标移行右侧垂直居中（避开左图标，二者互斥共用右位）；grid-sm＝统一 `repeat(3,minmax(0,1fr))`（360/320 均 3 列）、卡片纵向、cover 全宽 3/4、标题 12px 居中 2 行、隐藏 meta/tag、格式角标定位 cover 右上（避开左上编辑 / 选择钮）；新节点默认 `display:none`、仅对应视图显示（card 零影响）。`npm test` 254/254、`npm run check` 绿（47 JS，规则 1/2 均 0，豁免 4；sheet-reader 豁免行号 L443→L519 因新增 CSS / 函数自然漂移）。
 - 异常：① 首版 CSS 漏写新节点在 card（默认）下的隐藏规则（`.score-format-icon` 为 div 默认 block、`.score-format-badge` 为 span 默认 inline，会在 card 布局露出），提交前 diff review 发现并补 `.score-format-icon,.score-format-badge{display:none}`，card 布局恢复零影响；② 角标初版用 `font-size:9px;font-weight:800` 触发 check.mjs L71 字号 / 字重黑名单（禁 9/10.5/11.5px 与 800），改为 10px/700（与 `.tag-badge` 同款合规值）后 check 绿。list 下仍照常 hydrateCovers（cover 仅 display:none，DOM 与 `.score-meta` 仍在，封面解析 / 页数更新逻辑不变，避免三布局行为分叉）；空状态 `.empty-state/.empty-tip` 本就 `grid-column:1/-1`，三布局均跨列。真机三布局观感（list 行高 / 角标避让、grid-sm 在 320px 下三列密度与角标不重叠）、长按多选 / 编辑 / 封面加载待整批 dev APK 由用户本人验收。
+
+### 二轮返工与真机验收（2026-12-17，dev `c97cca7`）
+
+> 以下为最终结论，覆盖前文 T1–T4 各小节中「待整批 dev APK 验收」的历史表述。
+
+#### T3 二轮：布局塌陷与文件名横滑否决（`3e21d9a`→`27d4187`）
+
+- 真机反馈（dev `1136-3e21d9a`）：list 与 grid-sm 都把文件名压扁、显示不全；横滑版（`3e21d9a`）被明确否决——「文件名别滚动了，还是固定的好了，滚动条加上后不好看了」。
+- 根因（CDP 复现：桌面 Chromium 158 注入 30 张假卡片 + 真实 shadowRoot 样式）：`.shelf-view` 是 `flex:1;min-height:0;overflow-y:auto;display:grid;align-content:start` 的固定高度滚动 grid，内容溢出时隐式行默认 `grid-auto-rows:auto` 被压成「容器高 ÷ 行数」；card 视图靠 `.score-card{min-height:148px}` 顶住故一直正常，list/grid-sm 把 min-height 改成 0 才暴露（list 卡片压到 18px、grid-sm 压到 59px，封面塌成横条、标题消失，10 行被均分填满容器反而不可滚）。
+- 修复（`27d4187`，+10/-13）：① list/grid-sm 容器加 `grid-auto-rows:max-content`（card 不动、零影响）；② 两处 `.score-name` 去 `overflow-x:auto` 横滑，改固定单行省略 `display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis`（保留 `flex:1 1 100%` 独占首行、`min-width:0`）；③ 删横滑专用 `.score-name-inner` 规则与模板包裹 span（该 span 仅 sheet-reader 内部使用，gp-lite/bench 只查 `.score-name` 文本）。
+- 验证：`npm run check` 0 违规、`npm test` 254/254；CDP 30 张 × 360/320 双宽 × 三视图盒模型 + 截图全绿（list 60px、grid-sm 130px，无横向溢出，滚到底最后一张可见）。
+
+#### T2 二轮：GP-lite 返回闪白（`a554456` 真机无效 → `7441ac3`＋`c97cca7`）
+
+- 现象规律（用户真机）：仅 gp/gt/cho 闪（走 GP-lite 整页跳转 `gp-lite/player.html`），pdf/图片/txt/md 不闪（应用内阅读器、不整页导航）；闪得很快，返回后书架很快恢复、最近阅读顺序已更新。
+- 初版 `a554456`（index 内联脚本设 `documentElement.style.backgroundColor` ＋ `pageshow` 的 `persisted` 分支增量重排）真机「依旧闪」，说明白帧不在 HTML/CSS 层、bfcache 增量分支未走到（疑似 bfcache 未命中、返回走整页重载）。
+- 根因三层：① **原生 WebView 默认白底**——`MainActivity` 全程用 Launch 主题（windowBackground 深褐 `#161412`）但从未给主 WebView 设背景色，WebView 默认白底，返回重载 index.html 时 HTML 首帧前露出原生白；② **index 内联主题脚本把 auto 误判 deep**——原 `stored==='light'?'light':'deep'` 使跟随系统（auto）用户首帧先铺深褐再由 theme.js 纠正（player 模板 `__gpResolveTheme` 本已正确处理 auto，index 漏同口径）；③ **SW cache-first 漏升缓存号**——`sw.js` 停在 `r11`（预节拍下拉那次），T1–T4 整批资源变更均未 bump，而 fetch 为 cache-first（命中即不请求网络），覆盖安装可能命中旧 SW 缓存。
+- 修复：`7441ac3` ① `MainActivity.applyWebViewBackground(theme)` 给主 WebView 设与 `--bg0` 一致底色（light `#F6F3EC`/deep `#161412`），在 `applyThemeSystemBars` 末尾调用（onCreate 冷启动 ＋ ThemeBarsPlugin 主题切换实时同步），webView 未就绪时 post 重试；② index 内联脚本对齐 theme.js `systemTheme()`，auto/未设置/非法走 `matchMedia('(prefers-color-scheme: dark)')`、异常兜底 deep。`c97cca7` ③ `sw.js` r11→r12 并补注释，强制重建缓存。
+- 验证：`npm run check` 0 违规、`npm test` 254/254；gradle `compileReleaseJavaWithJavac` 通过（仅 deprecation 提示）；APK assets 内 index.html / sw.js / sheet-reader.js 与源码 MD5 一致。
+- 备查（未发生）：若后续仍闪，需真机 CDP 观察返回时 `pageshow.persisted` / `performance.navigation.type` / 是否产生新 document，以区分 bfcache 恢复与整页重载；`beforeunload`（main.js L172，仅 `cloudTask.busy` 时 preventDefault）与 `pagehide`（wakelock.js L117）正常不破坏 bfcache，未改动；架构级方案（GP-lite 改应用内全屏 iframe）本批不做。
+
+#### 真机验收结论
+
+- dev 包 `GuitarShell-dev-20261217-1216-c97cca7.apk`（versionCode 160，5.01 MB，release 同签名覆盖安装）由用户本人真机验收，T1–T4 全部通过，用户反馈「太棒了，全部都解决了」。助手 ADB/CDP 仅作开发自检，不替代真机验收。
+- 本批仍为 dev 累积、**未发布正式版**；待阶段四前后续任务立项完成后合并发版（默认候选 `0.3.10`，届时按 VERSIONING 锁定），发布当轮再归档本档、重建空根档并同步 TASK.md §4 与 CHANGELOG。
 
 ## 已定口径（2026-12-17 用户逐条拍板）
 
