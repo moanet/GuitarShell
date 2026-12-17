@@ -485,6 +485,8 @@ const readerCSS = `
   .mm-timesig { position: relative; flex: none; min-width: 40px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt); font-size: 13px; font-weight: 700; font-family: inherit; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
   .mm-timesig::after { content: ''; position: absolute; inset: -7px; border-radius: inherit; }
   .mm-timesig[aria-expanded="true"] { border-color: var(--primary); color: var(--accent-text); }
+  /* T1 真机反馈：拍号按钮移入展开区（±BPM 下方单独一行），与微调行留出间距、避免热区相叠 */
+  .mm-advanced-area .mm-timesig { margin-top: 2px; }
   /* 弹层挂 :host 直属（突破 .mini-metronome 的 z-index:20 层叠上下文）：scrim 覆盖整个 reader host，菜单由 JS 按按钮位置向上弹出 */
   .mm-ts-scrim { position: absolute; inset: 0; z-index: 81; background: transparent; }
   .mm-ts-scrim[hidden] { display: none; }
@@ -783,7 +785,6 @@ const readerHTML = `
       <div class="mm-main-row">
         <button class="mm-btn" id="mmPlay">${icon('play', 16)}</button>
         <div class="mm-bpm-display" id="mmBpmDisplay">120</div>
-        <button class="mm-timesig" id="mmTimeSig" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mmTimeSigMenu" title="快速设置拍号">4/4</button>
       </div>
       <div class="mm-advanced-area" id="mmAdvancedArea">
         <div class="mm-knob-wrap" id="mmKnobWrap"><canvas id="mmKnobCanvas"></canvas></div>
@@ -791,6 +792,7 @@ const readerHTML = `
           <button class="mm-step" id="mmMinus" type="button" aria-label="降低 1 BPM">${icon('minus', 16)}</button>
           <button class="mm-step" id="mmPlus" type="button" aria-label="升高 1 BPM">${icon('plus', 16)}</button>
         </div>
+        <button class="mm-timesig" id="mmTimeSig" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mmTimeSigMenu" title="快速设置拍号">4/4</button>
       </div>
     </div>
   </div>
@@ -3806,7 +3808,12 @@ class SheetReader extends HTMLElement {
     mmKnobWrap.addEventListener('pointermove', (e) => { if (!this.mmKnob.dragging) return; e.preventDefault(); updateMmBpm(pointerToMmBpm(e), false); });
     const onMmKnobUp = (e) => { if (!this.mmKnob.dragging) return; this.mmKnob.dragging = false; try { mmKnobWrap.releasePointerCapture(e.pointerId); } catch(err){} };
     mmKnobWrap.addEventListener('pointerup', onMmKnobUp); mmKnobWrap.addEventListener('pointercancel', onMmKnobUp);
-    mmBpmDisplay.onclick = () => { miniMetronome.classList.toggle('advanced'); if (miniMetronome.classList.contains('advanced')) { initMmKnob(); } };
+    mmBpmDisplay.onclick = () => {
+      const willOpen = !miniMetronome.classList.contains('advanced');
+      miniMetronome.classList.toggle('advanced');
+      if (willOpen) { initMmKnob(); }
+      else if (this.closeMmTsMenu) { this.closeMmTsMenu(); } // 收起高级区时连带关闭拍号弹层，避免 host 直属弹层悬空
+    };
     this.setMiniPlayUI = (playing) => {
       const btn = this.shadowRoot.getElementById('mmPlay');
       if (btn) { btn.innerHTML = icon(playing ? 'pause' : 'play', 16); btn.classList.toggle('playing', playing); }
