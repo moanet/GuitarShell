@@ -194,7 +194,7 @@
 
 ### 阶段批次与排期（2026-12-17 更新：v0.3.11 已发布，阶段四播放页大专项 P0/P1/P1.1/P1.2/P3 随版收口（P2 并入 B 组、P4 独立暂缓）；下一候选 B 组音轨控制 + 双轨显示重构待启动；dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
-* **B 组 · 音轨控制 + 双轨显示重构（下一候选，任务书 [docs/plan/track-mixer-plan.md](docs/plan/track-mixer-plan.md) 本地不入库，待启动 B1 lab 原型）**：横屏悬浮条与竖屏播放区收进每轨 M/S / 音色 / 音量 + 显示勾选（显示与发声解耦，实现看 A 听 B / AB），移除旧「AB 同屏 / A/B 轨」入口；原阶段四 P2 双轨 fit-height 并入本专项 B5（双轨同屏仅用于看谱 / 示范播放，跟练走音轨显示 + 音频控制）；P4「宽度根治」独立专项暂缓、视后续需要再启动。启动时复制任务书为根 `CURRENT_TASK.md` 按规则 11/12 启用，先 lab 原型拍板再改产品代码。
+* **B 组 · 音轨控制 + 双轨显示重构（下一候选，任务书 [docs/plan/track-mixer-plan.md](docs/plan/track-mixer-plan.md) 本地不入库，待启动 B1 lab 原型）**：横屏悬浮条与竖屏播放区收进每轨 M/S / 音色 / 音量 + 显示勾选（显示与发声解耦，实现看 A 听 B / AB），移除旧「AB 同屏 / A/B 轨」入口；双轨同屏仅用于看谱 / 示范播放、主场景在竖屏（2026-12-18 用户真机初验不错），跟练走音轨显示 + 音频控制；原阶段四 P2 并入 B5 但**不做横屏 fit-height 缩放**，改为 B5.1 横屏勾 AB 轻提示引导竖屏（提示但不拦、不强制旋转，横屏保留滚动 / 居中兜底）+ B5.2 竖屏观感回归与不缩放紧凑微调；P4「宽度根治」独立暂缓、网页版宽屏适配另记 §5，均视后续需要再启动。启动时复制任务书为根 `CURRENT_TASK.md` 按规则 11/12 启用，先 lab 原型拍板再改产品代码。
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11 首次实战（建 draft / 上传 / 打 tag / publish 全流程；本次 GitHub 写请求遇 Node fetch 缺 `Content-Type: application/json` 致 500/502，改用 PowerShell 原生 HTTP 栈兜底完成，Content-Type 修复已在 dev 累积、待下次实战验证）；`--apply` 按需再评估。不碰 App / 不发版 / 无真机；规划与实战复盘见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
 用户自测项（不进助手任务队列）：
