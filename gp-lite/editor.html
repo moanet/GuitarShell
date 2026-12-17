@@ -7026,23 +7026,40 @@ function followScrollTop(layout, system, scrollTop, viewportHeight, options = {}
   return Math.abs(target - current) < 1 ? null : target;
 }
 
+// 六线谱「视觉谱表行」锚点：system 预留盒为和弦图 / 调弦 / 技术行 / 歌词等可选层预留了固定高度，
+// 普通行这些层为空，盒中心会比实际谱表（六线谱 + 符杠节奏层）中心偏上；横屏矮视口下该偏差肉眼可见。
+// 锚点取「小节号 / 谱表上沿 staffTop-6 → 符杠节奏层底 staffBottom+30」，无 staffTop 字段时返回 null。
+// 常量与 tab-layout.js（TAB_LAYER.rhythmLaneHeight=30）、tab-render-svg.js（小节号绘于 staffTop-6）对齐。
+const VISUAL_TOP_PAD = 6;
+const RHYTHM_LANE_HEIGHT = 30;
+function visualAnchorOf(rows) {
+  const list = (rows || []).filter((item) => item && Number.isFinite(Number(item.staffTop)));
+  if (!list.length) return null;
+  const top = Math.min(...list.map((item) => Number(item.staffTop) - VISUAL_TOP_PAD));
+  const bottom = Math.max(...list.map((item) => {
+    const staffTop = Number(item.staffTop);
+    const staffBottom = Number.isFinite(Number(item.staffBottom))
+      ? Number(item.staffBottom)
+      : staffTop + 16 * 5;
+    return staffBottom + RHYTHM_LANE_HEIGHT;
+  }));
+  return { top, bottom, height: bottom - top, center: (top + bottom) / 2 };
+}
+
 // 双轨同屏时 A 行与 B 行是一个整体：跟随、裁切都必须按整段算，
 // 否则播放 A 轨会把 B 轨底部符尾顶出视口。
 function spanForSystem(layout, system) {
   if (!system) return null;
   const systems = layout?.systems || [];
   const pairIndex = system.pairIndex;
+  let rows = [system];
   if (layout?.pair && Number.isInteger(pairIndex)) {
-    const rows = systems.filter((item) => item.pairIndex === pairIndex);
-    if (rows.length) {
-      const top = Math.min(...rows.map((item) => Math.max(0, Number(item.y) || 0)));
-      const bottom = Math.max(...rows.map((item) => Math.max(0, Number(item.y) || 0) + Math.max(0, Number(item.height) || 0)));
-      return { top, bottom, height: bottom - top, systems: rows };
-    }
+    const paired = systems.filter((item) => item.pairIndex === pairIndex);
+    if (paired.length) rows = paired;
   }
-  const top = Math.max(0, Number(system.y) || 0);
-  const height = Math.max(0, Number(system.height) || 0);
-  return { top, bottom: top + height, height, systems: [system] };
+  const top = Math.min(...rows.map((item) => Math.max(0, Number(item.y) || 0)));
+  const bottom = Math.max(...rows.map((item) => Math.max(0, Number(item.y) || 0) + Math.max(0, Number(item.height) || 0)));
+  return { top, bottom, height: bottom - top, systems: rows, visual: visualAnchorOf(rows) };
 }
 
 function spanViewportState(span, scrollTop, viewportHeight) {
@@ -7062,15 +7079,23 @@ function spanViewportState(span, scrollTop, viewportHeight) {
 
 // 整段跟随：每次进入新行都把这一整段（双轨=A 行+B 行）放到视口正中，一次滚到位。
 // P1.1：不再因“已落在 18%–82% 舒适带”而跳过居中——播放跟随时当前行始终居中（瞬时跳变）。
-// 段高于视口时 max(0,(view-spanHeight)/2)=0，退化为顶对齐；首尾内容受 0 / maxScrollTop 夹取，
-// 自然不会出现大片空白。
-function followScrollTopForSpan(layout, span, scrollTop, viewportHeight) {
+// P1.2：新增可选 centerY（期望行中心落在滚动容器视口内的 y，相对容器顶部；缺省 = view/2 容器正中）。
+//   横屏矮视口顶部有标题栏，容器中心比整个屏幕中心偏下，调用方可传「屏幕中心在容器坐标系的位置」
+//   让当前行对齐整个屏幕正中。
+// P1.2：新增可选 anchor：'visual' 时对齐六线谱「视觉谱表行」中心（span.visual，谱表+符杠层），
+//   用于横屏——system 预留盒含和弦/技术行等空层，盒中心比实际谱表偏上；缺省 'box' 用整个预留盒中心
+//   （竖屏 P1.1 已认可，保持不变）。段高于视口时退化为顶对齐；首尾内容受 0 / maxScrollTop 夹取。
+function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY, anchor) {
   if (!span) return null;
   const state = spanViewportState(span, scrollTop, viewportHeight);
 
   const view = Math.max(1, Number(viewportHeight) || 1);
-  const spanHeight = Math.max(0, state.bottom - state.top);
-  const centered = state.top - Math.max(0, (view - spanHeight) / 2);
+  const center = Number.isFinite(Number(centerY)) ? Math.max(0, Number(centerY)) : view / 2;
+  const visual = anchor === 'visual' ? span.visual : null;
+  const aTop = visual ? visual.top : state.top;
+  const aBottom = visual ? visual.bottom : state.bottom;
+  const anchorHeight = Math.max(0, aBottom - aTop);
+  const centered = aTop - Math.max(0, center - anchorHeight / 2);
   const target = Math.min(maxScrollTop(layout, view), Math.max(0, centered));
   const current = Math.max(0, Number(scrollTop) || 0);
   return Math.abs(target - current) < 1 ? null : target;

@@ -245,6 +245,47 @@ test('P1.1 换行即居中：已在舒适带内但偏离中心时仍滚到正中
   assert.equal(followScrollTopForSpan(layout, span, target, 800), null);
 });
 
+test('P1.2 横屏屏幕中心：传入 centerY 时行中心对齐该点而非容器中心', () => {
+  // 视口高 800（容器中心 400）；横屏顶部有标题栏，屏幕中心在容器坐标系偏上（centerY=360）。
+  const layout = { height: 5000, systems: [] };
+  const span = spanForSystem(layout, { y: 400, height: 120 });
+  // 不传 centerY：仍按容器中心 400，目标 scrollTop=60（P1.1 行为回归保护）
+  assert.equal(followScrollTopForSpan(layout, span, 100, 800), 60);
+  // 传 centerY=360：行中心内容坐标 460，目标 scrollTop=100（460-100=360）
+  assert.equal(followScrollTopForSpan(layout, span, 50, 800, 360), 100);
+  // 到达目标后不再产生重复目标
+  assert.equal(followScrollTopForSpan(layout, span, 100, 800, 360), null);
+  // 段高于视口时退化为顶对齐，centerY 不影响
+  const tall = spanForSystem(layout, { y: 200, height: 1000 });
+  assert.equal(followScrollTopForSpan(layout, tall, 0, 800, 360), 200);
+});
+
+test('P1.2 横屏视觉锚点：anchor=visual 对齐谱表视觉行中心而非预留盒中心', () => {
+  // 模拟横屏六线谱行：预留盒 y=767/h=235（上方含和弦/技术行等空层），staffTop=876、staffBottom=956。
+  const layout = { height: 4000, systems: [] };
+  const sys = { y: 767, height: 235, staffTop: 876, staffBottom: 956, measures: [] };
+  const span = spanForSystem(layout, sys);
+  // 视觉锚点：top=staffTop-6=870，bottom=staffBottom+30=986，center=928（盒中心=884.5，视觉中心偏下）
+  assert.ok(span.visual, '应返回视觉锚点');
+  assert.equal(span.visual.top, 870);
+  assert.equal(span.visual.bottom, 986);
+  assert.equal(span.visual.center, 928);
+  // 横屏 centerY=129（屏幕中心在 stage 坐标系）：视觉中心 928 对齐 129 → target=799
+  assert.equal(followScrollTopForSpan(layout, span, 0, 306, 129, 'visual'), 799);
+  // 默认 box 锚点：盒中心 884.5 对齐 129 → target=755.5（P1.2 第一版行为，回归保护）
+  assert.equal(followScrollTopForSpan(layout, span, 0, 306, 129), 755.5);
+  // 无 staffTop 的旧 layout / mock：visual=null，anchor=visual 自动回退盒中心
+  const old = spanForSystem(layout, { y: 100, height: 200, measures: [] });
+  assert.equal(old.visual, null);
+  assert.equal(
+    followScrollTopForSpan(layout, old, 0, 306, 129, 'visual'),
+    followScrollTopForSpan(layout, old, 0, 306, 129)
+  );
+  // 视觉行高于视口时退化为视觉顶对齐（staffTop-6），不产生负滚动
+  const tallSpan = spanForSystem(layout, { y: 0, height: 2000, staffTop: 106, staffBottom: 1900 });
+  assert.equal(followScrollTopForSpan(layout, tallSpan, 0, 306, 129, 'visual'), 100);
+});
+
 console.log('B5-c · 横向翻页');
 const paged390 = paginateSystems(layout390.systems, 616);
 

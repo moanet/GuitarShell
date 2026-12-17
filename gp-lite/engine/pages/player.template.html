@@ -670,6 +670,23 @@
   }
   #restart:active,
   #back:active { background: var(--surface-hover); }
+  /* P1.2：浅色主题播放键改用语义绿（--success），与红色停止键明确区分——浅色 --primary 砖红与
+     --danger 停止红太接近；深色主题播放键仍用暖金 --primary（深底上金/红已区分，真机未要求改）。 */
+  html[data-theme="light"] .play-btn {
+    background: var(--success);
+    color: var(--on-success);
+  }
+  html[data-theme="light"] .play-btn:active { filter: brightness(.94); }
+  /* P1.2：深色次级按钮（从头 / 回到播放位置）改用比胶囊底更亮的实底 + 更明显描边 + 最亮文字，
+     避免 --surface-sunken(#24201B) 比胶囊 --surface-raised 还暗、糊成凹洞看不清；浅色保持 sunken 灰底。 */
+  html[data-theme="deep"] #restart,
+  html[data-theme="deep"] #back {
+    background: var(--surface-hover);
+    border-color: var(--line-strong);
+    color: var(--heading);
+  }
+  html[data-theme="deep"] #restart:active,
+  html[data-theme="deep"] #back:active { background: var(--surface-active); }
   .check {
     position: relative;
     display: inline-flex;
@@ -1327,14 +1344,15 @@
     body.transport-collapsed #transport { min-height: 0; padding: 4px 8px; }
     body:not(.transport-collapsed) #transport { border-radius: 16px; padding: 5px 10px; }
     /* P1.1：播放中折叠胶囊固定半透明（参考阅读界面控件：半透明底 + blur）；展开面板仍用实色便于操作，
-       点谱面 / 胶囊空白 / ⌄ 展开即恢复实色。兜底用 --bg1-rgb；支持 color-mix 时用 surface-raised 精确色。 */
+       点谱面 / 胶囊空白 / ⌄ 展开即恢复实色。兜底用 --bg1-rgb；支持 color-mix 时用 surface-raised 精确色。
+       P1.2：真机反馈 .78 仍偏实，降到 .60（毛玻璃 blur10 兜底控件可读性）；真机若仍嫌透 / 嫌虚再微调。 */
     body.is-playing.transport-collapsed #transport {
       /* 只覆盖底色为半透明；阴影沿用上方胶囊基础规则的 0 8px 24px var(--shadow-color)，不重复自造 */
-      background: rgba(var(--bg1-rgb), .78);
+      background: rgba(var(--bg1-rgb), .60);
     }
     @supports (background: color-mix(in srgb, red 50%, transparent)) {
       body.is-playing.transport-collapsed #transport {
-        background: color-mix(in srgb, var(--surface-raised) 78%, transparent);
+        background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
       }
     }
     /* 折叠态保留节拍器（其余 .check 仍按全局折叠规则隐藏）；停止 / 倍速控件显示 */
@@ -3070,11 +3088,10 @@ function restorePracticeSession() {
 
 function scrollToPlayheadSystem() {
   if (!currentTab || !lastPos?.system) return;
-  const span = spanForSystem(currentTab.layout, lastPos.system);
-  if (!span) return;
-  const max = Math.max(0, currentTab.layout.height - stage.clientHeight);
-  const centered = span.top - Math.max(0, (stage.clientHeight - span.height) / 2);
-  stage.scrollTop = Math.min(max, Math.max(0, centered));
+  // 复用播放跟随的同一套居中策略（横屏=屏幕中心+视觉谱表行，竖屏=容器中心+预留盒），
+  // 避免「恢复上次位置」与「播放跟随」两处定位口径不一致。
+  const target = followSpanTarget(lastPos.system);
+  if (target != null) stage.scrollTop = target;
   renderWindow(true);
 }
 
@@ -4037,7 +4054,17 @@ function followSpanTarget(system) {
   if (!currentTab || !system) return null;
   const span = spanForSystem(currentTab.layout, system);
   if (!span) return null;
-  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight);
+  // P1.2：横屏矮视口顶部有标题栏，stage 容器中心比整个屏幕中心偏下约半个顶栏；真机反馈当前行
+  // 仍偏下，故横屏把行中心目标改为「屏幕中心在 stage 坐标系的位置」，并对齐六线谱视觉行中心
+  // （system 预留盒含和弦/技术行等空层，盒中心比实际谱表偏上约 40px），让当前谱表真正落在屏幕正中。
+  // 竖屏保持「容器中心 + 预留盒」（P1.1 真机已认可），不传 centerY/anchor。
+  let centerY;
+  let anchor;
+  if (isCompactLandscape()) {
+    centerY = window.innerHeight / 2 - stage.getBoundingClientRect().top;
+    anchor = 'visual';
+  }
+  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight, centerY, anchor);
 }
 
 function updateFollow(pos) {
@@ -5882,6 +5909,48 @@ window.__m1 = {
       localTick,
       boxTickStart: box.tickStart ?? 0,
       boxTickEnd: box.tickEnd ?? box.capacity
+    };
+  },
+  // P1.2 调试：横屏跟随居中几何（只读）。可传小节号 bar 直接定位该小节所在行（不依赖真实播放），
+  // 不传则用当前播放位置 lastPos.system。返回屏幕 / stage / span 坐标，以及「容器中心」「屏幕中心」
+  // 两种纯函数目标，外加真实产品链 followSpanTarget(system) 的结果，供 CDP 验证当前行是否对齐屏幕正中。
+  followGeometry: (bar) => {
+    if (!currentTab) return null;
+    let system = null;
+    if (bar != null) {
+      system = (currentTab.layout.systems || []).find((sys) =>
+        (sys.measures || []).some((m) => m.index === bar - 1)
+      ) || null;
+    } else {
+      system = lastPos?.system || null;
+    }
+    if (!system) return null;
+    const span = spanForSystem(currentTab.layout, system);
+    if (!span) return null;
+    const sr = stage.getBoundingClientRect();
+    const centerYStage = window.innerHeight / 2 - sr.top;
+    const targetContainer = followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight);
+    const targetBoxScreen = followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight, centerYStage);
+    const targetVisualScreen = followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight, centerYStage, 'visual');
+    let targetViaProduct = null;
+    try { targetViaProduct = followSpanTarget(system); } catch { targetViaProduct = null; }
+    return {
+      bar: bar ?? null,
+      inner: { w: window.innerWidth, h: window.innerHeight },
+      compactLandscape: isCompactLandscape(),
+      stage: {
+        top: sr.top, bottom: sr.bottom, height: sr.height,
+        clientHeight: stage.clientHeight, scrollTop: stage.scrollTop,
+        paddingTop: getComputedStyle(stage).paddingTop,
+        paddingBottom: getComputedStyle(stage).paddingBottom
+      },
+      span: { top: span.top, bottom: span.bottom, height: span.height },
+      visual: span.visual ? { top: span.visual.top, bottom: span.visual.bottom, height: span.visual.height, center: span.visual.center } : null,
+      centerYStage,
+      targetContainer,
+      targetBoxScreen,
+      targetVisualScreen,
+      targetViaProduct
     };
   },
   chordProPoint: (bar, ratio = 0.5) => {
