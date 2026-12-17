@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.9-dev-shelf-metronome-batch
 
-- **状态**：进行中（2026-12-17 立项；T4 `b66b336`、T2 `9c56fd8`、T1 `b6523d2` 代码完成，均待整批 dev APK 真机验收；T3 待开工）。本档为「阶段四前插批」，讨论定稿后直接立项；`docs/plan/` 留同名预制原件（本地 ignored、不入库），根 `CURRENT_TASK.md` 为入库活跃开发档，批次完成后归档 `docs/archive/0.3.X/` 并重建空闲模板。
+- **状态**：进行中（2026-12-17 立项；T4 `b66b336`、T2 `9c56fd8`、T1 `b6523d2`、T3 `6e55f19` 代码全部完成，均待整批 dev APK 真机验收）。本档为「阶段四前插批」，讨论定稿后直接立项；`docs/plan/` 留同名预制原件（本地 ignored、不入库），根 `CURRENT_TASK.md` 为入库活跃开发档，批次完成后归档 `docs/archive/0.3.X/` 并重建空闲模板。
 - **基线**：`0.3.9` / `versionCode 160`（2026-12-15 已发布，tag `v0.3.9`）；立项时 dev HEAD `960c698`。dev 累积默认末位 +1 为 `0.3.10`，本批**不预占版本号**，合并发版时按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：CI 真机测试接入 C1–C6（已归档 [docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md](docs/archive/0.3.X/CURRENT_TASK-0.3.9-dev-ci-real-tests.md)）；阶段三 base-sheet / ②预节拍选择器已真机验收归档；Palette Lab 为本地实验档、不发版。
 - **依据**：[TASK.md](TASK.md) §4 活跃待办与 §6.1 发布门禁、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)、[CHANGELOG.md](CHANGELOG.md)。
@@ -21,7 +21,7 @@
 | --- | --- | --- | --- | --- | --- |
 | T1 | mini 节拍器快速拍号 | P1 | 阅读器内一键改全局拍号，不必进主节拍器设置 | mini 的 BPM 旁显当前 `num/den`，弹层含 2/4、3/4、4/4、6/8；选中后 mini 显示与发声重音即时变化（播放中不中断），主节拍器同步、重开 App 保持；主节拍器改拍号后 mini 跟随 | 代码完成（`b6523d2`），待真机验收 |
 | T2 | 书架「最近阅读」排序 | P1 | 按最近打开时间降序，最近看的在前 | 排序菜单新增「最近阅读」；打开普通谱与 GP-lite 谱均更新时间、返回书架顺序刷新；从未打开沉底；排序偏好持久化，默认仍为「最新添加」 | 代码完成（`9c56fd8`），待真机验收 |
-| T3 | 书架显示布局切换 | P1 | 列表 / 小图标两种高密度布局，一屏更多 | 排序菜单升级为「排序 + 视图」两段，卡片 / 列表 / 小图标单选并持久化；列表＝格式小图标 + 标题 + 格式 + 标签、无封面；小图标＝统一 3 列缩略图 + 标题、格式做角标；三种布局下点击 / 长按多选 / 编辑 / 选中 / 封面加载正常，360 与 320 不溢出 | 待开工 |
+| T3 | 书架显示布局切换 | P1 | 列表 / 小图标两种高密度布局，一屏更多 | 排序菜单升级为「排序 + 视图」两段，卡片 / 列表 / 小图标单选并持久化；列表＝格式小图标 + 标题 + 格式 + 标签、无封面；小图标＝统一 3 列缩略图 + 标题、格式做角标；三种布局下点击 / 长按多选 / 编辑 / 选中 / 封面加载正常，360 与 320 不溢出 | 代码完成（`6e55f19`），待真机验收 |
 | T4 | GP-lite 跟随系统外观 | P0 | 修 auto 下恒浅色、系统切换不跟随 | `gs_theme=auto` 或未设置时 GP-lite 按系统深浅色打开；系统外观切换时已打开的 GP-lite 实时跟随（CSS 变量 + 谱面重绘）；固定 light/deep 不受系统变化影响；改模板重建 `player.html`，`npm run check` + `npm test` 绿，真机由用户验收 | 代码完成（`b66b336`），待真机验收 |
 
 > 「验收」列只写一两句可观察现象 / 关键断言；完整口径、落点与踩坑放表后「已定口径 / 技术落点」与「执行记录」。
@@ -44,6 +44,11 @@
 
 - 关键断言：mini 主界面 BPM 旁新增 `#mmTimeSig` 按钮（显完整 `num/den`），弹层 `#mmTimeSigMenu` 四档 2/4·3/4·4/4·6/8（role=listbox/option + 勾选）；scrim 与菜单挂 `:host` 直属（突破 `#miniMetronome` z20 层叠上下文、避免被中间容器裁剪），open 时按按钮 `getBoundingClientRect` 换算 host 内坐标向上弹出、右边界兜底，遮罩 / 层级复用 `bindBackdrop` + `trackLayer('reader-mm-ts')`，停止 / 切 Tab / 返回书架经 `stopMiniMetronome` 统一收起。改拍号＝改全局：`applyMiniTimeSig` 读-改-写 `guitar_metronome_settings`（保留 bpm/timbre/swing），按新分子重建 accents（保留同位置 accent/sub/beat/mute，首拍兜底 accent），dispatch `metronome-settings` detail `{source:'mini',tsNum,tsDen,accents,timbre,swing}`，mini 播放中 `mmHandle.setAccents` 热更新不中断；`readMetronomeSettings` 补返 `tsNum/tsDen`（clamp 32/64，原 tsNum 上限 12 放宽到 32 对齐主节拍器）。主节拍器 `broadcastSettings` detail 补 `source:'main'` + `tsNum/tsDen`；新增 `handleExternalMetronomeSettings`（initLogic 内定义挂 this，connected 注册 / disconnected 移除）只认 `source:'mini'`，更新 timeSigNum/Den/accents、`#infoTs`/`#tsNumInput`/`#tsDenInput`、`buildDots`、`renderSettings`、播放中 `setAccents`，**不回广播**防循环；mini 自己的 handler 跳过 `source:'mini'`，主节拍器广播（main / 旧无 source）先更新拍号显示（不再被 `!mmHandle` 守卫挡掉）再同步引擎。`npm test` 254/254、`npm run check` 绿（47 JS，规则 1/2 均 0，base-override 豁免 4；sheet-reader 豁免行号因插样式 L429→L443 自然漂移）。
 - 异常：无。主节拍器与 mini 引擎互斥、且切走节拍器 Tab 即 stop，故 mini 改拍号时主节拍器通常已停，其 `setAccents` 仅兜底；主节拍器外部同步不另存 localStorage（mini 已持久化，避免内存覆盖竞争），下次主节拍器自身保存时自然带上新拍号。弹层用 JS 坐标定位而非纯 CSS（mini 在左下角且 advanced 展开会改变按钮位置）；菜单为 host 直属 absolute + scrim absolute 覆盖 reader host（非 sort-menu 的 fixed 全视口），差异仅 host 外全局导航栏不被遮罩，点阅读器区域即可关闭。真机弹层定位 / 播放中热更新 / 主节拍器反向同步待整批 dev APK 由用户本人验收。
+
+### T3 书架显示布局切换（`6e55f19`，2026-12-18）
+
+- 关键断言：排序菜单升级为「排序 4 项（含 T2 recent）+ 分隔线 + 视图 3 项」两段（`#sortMenu` 仍 role=listbox；视图项用独立 `.view-opt` / `data-view=card|list|grid-sm`，与 `.sort-opt` 委托隔离；`sortMenu.onclick` 改双分支，排序 / 视图点选后均 `closeSortMenu`）；`gs_shelf_view` 持久化（`readShelfViewPref/writeShelfViewPref`，校验 ∈ 三值、非法回退 card，默认 card），constructor 初始化 `this.viewMode`，`renderList` 开头与 initLogic 首次绑定两处同步 `shelfView.dataset.view`，GP-lite 整页往返靠 localStorage 保留、无需会话快照。同一套卡片 DOM 不渲染三套：模板在 `.score-cover` 内加 `.score-format-badge`（grid-sm 角标）、cover 后加 `.score-format-icon`（list 小图标，复用 formatSvg），新增模块级 `formatBadge`（PDF/IMG/GP/GPX/MD/CHO/GT/TXT，复用 score-format 的 fileExtension/textFormatLabel，未另立格式判定）。CSS 全靠容器 `[data-view]` 切：list＝单列（特异性压过窄屏 2/1 列媒体查询）、隐藏大 cover、32px 格式图标、info 改 row-wrap 使标题独占首行（line-clamp 1）+ 格式 / 标签次行横排、编辑 / 多选角标移行右侧垂直居中（避开左图标，二者互斥共用右位）；grid-sm＝统一 `repeat(3,minmax(0,1fr))`（360/320 均 3 列）、卡片纵向、cover 全宽 3/4、标题 12px 居中 2 行、隐藏 meta/tag、格式角标定位 cover 右上（避开左上编辑 / 选择钮）；新节点默认 `display:none`、仅对应视图显示（card 零影响）。`npm test` 254/254、`npm run check` 绿（47 JS，规则 1/2 均 0，豁免 4；sheet-reader 豁免行号 L443→L519 因新增 CSS / 函数自然漂移）。
+- 异常：① 首版 CSS 漏写新节点在 card（默认）下的隐藏规则（`.score-format-icon` 为 div 默认 block、`.score-format-badge` 为 span 默认 inline，会在 card 布局露出），提交前 diff review 发现并补 `.score-format-icon,.score-format-badge{display:none}`，card 布局恢复零影响；② 角标初版用 `font-size:9px;font-weight:800` 触发 check.mjs L71 字号 / 字重黑名单（禁 9/10.5/11.5px 与 800），改为 10px/700（与 `.tag-badge` 同款合规值）后 check 绿。list 下仍照常 hydrateCovers（cover 仅 display:none，DOM 与 `.score-meta` 仍在，封面解析 / 页数更新逻辑不变，避免三布局行为分叉）；空状态 `.empty-state/.empty-tip` 本就 `grid-column:1/-1`，三布局均跨列。真机三布局观感（list 行高 / 角标避让、grid-sm 在 320px 下三列密度与角标不重叠）、长按多选 / 编辑 / 封面加载待整批 dev APK 由用户本人验收。
 
 ## 已定口径（2026-12-17 用户逐条拍板）
 
