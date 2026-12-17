@@ -19,7 +19,7 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 各出一份横屏高度预算（topbar / meta / toolbar 完整+折叠 / shell pad / viewer / pair 的 px 与可滚性）+ 双轨复现截图；记录 19/20 小节 slur 复现路径与根因方向（数据 / 布局预留 / 绘制避让）；探针仅在 `%TEMP%`、零产品代码改动 | 进行中（2026-12-17 立项，浏览器侧先行） |
+| P0 | 横屏量化复现与基线 | P0 | 浏览器 CDP + 真机量出 chrome / viewer / pair 高度与裁切滚动，定位 slur 根因方向 | 横屏高度预算（chrome 完整/折叠、viewer、pair、可滚性）+ 双轨复现截图；slur 复现路径与根因方向；探针仅在 `%TEMP%`、零产品代码改动 | 进行中：浏览器 CDP 三视口已量化（见执行记录），真机复测 + slur 根因待办 |
 | P1 | 横屏 chrome 压缩 + 悬浮控制条 overlay | P1 | 播放中折叠小条脱离文档流悬浮，topbar / meta 联动让位，轻触唤出 | 横屏播放时 `#transport` 不占文档流、viewer 高度增加；悬浮条可播放 / 停止 / 节拍器 / 速度，轻触谱面唤出完整控件；竖屏 360/320、深 / 浅主题、播放 / 暂停 / 结束 / 切谱不回归；dev 包由用户真机验收 | 待启动 |
 | P2 | 双轨 fit-height 适配 + 紧凑纵向度量 | P1 | 整对横屏尽量一屏可读，缩放后播放跟随不错位 | 先在 lab 出横屏对比原型并经用户拍板；`scale=viewerH/pairH` 设可读性下限（0.72–0.8 待 P0 数据定），低于下限可滚且整对居中；逐小节 / 双轨跟随坐标换算正确；收紧 laneGap / pairGap / 技术行 / 歌词后 pair 高下降；`check`+`test` 绿，dev 包真机验收 | 待启动 |
 | P3 | slur 连音线渲染 / 避让修复 | P1 | 拥挤谱面 slur 正常绘制，不靠缩放掩盖 | 《难忘的一天》19/20 小节及回归 fixture 的 slur 可见（截图 / 断言）；补 slur 单测；`check`+`test` 绿，dev 包真机验收 | 待启动 |
@@ -36,7 +36,31 @@
 - 异常：<误报 / 踩坑 / 处理；无则写「无」>
 ```
 
-（立项时 P0 进行中、尚无完成提交，暂不写小节；P0 完成后按上模板追加。）
+### P0 横屏量化复现 · 浏览器 CDP 侧（2026-12-17，进行中：真机 / slur 待办）
+
+探针 `%TEMP%\guitarshell\player-landscape-t0\t0-measure-v4.mjs`（隔离 CDP target + 独立 Edge profile `p0-edge-v3` 端口 9433 + 仓库根静态服务 8123；每次新建专属 target、结束 `/json/close`，不碰其他标签页）。双轨 fixture 用 `gp-lite/engine/tests/fixtures/gp/synthetic/m18-dual.gp`（当前唯一可导入双轨谱：2 小节、A=音轨1 标准调弦 / B=Steel Guitar Drop D，`trackCount=2`）。零产品代码改动。
+
+- **852×393 横屏**（命中 `orientation:landscape and max-height:520px`）：chrome 各盒高 topbar47 / meta45 / transport38（折叠 42），viewer=stage=268（折叠 264，反减 4）；双轨整对 spacer/SVG 508（主 g bbox 480），scrollH512 / maxScroll244；A 轨头 relStageTop8 完整可见，B 轨头 relTop250（stage268）仅露 18px；滚到底 A 滚走、B 头 relTop6 到顶；单轨对照 SVG204 < viewer268、maxScroll0 一屏放下。
+- **800×360 窄横屏**：viewer235（折叠 231）；整对仍 508、maxScroll277；B 轨头 relTop250 > stage235，**整轨不可见**；滚到底 B 头仍在视口上方 27px；单轨 SVG204 < 235 可放下。
+- **393×852 竖屏对照**（不命中横屏断点）：topbar49 / meta48 / transport58（折叠 42，折叠省 16），viewer693（折叠 709）；窄宽致 2 小节折成每轨 2 system（`laneSystems[2,2]`、`systems=4`），整对反增至 904（主 g876）、maxScroll215；A/B 两轨头首屏均可见（B relTop240），但整对仍不全；单轨 SVG194 < 693 可放下。
+- **结论**：双轨整对 480–904 远超 viewer（横屏 235–268 / 竖屏 693），**横竖都无法靠滚动同屏完整对照整对**——横屏是 viewer 过矮（B 轨头被裁），竖屏是窄宽折行（整对更高）；单轨三视口均一屏放下，问题只在双轨堆叠。横屏折叠小条 38→42 反占高（viewer 反减），**横屏折叠是负优化**；竖屏折叠有正收益（状态换行占高）。→ P1 悬浮 overlay 必须脱离文档流、不占 viewer，不能沿用「折叠占位」。
+- **单轨长谱旁证**：内置 `EMBEDDED_SONG`「晨光练习曲」（单轨 8 小节，`player.html:1601`）在 852×393 下 spacer2110 / 8 system / maxScroll1841，窗口化 SVG 首屏 512、滚到底 777（`#spacer` 撑高 + 视口窗口化渲染正常）。
+
+**结构 / 规则事实（供 P1/P2）**
+
+- `tab-layout.js` `layoutTabPair` L150：不足 2 轨回退单轨（L158–168）；`laneGap=10`（同 pair 内 A/B 间）、`pairGap=18`（相邻 pair 行）L243–244；按 system 行堆叠，整对高 L272–275。
+- 多轨选择 `gpif.js:1715`：自动模式取 `selectable.slice(0,2)`（前两条合格 6 弦非打击乐轨）；`gpif.js:1729` 无合格轨报「没有可导入的 6 弦非打击乐轨」。
+- `score-viewport.js` 纯几何滚动 / 跟随、**当前无 scale/zoom**；`followScrollTopForSpan` L145 已有整对居中公式（L152–153），P2 缩放需补 scale 后几何 / 锚点换算。
+- 横屏媒体查询 L1197–1248 未覆盖 `.status` flex；宽 <620 的窄横屏会叠加 `max-width:620px` 的 `flex:1 0 100%`（L1191）致状态换行、transport 变高，P1 需显式覆盖。
+- `#speed-presets` 七档倍速在右上角「...」`#more-panel` 内（L1309–1317），不在主 transport；more-panel 关闭时容器 h=0。
+
+**fixture 事实**：`real/guitarpro7__layout-configuration-multi-track-all.gp`（8.5KB）与 `...guitarpro8...gp`（13.5KB，ZIP `PK` 头）均为布局配置测试夹具、无合格 6 弦轨，player 打开即失败并回退内置谱；`m18-dual.gp` 是当前唯一可导入双轨 fixture（极简 1 system/轨；多 system 双轨真实几何待真实谱或构造 fixture 补）。《难忘的一天》不在仓库，slur 19/20 小节复现待用户提供谱文件或真机 / 已加载浏览器复测。
+
+**踩坑 / 隔离**：① 探针初版只等 `systems>0`，但 player 打开即内嵌「晨光练习曲」（8 system 单轨），GP8 未加载完就误判成功、测的是内置谱；v4 改为喂文件前记录初始签名、等 title/trackCount 相对变化且连续 2 次稳定，`trackCount<2` 时告警。② 旧 CDP 9422 / `player-landscape-edge` 从日常 profile 迁移扩展并恢复用户标签页，与探针冲突卡死；改用全新独立 profile `p0-edge-v3` + 9433 + `--disable-extensions/--disable-sync/...`，每次新建专属 target，m18 三视口结果可重复。
+
+**截图**（`%TEMP%\guitarshell\player-landscape-t0\shots\`）：`m18-852x393-pair-full/-pair-bottom/-pair-collapsed/-single.png`、`m18n-800x360-*.png`、`m18p-393x852-*.png`；关键证据：800×360 pair-full（B 轨整轨在视口外）、393×852 pair-full（A1/B1/A2 折行堆叠、两轨头可见）、852 pair-full（B 头仅露 18px）。
+
+**P0 剩余待办**：真机横屏复测（需用户连手机 + USB 调试授权；助手先告知「开始接管」、结束交还；测 360×800 旋转横屏与 393 宽真机，核对 chrome 实际高度 / 安全区 / 手势条）；slur 19/20 小节复现路径与根因方向（待谱文件 / 真机）；多 system 双轨真实几何（可选，构造 fixture 或真机）。
 
 ## 已定口径（2026-12-17 用户逐条拍板）
 
@@ -79,7 +103,7 @@
 
 - 规范同步：`docs/Standard/TAB_RENDER_SPEC.md`（播放跟随 / 视口 / 双轨整对居中 / 连音弧）、`docs/Standard/UI_DESIGN_SPEC.md`（播放页横屏例外、chrome 悬浮与热区）、`docs/Standard/TAB_MARKING_SPEC.md`（连音线标记口径）。
 - 改 `player.template.html` 后必须 `npm run build:gp-lite` 重建 `gp-lite/player.html`（当前 706,848 字节，随模板提交，**不手改产物**）；提交前 `npm run check` + `npm test`（当前基线 254/254，以实际运行为准）。
-- **P0 探针**：放 `%TEMP%\guitarshell\player-landscape-t0\`（不进项目、不入库）；复用 `scripts/regress-ui-cdp.mjs` 头注释 L10–16 的 CDP 连接模式（仓库根起 `python -m http.server 8123`，Edge `--headless=new --remote-debugging-port=9422 --user-data-dir=%TEMP%\guitarshell\player-landscape-edge`）；用 `Emulation.setDeviceMetricsOverride` 模拟横屏（如 852×393，命中 `max-height:520px`），`DOM.setFileInputFiles` 给 `#file` 喂 fixture 并触发 change，`Runtime.evaluate` 量盒模型 / 滚动 / slur 节点，`Page.captureScreenshot` 存临时目录。
+- **P0 探针**：放 `%TEMP%\guitarshell\player-landscape-t0\`（不进项目、不入库）；复用 `scripts/regress-ui-cdp.mjs` 头注释 L10–16 的 CDP 连接模式（仓库根起 `python -m http.server 8123`；**实测须用全新独立 profile 与端口**：Edge `--headless=new --remote-debugging-port=9433 --user-data-dir=%TEMP%\guitarshell\p0-edge-v3 --disable-extensions --disable-sync --disable-background-networking --disable-component-update --disable-default-apps --disable-domain-reliability`；旧 9422 / `player-landscape-edge` 会从日常 profile 迁移扩展并恢复用户标签页导致卡死，勿用）；用 `Emulation.setDeviceMetricsOverride` 模拟横屏（如 852×393，命中 `max-height:520px`），`DOM.setFileInputFiles` 给 `#file` 喂 fixture 并触发 change，`Runtime.evaluate` 量盒模型 / 滚动 / slur 节点，`Page.captureScreenshot` 存临时目录。
 
 ## 边界
 
