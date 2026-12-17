@@ -12,7 +12,7 @@ import { parseTagInput, uniqueTags, toggleTag, hasTag, applyTagChanges, collectT
 import { splitPdfPages } from '../services/score/pdf-split.js';
 import { isNativeGalleryAvailable, pickGalleryImages, takeGalleryFiles } from '../services/app/gallery-picker.js';
 import { ensureCoverForScore } from '../services/storage/cover-cache.js';
-import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGpScore, gpLiteFormat } from '../services/score/score-format.js';
+import { detectScoreFormat, formatDisplay, formatIcon, isPdfBlob, SCORE_FORMAT, isGpLiteScore, isGpScore, gpLiteFormat, fileExtension, textFormatLabel } from '../services/score/score-format.js';
 import { sniffScoreText, withScoreExtension } from '../services/score/score-text-sniff.js';
 import { parseTextScore, readTextBlob } from '../services/score/text-score.js';
 import { inspectGpFile } from '../services/score/gp-import.js';
@@ -37,6 +37,28 @@ function readShelfSortPref() {
 }
 function writeShelfSortPref(mode) {
   try { localStorage.setItem(SHELF_SORT_KEY, mode); } catch (err) { /* 静默降级 */ }
+}
+
+// 书架显示布局偏好（纯本地 UI 状态，不进备份；GP-lite 整页跳转后 localStorage 仍保留，无需会话快照）
+const SHELF_VIEW_KEY = 'gs_shelf_view';
+const SHELF_VIEW_MODES = ['card', 'list', 'grid-sm'];
+function readShelfViewPref() {
+  try {
+    const saved = localStorage.getItem(SHELF_VIEW_KEY);
+    return SHELF_VIEW_MODES.includes(saved) ? saved : 'card';
+  } catch (err) { return 'card'; } // 隐私模式 / file:// 存储不可用：默认卡片
+}
+function writeShelfViewPref(mode) {
+  try { localStorage.setItem(SHELF_VIEW_KEY, mode); } catch (err) { /* 静默降级 */ }
+}
+// grid-sm 封面角标用的短格式标签（完整描述仍走 formatDisplay）
+function formatBadge(format, name = '') {
+  if (format === SCORE_FORMAT.PDF) return 'PDF';
+  if (format === SCORE_FORMAT.IMAGE) return 'IMG';
+  if (format === SCORE_FORMAT.GP) return fileExtension(name).toLowerCase() === 'gpx' ? 'GPX' : 'GP';
+  if (format === SCORE_FORMAT.TEXT) return textFormatLabel(name);
+  const ext = fileExtension(name);
+  return ext ? ext.slice(0, 4).toUpperCase() : 'FILE';
 }
 
 const readerCSS = `
@@ -160,6 +182,17 @@ const readerCSS = `
   .sort-opt.active { background: rgba(var(--primary-rgb), .14); color: var(--heading); font-weight: 700; }
   .sort-check { visibility: hidden; display: inline-flex; align-items: center; color: var(--accent-text); }
   .sort-opt.active .sort-check { visibility: visible; }
+  /* T3：排序 / 视图两段菜单——分隔线 + 视图项（视觉与 .sort-opt 一致；class 独立，避免被排序委托捕获） */
+  .sort-menu { max-height: 72vh; overflow-y: auto; }
+  .sort-sep { height: 1px; margin: 4px 8px; background: var(--line); flex: none; }
+  .view-opt {
+    width: 100%; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
+    background: transparent; color: var(--txt); font-size: 14px; font-family: inherit;
+    text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    white-space: nowrap;
+  }
+  .view-opt.active { background: rgba(var(--primary-rgb), .14); color: var(--heading); font-weight: 700; }
+  .view-opt.active .sort-check { visibility: visible; }
   .sort-scrim { position: fixed; inset: 0; z-index: 81; background: transparent; }
   .sort-scrim[hidden] { display: none; }
   @media (max-width: 380px) {
@@ -258,6 +291,49 @@ const readerCSS = `
   .card-edit-btn::after { content: ''; position: absolute; inset: -11px; border-radius: 50%; }
   .card-edit-btn:hover { background: rgba(var(--primary-rgb), .26); }
   .card-edit-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  /* ===== T3 书架显示布局：同一套卡片 DOM，靠容器 data-view 切样式（card 默认 / list 列表 / grid-sm 小图标） ===== */
+  .shelf-view[data-view="list"] { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; }
+  .shelf-view[data-view="grid-sm"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 10px; }
+  /* 新增节点默认隐藏（card 布局不显示），仅在对应视图覆盖为 flex / inline-flex */
+  .score-format-icon, .score-format-badge { display: none; }
+
+  /* list：单列紧凑行，左格式小图标 + 标题（首行）/ 格式 + 标签（次行横排），隐藏大封面 */
+  .shelf-view[data-view="list"] .score-card { min-height: 0; padding: 8px 10px; gap: 10px; align-items: center; border-radius: 10px; }
+  .shelf-view[data-view="list"] .score-cover { display: none; }
+  .shelf-view[data-view="list"] .score-format-icon {
+    display: flex; flex: 0 0 32px; width: 32px; height: 32px; border-radius: 8px;
+    align-items: center; justify-content: center;
+    background: var(--surface-deep); border: 1px solid var(--line); color: var(--primary);
+  }
+  .shelf-view[data-view="list"] .score-format-icon svg { width: 17px; height: 17px; display: block; }
+  .shelf-view[data-view="list"] .score-info {
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    column-gap: 8px; row-gap: 3px; padding-top: 0; padding-right: 30px; min-width: 0;
+  }
+  .shelf-view[data-view="list"] .score-name { flex: 1 1 100%; width: 100%; margin: 0; font-size: 14px; -webkit-line-clamp: 1; }
+  .shelf-view[data-view="list"] .score-meta { width: auto; margin-top: 0; flex: 0 1 auto; min-width: 0; }
+  .shelf-view[data-view="list"] .tag-badge { margin-top: 0; flex: 0 0 auto; padding: 2px 7px; }
+  /* list 下编辑 / 多选角标移到行右侧垂直居中，避开左侧格式图标（二者互斥显示，共用同一右位） */
+  .shelf-view[data-view="list"] .card-edit-btn,
+  .shelf-view[data-view="list"] .select-mark { top: 50%; left: auto; right: 8px; transform: translateY(-50%); }
+  .shelf-view[data-view="list"] .select-mark { right: 9px; }
+
+  /* grid-sm：统一 3 列纵向小卡，封面在上、标题在下，隐藏格式 / 标签，格式以封面右上角标呈现 */
+  .shelf-view[data-view="grid-sm"] .score-card { flex-direction: column; align-items: stretch; gap: 6px; min-height: 0; padding: 8px; border-radius: 10px; }
+  .shelf-view[data-view="grid-sm"] .score-cover { width: 100%; flex: 0 0 auto; aspect-ratio: 3 / 4; border-radius: 7px; }
+  .shelf-view[data-view="grid-sm"] .score-format-icon { display: none; }
+  .shelf-view[data-view="grid-sm"] .score-info { padding-top: 0; align-items: center; text-align: center; }
+  .shelf-view[data-view="grid-sm"] .score-name { width: 100%; margin: 0; font-size: 12px; line-height: 1.3; text-align: center; -webkit-line-clamp: 2; }
+  .shelf-view[data-view="grid-sm"] .score-meta,
+  .shelf-view[data-view="grid-sm"] .tag-badge { display: none; }
+  .shelf-view[data-view="grid-sm"] .score-format-badge {
+    display: inline-flex; position: absolute; top: 5px; right: 5px; z-index: 3;
+    align-items: center; justify-content: center;
+    min-width: 28px; height: 17px; padding: 0 6px; border-radius: 5px;
+    background: rgba(var(--primary-rgb), .92); color: var(--on-primary);
+    font-size: 10px; font-weight: 700; letter-spacing: .02em; line-height: 1;
+  }
 
   .batch-bar {
     position: absolute; left: 0; right: 0; bottom: 0; z-index: 160; display: none;
@@ -647,11 +723,15 @@ const readerHTML = `
         <button class="sort-btn" id="sortBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="sortMenu">
           <span id="sortLabel">最新添加</span><span class="sort-caret">${icon('chevronRight', 11)}</span>
         </button>
-        <div class="sort-menu" id="sortMenu" role="listbox" aria-label="排序方式" hidden>
+        <div class="sort-menu" id="sortMenu" role="listbox" aria-label="排序与视图" hidden>
           <button class="sort-opt active" type="button" role="option" data-sort="newest" aria-selected="true">最新添加<span class="sort-check">${icon('check', 14)}</span></button>
           <button class="sort-opt" type="button" role="option" data-sort="oldest" aria-selected="false">最旧添加<span class="sort-check">${icon('check', 14)}</span></button>
           <button class="sort-opt" type="button" role="option" data-sort="name" aria-selected="false">按名称 A-Z<span class="sort-check">${icon('check', 14)}</span></button>
           <button class="sort-opt" type="button" role="option" data-sort="recent" aria-selected="false">最近阅读<span class="sort-check">${icon('check', 14)}</span></button>
+          <div class="sort-sep" role="separator" aria-hidden="true"></div>
+          <button class="view-opt active" type="button" role="option" data-view="card" aria-selected="true">卡片<span class="sort-check">${icon('check', 14)}</span></button>
+          <button class="view-opt" type="button" role="option" data-view="list" aria-selected="false">列表<span class="sort-check">${icon('check', 14)}</span></button>
+          <button class="view-opt" type="button" role="option" data-view="grid-sm" aria-selected="false">小图标<span class="sort-check">${icon('check', 14)}</span></button>
         </div>
         <div class="sort-scrim" id="sortScrim" hidden></div>
       </div>
@@ -880,6 +960,7 @@ class SheetReader extends HTMLElement {
     this.searchKeyword = '';
     this.activeTags = [];
     this.sortMode = readShelfSortPref();
+    this.viewMode = readShelfViewPref(); // 书架显示布局 card / list / grid-sm
     this.shelfScrollBeforeReader = 0; // 进入阅读器前的书架滚动位置，供「最近阅读」返回重排后恢复
     this.manageMode = false;
     this.selectedIds = new Set();
@@ -1512,6 +1593,7 @@ class SheetReader extends HTMLElement {
 
       cancelShelfLongPress();
       shelfView.classList.toggle('managing', this.manageMode);
+      shelfView.dataset.view = this.viewMode; // 同步布局视图到容器，CSS 按 data-view 切三套样式
       updateBatchBar();
 
       revokeCoverUrls();
@@ -1548,6 +1630,7 @@ class SheetReader extends HTMLElement {
         card.dataset.scoreId = String(score.id);
         const format = detectScoreFormat(score.name, score.fileBlob && score.fileBlob.type, score.format);
         const formatSvg = formatIcon(format, score.name);
+        const formatBadgeText = formatBadge(format, score.name);
         const metaText = formatDisplay(format, score.name, score.pageCount, score.gpMeta);
         const playable = isGpLiteScore(score.name);
         const tags = uniqueTags(score.tags || []);
@@ -1558,7 +1641,11 @@ class SheetReader extends HTMLElement {
         card.innerHTML = `
           <button class="card-edit-btn" type="button" title="编辑乐谱信息">${icon('pencil', 12)}</button>
           <span class="select-mark" aria-hidden="true">${icon('check', 11)}</span>
-          <div class="score-cover"><span class="score-cover-fallback" aria-hidden="true">${formatSvg}</span></div>
+          <div class="score-cover">
+            <span class="score-cover-fallback" aria-hidden="true">${formatSvg}</span>
+            <span class="score-format-badge" aria-hidden="true">${escapeHtml(formatBadgeText)}</span>
+          </div>
+          <div class="score-format-icon" aria-hidden="true">${formatSvg}</div>
           <div class="score-info">
             <div class="score-name" title="${escapeHtml(score.name)}">${escapeHtml(score.name)}</div>
             <div class="score-meta">${escapeHtml(metaText)}</div>
@@ -1768,6 +1855,19 @@ class SheetReader extends HTMLElement {
     };
     syncSortUI(this.sortMode);
 
+    // T3 视图偏好：勾选态 + 容器 data-view 首次同步（renderList 开头也会再同步一次）
+    const viewOptions = Array.from(sortMenu.querySelectorAll('.view-opt'));
+    const syncViewUI = (mode) => {
+      if (!SHELF_VIEW_MODES.includes(mode)) return;
+      viewOptions.forEach((opt) => {
+        const active = opt.dataset.view === mode;
+        opt.classList.toggle('active', active);
+        opt.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+    };
+    syncViewUI(this.viewMode);
+    shelfView.dataset.view = this.viewMode;
+
     // 从 GP-lite 整页返回：恢复搜索词 / 标签 / 排序到状态与控件（滚动位置在 loadShelf 渲染后恢复）
     const restoreShelfSession = () => {
       let raw = null;
@@ -1817,6 +1917,16 @@ class SheetReader extends HTMLElement {
       this.renderList();
     };
     this.setSortMode = setSortMode;
+
+    const setViewMode = (mode) => {
+      if (!SHELF_VIEW_MODES.includes(mode)) return;
+      this.viewMode = mode;
+      writeShelfViewPref(mode);
+      syncViewUI(mode);
+      shelfView.dataset.view = mode;
+      this.renderList();
+    };
+    this.setViewMode = setViewMode;
     this.closeSortMenu = closeSortMenu;
 
     sortBtn.onclick = (e) => {
@@ -1827,10 +1937,18 @@ class SheetReader extends HTMLElement {
     // 避免 pointerdown 立即隐藏遮罩后补发的 click 穿透到 sortBtn 又触发 openSortMenu（UI-1）
     bindBackdrop(sortScrim, closeSortMenu);
     sortMenu.onclick = (e) => {
-      const opt = e.target.closest('.sort-opt');
-      if (!opt) return;
-      setSortMode(opt.dataset.sort);
-      closeSortMenu();
+      const sortOpt = e.target.closest('.sort-opt');
+      if (sortOpt) {
+        setSortMode(sortOpt.dataset.sort);
+        closeSortMenu();
+        return;
+      }
+      // T3：视图项用独立 .view-opt / data-view，避免被上面的排序委托捕获
+      const viewOpt = e.target.closest('.view-opt');
+      if (viewOpt) {
+        setViewMode(viewOpt.dataset.view);
+        closeSortMenu();
+      }
     };
 
     searchInp.oninput = (e) => {
