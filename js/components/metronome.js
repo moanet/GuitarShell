@@ -669,6 +669,8 @@ class GuitarMetronome extends HTMLElement {
     // 监听来自其他组件的 BPM 广播
     window.addEventListener('bpm-changed', this.handleGlobalBpmChange);
     window.addEventListener('app-tab-changed', this.handleTabChange);
+    // T1：阅读器 mini 快速拍号反向同步（handler 在 initLogic 内定义并挂 this）
+    window.addEventListener('metronome-settings', this.handleExternalMetronomeSettings);
     this.offTheme = onThemeChange(() => { if (this.drawKnob) this.drawKnob(); });
   }
 
@@ -682,6 +684,7 @@ class GuitarMetronome extends HTMLElement {
     // 移除监听
     window.removeEventListener('bpm-changed', this.handleGlobalBpmChange);
     window.removeEventListener('app-tab-changed', this.handleTabChange);
+    if (this.handleExternalMetronomeSettings) window.removeEventListener('metronome-settings', this.handleExternalMetronomeSettings);
     if (this.offTheme) { this.offTheme(); this.offTheme = null; }
   }
 
@@ -878,6 +881,9 @@ class GuitarMetronome extends HTMLElement {
     const broadcastSettings = () => {
       window.dispatchEvent(new CustomEvent('metronome-settings', {
         detail: {
+          source: 'main',
+          tsNum: this.timeSigNum,
+          tsDen: this.timeSigDen,
           timbre: this.currentTimbre,
           accents: this.accents.slice(),
           swing: swingAmount()
@@ -2276,6 +2282,26 @@ class GuitarMetronome extends HTMLElement {
         if (e.key === 'Enter') { e.preventDefault(); applyCustomTimeSignature(); }
       });
     });
+
+    // T1：接收阅读器 mini 快速拍号（source=mini）反向同步主节拍器；外部路径只更新状态 / UI / 引擎，不回广播，避免事件循环
+    this.handleExternalMetronomeSettings = (e) => {
+      const d = e && e.detail;
+      if (!d || d.source !== 'mini') return;
+      this.meterSuggestion = null;
+      this.tsInputDirty = false;
+      if (Number.isFinite(d.tsNum)) this.timeSigNum = Math.min(32, Math.max(1, Math.round(d.tsNum)));
+      if (Number.isFinite(d.tsDen)) this.timeSigDen = Math.min(64, Math.max(1, Math.round(d.tsDen)));
+      if (Array.isArray(d.accents)) this.accents = d.accents.slice(0, this.timeSigNum);
+      while (this.accents.length < this.timeSigNum) this.accents.push('beat');
+      if (!this.accents.includes('accent')) this.accents[0] = 'accent';
+      if (infoTs) infoTs.textContent = this.timeSigNum + '/' + this.timeSigDen;
+      if (tsNumInput) tsNumInput.value = this.timeSigNum;
+      if (tsDenInput) tsDenInput.value = this.timeSigDen;
+      buildDots();
+      renderSettings();
+      // 主节拍器正在播放时热更新重音（拍号分母不参与发声调度，无需重启）
+      if (this.metronomeHandle) this.metronomeHandle.setAccents(this.accents);
+    };
 
     // Swing：勾选后才生效；拖动滑杆即时改变（二连音后半拍位置 0.5 → 0.75）
     swingRange.oninput = () => {

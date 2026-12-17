@@ -405,6 +405,20 @@ const readerCSS = `
   .mm-step { position: relative; background: var(--surface-raised); color: var(--txt); border: 1px solid var(--line-strong); width: 32px; height: 32px; border-radius: 10px; font-size: 20px; cursor: pointer; display: grid; place-items: center; }
   .mm-step::after { content: ''; position: absolute; inset: -6px; border-radius: inherit; }
 
+  /* T1：mini 快速拍号按钮——紧凑视觉，::after 外扩热区到 ≥44px（对齐 .mm-step），不撑高 main-row */
+  .mm-timesig { position: relative; flex: none; min-width: 40px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt); font-size: 13px; font-weight: 700; font-family: inherit; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+  .mm-timesig::after { content: ''; position: absolute; inset: -7px; border-radius: inherit; }
+  .mm-timesig[aria-expanded="true"] { border-color: var(--primary); color: var(--accent-text); }
+  /* 弹层挂 :host 直属（突破 .mini-metronome 的 z-index:20 层叠上下文）：scrim 覆盖整个 reader host，菜单由 JS 按按钮位置向上弹出 */
+  .mm-ts-scrim { position: absolute; inset: 0; z-index: 81; background: transparent; }
+  .mm-ts-scrim[hidden] { display: none; }
+  .mm-ts-menu { position: absolute; z-index: 82; width: 132px; padding: 6px; box-sizing: border-box; display: flex; flex-direction: column; gap: 2px; background: var(--surface-raised); border: 1px solid var(--line-strong); border-radius: 14px; box-shadow: 0 14px 32px var(--shadow-color); }
+  .mm-ts-menu[hidden] { display: none; }
+  .mm-ts-opt { width: 100%; min-height: 44px; padding: 0 10px; box-sizing: border-box; border: 0; border-radius: 10px; background: transparent; color: var(--txt); font-size: 14px; font-family: inherit; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; }
+  .mm-ts-opt.active { background: rgba(var(--primary-rgb), .14); color: var(--heading); font-weight: 700; }
+  .mm-ts-check { visibility: hidden; display: inline-flex; align-items: center; color: var(--accent-text); }
+  .mm-ts-opt.active .mm-ts-check { visibility: visible; }
+
   .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(var(--shadow-rgb),0.7); color: var(--primary); font-size: 16px; z-index: 300; display: none; }
   .loading.show { display: flex; }
   .toast { position: absolute; left: 50%; bottom: 100px; transform: translate(-50%, 10px); width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; text-align: center; background: rgba(var(--accent-rgb), 0.92); color: var(--on-accent); padding: 10px 20px; border-radius: 14px; font-size: 14px; font-weight: 700; z-index: 400; opacity: 0; pointer-events: none; transition: 0.3s; }
@@ -689,6 +703,7 @@ const readerHTML = `
       <div class="mm-main-row">
         <button class="mm-btn" id="mmPlay">${icon('play', 16)}</button>
         <div class="mm-bpm-display" id="mmBpmDisplay">120</div>
+        <button class="mm-timesig" id="mmTimeSig" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="mmTimeSigMenu" title="快速设置拍号">4/4</button>
       </div>
       <div class="mm-advanced-area" id="mmAdvancedArea">
         <div class="mm-knob-wrap" id="mmKnobWrap"><canvas id="mmKnobCanvas"></canvas></div>
@@ -698,6 +713,14 @@ const readerHTML = `
         </div>
       </div>
     </div>
+  </div>
+
+  <div class="mm-ts-scrim" id="mmTsScrim" hidden></div>
+  <div class="mm-ts-menu" id="mmTimeSigMenu" role="listbox" aria-label="快速设置拍号" hidden>
+    <button class="mm-ts-opt" type="button" role="option" data-ts="2/4" aria-selected="false">2/4<span class="mm-ts-check">${icon('check', 14)}</span></button>
+    <button class="mm-ts-opt" type="button" role="option" data-ts="3/4" aria-selected="false">3/4<span class="mm-ts-check">${icon('check', 14)}</span></button>
+    <button class="mm-ts-opt" type="button" role="option" data-ts="4/4" aria-selected="true">4/4<span class="mm-ts-check">${icon('check', 14)}</span></button>
+    <button class="mm-ts-opt" type="button" role="option" data-ts="6/8" aria-selected="false">6/8<span class="mm-ts-check">${icon('check', 14)}</span></button>
   </div>
 
   <div class="loading" id="loading">处理中...</div>
@@ -868,6 +891,8 @@ class SheetReader extends HTMLElement {
     this.mmBpm = 120;
     this.mmPlaying = false;
     this.mmHandle = null;
+    this.mmTsNum = 4;
+    this.mmTsDen = 4;
     this.toastTimer = null;
     this.mmAutoCollapseTimer = null;
     this.currentFileName = "";
@@ -921,12 +946,21 @@ class SheetReader extends HTMLElement {
     };
     window.addEventListener('app-tab-changed', this.handleTabChange);
 
-    // 跟主节拍器保持一致：音色、重音（含首拍）实时同步
+    // 跟主节拍器保持一致：拍号显示 + 音色、重音（含首拍）、Swing 实时同步
     this.handleMetronomeSettings = (e) => {
-      if (!e.detail || !this.mmHandle) return;
-      if (e.detail.timbre) this.mmHandle.setTimbre(e.detail.timbre);
-      if (e.detail.accents) this.mmHandle.setAccents(e.detail.accents);
-      if (e.detail.swing != null) this.mmHandle.setSwing(e.detail.swing);
+      const d = e && e.detail;
+      if (!d) return;
+      // mini 自己派发的事件已在点击处处理（含引擎热更新），跳过避免重复
+      if (d.source === 'mini') return;
+      // 主节拍器广播（source=main，或旧版无 source）：先同步拍号显示，即使 mini 未播放
+      if (Number.isFinite(d.tsNum)) this.mmTsNum = d.tsNum;
+      if (Number.isFinite(d.tsDen)) this.mmTsDen = d.tsDen;
+      if (typeof this.renderMmTimeSig === 'function') this.renderMmTimeSig();
+      // 播放中再同步音色 / 重音 / Swing
+      if (!this.mmHandle) return;
+      if (d.timbre) this.mmHandle.setTimbre(d.timbre);
+      if (d.accents) this.mmHandle.setAccents(d.accents);
+      if (d.swing != null) this.mmHandle.setSwing(d.swing);
     };
     window.addEventListener('metronome-settings', this.handleMetronomeSettings);
 
@@ -3614,6 +3648,7 @@ class SheetReader extends HTMLElement {
 
     const mmPlay = $('mmPlay'), mmBpmDisplay = $('mmBpmDisplay'), mmKnobCanvas = $('mmKnobCanvas'), mmKnobWrap = $('mmKnobWrap');
     const mmMinus = $('mmMinus'), mmPlus = $('mmPlus');
+    const mmTimeSig = $('mmTimeSig'), mmTimeSigMenu = $('mmTimeSigMenu'), mmTsScrim = $('mmTsScrim');
     this.mmKnob.ctx = mmKnobCanvas.getContext('2d');
     const initMmKnob = () => {
       const size = 120, dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -3663,23 +3698,110 @@ class SheetReader extends HTMLElement {
       this.mmPlaying = false;
       if (this.mmHandle) { const h = this.mmHandle; this.mmHandle = null; h.stop('user'); }
       this.setMiniPlayUI(false);
+      // 停止 / 切走 / 返回书架时顺带收起拍号弹层，避免 host 直属弹层残留
+      if (this.closeMmTsMenu) this.closeMmTsMenu();
     };
     // 主节拍器的音色 / 拍号重音存在 localStorage；mini 启动时对齐，避免「两套风格」
     const readMetronomeSettings = () => {
       try {
         const s = JSON.parse(localStorage.getItem('guitar_metronome_settings') || '{}');
-        const tsNum = Math.max(1, Math.min(12, parseInt(s.tsNum, 10) || 4));
+        const tsNum = Math.max(1, Math.min(32, parseInt(s.tsNum, 10) || 4));
+        const tsDen = Math.max(1, Math.min(64, parseInt(s.tsDen, 10) || 4));
         const accents = new Array(tsNum).fill('beat');
         if (Array.isArray(s.accents) && s.accents.length === tsNum) {
           s.accents.forEach((a, i) => { if (['accent', 'sub', 'beat', 'mute'].includes(a)) accents[i] = a; });
         } else {
           accents[0] = 'accent';
         }
-        return { timbre: s.timbre || 'sine', accents, swing: s.swingEnabled === true ? (Number(s.swing) || 0) : 0 };
+        return { timbre: s.timbre || 'sine', accents, swing: s.swingEnabled === true ? (Number(s.swing) || 0) : 0, tsNum, tsDen };
       } catch (err) {
-        return { timbre: 'sine', accents: ['accent', 'beat', 'beat', 'beat'] };
+        return { timbre: 'sine', accents: ['accent', 'beat', 'beat', 'beat'], tsNum: 4, tsDen: 4 };
       }
     };
+
+    // ===== T1：mini 快速拍号（改的是全局主节拍器拍号，不做 mini 独立状态）=====
+    const mmTsOptions = Array.from(mmTimeSigMenu.querySelectorAll('.mm-ts-opt'));
+    const renderMmTimeSig = () => {
+      const num = this.mmTsNum || 4, den = this.mmTsDen || 4;
+      if (mmTimeSig) mmTimeSig.textContent = `${num}/${den}`;
+      mmTsOptions.forEach((opt) => {
+        const on = opt.dataset.ts === `${num}/${den}`;
+        opt.classList.toggle('active', on);
+        opt.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    };
+    this.renderMmTimeSig = renderMmTimeSig;
+
+    const closeMmTsMenu = () => {
+      mmTimeSigMenu.hidden = true;
+      mmTsScrim.hidden = true;
+      mmTimeSig.setAttribute('aria-expanded', 'false');
+      untrackLayer('reader-mm-ts');
+    };
+    this.closeMmTsMenu = closeMmTsMenu;
+
+    const openMmTsMenu = () => {
+      if (this.manageMode) return;
+      mmTimeSigMenu.hidden = false;
+      mmTsScrim.hidden = false;
+      mmTimeSig.setAttribute('aria-expanded', 'true');
+      // 菜单挂 :host 直属，按按钮视口位置换算到 host 内坐标向上弹出；右边界兜底不溢出
+      const hostRect = this.getBoundingClientRect();
+      const btnRect = mmTimeSig.getBoundingClientRect();
+      const menuW = mmTimeSigMenu.offsetWidth || 132;
+      let left = btnRect.left - hostRect.left;
+      if (left + menuW > hostRect.width - 8) left = Math.max(8, hostRect.width - menuW - 8);
+      mmTimeSigMenu.style.left = `${Math.round(left)}px`;
+      mmTimeSigMenu.style.bottom = `${Math.round(hostRect.bottom - btnRect.top + 8)}px`;
+      trackLayer('reader-mm-ts', closeMmTsMenu, { blocksNavigation: false });
+    };
+
+    const applyMiniTimeSig = (rawNum, rawDen) => {
+      const num = Math.min(32, Math.max(1, Math.round(rawNum) || 4));
+      const den = Math.min(64, Math.max(1, Math.round(rawDen) || 4));
+      // 1) 读-改-写全局设置，保留 bpm/timbre/swing 等其余字段
+      let settings = {};
+      try { settings = JSON.parse(localStorage.getItem('guitar_metronome_settings') || '{}') || {}; } catch (err) { settings = {}; }
+      const oldAccents = Array.isArray(settings.accents) ? settings.accents : [];
+      const accents = new Array(num).fill('beat');
+      for (let i = 0; i < num; i++) {
+        if (['accent', 'sub', 'beat', 'mute'].includes(oldAccents[i])) accents[i] = oldAccents[i];
+      }
+      if (!accents.includes('accent')) accents[0] = 'accent';
+      settings.tsNum = num;
+      settings.tsDen = den;
+      settings.accents = accents;
+      try { localStorage.setItem('guitar_metronome_settings', JSON.stringify(settings)); } catch (err) {}
+      // 2) 通知主节拍器反向同步（source=mini；主节拍器外部路径不回广播，避免循环）
+      window.dispatchEvent(new CustomEvent('metronome-settings', {
+        detail: { source: 'mini', tsNum: num, tsDen: den, accents, timbre: settings.timbre || 'sine', swing: settings.swingEnabled === true ? (Number(settings.swing) || 0) : 0 }
+      }));
+      // 3) mini 自身：播放中热更新重音（引擎支持变长），并刷新按钮 / 勾选
+      this.mmTsNum = num;
+      this.mmTsDen = den;
+      if (this.mmHandle) this.mmHandle.setAccents(accents);
+      renderMmTimeSig();
+    };
+
+    mmTimeSig.onclick = (e) => {
+      e.stopPropagation();
+      if (mmTimeSigMenu.hidden) openMmTsMenu(); else closeMmTsMenu();
+    };
+    bindBackdrop(mmTsScrim, closeMmTsMenu);
+    mmTimeSigMenu.onclick = (e) => {
+      const opt = e.target.closest('.mm-ts-opt');
+      if (!opt) return;
+      const parts = opt.dataset.ts.split('/');
+      applyMiniTimeSig(Number(parts[0]), Number(parts[1]));
+      closeMmTsMenu();
+    };
+    // 初始化：以全局设置当前拍号为准渲染按钮与勾选（主节拍器可能已改过拍号）
+    (() => {
+      const cur = readMetronomeSettings();
+      this.mmTsNum = cur.tsNum;
+      this.mmTsDen = cur.tsDen;
+      renderMmTimeSig();
+    })();
 
     const startMiniMetronome = () => {
       const { timbre, accents, swing } = readMetronomeSettings();
