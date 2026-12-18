@@ -794,24 +794,10 @@ function columnCount(measure) {
   return eventTicks(measure).length;
 }
 
-// 长音小节：列很少（≤3）而单个音占掉半小节以上（二分 / 全音符）。
-// 这类小节要独占一行，否则会被挤成窄条，全音符看起来跟四分音符一样。
-function isSparseLongMeasure(measure, standardCapacity) {
-  const capacity = Number(measure.capacity) || Number(standardCapacity) || 1920;
-  if (columnCount(measure) > 3) return false;
-  let maxDuration = 0;
-  for (const item of measure.items || []) {
-    maxDuration = Math.max(maxDuration, Number(item.duration) || 0);
-  }
-  return maxDuration >= capacity * 0.5;
-}
-
 // 小节自然宽：逐列真实占用累加（单轨 / 双轨共用）。
 // ctx: { metrics, standardCapacity, tools, referenceColumns, padLeft, padRight, columnGap }
 function measureNaturalWidth(measure, ctx) {
-  const { metrics, standardCapacity, tools, referenceColumns, padLeft, padRight, columnGap } = ctx;
-  // 长音小节：独占一行，宽度按整行给
-  if (isSparseLongMeasure(measure, standardCapacity)) return tools;
+  const { metrics, referenceColumns, padLeft, padRight, columnGap } = ctx;
   const ticks = eventTicks(measure);
   let content = 0;
   ticks.forEach((tick, i) => {

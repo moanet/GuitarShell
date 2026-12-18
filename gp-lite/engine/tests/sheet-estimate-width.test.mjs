@@ -54,3 +54,10 @@ test('切音按一位数字宽度计，不额外加宽', () => {
   const mutedWidth = naturalOf([muted(0), muted(480), muted(960), muted(1440)]);
   assert.ok(Math.abs(mutedWidth - single) < 1, `切音 ${mutedWidth} 应接近一位 ${single}`);
 });
+
+test('全音符单音小节不把自然宽撑成整行，窄于密排小节', () => {
+  const whole = naturalOf([{ tick: 0, duration: 1920, voice: 0, kind: { note: { string: 4, fret: { fret: 8 } } }, modifiers: [] }]);
+  const dense = naturalOf(Array.from({ length: 8 }, (_, k) => note(k * 240, (k % 3) + 1, k % 5)));
+  assert.ok(whole < dense, `全音符 ${whole} 应窄于密排 ${dense}`);
+  assert.ok(whole < 200, `全音符 natural ${whole} 不应撑成整行宽`);
+});

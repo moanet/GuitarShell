@@ -287,7 +287,9 @@ html[data-theme="light"] {
     /* F1：顶部安全区 / 左右内边距抽成变量，供 #topbar 负 margin 出血与顶部渐变共用 */
     --shell-top-pad: max(8px, env(safe-area-inset-top, 0px));
     --shell-pad-x: 10px;
-    max-width: 960px;
+    /* 宽屏容器适配：外壳上限对齐 currentWidth() 横屏内置上限 1200，桌面宽屏居中、两侧留背景；
+       只放宽外层容器，谱面一行小节数 / box 宽度仍由引擎装箱决定（P4 宽度根治，本批次不碰）。 */
+    max-width: 1200px;
     height: 100vh;
     height: 100dvh;
     margin: 0 auto;
@@ -7203,8 +7205,6 @@ MODULES['tab-layout.js'] = (function () {
 // M19：同一份 Score 的两条 6 弦轨可以按小节共享列宽，上下堆叠成一套同屏版面。
 
 
-const { measuresPerLine } = MODULES['layout.js'];
-
 const { diagramMetrics, TAB_DIAGRAM_SCALE } = MODULES['chord-library.js'];
 
 const { capacityOf } = MODULES['model.js'];
@@ -7403,31 +7403,42 @@ function layoutTabPair(score, options = {}) {
   const densest = allMeasures.reduce((max, { a, b }) => (
     Math.max(max, attackDensity(a), attackDensity(b))
   ), 1);
-  const maxBeats = allMeasures.reduce((max, { a, b }) => (
-    Math.max(max, (Number(a.capacity) || 0) / 480, (Number(b.capacity) || 0) / 480)
-  ), 1);
-  const cap = measuresPerLine(width);
-  const maxPerLine = (hasStrum || densest >= 6)
-    ? 1
-    : Math.max(1, Math.min(cap, Math.floor(tools / Math.max(1, 48 * 1.35 * maxBeats))));
+  const measureGap = 10;
+  // 双轨每小节自然宽：取 A/B 两轨较大值（两轨共用同一组 x/width）
+  const pairReferenceCols = allMeasures.reduce(
+    (max, { a, b }) => Math.max(max, columnCount(a), columnCount(b)), 4);
+  const pairCtx = {
+    metrics: probe, standardCapacity, tools, referenceColumns: pairReferenceCols,
+    padLeft: 34, padRight: 6, columnGap: 3
+  };
+  const pairNatural = allMeasures.map(({ a, b }) => Math.max(
+    measureNaturalWidth(a, pairCtx), measureNaturalWidth(b, pairCtx)
+  ));
 
-  const lineCount = Math.max(1, Math.ceil(measureCount / maxPerLine));
+  // 分行：扫弦 / 极密排每行 1 小节；竖屏窄宽（<600）保持每行 1 小节保护窄屏口径；
+  // 中宽屏按自然宽容量反推行数，再均衡分行。
+  let lineCount;
+  if (hasStrum || densest >= 6 || width < 600) {
+    lineCount = measureCount;
+  } else {
+    const total = pairNatural.reduce((sum, v) => sum + v, 0) + measureGap * Math.max(0, measureCount - 1);
+    lineCount = Math.max(1, Math.ceil(total / tools));
+  }
   const basePerLine = Math.floor(measureCount / lineCount);
   const extraLines = measureCount % lineCount;
   const perLine = new Array(lineCount).fill(basePerLine);
   for (let index = 0; index < extraLines; index += 1) perLine[index] += 1;
 
-  // 先按每行共同拍数分配列宽，再让两条轨用同一组 x/width 排版。
+  // 列宽按每行小节自然宽占比分配：密小节多分宽、疏小节少分宽（不再纯按拍数均分）
   const columnWidths = new Array(measureCount).fill(0);
   let cursor = 0;
   perLine.forEach((count) => {
     if (!count) return;
     const lineIndexes = [];
     for (let i = 0; i < count; i += 1) lineIndexes.push(cursor + i);
-    const totalBeats = lineIndexes.reduce((sum, index) => sum + capacities[index] / 480, 0);
-    const lineBeatWidth = tools / Math.max(1, totalBeats);
+    const natSum = lineIndexes.reduce((sum, index) => sum + pairNatural[index], 0);
     lineIndexes.forEach((index) => {
-      columnWidths[index] = capacities[index] / 480 * lineBeatWidth;
+      columnWidths[index] = natSum > 0 ? tools * (pairNatural[index] / natSum) : tools / count;
     });
     cursor += count;
   });
@@ -7560,39 +7571,42 @@ function layoutTrack(score, options = {}) {
   const measurePadLeft = 34;
   const measurePadRight = 6;
   const measureGap = 10;
-  const columnPitch = Math.max(13, (metrics.twoDigitFontSize || metrics.fretFontSize) * 0.62 + 3.5);
+  // 列间呼吸缝：与 buildColumnAnchors 避让口径一致（两列底色之间留 3px 防弦线漏点）
+  const columnGap = 3;
   const referenceColumns = (() => {
     const full = measures.filter((measure) => !measure.is_pickup).map((measure) => columnCount(measure));
     return full.length ? Math.max(...full) : 4;
   })();
-  const naturalWidthOf = (measure) => {
-    // 弱起小节：内容只占末几拍，但版面宽度按整小节密度给，不能缩成一窄条
-    const cols = measure.is_pickup
-      ? Math.max(Math.max(1, columnCount(measure)), referenceColumns)
-      : Math.max(1, columnCount(measure));
-    // 长音小节（全音符 / 二分音符为主，最多两列）：一个音符要占满整小节的时间，
-    // 宽度按整行给，独占一行；否则会被压成窄条，全音符看起来和四分音符没区别。
-    if (isSparseLongMeasure(measure, standardCapacity)) return tools;
-    return measurePadLeft + measurePadRight + cols * columnPitch;
+  const widthCtx = {
+    metrics, standardCapacity, tools, referenceColumns,
+    padLeft: measurePadLeft, padRight: measurePadRight, columnGap
   };
+  const naturalWidthOf = (measure) => measureNaturalWidth(measure, widthCtx);
   const perLineMax = Number(options.maxPerLine) > 0 ? Math.max(1, Math.floor(Number(options.maxPerLine))) : Infinity;
   const packedLinePlans = () => {
-    const lines = [];
+    // 贪心初分行：natural 累加超 tools 即换行
+    const greedy = [];
     let line = [];
     let used = 0;
     for (const measure of measures) {
       const natural = naturalWidthOf(measure);
       const need = used + natural + (line.length ? measureGap : 0);
       if (line.length && (need > tools || line.length >= perLineMax)) {
-        lines.push(line);
+        greedy.push(line);
         line = [];
         used = 0;
       }
       used += natural + (line.length ? measureGap : 0);
       line.push(measure);
     }
-    if (line.length) lines.push(line);
-    return lines;
+    if (line.length) greedy.push(line);
+
+    // 末行只剩 1 个小节（孤行）且至少两行：把小节均匀分到已有行数，
+    // 消除长尾整行留白；上行随之少放、box 放宽。
+    if (greedy.length >= 2 && greedy[greedy.length - 1].length === 1) {
+      return balancePlans(measures, greedy.length);
+    }
+    return greedy;
   };
   const linePlans = columnWidths ? null : packedLinePlans();
 
@@ -7671,6 +7685,7 @@ function layoutTrack(score, options = {}) {
         measure,
         x: xCursor,
         width: measureWidth,
+        natural: lineNaturals[lineIndex],
         tickStart: 0,
         tickEnd: measure.capacity,
         beats: measureBeats,
@@ -7802,6 +7817,22 @@ function layoutTrack(score, options = {}) {
     tickToX,
     xToTick
   };
+}
+
+// 把小节均匀分到指定行数：前 extra 行多 1 个，消除末行孤行
+function balancePlans(allMeasures, lineCount) {
+  const measureCount = Array.isArray(allMeasures) ? allMeasures.length : 0;
+  const counts = [];
+  const base = Math.floor(measureCount / lineCount);
+  const extra = measureCount % lineCount;
+  for (let i = 0; i < lineCount; i += 1) counts.push(base + (i < extra ? 1 : 0));
+  const plans = [];
+  let cursor = 0;
+  for (const count of counts) {
+    plans.push(allMeasures.slice(cursor, cursor + count));
+    cursor += count;
+  }
+  return plans;
 }
 
 function plansFromPerLine(value, allMeasures) {
@@ -7953,26 +7984,40 @@ function attackDensity(measure) {
   return counts.size ? Math.max(...counts.values()) : 1;
 }
 
-// 该小节实际占几列：发声点与扫弦事件取并集，用来判断要不要拆行
-function columnCount(measure) {
+// 该小节实际事件列：发声点与扫弦事件取并集，按 tick 排序，用来估宽与判断要不要拆行
+function eventTicks(measure) {
   const ticks = new Set();
   for (const item of measure.items || []) {
     const name = Object.keys(item.kind)[0];
     if (name === 'note' || name === 'pluck' || name === 'strum') ticks.add(item.tick);
   }
-  return ticks.size;
+  return [...ticks].sort((a, b) => a - b);
 }
 
-// 长音小节：列很少（≤3）而单个音占掉半小节以上（二分 / 全音符）。
-// 这类小节要独占一行，否则会被挤成窄条，全音符看起来跟四分音符一样。
-function isSparseLongMeasure(measure, standardCapacity) {
-  const capacity = Number(measure.capacity) || Number(standardCapacity) || 1920;
-  if (columnCount(measure) > 3) return false;
-  let maxDuration = 0;
-  for (const item of measure.items || []) {
-    maxDuration = Math.max(maxDuration, Number(item.duration) || 0);
+// 该小节实际占几列：发声点与扫弦事件取并集，用来判断要不要拆行
+function columnCount(measure) {
+  return eventTicks(measure).length;
+}
+
+// 小节自然宽：逐列真实占用累加（单轨 / 双轨共用）。
+// ctx: { metrics, standardCapacity, tools, referenceColumns, padLeft, padRight, columnGap }
+function measureNaturalWidth(measure, ctx) {
+  const { metrics, referenceColumns, padLeft, padRight, columnGap } = ctx;
+  const ticks = eventTicks(measure);
+  let content = 0;
+  ticks.forEach((tick, i) => {
+    content += 2 * columnHalfWidth(measure, tick, metrics);
+    if (i > 0) content += columnGap;
+  });
+  // 弱起：按自身真实列宽补足到整小节密度列数
+  if (measure.is_pickup && ticks.length < referenceColumns) {
+    const baseHalf = 1 * metrics.fretFontSize * 0.34 + 1.5;
+    const colHalf = ticks.length
+      ? Math.max(...ticks.map((t) => columnHalfWidth(measure, t, metrics)))
+      : baseHalf;
+    content = referenceColumns * 2 * colHalf + columnGap * (referenceColumns - 1);
   }
-  return maxDuration >= capacity * 0.5;
+  return padLeft + padRight + content;
 }
 
 // 某一列品数字的半个宽度，公式与 tab-render-svg 的品数字底色一致。
@@ -12791,6 +12836,31 @@ function collectRestTicks(box) {
   }
   return ticks.sort((a, b) => a - b);
 }
+
+// 窗口内被音符 / 扫弦占用的弦集合（rest 选避让弦间用）
+function occupiedStrings(box, tick, windowTicks) {
+  const strings = new Set();
+  for (const item of box.measure.items || []) {
+    const name = Object.keys(item.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck' && name !== 'strum') continue;
+    if (Math.abs(item.tick - tick) > windowTicks) continue;
+    const stringNo = item.kind[name]?.string;
+    if (stringNo) strings.add(stringNo);
+  }
+  return strings;
+}
+
+// 选最空弦间：相邻两弦占用最少者；平分时退回中间弦间（D/A），避免 rest 靠边
+function restLaneY(system, strings) {
+  const Y = system.stringY;
+  const lanes = [1, 2, 3, 4, 5].map((gap) => ({
+    gap,
+    score: (strings.has(gap) ? 1 : 0) + (strings.has(gap + 1) ? 1 : 0),
+    y: (Y[gap] + Y[gap + 1]) / 2
+  }));
+  lanes.sort((a, b) => a.score - b.score || Math.abs(a.gap - 3) - Math.abs(b.gap - 3));
+  return lanes[0].y;
+}
 // 发声点：同一 tick 的多弦（和弦堆叠）合并成一根符干。
 // 滑音 / 击弦 / 勾弦的目标音在音频上不重新拨弦，但在谱面上仍是一个有独立时值的音符，
 // 必须保留符干；否则源音会被下一根符干推成“四分”，目标音则看起来没有时值。
@@ -12914,9 +12984,8 @@ function attackX(box, tick, layout) {
 function drawRests(out, system, layout, color) {
   const gap = Number(layout.metrics?.stringGap) || 18;
   const mid = ((system.stringY[3] || 0) + (system.stringY[4] || 0)) / 2;
-  // 四分 / 八分折线休止符对齐 GTP：画在谱表中上部（B/G 弦之间），
-  // 避开下方 D/A 弦的进音滑斜线与 s 标记（窄列距下画在 G/D 中线会和 slideIn 叠在一起）。
-  const upperMid = ((system.stringY[2] || 0) + (system.stringY[3] || 0)) / 2;
+  // 短休止避让窗口：前后半拍内相邻音符参与选带
+  const REST_WINDOW = 240;
   for (const box of system.measures) {
     for (const item of box.measure.items || []) {
       if (Object.keys(item.kind || {})[0] !== 'rest') continue;
@@ -12924,21 +12993,25 @@ function drawRests(out, system, layout, color) {
       const x = attackX(box, item.tick, layout);
       const duration = Math.max(1, Number(item.duration) || 480);
       const kindName = duration >= 1920 ? 'whole' : duration >= 960 ? 'half' : duration >= 240 ? 'quarter' : 'eighth';
+      // 四分 / 八分折线：按附近窗口各弦音符选最空弦间落位，不再固定 B/G 弦间
+      const laneY = kindName === 'whole' || kindName === 'half'
+        ? mid
+        : restLaneY(system, occupiedStrings(box, item.tick, REST_WINDOW));
       out.push(`<g class="rest rest-${kindName}" data-rest-duration="${Math.round(duration)}">`);
       if (kindName === 'whole') {
         out.push(`<rect x="${round(x - 5)}" y="${round(mid - 2)}" width="10" height="4" rx="0.8" fill="${color.fret}"/>`);
       } else if (kindName === 'half') {
         out.push(`<rect x="${round(x - 5)}" y="${round(mid - 6)}" width="10" height="4" rx="0.8" fill="${color.fret}"/>`);
       } else {
-        const top = upperMid - gap * 0.55;
-        const bottom = upperMid + gap * 0.55;
-        out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(upperMid - gap * 0.18)} L ${round(x + 2)} ${round(upperMid)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
+        const top = laneY - gap * 0.55;
+        const bottom = laneY + gap * 0.55;
+        out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(laneY - gap * 0.18)} L ${round(x + 2)} ${round(laneY)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
       }
       // 休止符附点：与音符附点分开命名，避免和品数字上的附点混在一起。
       const dotted = (item.modifiers || []).find((m) => m.dotted);
       if (dotted) {
         const count = Math.max(1, Number(dotted.dotted?.count) || 1);
-        const dotY = kindName === 'whole' ? mid - 6 : kindName === 'half' ? mid - 8 : upperMid;
+        const dotY = kindName === 'whole' ? mid - 6 : kindName === 'half' ? mid - 8 : laneY;
         out.push(`<g class="rest-dotted-mark" data-dots="${count}">`);
         for (let i = 0; i < count; i += 1) {
           out.push(`<circle cx="${round(x + 8 + i * 4)}" cy="${round(dotY)}" r="1.5" fill="${color.fret}"/>`);
@@ -13700,7 +13773,7 @@ function round(n) {
   return Math.round(n * 10) / 10;
 }
 
-return { renderTabSVG };
+return { renderTabSVG, occupiedStrings, restLaneY };
 })();
 // M9 ChordPro 最小解析核心：只读弹唱谱。
 // 浏览器用 <script> 暴露 window.ChordProCore；Node 测试用 require。

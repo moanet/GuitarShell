@@ -151,7 +151,7 @@ E|--------|--------|`);
   const measures = parsed.score.tracks[0].measures;
   assert.equal(measures[0].capacity, 1920);
   assert.equal(measures[0].is_pickup, false);
-  // 全音符小节的自然宽就是整行（稀疏长音独占一行），所以编号要跨行连续，不能假设同一行有两个小节
+  // 编号按小节序跨行连续，不假设同一行有两个小节
   const boxes = layout.systems.flatMap((system) => system.measures);
   assert.deepEqual(boxes.map((box) => box.measureNumber), [1, 2]);
 });
