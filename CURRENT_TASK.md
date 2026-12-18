@@ -93,6 +93,16 @@
 - **探针复核**：`lab/p4-probe/verify-lastline.mjs` 真实谱末行谱表底距视口底 0；全音符圈 1 个。
 - **门禁**：`npm test` 275 pass / 0 fail；`npm run check` 绿。
 - **未覆盖**：圈的尺寸 / 竖椭圆比例与末行贴底观感待本 dev 包本人真机复核。
+
+### 真机反馈二轮：圈聚合弱化 + 末行扣预留（已完成 `0bd1ed7`）
+- **现象**：①全音符圈偏亮；B轨和弦全音符逐弦画成一堆圈，与琶音箭头重叠；GP 口径单音一圈、和弦整组一圈。②横屏末行仍偏下、与悬浮面板重合，未贴底。
+- **改动**：
+  - `tab-render-svg.js`：单音全音符在数字外套细圈（color.muted、0.9 线）；和弦（同 tick 多弦）整组聚合，小节末补一个包住最高 / 最低弦的大圈，不再逐弦画。
+  - `score-viewport.js`：末行底对齐改贴可视区底（扣悬浮条预留），夹取上限按可视高；`followSpanTarget` 读 stage padding-bottom 算可视底。
+- **测试**：`sheet-whole-note.test.mjs` 补和弦整组一圈断言；`sheet-b5.test.mjs` 补横屏扣预留末行用例（贴可视底 252）。
+- **探针复核**：`lab/p4-probe/verify-lastline.mjs` 横屏末行谱表底距悬浮条上沿 0；圈 2（单音 1 + 和弦整组 1）。
+- **门禁**：`npm test` 276 pass / 0 fail；`npm run check` 绿。
+- **未覆盖**：圈弱化程度、和弦大圈比例与末行贴底观感待本 dev 包本人真机复核。
 ```
 
 ## 已定口径
