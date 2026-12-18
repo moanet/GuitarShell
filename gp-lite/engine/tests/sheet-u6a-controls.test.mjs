@@ -125,11 +125,11 @@ test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 60；
   // 每轨增益复用统一曲线 trackGainForVolume（绝对），旧的「相对总音量」平方推子已移除
   assert.match(template, /function trackVolumeGain\(percent\) \{\s*return trackGainForVolume\(percent\);\s*\}/);
   assert.ok(!/Math\.pow\(value \/ 100, 2\)/.test(template), '不应再保留相对总音量推子曲线');
-  // 同屏时 noteBus 直通（gain=1），单轨恢复全局曲线；总线懒初始化同样按视图分流
-  assert.match(template, /const value = isPairView\(\) \? 1 : noteVolumeGain\(percent\);/);
-  assert.match(template, /createAudioBus\(audioCtx, \{ volume: isPairView\(\) \? 1 : noteVolumeGain\(noteVolume\) \}\)/);
-  // 换谱 / 切视图后刷新总线与每轨推子
-  assert.match(template, /function syncBusVolumeForView\(\) \{[\s\S]*?applyNoteVolume\(noteVolume, true\);[\s\S]*?applyPairVolume\(lane, pairVolume\[lane\], true\)/);
+  // 发声统一经每轨 trackBus，noteBus 恒直通（gain=1），不再叠加全局主音量
+  assert.match(template, /createAudioBus\(audioCtx, \{ volume: 1 \}\)/);
+  assert.match(template, /function applyNoteVolume\(percent, immediate = false\) \{[\s\S]*?setValueAtTime\(1, now\)/);
+  // 换谱 / 切视图后确保每轨总线已建并刷新推子
+  assert.match(template, /function syncBusVolumeForView\(\) \{[\s\S]*?getTrackBus\(lane\);[\s\S]*?applyPairVolume\(lane, pairVolume\[lane\], true\)/);
   assert.match(template, /syncPairPanel\(\);[\s\S]*?maybeLandscapePairTip\(\);[\s\S]*?syncBusVolumeForView\(\);/);
   // 旧「相对总音量」gpMeta 用 schema 2 迁移：无标记回退新默认，落库统一打标
   assert.match(template, /const PAIR_VOLUME_SCHEMA = 2;/);

@@ -702,6 +702,7 @@ html[data-theme="light"] {
   .ms-btn.m.is-active { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
   .ms-btn.s.is-active { background: transparent; border-color: var(--accent); color: var(--accent-text); }
   .tr-volrow { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; margin-top: 6px; }
+  .tr-vol-label { font-size: 11px; color: var(--txt-soft); flex: none; }
   .tr-volrow input[type="range"] { flex: 1 1 auto; min-width: 48px; height: 22px; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
   .tr-volrow input[type="range"]:focus-visible { outline: none; }
   .tr-volrow output {
@@ -15627,7 +15628,8 @@ function noteVolumeGain(percent) {
 function getAudioBus() {
   if (!audioCtx) return null;
   if (!audioBus) {
-    audioBus = createAudioBus(audioCtx, { volume: isPairView() ? 1 : noteVolumeGain(noteVolume) });
+    // 每轨音量由各 trackBus（pairVolume）控制，noteBus 恒直通（gain=1），不再叠加全局主音量。
+    audioBus = createAudioBus(audioCtx, { volume: 1 });
     noteBus = audioBus.noteBus;
     masterLimiter = audioBus.input;
   }
@@ -15640,20 +15642,14 @@ function getNoteBus() {
 }
 
 function applyNoteVolume(percent, immediate = false) {
-  // 同屏双轨时每轨音量由 A/B 弹窗的绝对音量控制，noteBus 直通（gain=1），不再叠加全局总音量。
-  const value = isPairView() ? 1 : noteVolumeGain(percent);
+  // noteBus 恒直通（gain=1）；每轨音量走各自 trackBus。保留函数以兼容既有调用。
   if (!noteBus || !audioCtx) return;
   const now = audioCtx.currentTime;
   try {
     noteBus.gain.cancelScheduledValues(now);
-    if (immediate) {
-      noteBus.gain.setValueAtTime(value, now);
-    } else {
-      noteBus.gain.setValueAtTime(noteBus.gain.value, now);
-      noteBus.gain.linearRampToValueAtTime(value, now + 0.02);
-    }
+    noteBus.gain.setValueAtTime(1, now);
   } catch (_) {
-    noteBus.gain.value = value;
+    noteBus.gain.value = 1;
   }
 }
 
@@ -15782,12 +15778,11 @@ function makeNote(at, event) {
       return target == null ? null : { ...event.trill, midi: target };
     })()
     : null;
-  const pair = currentTab?.viewMode === 'pair';
   const rawTrack = Number(event.trackIndex);
   const lane = Number.isInteger(rawTrack) && rawTrack >= 0 && rawTrack < 2
     ? rawTrack
     : (currentTab?.primaryTrackIndex === 1 ? 1 : 0);
-  const voice = pair ? (pairVoice[lane] || currentVoice) : currentVoice;
+  const voice = pairVoice[lane] || currentVoice;
   // L0 复音归一：同一次起音有 n 个音时，单音增益乘 1/√n（n 由调度器算定，起音即锁）。
   const attackCount = Math.max(1, Number(event.attackCount) || 1);
   const level = (Number(event.velocity) || 1) / Math.sqrt(attackCount);
@@ -15796,7 +15791,7 @@ function makeNote(at, event) {
     at,
     midi,
     seconds,
-    destination: pair ? getTrackBus(lane) : getNoteBus(),
+    destination: getTrackBus(lane),
     level,
     velocity: Number(event.velocity) || 1,
     bends,
@@ -16965,7 +16960,7 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null, viewMode = 'single', visible = null } = {}) {
+function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null, viewMode = 'single', visible = null, keepPlayback = false } = {}) {
   const fullScore = score;
   const tracks = Array.isArray(fullScore?.tracks) ? fullScore.tracks : [];
   const trackCount = tracks.length;
@@ -17045,8 +17040,10 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   playheadLine = null;
   lastTick = null;
   lastPos = null;
-  paused = false;
-  pausedTick = 0;
+  if (!keepPlayback) {
+    paused = false;
+    pausedTick = 0;
+  }
 
   titleEl.textContent = title;
   updateMeta();
@@ -17057,12 +17054,18 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   document.title = `${title} · 播放`;
   announceIssues(setIssues(issues), sourceKey || name || title);
 
-  stage.scrollTop = 0;
-  renderWindow(true);
-  playBtn.textContent = '播放';
-  playBtn.disabled = !currentTab.measures;
-  setStatus(currentTab.measures ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
-  if (currentTab.measures && restore) restorePracticeSession();
+  if (keepPlayback) {
+    // 勾选切换可见轨：只重排版面，保留调度器 / 播放态 / 播放头位置，不重启播放。
+    renderWindow(true);
+    if (playState) updatePlayhead(currentTick());
+  } else {
+    stage.scrollTop = 0;
+    renderWindow(true);
+    playBtn.textContent = '播放';
+    playBtn.disabled = !currentTab.measures;
+    setStatus(currentTab.measures ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
+    if (currentTab.measures && restore) restorePracticeSession();
+  }
   return { score: selectedScore, issues };
 }
 
@@ -17106,7 +17109,7 @@ function renderPairPanel() {
     const checked = Boolean(visible[index]);
     const mute = Boolean(pairMute[index]);
     const solo = Boolean(pairSolo[index]);
-    const volume = isPairView() ? pairVolume[index] : noteVolume;
+    const volume = pairVolume[index];
     return `<div class="track-row" data-track-card="${index}">
       <div class="tr-line">
         <label class="tr-check">
@@ -17124,6 +17127,7 @@ function renderPairPanel() {
         </div>
       </div>
       <div class="tr-volrow">
+        <span class="tr-vol-label">音量</span>
         <input type="range" min="0" max="100" step="1" value="${volume}" data-pair-mix="volume" data-pair-track="${index}" aria-label="${lane} 轨音量">
         <output data-pair-volume-value="${index}">${volume}%</output>
       </div>
@@ -17135,7 +17139,7 @@ function renderPairPanel() {
       host,
       kind: 'menu',
       title: `${pairLaneLabel(lane)}音色`,
-      value: isPairView() ? (pairVoice[lane] || currentVoice) : currentVoice,
+      value: pairVoice[lane] || currentVoice,
       items: TONE_VOICES.map((item) => ({ value: item.id, label: toneVoiceOptionText(item), trigger: item.name }))
     });
     choice?.addEventListener('change', () => setPairVoice(lane, choice.value));
@@ -17154,16 +17158,14 @@ function toggleTrackVisible(index) {
     renderPairPanel();
     return;
   }
-  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
-  const wasRunning = Boolean(playState);
-  if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  // 勾选只影响谱面显示：保留调度器与播放态，仅重排版面（keepPlayback）。
   applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
     resetSpeed: false,
     restore: false,
     useScoreCapo: true,
-    visible: next
+    visible: next,
+    keepPlayback: true
   });
-  if (tick > 0) updatePlayhead(tick);
   persistGpMeta({ visibleTracks: [...next] });
   renderPairPanel();
 }
@@ -17181,9 +17183,8 @@ function isMultiTrackScore() {
 function syncBusVolumeForView() {
   if (!audioCtx || !noteBus) return;
   applyNoteVolume(noteVolume, true);
-  if (isPairView()) {
-    [0, 1].forEach((lane) => applyPairVolume(lane, pairVolume[lane], true));
-  }
+  // 发声统一经每轨 trackBus，单/双轨都确保总线已建并刷到当前音量。
+  [0, 1].forEach((lane) => { getTrackBus(lane); applyPairVolume(lane, pairVolume[lane], true); });
 }
 
 function syncPairPanel() {
@@ -17242,15 +17243,6 @@ function setPairPanelOpen(open) {
 function setPairVolume(index, value, { save = true, announce = false } = {}) {
   const lane = index === 1 ? 1 : 0;
   const next = clampPairVolume(value);
-  if (!isPairView()) {
-    // 单轨视图：发声走全局主音量总线，面板音量条映射到 noteVolume，而非每轨总线。
-    setNoteVolume(next, { save, announce });
-    const output = pairPanel?.querySelector(`[data-pair-volume-value="${lane}"]`);
-    if (output) output.textContent = `${next}%`;
-    const input = pairPanel?.querySelector(`[data-pair-mix="volume"][data-pair-track="${lane}"]`);
-    if (input && Number(input.value) !== next) input.value = String(next);
-    return;
-  }
   const changed = next !== pairVolume[lane];
   pairVolume[lane] = next;
   applyPairVolume(lane, next);
@@ -17275,14 +17267,6 @@ function setPairVolume(index, value, { save = true, announce = false } = {}) {
 function setPairVoice(index, id, { save = true } = {}) {
   const lane = index === 1 ? 1 : 0;
   const next = normalizeToneVoiceId(id);
-  if (!isPairView()) {
-    if (currentVoice === next) return;
-    currentVoice = next;
-    saveVoicePref();
-    renderPairPanel();
-    setStatus(`音色 ${voiceLabel(next)} · ${paused ? '点继续' : '就绪'}`);
-    return;
-  }
   if ((pairVoice[lane] || currentVoice) === next) return;
   pairVoice[lane] = next;
   renderPairPanel();
