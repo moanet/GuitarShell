@@ -103,6 +103,17 @@
 - **探针复核**：`lab/p4-probe/verify-lastline.mjs` 横屏末行谱表底距悬浮条上沿 0；圈 2（单音 1 + 和弦整组 1）。
 - **门禁**：`npm test` 276 pass / 0 fail；`npm run check` 绿。
 - **未覆盖**：圈弱化程度、和弦大圈比例与末行贴底观感待本 dev 包本人真机复核。
+
+### 真机反馈三轮：末行滚到内容上限（已完成 `801c8bb`）
+- **现象**：二轮末行已不与悬浮面板重合，但手指仍能把谱子再往上拖，说明谱面未滚到底、留有可滚余量。
+- **根因**：前两轮末行目标取「贴可视底」，小于内容滚动上限，末行没滚到 maxScroll，底部空层仍可被上拖。
+- **改动**：
+  - `player.template.html` `followSpanTarget`：末行 span 直接对齐 DOM 最大滚动位 `stage.scrollHeight - stage.clientHeight`；中间行保持居中口径。
+  - `score-viewport.js` `followScrollTopForSpan`：末行 target 改取内容上限 `maxScroll`，不再贴可视底；纯函数与主路径口径一致。
+- **测试**：`sheet-b5.test.mjs` 横屏扣预留、双轨末段 / 非末段用例断言同步为上限口径（2748 / 4400 / 5400）。
+- **探针复核**：`lab/p4-probe/verify-lastline.mjs` 横屏末行 DOM 上限与纯函数上限一致；谱表底距悬浮条上沿 16px。
+- **门禁**：`npm test` 276 pass / 0 fail；`npm run check` 绿。
+- **未覆盖**：末行贴底观感、和弦大圈比例待本 dev 包本人真机复核。
 ```
 
 ## 已定口径
