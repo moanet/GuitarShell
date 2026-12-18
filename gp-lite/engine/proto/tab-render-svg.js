@@ -1255,6 +1255,13 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
         anchor: 'middle'
       }));
 
+      // 全音符：品数字外画椭圆圈（GP 口径），与全休止符横块区分。
+      if (isWholeNoteAttack(item, box)) {
+        const rx = halfW + 2.5;
+        const ry = size * 0.62 + 1.5;
+        out.push(`<ellipse class="whole-note-ring" cx="${round(x)}" cy="${round(y)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.fret}" stroke-width="1.2"/>`);
+      }
+
       // 幽灵音：品数字左右加一对括号，仍按弱力度发声。
       if (fretObj?.ghost && label) {
         const inset = halfW + 0.5;

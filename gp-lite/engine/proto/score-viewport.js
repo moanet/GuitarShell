@@ -175,8 +175,17 @@ export function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, 
   const aTop = visual ? visual.top : state.top;
   const aBottom = visual ? visual.bottom : state.bottom;
   const anchorHeight = Math.max(0, aBottom - aTop);
-  const centered = aTop - Math.max(0, center - anchorHeight / 2);
-  const target = Math.min(maxScrollTop(layout, view), Math.max(0, centered));
+
+  // 末行：谱表底部贴视口底部，不再居中。否则末行预留盒底部空层会把谱表顶偏，
+  // 视觉上最后一行偏下、谱底与界面底不齐。
+  const systems = layout?.systems || [];
+  const lastSystem = systems[systems.length - 1];
+  const isLast = Boolean(lastSystem && span.systems.includes(lastSystem));
+
+  const target = isLast
+    ? aBottom - view
+    : aTop - Math.max(0, center - anchorHeight / 2);
+  const clamped = Math.min(maxScrollTop(layout, view), Math.max(0, target));
   const current = Math.max(0, Number(scrollTop) || 0);
-  return Math.abs(target - current) < 1 ? null : target;
+  return Math.abs(clamped - current) < 1 ? null : clamped;
 }

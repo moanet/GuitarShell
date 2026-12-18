@@ -216,11 +216,30 @@ test('双轨跟随按整段居中，B 行底部不会被顶出视口', () => {
     ]
   };
   const span = spanForSystem(pairLayout, pairLayout.systems[0]);
+  // 末行：整段谱表底贴视口底（bottom=1410，1410-600=810），不再居中。
   const target = followScrollTopForSpan(pairLayout, span, 0, 600);
-  assert.equal(target, 1000 - (600 - 410) / 2);
+  assert.equal(target, 810);
   const state = spanViewportState(span, target, 600);
   assert.ok(state.bottom <= target + 600, 'B 行底必须在视口内');
   assert.equal(followScrollTopForSpan(pairLayout, span, target, 600), null);
+});
+
+test('双轨非末段仍按整段居中，只有末段改底对齐', () => {
+  const layout = {
+    pair: true,
+    height: 6000,
+    systems: [
+      { index: 0, pairIndex: 0, y: 100, height: 200 },
+      { index: 1, pairIndex: 0, y: 310, height: 200 },
+      { index: 2, pairIndex: 1, y: 520, height: 200 }
+    ]
+  };
+  const mid = spanForSystem(layout, layout.systems[0]);
+  // 中间段居中：span 100..510，h=410，center=300 → 100-(300-205)=5
+  assert.equal(followScrollTopForSpan(layout, mid, 0, 600), 5);
+  const tail = spanForSystem(layout, layout.systems[2]);
+  // 末段底对齐：bottom=720，720-600=120
+  assert.equal(followScrollTopForSpan(layout, tail, 0, 600), 120);
 });
 
 test('单轨跟随稳健：首行与谱尾被滚动边界夹住，不出现反复回弹', () => {

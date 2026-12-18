@@ -7138,10 +7138,19 @@ function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY
   const aTop = visual ? visual.top : state.top;
   const aBottom = visual ? visual.bottom : state.bottom;
   const anchorHeight = Math.max(0, aBottom - aTop);
-  const centered = aTop - Math.max(0, center - anchorHeight / 2);
-  const target = Math.min(maxScrollTop(layout, view), Math.max(0, centered));
+
+  // 末行：谱表底部贴视口底部，不再居中。否则末行预留盒底部空层会把谱表顶偏，
+  // 视觉上最后一行偏下、谱底与界面底不齐。
+  const systems = layout?.systems || [];
+  const lastSystem = systems[systems.length - 1];
+  const isLast = Boolean(lastSystem && span.systems.includes(lastSystem));
+
+  const target = isLast
+    ? aBottom - view
+    : aTop - Math.max(0, center - anchorHeight / 2);
+  const clamped = Math.min(maxScrollTop(layout, view), Math.max(0, target));
   const current = Math.max(0, Number(scrollTop) || 0);
-  return Math.abs(target - current) < 1 ? null : target;
+  return Math.abs(clamped - current) < 1 ? null : clamped;
 }
 
 return { DEFAULT_OVERSCAN, visibleSystemRange, anchorForScroll, scrollTopForAnchor, maxScrollTop, FOLLOW_EDGE_TOP, FOLLOW_EDGE_BOTTOM, FOLLOW_TARGET_RATIO, systemViewportState, followScrollTop, spanForSystem, spanViewportState, followScrollTopForSpan };
@@ -9590,6 +9599,13 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
         fill: isMuted ? color.muted : color.fret,
         anchor: 'middle'
       }));
+
+      // 全音符：品数字外画椭圆圈（GP 口径），与全休止符横块区分。
+      if (isWholeNoteAttack(item, box)) {
+        const rx = halfW + 2.5;
+        const ry = size * 0.62 + 1.5;
+        out.push(`<ellipse class="whole-note-ring" cx="${round(x)}" cy="${round(y)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.fret}" stroke-width="1.2"/>`);
+      }
 
       // 幽灵音：品数字左右加一对括号，仍按弱力度发声。
       if (fretObj?.ghost && label) {
