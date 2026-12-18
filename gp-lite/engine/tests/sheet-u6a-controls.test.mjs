@@ -110,9 +110,12 @@ test('1d-a：倍速 7 档预设、BPM 变色提醒与宽范围通道', () => {
 });
 
 test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 60；更多面板旧音色/音量区块与 A/B 胶囊入口已移除', () => {
-  // 谱子是否双轨与当前是否同屏解耦（isPairView / isMultiTrackScore 模型仍在）
-  assert.match(template, /function isPairView\(\) \{\s*return currentViewMode === 'pair' && currentTab\?\.viewMode === 'pair';\s*\}/);
-  assert.match(template, /function isMultiTrackScore\(\) \{\s*return Number\(currentTab\?\.trackCount\) >= 2\s*\|\|\s*\(Array\.isArray\(currentTab\?\.fullScore\?\.tracks\) && currentTab\.fullScore\.tracks\.length >= 2\);\s*\}/);
+  // 旧单/双轨骨架函数已移除：双轨判断统一基于可见轨索引集合
+  assert.ok(!/function isPairView\(\)/.test(template));
+  assert.ok(!/function isMultiTrackScore\(\)/.test(template));
+  assert.ok(!/function switchTrack\(/.test(template));
+  assert.ok(!/function setViewMode\(/.test(template));
+  assert.match(template, /visibleIndexes \|\| \[\]\)\.length >= 2/);
   // 旧更多面板音色/音量区块与 A/B 胶囊入口不再存在
   assert.ok(!/id="voice-section"/.test(template));
   assert.ok(!/id="volume-section"/.test(template));
@@ -127,7 +130,7 @@ test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 60；
   assert.ok(!/Math\.pow\(value \/ 100, 2\)/.test(template), '不应再保留相对总音量推子曲线');
   // 发声统一经每轨 trackBus，noteBus 恒直通（gain=1），不再叠加全局主音量
   assert.match(template, /createAudioBus\(audioCtx, \{ volume: 1 \}\)/);
-  assert.match(template, /function applyNoteVolume\(percent, immediate = false\) \{[\s\S]*?setValueAtTime\(1, now\)/);
+  assert.ok(!/function applyNoteVolume\(/.test(template));
   // 换谱 / 切视图后确保每轨总线已建并刷新推子
   assert.match(template, /function syncBusVolumeForView\(\) \{[\s\S]*?getTrackBus\(lane\);[\s\S]*?applyPairVolume\(lane, pairVolume\[lane\], true\)/);
   assert.match(template, /syncPairPanel\(\);[\s\S]*?maybeLandscapePairTip\(\);[\s\S]*?syncBusVolumeForView\(\);/);
@@ -140,7 +143,7 @@ test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 60；
   assert.match(template, /data-pair-choice="\$\{index\}"/);
   // M/S 不再绑旧 viewMode==='pair' 门槛：单轨视图下面板轨行的 M/S 同样可切换
   assert.match(template, /function togglePairState\(action, trackIndex\) \{\s*if \(!currentTab\) return;/);
-  assert.ok(!/currentViewMode !== 'pair' \|\| !currentTab\) return;/.test(template), 'M/S 门槛不应再要求双轨同屏');
+  assert.ok(!/currentViewMode/.test(template), '不应再残留 currentViewMode 旧模型');
 });
 
 test('1d-c：B2 显示模型 visibleTracks 接线——状态/落库/迁移/解耦遍历/按可见轨布局', () => {

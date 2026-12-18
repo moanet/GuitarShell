@@ -2164,8 +2164,7 @@ let currentTab = null;
 let currentChordPro = null;
 let currentGpScore = null;
 let currentTrackIndex = 0;
-let currentViewMode = 'single';
-// 谱面显示唯一来源：长度=轨数的布尔集合；[true,true]=AB 同屏，单勾=单轨。旧 viewMode/trackIndex 仅作迁移与派生过渡（B3 清理）。
+// 谱面显示唯一来源：长度=轨数的布尔集合；[true,true]=AB 同屏，单勾=单轨。
 let visibleTracks = [];
 // B5.1：本次横屏会话内双轨引导提示只弹一次，避免切轨重复打扰。
 let landscapePairTipShown = false;
@@ -2208,7 +2207,6 @@ let demoSources = [];
 let demoTimer = 0;
 let currentVoice = DEFAULT_TONE_VOICE;
 let currentCapo = 0;
-let noteVolume = 60;
 let lastNoteMidi = null;
 let firstNoteMidi = null;
 let tempoFactor = 1;
@@ -3071,7 +3069,7 @@ function updateMeta() {
   if (!currentTab) return;
   const time = currentTab.time || { numerator: 4, denominator: 4 };
   const key = currentTab.score?.metadata?.key_signature;
-  if (currentTab.viewMode === 'pair') {
+  if ((currentTab.visibleIndexes || []).length >= 2) {
     // 调弦提示现在只在轨首标一次，双轨要靠 meta 常驻补位（标准调弦时 tuningDisplayName 返回空）
     const tracks = currentTab.score?.tracks || [];
     const pairTunings = [0, 1].map((index) => tuningDisplayName(
@@ -3161,14 +3159,6 @@ function getMasterLimiter() {
   return getAudioBus()?.input || audioCtx.destination;
 }
 
-// 50% 对齐旧版音符响度；0% 静音，100% 约 +12 dB。
-// 50% → 1.0、100% → 4.0，用平方曲线让中段变化不突兀。
-function noteVolumeGain(percent) {
-  const value = Math.max(0, Math.min(100, Number(percent) || 0));
-  if (value <= 0) return 0;
-  return Math.pow(value / 50, 2);
-}
-
 // L0：总线在 audio-bus.js 里一次接好（干 85 / 湿 15 → 软膝压缩 → 软削波保护）。
 // click 接 bus.input（压缩器入口），不进 noteBus、不进混响、不参与归一。
 function getAudioBus() {
@@ -3185,18 +3175,6 @@ function getAudioBus() {
 function getNoteBus() {
   if (!audioCtx) return null;
   return getAudioBus()?.noteBus || getMasterLimiter();
-}
-
-function applyNoteVolume(percent, immediate = false) {
-  // noteBus 恒直通（gain=1）；每轨音量走各自 trackBus。保留函数以兼容既有调用。
-  if (!noteBus || !audioCtx) return;
-  const now = audioCtx.currentTime;
-  try {
-    noteBus.gain.cancelScheduledValues(now);
-    noteBus.gain.setValueAtTime(1, now);
-  } catch (_) {
-    noteBus.gain.value = 1;
-  }
 }
 
 function clampPairVolume(value) {
@@ -3429,49 +3407,6 @@ function loadVoicePref() {
 
 const CAPO_PREF_KEY = 'gs-player-capo';
 const CAPO_MAX = 7;
-const NOTE_VOLUME_PREF_KEY = 'gs-player-note-volume';
-const NOTE_VOLUME_DEFAULT = 60;
-
-function clampNoteVolume(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return NOTE_VOLUME_DEFAULT;
-  return Math.max(0, Math.min(100, Math.round(number)));
-}
-
-function syncNoteVolumeUi() {
-  // 全局音符音量滑条已并入每轨音轨面板（D6 合并），此处无 UI 可同步。
-}
-
-function saveNoteVolumePref() {
-  try {
-    localStorage.setItem(NOTE_VOLUME_PREF_KEY, String(noteVolume));
-  } catch (_) {
-    // file:// 或隐私模式下 localStorage 可能不可用，不影响本次播放。
-  }
-}
-
-function loadNoteVolumePref() {
-  try {
-    const saved = localStorage.getItem(NOTE_VOLUME_PREF_KEY);
-    if (saved != null) noteVolume = clampNoteVolume(saved);
-  } catch (_) {
-    // 读不到就用默认 60%。
-  }
-  syncNoteVolumeUi();
-}
-
-function setNoteVolume(value, { save = true, announce = false } = {}) {
-  const next = clampNoteVolume(value);
-  const changed = next !== noteVolume;
-  noteVolume = next;
-  syncNoteVolumeUi();
-  applyNoteVolume(next);
-  if (save) saveNoteVolumePref();
-  if (announce && changed) {
-    setStatus(`音符音量 ${next}% · ${playState ? '播放中' : paused ? '点继续' : '就绪'}`);
-  }
-  return next;
-}
 
 function capoMidi(midi, capo = currentCapo) {
   const value = Number(midi);
@@ -4438,7 +4373,7 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
     if (audioCtx.state !== 'running') await audioCtx.resume();
     // A0：先把当前音色的采样库渲好，再排第一个音，避免起播就掉帧 / 丢音。
     ensureVoiceLibraryFor(currentVoice);
-    if (currentTab?.viewMode === 'pair') {
+    if ((currentTab?.visibleIndexes || []).length >= 2) {
       [0, 1].forEach((lane) => {
         const laneVoice = pairVoice[lane];
         if (laneVoice) ensureVoiceLibraryFor(laneVoice);
@@ -4506,21 +4441,20 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null, viewMode = 'single', visible = null, keepPlayback = false } = {}) {
+function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, visible = null, keepPlayback = false } = {}) {
   const fullScore = score;
   const tracks = Array.isArray(fullScore?.tracks) ? fullScore.tracks : [];
   const trackCount = tracks.length;
-  // 可见轨集合：优先传入 visible；否则由旧 viewMode/trackIndex 派生（迁移过渡，B3 清理）。
+  // 可见轨集合：优先传入 visible；未传时默认只显示 A 轨（迁移派生由调用方在载入前完成）。
   let nextVisible = Array.isArray(visible)
     ? normalizeVisibleTracks(visible, trackCount)
-    : visibleTracksFromLegacy({ viewMode, trackIndex }, trackCount);
+    : Array.from({ length: trackCount }, (_, i) => i === 0);
   if (!nextVisible.some(Boolean)) nextVisible = nextVisible.map((_, i) => i === 0); // 兜底至少一轨（D4 上层阻止全 false）
   visibleTracks = nextVisible;
   const visibleIndexes = nextVisible.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
   const nextTrackIndex = visibleIndexes[0] ?? 0;
   currentTrackIndex = nextTrackIndex;
   const isPair = visibleIndexes.length >= 2;
-  currentViewMode = isPair ? 'pair' : 'single';
   const selectedTrack = tracks[nextTrackIndex];
   const measures = isPair
     ? Math.max(0, ...tracks.map((track) => track?.measures?.length || 0))
@@ -4568,7 +4502,6 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     trackCount,
     visibleTracks: [...nextVisible],
     visibleIndexes,
-    viewMode: currentViewMode,
     primaryTrackIndex: planTrackIndex,
     layout,
     plan,
@@ -4613,10 +4546,6 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     if (currentTab.measures && restore) restorePracticeSession();
   }
   return { score: selectedScore, issues };
-}
-
-function trackOptionLabel(track, index) {
-  return `${String.fromCharCode(65 + index)} · ${track?.name || `轨 ${index + 1}`}`;
 }
 
 function normalizePairFlags(value) {
@@ -4716,25 +4645,15 @@ function toggleTrackVisible(index) {
   renderPairPanel();
 }
 
-function isPairView() {
-  return currentViewMode === 'pair' && currentTab?.viewMode === 'pair';
-}
-
-function isMultiTrackScore() {
-  return Number(currentTab?.trackCount) >= 2
-    || (Array.isArray(currentTab?.fullScore?.tracks) && currentTab.fullScore.tracks.length >= 2);
-}
-
-// 视图切换 / 换谱后同步总线：同屏 noteBus 直通并刷新每轨推子，单轨恢复全局音符音量曲线。
+// 换谱 / 切视图后同步总线：noteBus 直通，每轨总线已建并刷到当前音量。
 function syncBusVolumeForView() {
   if (!audioCtx || !noteBus) return;
-  applyNoteVolume(noteVolume, true);
   // 发声统一经每轨 trackBus，单/双轨都确保总线已建并刷到当前音量。
   [0, 1].forEach((lane) => { getTrackBus(lane); applyPairVolume(lane, pairVolume[lane], true); });
 }
 
 function syncPairPanel() {
-  const pair = isPairView();
+  const pair = (currentTab?.visibleIndexes || []).length >= 2;
   if (metaEl) metaEl.classList.toggle('is-pair', pair);
   if (pairEntry) renderPairPanel();
 }
@@ -4798,7 +4717,6 @@ function setPairVolume(index, value, { save = true, announce = false } = {}) {
   if (input && Number(input.value) !== next) input.value = String(next);
   if (save) {
     persistGpMeta({
-      viewMode: 'pair',
       pairMute: [...pairMute],
       pairSolo: [...pairSolo],
       pairVolume: [...pairVolume],
@@ -4818,7 +4736,6 @@ function setPairVoice(index, id, { save = true } = {}) {
   renderPairPanel();
   if (save) {
     persistGpMeta({
-      viewMode: 'pair',
       pairMute: [...pairMute],
       pairSolo: [...pairSolo],
       pairVolume: [...pairVolume],
@@ -4830,7 +4747,7 @@ function setPairVoice(index, id, { save = true } = {}) {
 
 function syncCapoSection() {
   if (!capoSection) return;
-  capoSection.hidden = isPairView();
+  capoSection.hidden = (currentTab?.visibleIndexes || []).length >= 2;
 }
 
 let gpMetaWrite = Promise.resolve();
@@ -4883,82 +4800,6 @@ async function writeGpMeta(extra = {}) {
   }
 }
 
-function persistTrackSelection() {
-  return persistGpMeta({ viewMode: 'single' });
-}
-
-function switchTrack(index) {
-  if (!currentGpScore || !currentTab) return;
-  const tracks = currentGpScore.tracks || [];
-  if (!Number.isInteger(index) || index < 0 || index >= tracks.length) {
-    return;
-  }
-  if (index === currentTab.trackIndex && currentViewMode === 'single') return;
-  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
-  const wasRunning = Boolean(playState);
-  if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
-  const nextVisible = tracks.map((_, i) => i === index);
-  applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
-    resetSpeed: false,
-    restore: false,
-    useScoreCapo: true,
-    visible: nextVisible
-  });
-  const pos = tick > 0 ? updatePlayhead(tick) : null;
-  if (pos) updateFollow(pos);
-  if (tick > 0 && tick < currentTab.total) {
-    paused = true;
-    pausedTick = tick;
-    playBtn.textContent = '继续';
-  }
-  const measureNo = pos?.measure ? pos.measure.index + 1 : null;
-  const suffix = tick > 0 && tick < currentTab.total
-    ? ` · 保留${measureNo ? `第 ${measureNo} 小节` : '当前位置'}，点继续`
-    : ' · 从头播放';
-  const capoSuffix = currentCapo ? ` · Capo ${capoText()}` : '';
-  setStatus(`已切到 ${trackOptionLabel(tracks[index], index)}${capoSuffix}${suffix}`);
-  persistTrackSelection();
-}
-
-function setViewMode(mode) {
-  if (!currentGpScore || !currentTab) return;
-  const tracks = currentGpScore.tracks || [];
-  const next = mode === 'pair' && tracks.length >= 2 ? 'pair' : 'single';
-  if (next === currentViewMode) {
-    syncCapoSection();
-    syncPairPanel();
-    return;
-  }
-  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
-  const wasRunning = Boolean(playState);
-  if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
-  const nextVisible = tracks.map((_, i) => next === 'pair' ? true : i === currentTab.trackIndex);
-  applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
-    resetSpeed: false,
-    restore: false,
-    useScoreCapo: next === 'single',
-    visible: nextVisible
-  });
-  const pos = tick > 0 ? updatePlayhead(tick) : null;
-  if (pos) updateFollow(pos);
-  if (tick > 0 && tick < currentTab.total) {
-    paused = true;
-    pausedTick = tick;
-    playBtn.textContent = '继续';
-  }
-  const suffix = tick > 0 && tick < currentTab.total ? ' · 保留播放位置，点继续' : ' · 从头播放';
-  setStatus(next === 'pair'
-    ? `已切到双轨同屏 · A 上 B 下${suffix}`
-    : `已切到 ${trackOptionLabel(tracks[currentTab.trackIndex], currentTab.trackIndex)}${suffix}`);
-  persistGpMeta({
-    viewMode: next,
-    pairMute: [...pairMute],
-    pairSolo: [...pairSolo],
-    pairVolume: [...pairVolume],
-    pairVoice: [...pairVoice]
-  });
-}
-
 function togglePairState(action, trackIndex) {
   if (!currentTab) return;
   const index = Number(trackIndex);
@@ -4976,7 +4817,6 @@ function togglePairState(action, trackIndex) {
   const state = action === 'mute' ? '静音' : '独奏';
   setStatus(`${lane} 轨${active ? `已${state}` : `已取消${state}`}`);
   persistGpMeta({
-    viewMode: 'pair',
     pairMute: [...pairMute],
     pairSolo: [...pairSolo],
     pairVolume: [...pairVolume],
@@ -5523,13 +5363,12 @@ fileInput.addEventListener('change', async () => {
       currentScoreId = '';
       currentGpScore = result.score;
       currentTrackIndex = 0;
-      currentViewMode = 'single';
       visibleTracks = [];
       pairMute = [false, false];
       pairSolo = [false, false];
       pairVolume = [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
       pairVoice = [null, null];
-      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, { trackIndex: 0, viewMode: 'single' });
+      applyTabScore(result.score, file.name, result.issues || [], `gp:file:${file.name}`, {});
       setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
       return;
     }
@@ -5619,7 +5458,7 @@ window.__m1 = {
     trackCount: currentTab?.trackCount ?? 0,
     trackIds: currentTab?.fullScore?.metadata?.track_ids || [],
     trackNames: currentTab?.fullScore?.metadata?.track_names || [],
-    viewMode: currentTab?.viewMode || 'single',
+    viewMode: (currentTab?.visibleIndexes || []).length >= 2 ? 'pair' : 'single',
     visibleTracks: [...(currentTab?.visibleTracks || visibleTracks)],
     visibleIndexes: [...(currentTab?.visibleIndexes || [])],
     pairMute: [...pairMute],
@@ -5652,8 +5491,6 @@ window.__m1 = {
     voiceName: voiceLabel(),
     capo: currentCapo,
     capoLabel: capoText(),
-    noteVolume,
-    noteGain: noteVolumeGain(noteVolume),
     noteBus: Boolean(noteBus),
     lastNoteMidi,
     firstNoteMidi,
@@ -5733,10 +5570,8 @@ window.__m1 = {
     return true;
   },
   pause: () => pausePlayback(),
-  selectTrack: (index) => { switchTrack(Number(index)); return window.__m1.state(); },
-  setViewMode: (mode) => { setViewMode(mode); return window.__m1.state(); },
   pairState: () => ({
-    viewMode: currentTab?.viewMode || 'single',
+    viewMode: (currentTab?.visibleIndexes || []).length >= 2 ? 'pair' : 'single',
     visibleTracks: [...(currentTab?.visibleTracks || visibleTracks)],
     mute: [...pairMute],
     solo: [...pairSolo],
@@ -5780,8 +5615,6 @@ window.__m1 = {
     selectCapo(value);
     return currentCapo;
   },
-  setNoteVolume: (value, options = {}) => setNoteVolume(value, options),
-  noteVolumeGain: (value) => noteVolumeGain(value),
   setBpm: (value) => setBpm(value),
   bpm: () => currentTempo(),
   capoMidi: (midi) => capoMidi(midi),
@@ -5900,7 +5733,6 @@ loadCountInPref();
 loadMetronomePref();
 loadVoicePref();
 loadCapoPref();
-loadNoteVolumePref();
 let bootSource = EMBEDDED_SONG;
 let bootName = currentName;
 let bootFormat = '';
