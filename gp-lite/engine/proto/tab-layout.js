@@ -2,7 +2,6 @@
 // 复用节奏视图的换行与均分策略，纵向改为「和弦行 + 六条弦线」。
 // M19：同一份 Score 的两条 6 弦轨可以按小节共享列宽，上下堆叠成一套同屏版面。
 
-import { measuresPerLine } from './layout.js';
 import { diagramMetrics, TAB_DIAGRAM_SCALE } from './chord-library.js';
 import { capacityOf } from './model.js';
 import { tuningDisplayName } from './tuning.js';
@@ -199,31 +198,42 @@ export function layoutTabPair(score, options = {}) {
   const densest = allMeasures.reduce((max, { a, b }) => (
     Math.max(max, attackDensity(a), attackDensity(b))
   ), 1);
-  const maxBeats = allMeasures.reduce((max, { a, b }) => (
-    Math.max(max, (Number(a.capacity) || 0) / 480, (Number(b.capacity) || 0) / 480)
-  ), 1);
-  const cap = measuresPerLine(width);
-  const maxPerLine = (hasStrum || densest >= 6)
-    ? 1
-    : Math.max(1, Math.min(cap, Math.floor(tools / Math.max(1, 48 * 1.35 * maxBeats))));
+  const measureGap = 10;
+  // 双轨每小节自然宽：取 A/B 两轨较大值（两轨共用同一组 x/width）
+  const pairReferenceCols = allMeasures.reduce(
+    (max, { a, b }) => Math.max(max, columnCount(a), columnCount(b)), 4);
+  const pairCtx = {
+    metrics: probe, standardCapacity, tools, referenceColumns: pairReferenceCols,
+    padLeft: 34, padRight: 6, columnGap: 3
+  };
+  const pairNatural = allMeasures.map(({ a, b }) => Math.max(
+    measureNaturalWidth(a, pairCtx), measureNaturalWidth(b, pairCtx)
+  ));
 
-  const lineCount = Math.max(1, Math.ceil(measureCount / maxPerLine));
+  // 分行：扫弦 / 极密排每行 1 小节；竖屏窄宽（<600）保持每行 1 小节保护窄屏口径；
+  // 中宽屏按自然宽容量反推行数，再均衡分行。
+  let lineCount;
+  if (hasStrum || densest >= 6 || width < 600) {
+    lineCount = measureCount;
+  } else {
+    const total = pairNatural.reduce((sum, v) => sum + v, 0) + measureGap * Math.max(0, measureCount - 1);
+    lineCount = Math.max(1, Math.ceil(total / tools));
+  }
   const basePerLine = Math.floor(measureCount / lineCount);
   const extraLines = measureCount % lineCount;
   const perLine = new Array(lineCount).fill(basePerLine);
   for (let index = 0; index < extraLines; index += 1) perLine[index] += 1;
 
-  // 先按每行共同拍数分配列宽，再让两条轨用同一组 x/width 排版。
+  // 列宽按每行小节自然宽占比分配：密小节多分宽、疏小节少分宽（不再纯按拍数均分）
   const columnWidths = new Array(measureCount).fill(0);
   let cursor = 0;
   perLine.forEach((count) => {
     if (!count) return;
     const lineIndexes = [];
     for (let i = 0; i < count; i += 1) lineIndexes.push(cursor + i);
-    const totalBeats = lineIndexes.reduce((sum, index) => sum + capacities[index] / 480, 0);
-    const lineBeatWidth = tools / Math.max(1, totalBeats);
+    const natSum = lineIndexes.reduce((sum, index) => sum + pairNatural[index], 0);
     lineIndexes.forEach((index) => {
-      columnWidths[index] = capacities[index] / 480 * lineBeatWidth;
+      columnWidths[index] = natSum > 0 ? tools * (pairNatural[index] / natSum) : tools / count;
     });
     cursor += count;
   });
@@ -362,48 +372,36 @@ function layoutTrack(score, options = {}) {
     const full = measures.filter((measure) => !measure.is_pickup).map((measure) => columnCount(measure));
     return full.length ? Math.max(...full) : 4;
   })();
-  // 一位数字基准半宽（弱起补足列宽用）
-  const baseHalf = 1 * metrics.fretFontSize * 0.34 + 1.5;
-  const naturalWidthOf = (measure) => {
-    // 长音小节（全音符 / 二分音符为主，最多两列）：一个音符要占满整小节的时间，
-    // 宽度按整行给，独占一行；否则会被压成窄条，全音符看起来和四分音符没区别。
-    if (isSparseLongMeasure(measure, standardCapacity)) return tools;
-    const ticks = eventTicks(measure);
-    // 内容宽：每列取该列最宽符号的全宽（2×half），相邻列之间留 columnGap 缝
-    let content = 0;
-    ticks.forEach((tick, i) => {
-      content += 2 * columnHalfWidth(measure, tick, metrics);
-      if (i > 0) content += columnGap;
-    });
-    // 弱起小节：内容只占末几拍，但版面宽度按整小节密度给，不能缩成一窄条。
-    // 补足列宽按该小节自身真实列宽（扫弦/两位数优先），不用数字基准列宽，
-    // 否则扫弦小节的弱起会比完整小节窄。
-    if (measure.is_pickup && ticks.length < referenceColumns) {
-      const colHalf = ticks.length
-        ? Math.max(...ticks.map((t) => columnHalfWidth(measure, t, metrics)))
-        : baseHalf;
-      content = referenceColumns * 2 * colHalf + columnGap * (referenceColumns - 1);
-    }
-    return measurePadLeft + measurePadRight + content;
+  const widthCtx = {
+    metrics, standardCapacity, tools, referenceColumns,
+    padLeft: measurePadLeft, padRight: measurePadRight, columnGap
   };
+  const naturalWidthOf = (measure) => measureNaturalWidth(measure, widthCtx);
   const perLineMax = Number(options.maxPerLine) > 0 ? Math.max(1, Math.floor(Number(options.maxPerLine))) : Infinity;
   const packedLinePlans = () => {
-    const lines = [];
+    // 贪心初分行：natural 累加超 tools 即换行
+    const greedy = [];
     let line = [];
     let used = 0;
     for (const measure of measures) {
       const natural = naturalWidthOf(measure);
       const need = used + natural + (line.length ? measureGap : 0);
       if (line.length && (need > tools || line.length >= perLineMax)) {
-        lines.push(line);
+        greedy.push(line);
         line = [];
         used = 0;
       }
       used += natural + (line.length ? measureGap : 0);
       line.push(measure);
     }
-    if (line.length) lines.push(line);
-    return lines;
+    if (line.length) greedy.push(line);
+
+    // 末行只剩 1 个小节（孤行）且至少两行：把小节均匀分到已有行数，
+    // 消除长尾整行留白；上行随之少放、box 放宽。
+    if (greedy.length >= 2 && greedy[greedy.length - 1].length === 1) {
+      return balancePlans(measures, greedy.length);
+    }
+    return greedy;
   };
   const linePlans = columnWidths ? null : packedLinePlans();
 
@@ -616,6 +614,22 @@ function layoutTrack(score, options = {}) {
   };
 }
 
+// 把小节均匀分到指定行数：前 extra 行多 1 个，消除末行孤行
+function balancePlans(allMeasures, lineCount) {
+  const measureCount = Array.isArray(allMeasures) ? allMeasures.length : 0;
+  const counts = [];
+  const base = Math.floor(measureCount / lineCount);
+  const extra = measureCount % lineCount;
+  for (let i = 0; i < lineCount; i += 1) counts.push(base + (i < extra ? 1 : 0));
+  const plans = [];
+  let cursor = 0;
+  for (const count of counts) {
+    plans.push(allMeasures.slice(cursor, cursor + count));
+    cursor += count;
+  }
+  return plans;
+}
+
 function plansFromPerLine(value, allMeasures) {
   const measureCount = Array.isArray(allMeasures) ? allMeasures.length : 0;
   if (!measureCount) return [];
@@ -790,6 +804,29 @@ function isSparseLongMeasure(measure, standardCapacity) {
     maxDuration = Math.max(maxDuration, Number(item.duration) || 0);
   }
   return maxDuration >= capacity * 0.5;
+}
+
+// 小节自然宽：逐列真实占用累加（单轨 / 双轨共用）。
+// ctx: { metrics, standardCapacity, tools, referenceColumns, padLeft, padRight, columnGap }
+function measureNaturalWidth(measure, ctx) {
+  const { metrics, standardCapacity, tools, referenceColumns, padLeft, padRight, columnGap } = ctx;
+  // 长音小节：独占一行，宽度按整行给
+  if (isSparseLongMeasure(measure, standardCapacity)) return tools;
+  const ticks = eventTicks(measure);
+  let content = 0;
+  ticks.forEach((tick, i) => {
+    content += 2 * columnHalfWidth(measure, tick, metrics);
+    if (i > 0) content += columnGap;
+  });
+  // 弱起：按自身真实列宽补足到整小节密度列数
+  if (measure.is_pickup && ticks.length < referenceColumns) {
+    const baseHalf = 1 * metrics.fretFontSize * 0.34 + 1.5;
+    const colHalf = ticks.length
+      ? Math.max(...ticks.map((t) => columnHalfWidth(measure, t, metrics)))
+      : baseHalf;
+    content = referenceColumns * 2 * colHalf + columnGap * (referenceColumns - 1);
+  }
+  return padLeft + padRight + content;
 }
 
 // 某一列品数字的半个宽度，公式与 tab-render-svg 的品数字底色一致。
