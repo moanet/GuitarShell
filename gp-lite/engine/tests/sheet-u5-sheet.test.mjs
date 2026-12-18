@@ -1,7 +1,7 @@
 // U5 · 播放页两个面板弹层化
-// 约束：面板一律为底部 sheet（遮罩 + 抓手 + 标题 + 内容 + 底部完成），
-// 关闭路径 = 完成 / 遮罩 / 下滑 / Esc / Android 返回键；浮层优先于后退，
-// 焦点进面板、关闭后回到触发按钮；「更多」面板底部信息行已移除。
+// 「更多」面板为底部 sheet（遮罩 + 抓手 + 标题 + 内容 + 底部完成 + 下滑关闭）；
+// 音轨面板（pair-panel）为入口上方居中浮层：无抓手、无下滑拖拽，仅遮罩 / 再点入口 / Esc / 返回键关闭。
+// 浮层优先于后退，焦点进面板、关闭后回到触发按钮；「更多」面板底部信息行已移除。
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -22,28 +22,33 @@ test('两个面板都是 aria-modal 的底部 sheet', () => {
   assert.match(template, /class="app-mask" id="pair-mask" hidden/);
   assert.match(template, /id="more-panel" hidden role="dialog" aria-modal="true" aria-labelledby="more-title" tabindex="-1"/);
   assert.match(template, /id="pair-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title" tabindex="-1"/);
-  for (const part of ['sheet-grabber', 'sheet-head', 'sheet-body']) {
+  for (const part of ['sheet-head', 'sheet-body']) {
     const count = (template.match(new RegExp(`class="${part}"`, 'g')) || []).length;
     assert.ok(count >= 2, `sheet 结构 ${part} 应两处都有，实际 ${count}`);
   }
+  // 抓手仅「更多」面板保留；音轨面板为浮层、不带抓手
+  assert.match(template, /<div class="more-panel"[\s\S]*?<div class="sheet-grabber"/);
+  assert.equal(/<div class="pair-panel[^>]*>[\s\S]{0,80}?sheet-grabber/.test(template), false, '音轨面板不应带抓手');
   // 音轨面板按定稿去底部完成键，sheet-foot / sheet-done 仅「更多」面板保留
   assert.match(template, /<button class="sheet-done" id="more-close"/);
 });
 
-test('sheet 走统一外观：居中 400、顶部圆角 18、遮罩 68% + 模糊', () => {
-  assert.match(template, /\.more-panel,\s*\n\s*\.pair-panel \{[\s\S]*?width: min\(400px, 92vw\)/);
-  assert.match(template, /border-radius: 18px 18px 0 0/);
+test('面板外观：更多贴底 sheet 上圆角；音轨浮层全圆角、居中 400', () => {
+  assert.match(template, /\.more-panel \{[\s\S]*?width: min\(400px, 92vw\)/);
+  assert.match(template, /\.pair-panel \{[\s\S]*?width: min\(400px, 92vw\)/);
+  assert.match(template, /\.more-panel \{[\s\S]*?border-radius: 18px 18px 0 0/);
+  assert.match(template, /\.pair-panel \{[\s\S]*?bottom: 54px;[\s\S]*?border-radius: 18px;/);
   assert.match(template, /rgba\(var\(--shadow-rgb\), \.68\)/);
   assert.match(template, /backdrop-filter: blur\(2px\)/);
   assert.match(template, /\.sheet-done \{[\s\S]*?min-height: 46px/);
 });
 
-test('关闭路径齐备：完成 / 遮罩 / 下滑 / Esc / 返回键', () => {
+test('关闭路径：更多支持完成/遮罩/下滑；音轨仅遮罩/再点入口，无下滑拖拽', () => {
   assert.match(template, /moreCloseBtn\.addEventListener\('click', \(\) => setMoreOpen\(false\)\)/);
   assert.match(template, /moreMask\?\.addEventListener\('click', \(\) => setMoreOpen\(false\)\)/);
   assert.match(template, /pairMask\?\.addEventListener\('click', \(\) => setPairPanelOpen\(false\)\)/);
   assert.match(template, /enableSheetDrag\(morePanel, moreMask/);
-  assert.match(template, /enableSheetDrag\(pairPanel, pairMask/);
+  assert.equal(/enableSheetDrag\(pairPanel/.test(template), false, '音轨面板不应绑定下滑拖拽');
   assert.match(template, /function enableSheetDrag\(panel, mask, closeFn\)[\s\S]*?dy > 96/);
   assert.match(template, /if \(event\.key !== 'Escape'\) return;\s*\n\s*if \(closeTopOverlay\(\)\) event\.preventDefault\(\);/);
   assert.match(

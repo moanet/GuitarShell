@@ -148,9 +148,9 @@ test('1d-c：B2 显示模型 visibleTracks 接线——状态/落库/迁移/解�
   assert.match(template, /const \{[^}]*normalizeVisibleTracks[^}]*visibleTracksFromLegacy[^}]*isTrackAudible[^}]*\} = MODULES\['track-model\.js'\]/);
   // 状态声明：可见轨集合独立于旧 viewMode/trackIndex
   assert.match(template, /let visibleTracks = \[\];/);
-  // 发声与显示解耦：基线为当前视图轨集合，M/S 过滤由 isTrackAudible 判定，不看谱面勾选
+  // 发声与显示解耦：基线恒为全部轨，谱面勾选只影响显示、不排除发声轨；M/S 过滤由 isTrackAudible 判定
   assert.match(template, /const allIndexes = \(currentTab\.fullScore\?\.tracks \|\| \[\]\)\.map\(\(_, i\) => i\);/);
-  assert.match(template, /const baseIndexes = currentTab\.visibleIndexes\.length >= 2 \? allIndexes : \[currentTab\.trackIndex\];/);
+  assert.match(template, /const baseIndexes = allIndexes;/);
   assert.match(template, /trackIndexes: baseIndexes/);
   assert.match(template, /return isTrackAudible\(index, \{ mute: pairMute, solo: pairSolo \}\);/);
   // 落库统一写 visibleTracks 副本

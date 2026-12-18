@@ -295,8 +295,14 @@
   #transport-toggle::after { inset: -4px; }
   #transport-toggle:active { background: var(--surface-hover); }
   body.transport-collapsed #transport-toggle { display: inline-flex; }
-  /* P1：停止键与悬浮倍速控件仅在横屏矮视口的悬浮控制条中出现；竖屏保持原控制条（显示规则见横屏媒体查询） */
-  #stop, .float-speed { display: none; }
+  /* 折叠态保留节拍器框与音轨入口；展开态也显示收起开关（对齐横屏悬浮条） */
+  body.transport-collapsed #transport label.metronome-check { display: inline-flex !important; }
+  body.transport-collapsed #transport .track-entry { display: inline-flex !important; }
+  body:not(.transport-collapsed) #transport-toggle { display: inline-flex; align-items: center; justify-content: center; }
+  body:not(.transport-collapsed) #transport-toggle svg { transform: rotate(180deg); }
+  /* 停止键与悬浮倍速控件横竖屏均显示（对齐横屏悬浮控制条） */
+  #stop { display: inline-flex; align-items: center; }
+  .float-speed { display: inline-flex; position: relative; align-items: center; flex: none; }
   /* U5 · 底部 sheet 弹层：遮罩 + 抓手 + 标题 + 内容 + 完成 */
   .app-mask {
     position: fixed;
@@ -307,8 +313,7 @@
     backdrop-filter: blur(2px);
   }
   .app-mask[hidden] { display: none; }
-  .more-panel,
-  .pair-panel {
+  .more-panel {
     position: fixed;
     z-index: 60;
     left: 50%;
@@ -326,6 +331,23 @@
     border-radius: 18px 18px 0 0;
     background: var(--panel);
     box-shadow: 0 -18px 48px var(--shadow-color);
+  }
+  .pair-panel {
+    position: fixed;
+    z-index: 60;
+    left: 50%;
+    bottom: 54px;
+    display: flex;
+    flex-direction: column;
+    width: min(400px, 92vw);
+    max-height: min(78dvh, 720px);
+    margin: 0;
+    transform: translate(-50%, 0);
+    transition: transform .18s ease;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--panel);
+    box-shadow: 0 16px 48px var(--shadow-color);
   }
   .sheet-grabber {
     flex: none;
@@ -367,8 +389,7 @@
   /* 下滑关闭：抓手与标题区接管纵向拖动，内容区仍可滚动 */
   .sheet-grabber,
   .sheet-head { touch-action: none; }
-  .more-panel.is-dragging,
-  .pair-panel.is-dragging { transition: none; }
+  .more-panel.is-dragging { transition: none; }
   .more-section {
     display: flex;
     align-items: center;
@@ -441,10 +462,10 @@
     background: var(--surface-sunken);
     position: relative; transition: all .12s;
   }
-  .tr-check input:checked + .tr-box { background: var(--accent); border-color: var(--accent); }
+  .tr-check input:checked + .tr-box { border-color: var(--accent); background: transparent; }
   .tr-check input:checked + .tr-box::after {
     content: ""; position: absolute; left: 5.5px; top: 1.5px; width: 4.5px; height: 9px;
-    border: solid var(--on-accent); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg);
+    border: solid var(--accent); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg);
   }
   .tr-name { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 0 104px; }
   .tr-badge {
@@ -462,7 +483,8 @@
   .ms-btn.m.is-active { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
   .ms-btn.s.is-active { background: transparent; border-color: var(--accent); color: var(--accent-text); }
   .tr-volrow { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; margin-top: 6px; }
-  .tr-volrow input[type="range"] { flex: 1 1 auto; min-width: 48px; height: 22px; cursor: pointer; }
+  .tr-volrow input[type="range"] { flex: 1 1 auto; min-width: 48px; height: 22px; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .tr-volrow input[type="range"]:focus-visible { outline: none; }
   .tr-volrow output {
     font-size: 11px; color: var(--txt-soft); width: 38px; text-align: right;
     flex: none; font-variant-numeric: tabular-nums;
@@ -1220,14 +1242,6 @@
         background: color-mix(in srgb, var(--surface-raised) 60%, transparent);
       }
     }
-    /* 折叠态保留节拍器（其余 .check 仍按全局折叠规则隐藏）；停止 / 倍速控件显示 */
-    body.transport-collapsed #transport label.metronome-check { display: inline-flex !important; }
-    body.transport-collapsed #transport .track-entry { display: inline-flex !important; }
-    #stop { display: inline-flex; align-items: center; }
-    .float-speed { display: inline-flex; position: relative; align-items: center; flex: none; }
-    /* 展开态也显示收起开关（全局默认仅折叠态显示），箭头随状态翻转 */
-    body:not(.transport-collapsed) #transport-toggle { display: inline-flex; align-items: center; justify-content: center; }
-    body:not(.transport-collapsed) #transport-toggle svg { transform: rotate(180deg); }
     /* 状态文字在悬浮条内可收缩省略，避免挤爆胶囊 */
     #transport .status { flex: 0 1 auto; max-width: 220px; }
     /* 谱面底部避让悬浮条，保证最后一行可滚到悬浮条上方 */
@@ -1268,14 +1282,6 @@
     .pick-sheet {
       width: min(560px, 86vw);
       max-height: calc(100dvh - 24px);
-    }
-    /* 横屏：音轨面板居中 popover（锚定悬浮条上方），不贴底、全圆角 */
-    .pair-panel {
-      left: 50%;
-      bottom: 54px;
-      transform: translate(-50%, 0);
-      border-bottom: 1px solid var(--line);
-      border-radius: 18px;
     }
     /* B5.1：横屏引导提示落顶部，避开底部居中悬浮控制条 */
     .page-toast { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); }
@@ -1405,7 +1411,6 @@
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 <div class="app-mask" id="pair-mask" hidden></div>
 <div class="pair-panel track-panel" id="pair-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title" tabindex="-1">
-  <div class="sheet-grabber" aria-hidden="true"></div>
   <div class="sheet-head">
     <strong id="pair-title">音轨</strong>
   </div>
@@ -1989,8 +1994,19 @@ function setMoreOpen(open) {
   }
 }
 
+let collapseTimer = null;
+function clearAutoCollapse() {
+  if (collapseTimer) { clearTimeout(collapseTimer); collapseTimer = null; }
+}
+// 播放态手动展开后，闲置 3 秒无操作自动折回折叠态；暂停 / 就绪态展开不自动折。
+function armAutoCollapse() {
+  clearAutoCollapse();
+  if (!playState) return;
+  collapseTimer = setTimeout(() => { collapseTimer = null; setTransportCollapsed(true); }, 3000);
+}
 function setTransportCollapsed(collapsed) {
   const next = Boolean(collapsed);
+  if (next) clearAutoCollapse();
   document.body.classList.toggle('transport-collapsed', next);
   if (transportToggle) {
     transportToggle.setAttribute('aria-expanded', String(!next));
@@ -2001,6 +2017,7 @@ function setTransportCollapsed(collapsed) {
   // P1.1：折叠态会隐藏整行 #meta（竖屏还会改变控制条高度），viewer/stage 高度随之变化；
   // 下一帧按新视口重算窗口化渲染，避免底部留白 / 可见行数不更新。
   requestAnimationFrame(() => { try { renderWindow(); } catch { /* 谱面未就绪时忽略 */ } });
+  if (!next) armAutoCollapse();
 }
 // P1：是否命中横屏矮视口悬浮断点（与 CSS @media (orientation: landscape) and (max-height: 520px) 保持一致）
 function isCompactLandscape() {
@@ -2025,7 +2042,6 @@ moreCloseBtn.addEventListener('click', () => setMoreOpen(false));
 moreMask?.addEventListener('click', () => setMoreOpen(false));
 pairMask?.addEventListener('click', () => setPairPanelOpen(false));
 enableSheetDrag(morePanel, moreMask, () => setMoreOpen(false));
-if (pairPanel) enableSheetDrag(pairPanel, pairMask, () => setPairPanelOpen(false));
 trackEntry?.addEventListener('click', (event) => {
   event.stopPropagation();
   setPairPanelOpen(!pairEntry);
@@ -2065,10 +2081,10 @@ transportToggle.addEventListener('click', (event) => {
   setTransportCollapsed(!document.body.classList.contains('transport-collapsed'));
 });
 transportEl.addEventListener('click', (event) => {
-  if (!document.body.classList.contains('transport-collapsed')) return;
-  // 点任意可交互控件（播放 / 停止 / 从头 / 回到位置 / 勾选 / 倍速 / 开关）都不触发空白展开，
+  // 点任意可交互控件（播放 / 停止 / 从头 / 回到位置 / 勾选 / 倍速 / 开关）重置闲置计时；
   // 只有点状态文字或条内空白才展开完整控件。
-  if (event.target.closest('button, input, label, a, .float-speed-pop')) return;
+  if (event.target.closest('button, input, label, a, .float-speed-pop')) { clearAutoCollapse(); return; }
+  if (!document.body.classList.contains('transport-collapsed')) return;
   setTransportCollapsed(false);
 });
 // P1：停止键——停止并回到起点（区别于暂停保留位置）；stopPlayback 幂等，就绪态点击无副作用
@@ -3623,9 +3639,9 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   const loopStartScoreTick = loop && currentTab.plan
     ? playTickToScoreTick(currentTab.plan, loop.startTick)
     : null;
-  // 显示与发声解耦：发声基线为当前视图轨集合，M/S 过滤由 isTrackAudible 判定，与谱面勾选解耦（看 A 听 B 的基础）。
+  // 显示与发声解耦：发声基线恒为全部轨，谱面勾选只影响显示、不排除发声轨；M/S 过滤由 isTrackAudible 判定（看 A 听 B 的基础）。
   const allIndexes = (currentTab.fullScore?.tracks || []).map((_, i) => i);
-  const baseIndexes = currentTab.visibleIndexes.length >= 2 ? allIndexes : [currentTab.trackIndex];
+  const baseIndexes = allIndexes;
   let events = buildAudioEvents(currentTab.fullScore || currentTab.score, {
     click: false,
     notes: soundBox.checked,
@@ -4220,6 +4236,7 @@ function stopPlayback(message = '', { keepLine = false, suspend = true, saveSess
   clearScheduler();
   clearCountInSources();
   playState = null;
+  clearAutoCollapse();
   document.body.classList.remove('is-playing');
   practiceTimer.setPlaying(false);
   paused = false;
@@ -4263,6 +4280,7 @@ function pausePlayback(message = '已暂停') {
   clearCountInSources();
   flushPracticeSession(tick);
   playState = null;
+  clearAutoCollapse();
   practiceTimer.setPlaying(false);
   paused = true;
   pausedTick = tick;
@@ -4287,6 +4305,7 @@ function finishPlayback() {
   clearCountInSources();
   flushPracticeSession(0);
   playState = null;
+  clearAutoCollapse();
   practiceTimer.setPlaying(false);
   paused = false;
   pausedTick = 0;
@@ -4438,6 +4457,7 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
     }
   } catch (err) {
     playState = null;
+    clearAutoCollapse();
     practiceTimer.setPlaying(false);
     playBtn.textContent = '播放';
     setStatus(`无法启动播放：${err.message}`);
