@@ -193,11 +193,13 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-18 更新：v0.3.12 已发布，宽屏容器适配 + P4 引擎宽度根治已随 dev 收口，待独立 dev 包真机验收；练习计划板块规划 0.4.0 全量、暂缓。dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
+### 阶段批次与排期（2026-12-18 更新：v0.3.12 已发布，宽屏容器适配 + P4 引擎宽度根治 + 三轮真机补丁已随 dev 收口并经本人真机验收；练习计划板块规划 0.4.0 全量、暂缓。dev 批次动代码前先写 CURRENT_TASK 任务书、每批独立真机验收）
 
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11、v0.3.12 两次实战（建 draft / 上传 / 打 tag / publish 全流程，写请求 JSON Content-Type 修复已随 dev 累积并经实战验证；v0.3.12 上传首次遇 ECONNRESET 瞬断，幂等续跑成功、远端 digest 与本地一致）；`--apply` 按需再评估。不碰 App / 不发版 / 无真机；规划与实战复盘见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
 * **练习计划板块（0.4.0 候选，暂缓；C 全量）**：当日练习编排 + 逐项计时记录 + 小结回写 + 板块归类；0.3.x 先清显示层债，0.4.0 集中攻。任务书 [docs/plan/任务书-练习计划-v3.md](docs/plan/任务书-练习计划-v3.md)（本地不入库）。**开工前置**：开 0.4.0 前先按当时基线刷新 v3 事实再动工。
+
+* **横屏双轨适配残留（暂缓，未立项）**：宽屏容器适配与 P4 宽度根治已消化「谱面过挤 / 列距不均 / 连音线消失 / 悬浮条占流」；残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.0 立项时再评估。已决策**不做**：fit-height 等比把整对缩塞进可视高（改横屏引导竖屏提示）、双轨左右分栏（远期可选，本轮不做）。规划原件与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
 
 用户自测项（不进助手任务队列）：
 
