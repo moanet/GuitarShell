@@ -22,10 +22,12 @@ test('两个面板都是 aria-modal 的底部 sheet', () => {
   assert.match(template, /class="app-mask" id="pair-mask" hidden/);
   assert.match(template, /id="more-panel" hidden role="dialog" aria-modal="true" aria-labelledby="more-title" tabindex="-1"/);
   assert.match(template, /id="pair-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title" tabindex="-1"/);
-  for (const part of ['sheet-grabber', 'sheet-head', 'sheet-body', 'sheet-foot', 'sheet-done']) {
+  for (const part of ['sheet-grabber', 'sheet-head', 'sheet-body']) {
     const count = (template.match(new RegExp(`class="${part}"`, 'g')) || []).length;
     assert.ok(count >= 2, `sheet 结构 ${part} 应两处都有，实际 ${count}`);
   }
+  // 音轨面板按定稿去底部完成键，sheet-foot / sheet-done 仅「更多」面板保留
+  assert.match(template, /<button class="sheet-done" id="more-close"/);
 });
 
 test('sheet 走统一外观：居中 400、顶部圆角 18、遮罩 68% + 模糊', () => {

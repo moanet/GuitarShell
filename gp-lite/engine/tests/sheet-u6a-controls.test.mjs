@@ -140,8 +140,7 @@ test('1d-b：双轨音量/音色归 A/B 弹窗，每轨绝对音量默认 75，A
   assert.match(template, /const PAIR_VOLUME_SCHEMA = 2;/);
   assert.match(template, /Number\(record\.gpMeta\?\.pairVolSchema\) >= PAIR_VOLUME_SCHEMA\s*\? normalizePairVolume\(record\.gpMeta\?\.pairVolume\)\s*: \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\]/);
   assert.match(template, /pairVolSchema: PAIR_VOLUME_SCHEMA,/);
-  // 弹窗文案改为绝对音量口径，旧「相对总音量」文案移除；每轨独立音色宿主保留
-  assert.match(template, /每轨音量为该轨绝对音量/);
+  // 旧「相对总音量」文案移除；每轨独立音色宿主保留（长说明按产品化口径不进正式界面）
   assert.ok(!/轨音量相对「更多」里的总音量/.test(template), '旧相对音量文案应移除');
   assert.match(template, /data-pair-choice="\$\{index\}"/);
 });

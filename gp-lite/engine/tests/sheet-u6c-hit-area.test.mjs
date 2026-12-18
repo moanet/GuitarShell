@@ -27,5 +27,5 @@ test('pick-btn 自带定位，热区止于自身 44 高', () => {
 
 test('双轨音色行不再用 label 包按钮，避免整行点击转发', () => {
   assert.equal(/<label class="pair-mix-row">\s*<span>音色<\/span>/.test(template), false, '音色行仍用 label');
-  assert.match(template, /<div class="pair-mix-row">\s*\n\s*<span>音色<\/span>\s*\n\s*<div class="choice choice-pair"/);
+  assert.match(template, /<div class="choice choice-pair tr-voice" data-pair-choice="\$\{index\}"/);
 });

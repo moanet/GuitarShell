@@ -287,6 +287,7 @@
   body.transport-collapsed #transport .seg,
   body.transport-collapsed #transport .pick,
   body.transport-collapsed #transport .control,
+  body.transport-collapsed #transport .track-entry,
   body.transport-collapsed #transport .tool-break { display: none !important; }
   /* P1.1：折叠态只留播放控制——状态文字（就绪 / 只读 / 进度等）与整行 #meta（拍速 / 拍号 / 调性 /
      小节数 / 轨道数）一律收起，点 ⌄ 展开后才显示；进度时间在展开面板可见。 */
@@ -606,6 +607,50 @@
     font-size: 10px;
     line-height: 1.6;
   }
+  /* ===== 音轨面板轨行（B3 定稿：勾 → 名字 → 音色 → M · S，音量占剩余空间） ===== */
+  .track-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 4px; }
+  .track-row {
+    background: var(--surface-deep);
+    border: 1px solid var(--line-soft);
+    border-radius: 12px;
+    padding: 8px 11px;
+    min-width: 0;
+  }
+  .tr-line { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .tr-check { display: inline-flex; align-items: center; cursor: pointer; flex: none; }
+  .tr-check input { position: absolute; opacity: 0; width: 0; height: 0; }
+  .tr-check .tr-box {
+    width: 19px; height: 19px; border-radius: 8px;
+    border: 1.6px solid var(--line-strong);
+    background: var(--surface-sunken);
+    position: relative; transition: all .12s;
+  }
+  .tr-check input:checked + .tr-box { background: var(--accent); border-color: var(--accent); }
+  .tr-check input:checked + .tr-box::after {
+    content: ""; position: absolute; left: 5.5px; top: 1.5px; width: 4.5px; height: 9px;
+    border: solid var(--on-accent); border-width: 0 2.2px 2.2px 0; transform: rotate(45deg);
+  }
+  .tr-name { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 0 0 104px; }
+  .tr-badge {
+    font-size: 11px; font-weight: 800; color: var(--accent-text);
+    background: var(--accent-soft); border-radius: 8px; padding: 1px 6px; flex: none;
+  }
+  .tr-title { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tr-voice { flex: none; }
+  .tr-ms { display: inline-flex; gap: 4px; flex: none; margin-left: auto; }
+  .ms-btn {
+    appearance: none; cursor: pointer; min-width: 36px; border-radius: 8px; padding: 4px 8px;
+    font-size: 12px; font-weight: 800; border: 1px solid var(--line-strong);
+    background: var(--surface-sunken); color: var(--txt-soft);
+  }
+  .ms-btn.m.is-active { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+  .ms-btn.s.is-active { background: transparent; border-color: var(--accent); color: var(--accent-text); }
+  .tr-volrow { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; margin-top: 6px; }
+  .tr-volrow input[type="range"] { flex: 1 1 auto; min-width: 48px; height: 22px; cursor: pointer; }
+  .tr-volrow output {
+    font-size: 11px; color: var(--txt-soft); width: 38px; text-align: right;
+    flex: none; font-variant-numeric: tabular-nums;
+  }
   button {
     font: inherit;
     -webkit-tap-highlight-color: transparent;
@@ -647,6 +692,11 @@
     cursor: pointer;
   }
   .ghost-btn:active { background: var(--surface-hover); }
+  .track-entry {
+    color: var(--accent-text);
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
   .ghost-btn::after {
     content: '';
     position: absolute;
@@ -1250,6 +1300,9 @@
     body.is-paused .status { flex: 1 1 80px; }
     .more-panel,
     .pair-panel { width: min(92vw, 400px); }
+    .tr-line { flex-wrap: wrap; row-gap: 6px; }
+    .tr-name { flex: 0 0 66px; }
+    .tr-volrow { flex: 1 1 100%; }
   }
   /* 竖屏折叠态单行：状态文字可收缩省略，给末尾展开钮留位。
      窄屏 .status 默认 flex:1 0 100%（shrink:0），折叠态 nowrap 时会把 #transport-toggle 挤出视口
@@ -1357,6 +1410,7 @@
     }
     /* 折叠态保留节拍器（其余 .check 仍按全局折叠规则隐藏）；停止 / 倍速控件显示 */
     body.transport-collapsed #transport label.metronome-check { display: inline-flex !important; }
+    body.transport-collapsed #transport .track-entry { display: inline-flex !important; }
     #stop { display: inline-flex; align-items: center; }
     .float-speed { display: inline-flex; position: relative; align-items: center; flex: none; }
     /* 展开态也显示收起开关（全局默认仅折叠态显示），箭头随状态翻转 */
@@ -1419,8 +1473,6 @@
   </header>
 
   <div class="meta" id="meta">
-    <div class="choice choice-track" id="track-choice" aria-label="选择音轨" hidden></div>
-    <button class="meta-chip pair-mix-chip" id="pair-mix" type="button" aria-label="双轨控制" aria-controls="pair-panel" aria-expanded="false" hidden>A/B 轨</button>
     <div class="meta-chip meta-bpm" id="meta-bpm" role="group" aria-label="练习速度">
       <span id="meta-bpm-text">84 BPM</span>
       <button class="meta-bpm-btn" id="meta-bpm-down" type="button" aria-label="降低 BPM" title="降低 1 BPM">−</button>
@@ -1431,6 +1483,7 @@
   </div>
 
   <div class="toolbar" id="transport">
+    <button class="ghost-btn track-entry" id="track-entry" type="button" aria-label="音轨" aria-controls="pair-panel" aria-expanded="false">音轨</button>
     <button class="play-btn" id="play" type="button">播放</button>
     <button class="ghost-btn stop-btn" id="stop" type="button" aria-label="停止并回到起点" title="停止并回到起点">停止</button>
     <button class="ghost-btn restart-btn" id="restart" type="button" aria-label="从头播放" title="回到起点播放" hidden>从头</button>
@@ -1538,18 +1591,13 @@
 
 <div class="page-toast" id="page-toast" role="status" aria-live="polite"></div>
 <div class="app-mask" id="pair-mask" hidden></div>
-<div class="pair-panel" id="pair-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title" tabindex="-1">
+<div class="pair-panel track-panel" id="pair-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title" tabindex="-1">
   <div class="sheet-grabber" aria-hidden="true"></div>
   <div class="sheet-head">
-    <strong id="pair-title">双轨控制</strong>
-    <span class="sheet-sub">A 上 · B 下 · 共享播放线</span>
+    <strong id="pair-title">音轨</strong>
   </div>
   <div class="sheet-body">
-  <div class="pair-mix-list" id="pair-mix-list"></div>
-  <p class="pair-panel-hint">S 优先于 M；两轨都 S 时同时发声。每轨音量为该轨绝对音量（0–100，默认 75%），音色切换会暂停并保留播放位置。</p>
-  </div>
-  <div class="sheet-foot">
-    <button class="sheet-done" id="pair-panel-close" type="button">完成</button>
+  <div class="track-list" id="pair-mix-list"></div>
   </div>
 </div>
 
@@ -1891,9 +1939,9 @@ const morePanel = $('more-panel');
 const moreMask = $('more-mask');
 const moreCloseBtn = $('more-close');
 const pairMixBtn = $('pair-mix');
+const trackEntry = $('track-entry');
 const pairPanel = $('pair-panel');
 const pairMask = $('pair-mask');
-const pairPanelCloseBtn = $('pair-panel-close');
 const pairMixList = $('pair-mix-list');
 const transportEl = $('transport');
 const transportToggle = $('transport-toggle');
@@ -2166,11 +2214,13 @@ if (pairPanel) enableSheetDrag(pairPanel, pairMask, () => setPairPanelOpen(false
 pairMixBtn?.addEventListener('click', (event) => {
   event.stopPropagation();
   if (!isMultiTrackScore()) return;
-  // 混音台的 M/S、每轨音量/音色只在同屏视图生效；单轨视图先切到同屏再打开。
   if (!isPairView()) setViewMode('pair');
   setPairPanelOpen(!pairEntry);
 });
-pairPanelCloseBtn?.addEventListener('click', () => setPairPanelOpen(false));
+trackEntry?.addEventListener('click', (event) => {
+  event.stopPropagation();
+  setPairPanelOpen(!pairEntry);
+});
 pairMixList?.addEventListener('click', (event) => {
   const control = event.target.closest?.('[data-pair-mix]');
   if (!control) return;
@@ -2186,6 +2236,8 @@ pairMixList?.addEventListener('input', (event) => {
   setPairVolume(Number(input.dataset.pairTrack), input.value, { save: false });
 });
 pairMixList?.addEventListener('change', (event) => {
+  const check = event.target.closest?.('[data-track-check]');
+  if (check) { toggleTrackVisible(Number(check.dataset.trackCheck)); return; }
   const control = event.target.closest?.('[data-pair-mix]');
   if (!control) return;
   const action = control.dataset.pairMix;
@@ -4727,51 +4779,38 @@ function toneVoiceOptionText(voice) {
   return `${voice.short} · ${voice.name}${voice.id === DEFAULT_TONE_VOICE ? '（默认）' : ''}`;
 }
 
-function pairPanelTrackMeta(row, track) {
-  const tuning = row?.tuning || tuningDisplayName(track?.tuning?.strings, track?.tuning?.name);
-  const capo = row?.capoLabel || (Number(track?.capo) ? `Capo ${Number(track.capo)} 品` : '无变调夹');
-  const measures = track?.measures?.length || 0;
-  return [tuning, capo, `${measures} 小节`].filter(Boolean).join(' · ');
-}
-
 function renderPairPanel() {
   if (!pairMixList) return;
-  const pair = isPairView();
-  if (!pair) {
-    pairMixList.innerHTML = '';
-    return;
-  }
   const tracks = currentTab?.fullScore?.tracks || [];
+  const visible = currentTab?.visibleTracks || visibleTracks;
   const rows = currentTab?.layout?.pairHeader?.rows || [];
-  pairMixList.innerHTML = [0, 1].map((index) => {
+  pairMixList.innerHTML = tracks.slice(0, 2).map((track, index) => {
     const row = rows.find((item) => Number(item.trackIndex) === index) || rows[index];
-    const track = tracks[index];
     const name = row?.name || track?.name || `轨 ${index + 1}`;
     const lane = index === 1 ? 'B' : 'A';
+    const checked = Boolean(visible[index]);
     const mute = Boolean(pairMute[index]);
     const solo = Boolean(pairSolo[index]);
     const volume = pairVolume[index];
-    const voice = pairVoice[index] || currentVoice;
-    return `<div class="pair-mix-card" data-pair-mix-card="${index}">
-      <div class="pair-mix-top">
-        <span class="pair-mix-badge">${lane} 轨</span>
-        <div class="pair-mix-title">
-          <strong>${escapeHtml(name)}</strong>
-          <span class="pair-mix-meta">${escapeHtml(pairPanelTrackMeta(row, track))}</span>
+    return `<div class="track-row" data-track-card="${index}">
+      <div class="tr-line">
+        <label class="tr-check">
+          <input type="checkbox" data-track-check="${index}" ${checked ? 'checked' : ''} aria-label="${lane} 轨显示">
+          <span class="tr-box" aria-hidden="true"></span>
+        </label>
+        <div class="tr-name">
+          <span class="tr-badge">${lane}</span>
+          <span class="tr-title" title="${escapeHtml(name)}">${escapeHtml(name)}</span>
+        </div>
+        <div class="choice choice-pair tr-voice" data-pair-choice="${index}" aria-label="${lane} 轨音色"></div>
+        <div class="tr-ms">
+          <button type="button" class="ms-btn m${mute ? ' is-active' : ''}" data-pair-mix="mute" data-pair-track="${index}" aria-pressed="${mute}">M</button>
+          <button type="button" class="ms-btn s${solo ? ' is-active' : ''}" data-pair-mix="solo" data-pair-track="${index}" aria-pressed="${solo}">S</button>
         </div>
       </div>
-      <div class="pair-mix-actions">
-        <button type="button" class="pair-mix-action${mute ? ' is-active' : ''}" data-pair-mix="mute" data-pair-track="${index}" aria-pressed="${mute}">M 静音</button>
-        <button type="button" class="pair-mix-action${solo ? ' is-active' : ''}" data-pair-mix="solo" data-pair-track="${index}" aria-pressed="${solo}">S 独奏</button>
-      </div>
-      <label class="pair-mix-row">
-        <span>音量</span>
+      <div class="tr-volrow">
         <input type="range" min="0" max="100" step="1" value="${volume}" data-pair-mix="volume" data-pair-track="${index}" aria-label="${lane} 轨音量">
         <output data-pair-volume-value="${index}">${volume}%</output>
-      </label>
-      <div class="pair-mix-row">
-        <span>音色</span>
-        <div class="choice choice-pair" data-pair-choice="${index}" aria-label="${lane} 轨音色"></div>
       </div>
     </div>`;
   }).join('');
@@ -4787,6 +4826,31 @@ function renderPairPanel() {
     choice?.addEventListener('change', () => setPairVoice(lane, choice.value));
   });
   paintAllRanges();
+}
+
+// 勾选切换谱面可见轨；至少保留一轨（D4：全 false 阻止并提示）。
+function toggleTrackVisible(index) {
+  const tracks = currentTab?.fullScore?.tracks || [];
+  if (!tracks[index]) return;
+  const next = [...(currentTab?.visibleTracks || visibleTracks)];
+  next[index] = !next[index];
+  if (!next.some(Boolean)) {
+    showPageToast('至少保留一轨显示');
+    renderPairPanel();
+    return;
+  }
+  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
+  const wasRunning = Boolean(playState);
+  if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
+    resetSpeed: false,
+    restore: false,
+    useScoreCapo: true,
+    visible: next
+  });
+  if (tick > 0) updatePlayhead(tick);
+  persistGpMeta({ visibleTracks: [...next] });
+  renderPairPanel();
 }
 
 function isPairView() {
@@ -4811,33 +4875,25 @@ function syncPairPanel() {
   const pair = isPairView();
   const multi = isMultiTrackScore();
   if (metaEl) metaEl.classList.toggle('is-pair', pair);
-  // A/B 入口在双轨谱常驻（单轨谱隐藏）；同屏时「更多」的全局音量 / 音色归 A/B 弹窗，单轨视图保留。
   if (pairMixBtn) pairMixBtn.hidden = !multi;
   if (volumeSection) volumeSection.hidden = pair;
   if (voiceSection) voiceSection.hidden = pair;
-  if (!pair) {
-    if (pairEntry) closeOverlay(pairEntry);
-    if (pairMixBtn) pairMixBtn.setAttribute('aria-expanded', 'false');
-    if (pairMixList) pairMixList.innerHTML = '';
-    return;
-  }
   if (pairEntry) renderPairPanel();
 }
 
 function setPairPanelOpen(open) {
-  const pair = isPairView();
-  const next = Boolean(open) && pair;
-  if (!pairPanel || !pairMixBtn) return;
+  const next = Boolean(open);
+  if (!pairPanel) return;
   if (next) {
     setMoreOpen(false);
     if (!pairEntry) {
       pairEntry = openOverlay({
         panel: pairPanel,
         mask: pairMask,
-        trigger: pairMixBtn,
-        onClose: () => { pairEntry = null; pairMixBtn.setAttribute('aria-expanded', 'false'); }
+        trigger: trackEntry,
+        onClose: () => { pairEntry = null; trackEntry?.setAttribute('aria-expanded', 'false'); }
       });
-      pairMixBtn.setAttribute('aria-expanded', 'true');
+      trackEntry?.setAttribute('aria-expanded', 'true');
     }
     renderPairPanel();
   } else if (pairEntry) {

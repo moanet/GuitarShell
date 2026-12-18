@@ -6,7 +6,7 @@ const template = readFileSync(new URL('../pages/player.template.html', import.me
 
 test('页面不再有 select，全部换成自绘选择宿主', () => {
   assert.equal(/<select\s+(id|class)=/.test(template), false, '仍有原生 select');
-  for (const id of ['track', 'capo', 'voice', 'loop-start', 'loop-end']) {
+  for (const id of ['capo', 'voice', 'loop-start', 'loop-end']) {
     assert.match(template, new RegExp(`id="${id}-choice"`), `${id} 缺自绘宿主`);
   }
   assert.match(template, /data-pair-choice="\$\{index\}"/, '双轨音色缺自绘宿主');

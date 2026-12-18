@@ -43,7 +43,6 @@ test('次级按钮有外扩命中区，面板完成键本身即 46 高', () => {
   // U5：面板关闭键改成底部整宽主按钮，不再靠 ::after 补命中区
   assert.match(template, /\.sheet-done \{[\s\S]*?min-height: 46px/);
   assert.match(template, /<button class="sheet-done" id="more-close"/);
-  assert.match(template, /<button class="sheet-done" id="pair-panel-close"/);
 });
 
 test('信息条 chip 与 BPM 步进键外扩，步进键视觉放大到 26', () => {
