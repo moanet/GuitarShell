@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.11-dev-track-mixer
 
-- **状态**：**进行中**（2026-12-18 立项）。B 组「音轨控制 + 双轨显示重构」：把「看哪几轨（显示）」与「听哪几轨 / 怎么听（M/S / 音量 / 音色）」统一进一个音轨面板，并用 `visibleTracks` 显示模型取代旧 `viewMode`+`trackSelect`，实现显示与发声解耦（看 A 听 B / AB）。**B0 已随 0.3.11 真机验收收口；B1 lab 原型已定稿**（三视口形态 / 行密度 / 勾选位 / M-S 配色 / 音色口径经用户拍板，定稿前未动产品代码），当前进入 **B2 模型 / 引擎**。B5.1 横屏引导提示复用现成组件、**不进 lab**；B5.2 竖屏观感随 B4 真机回归。
+- **状态**：**进行中**（2026-12-18 立项）。B 组「音轨控制 + 双轨显示重构」：把「看哪几轨（显示）」与「听哪几轨 / 怎么听（M/S / 音量 / 音色）」统一进一个音轨面板，并用 `visibleTracks` 显示模型取代旧 `viewMode`+`trackSelect`，实现显示与发声解耦（看 A 听 B / AB）。**B0 已随 0.3.11 真机验收收口；B1 lab 原型已定稿**（三视口形态 / 行密度 / 勾选位 / M-S 配色 / 音色口径经用户拍板，定稿前未动产品代码），**B2 模型 / 引擎接线已完成**，当前进入 **B3 UI 迁移**。B5.1 横屏引导提示复用现成组件、**不进 lab**；B5.2 竖屏观感随 B4 真机回归。
 - **基线**：起始稳定版 `0.3.11` / `versionCode 162`（2026-12-17 已发布，tag `v0.3.11`；Release ID `486638415` / asset `896653536`，APK 哈希见 TASK.md 基线表与 CHANGELOG）；立项时 dev HEAD `7abff6f`（工作区干净）。**目标版本不预占**：首个稳定快照候选 `0.3.12`（末位 +1），进 `0.4.x` 需用户单独决定，构建前按 [VERSIONING.md](docs/Standard/VERSIONING.md) 锁定；未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md](docs/archive/0.3.X/CURRENT_TASK-0.3.10-dev-player-landscape.md)（阶段四播放页大专项，P0/P1/P1.1/P1.2/P3 已随 0.3.11 发布；其 P2 双轨 fit-height 已并入本档 B5、P4 宽度根治独立暂缓）。
 - **依据**：[TASK.md](TASK.md) §4、[docs/plan/track-mixer-plan.md](docs/plan/track-mixer-plan.md)（本地 ignored，完整 D1–D11 决策 / B0–B5 分期 / 代码落点 / 验收）、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)。
@@ -23,7 +23,7 @@
 | --- | --- | --- | --- | --- | --- |
 | B0 | 前置 chrome 小修（P1.1/P1.2） | P1 | 播放半透明、⌄ 纯图标、停止 / 从头按钮化、折叠隐藏状态与 meta、跟随居中 | 已随 0.3.11 真机验收（dev 包 `20261217-2308-fe8543a`，产品提交 `8bffb5e` 等） | 已完成（随 `0.3.11`） |
 | B1 | lab 音轨面板原型 | P0 | 横屏 / 窄屏入口固定悬浮栏播放前、面板居中 popover；竖屏入口在展开控件区、面板底部 sheet；A/B 行勾选/M/S/音色/音量；三态联动 + 看 A 听 B 状态示意；截图定形态 / 勾选位 / M-S 配色 / 滑条密度 | 16 视口场景 + D4 断言全 PASS、无溢出；用户拍板面板形态与控件密度；B5.1 提示不进原型 | 已完成（`2044e6f`，lab 定稿） |
-| B2 | 模型 / 引擎 | P0 | `visibleTracks` + gpMeta 迁移 + 渲染过滤 + 显示/发声解耦 + 音量曲线统一 + 单测 | 新增迁移 / 解耦 / 音量 / M-S / 三态测试全绿；`npm test` 全绿、`npm run check` 通过；看 A 听 B 有测试覆盖 | 待启动（依赖 B1 口径） |
+| B2 | 模型 / 引擎 | P0 | `visibleTracks` + gpMeta 迁移 + 渲染过滤 + 显示/发声解耦 + 音量曲线统一 + 单测 | 迁移 / 解耦 / 音量 / M-S / 三态测试全绿；`npm test` 全绿、`npm run check` 通过；看 A 听 B 有测试覆盖 | 已完成（`4c25da7`，模型/引擎接线） |
 | B3 | UI 迁移 | P0 | 横屏上拉面板 + 竖屏 sheet 入口 + 旧 `#pair-mix`/`trackSelect`/更多音色音量清理 + 主题 / 安全区 + B5.1 提示落地 | 三视口深浅主题面板可用、旧入口与死 CSS 无残留（check 基线）；竖屏折叠条 `#transport-toggle` 不溢出；B5.1 横屏勾 AB 出顶部非阻断提示、不压悬浮条 | 待启动 |
 | B4 | 验收 + dev 包真机 | P0 | CDP 三视口（838×358 / 393×873 / 360）× 深浅 + 全量测试 + dev 包交本人真机 | CDP 断言全过、`test`/`check` 绿；用户本人真机验收面板 / 看 A 听 B / 响度 / B5.1 提示 / B5.2 竖屏双轨；助手 ADB 不算 | 待启动 |
 | B5 | 双轨显示（原 P2） | P1 | B5.1 横屏引导竖屏提示（复用现成组件，随 B3 落地、B4 真机微调）；B5.2 竖屏观感回归 + 不缩放紧凑微调 | B5.1 提示但不拦、横屏仍可滚动看双轨、转竖屏完整呈现、横屏单轨不弹；B5.2 竖屏 A+B 上下对照 / 折行 / 滚动 / 跟随居中正常，微调前后对比截图 | 待启动（B5.1 可与 B1–B4 并行；B5.2 依赖 B2） |
@@ -45,6 +45,12 @@
 - 产品化去除：调弦信息、行内长说明、顶部显示 / 发声状态条、面板副标题、底部「完成」按钮；面板收起靠点遮罩 / 谱面区或再点入口。
 - 异常：① 音色下拉初版内嵌行内被 panel 滚动裁剪，改为 panel 层独立浮层、按按钮坐标自适应上下展开、切方向自动关闭；② 横屏展开态「暂停」按钮被压竖排，根因按钮缺 `nowrap` / `flex:none`，已对播放 / 停止 / 入口按钮统一补齐（探针实测 68×36 单行）；③ 竖屏切方向残留打开的音色菜单被误判为关闭，已在 `applyOrient` 开头补 `closeVoiceMenus()`。
 - 落点：`lab/track-mixer-board/`（`index.html` / `board.mjs` / `shot.mjs` / `m18-dual.gp` / `shots/`）；自检 `node lab/track-mixer-board/shot.mjs`（前置 8123 静态服务 + 9422 headless CDP）。
+
+### B2 模型 / 引擎（`4c25da7`，模型/引擎接线）
+- 关键断言：`track-model.js` 纯函数 5 组（音量钳位 / 曲线 0→0、50→1、75→2.25、100→4 / 可见轨归一 / 旧模型 pair→全可见、single+idx→单选 / M-S 调度 S 优先 M、两 S 同播）；模板 1d-c 断言覆盖状态声明、落库 `visibleTracks`、新旧记录迁移、按 `visibleIndexes` 布局；`npm test` 261 文件级全绿、`npm run check` 通过（47 JS、硬编码色值 0、基线重复 0）。
+- 接线：`visibleTracks:boolean[]` 作谱面显示唯一来源，`applyTabScore` 按可见轨集合定单/双轨布局并挂 `visibleTracks/visibleIndexes`；gpMeta 落库副本，新记录读 `visibleTracks`、旧记录由 `viewMode/trackIndex` 迁移；发声基线按当前视图分轨（双轨全轨、单轨当前轨），M/S 过滤走 `isTrackAudible`，与谱面勾选解耦；音量曲线统一到 `trackGainForVolume`，`clampPairVolume` 委托 `clampTrackVolume`。
+- 异常：① 发声基线初版误设全轨，单轨视图会让非可见轨一并发声，改回按视图分轨基线；② 旧音量断言绑定 `clampPairVolume` 内联实现与 `noteVolumeGain` 直引，随统一曲线改为委托断言；③ 旧 UI 入口（`trackSelect` / `#pair-mix` / 更多音色音量区）过渡保留，B3 清理；单轨视图 M/S 门槛待 B3 新面板落地再放开。
+- 遗留：两套音量总线分流合并与默认 75 响度标定留 D6 / B3，真机 A/B 试听留 B4；新谱双轨默认可见集合现状只留 A（任务书写 `[T,T]`），默认行为待 B3 面板落地定。
 
 ## 已定口径
 
