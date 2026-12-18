@@ -216,9 +216,9 @@ test('双轨跟随按整段居中，B 行底部不会被顶出视口', () => {
     ]
   };
   const span = spanForSystem(pairLayout, pairLayout.systems[0]);
-  // 末行：整段谱表底贴视口底（bottom=1410，1410-600=810），不再居中。
+  // 末行滚到内容上限（5000-600=4400），无可再上拖余量。
   const target = followScrollTopForSpan(pairLayout, span, 0, 600);
-  assert.equal(target, 810);
+  assert.equal(target, 4400);
   const state = spanViewportState(span, target, 600);
   assert.ok(state.bottom <= target + 600, 'B 行底必须在视口内');
   assert.equal(followScrollTopForSpan(pairLayout, span, target, 600), null);
@@ -238,11 +238,11 @@ test('双轨非末段仍按整段居中，只有末段改底对齐', () => {
   // 中间段居中：span 100..510，h=410，center=300 → 100-(300-205)=5
   assert.equal(followScrollTopForSpan(layout, mid, 0, 600), 5);
   const tail = spanForSystem(layout, layout.systems[2]);
-  // 末段底对齐：bottom=720，720-600=120
-  assert.equal(followScrollTopForSpan(layout, tail, 0, 600), 120);
+  // 末段滚到上限：6000-600=5400
+  assert.equal(followScrollTopForSpan(layout, tail, 0, 600), 5400);
 });
 
-test('横屏末行扣悬浮条预留：谱表底贴可视区底，不压进预留', () => {
+test('横屏末行滚到内容上限，无可再上拖余量', () => {
   const layout = {
     pair: true,
     height: 3000,
@@ -253,10 +253,10 @@ test('横屏末行扣悬浮条预留：谱表底贴可视区底，不压进预�
     ]
   };
   const tail = spanForSystem(layout, layout.systems[2]);
-  // 横屏视口 306，悬浮条预留 54，可视底 252；末行 bottom=2950 → 2950-252=2698。
+  // 横屏视口 306、悬浮条预留 54、可视底 252；末行滚到上限 3000-252=2748。
   const target = followScrollTopForSpan(layout, tail, 0, 306, 153, 'visual', 252);
-  assert.equal(target, 2698);
-  assert.equal(2950 - target, 252, '谱表底贴可视区底，距悬浮条上沿 0');
+  assert.equal(target, 2748);
+  assert.equal(target, 3000 - 252, '末行对齐内容最大滚动位');
 });
 
 test('单轨跟随稳健：首行与谱尾被滚动边界夹住，不出现反复回弹', () => {

@@ -8326,11 +8326,11 @@ function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY
   const lastSystem = systems[systems.length - 1];
   const isLast = Boolean(lastSystem && span.systems.includes(lastSystem));
 
-  const target = isLast
-    ? aBottom - bottom
-    : aTop - Math.max(0, center - anchorHeight / 2);
-  // 夹取上限按可视高（扣掉悬浮条预留）：末行才能滚到可视底对齐位，不被压进预留区。
   const maxScroll = Math.max(0, Number(layout?.height) || 0) - bottom;
+  // 末行滚到内容上限（到底），无可再上拖余量；中间行居中。
+  const target = isLast
+    ? maxScroll
+    : aTop - Math.max(0, center - anchorHeight / 2);
   const clamped = Math.min(maxScroll, Math.max(0, target));
   const current = Math.max(0, Number(scrollTop) || 0);
   return Math.abs(clamped - current) < 1 ? null : clamped;
@@ -16462,21 +16462,21 @@ function followSpanTarget(system) {
   if (!currentTab || !system) return null;
   const span = spanForSystem(currentTab.layout, system);
   if (!span) return null;
-  // P1.2：横屏矮视口顶部有标题栏，stage 容器中心比整个屏幕中心偏下约半个顶栏；真机反馈当前行
-  // 仍偏下，故横屏把行中心目标改为「屏幕中心在 stage 坐标系的位置」，并对齐六线谱视觉行中心
-  // （system 预留盒含和弦/技术行等空层，盒中心比实际谱表偏上约 40px），让当前谱表真正落在屏幕正中。
-  // 竖屏保持「容器中心 + 预留盒」（P1.1 真机已认可），不传 centerY/anchor。
+  // 末行：直接对齐 DOM 最大滚动位（滚到底），CSS padding-bottom 已留悬浮条预留，
+  // 谱面无可再上拖的余量；中间行仍按居中口径。
+  const systems = currentTab.layout.systems || [];
+  const last = systems[systems.length - 1];
+  const isLast = Boolean(last && span.systems.includes(last));
+  if (isLast) {
+    return Math.max(0, stage.scrollHeight - stage.clientHeight);
+  }
   let centerY;
   let anchor;
-  let viewBottom = stage.clientHeight;
   if (isCompactLandscape()) {
     centerY = window.innerHeight / 2 - stage.getBoundingClientRect().top;
     anchor = 'visual';
-    // 横屏底部悬浮条预留了 padding-bottom；末行谱表底贴可视区底（悬浮条上沿），不压进预留区。
-    const padBottom = parseFloat(getComputedStyle(stage).paddingBottom) || 0;
-    viewBottom = stage.clientHeight - padBottom;
   }
-  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight, centerY, anchor, viewBottom);
+  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight, centerY, anchor);
 }
 
 function updateFollow(pos) {

@@ -7147,11 +7147,11 @@ function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY
   const lastSystem = systems[systems.length - 1];
   const isLast = Boolean(lastSystem && span.systems.includes(lastSystem));
 
-  const target = isLast
-    ? aBottom - bottom
-    : aTop - Math.max(0, center - anchorHeight / 2);
-  // 夹取上限按可视高（扣掉悬浮条预留）：末行才能滚到可视底对齐位，不被压进预留区。
   const maxScroll = Math.max(0, Number(layout?.height) || 0) - bottom;
+  // 末行滚到内容上限（到底），无可再上拖余量；中间行居中。
+  const target = isLast
+    ? maxScroll
+    : aTop - Math.max(0, center - anchorHeight / 2);
   const clamped = Math.min(maxScroll, Math.max(0, target));
   const current = Math.max(0, Number(scrollTop) || 0);
   return Math.abs(clamped - current) < 1 ? null : clamped;
