@@ -40,6 +40,7 @@ const TOKENS = [
 const ORDER = [
   'normalize.js',
   'model.js',
+  'track-model.js',
   'parser.js',
   'play-plan.js',
   'tuning.js',
