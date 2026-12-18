@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.3.12-dev-p4-width
 
-- **状态**：待启动。P4 谱面宽度根治（引擎内部估宽 + 装箱分行 + rest 动态选带）；**P4-1 先量化复现与问题定位，方案冻结后再进改动**，本档先落任务骨架与落点。本批次为引擎排版专项，未出 dev APK、未碰 main/tag/Release。`0.3.12` 为当前已发布稳定版（2026-12-18，versionCode `163`）。
+- **状态**：P4-1…P4-5 引擎改造与本地回归已收口，待独立 dev 包本人真机验收；本批次为引擎排版专项，未出 dev APK、未碰 main/tag/Release。`0.3.12` 为当前已发布稳定版（2026-12-18，versionCode `163`）。
 - **基线**：`0.3.12` / `versionCode 163`（2026-12-18 已发布，tag `v0.3.12`；Release 证据见 TASK.md 基线表与 CHANGELOG）；dev 累积默认末位 +1 为 `0.3.13`，不预占版本号，进 `0.4.x` 需单独决定；构建前按 VERSIONING.md 锁定，未获本人真机验收 + 当轮明确「发布」前不碰正式版本号 / `main` / tag / Release。
 - **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.12-dev-wide-container.md](docs/archive/0.3.X/CURRENT_TASK-0.3.12-dev-wide-container.md)（宽屏容器适配：外层容器限宽居中 + 标题栏口径对齐，已随 dev 提交 `7bc6944`，本地归档，`docs/` 不入库）。
 - **依据**：[TASK.md](TASK.md) §4 / §5、[docs/plan/score-width-plan.md](docs/plan/score-width-plan.md)（本地 ignored）、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/VERSIONING.md](docs/Standard/VERSIONING.md)。
@@ -17,7 +17,7 @@
 | P4-2 | 真实列宽估宽 | P0 | `naturalWidthOf` 按音符 / 品数字位数 / 装饰音 / 箭头 / rest / 歌词 / 和弦图真实占用累加，替代列数 × 固定 pitch | 各类型符号估宽与实际绘制宽度偏差在阈值内；疏 / 密小节不再整体偏密 | 已完成（`c001f23`） |
 | P4-3 | 装箱分行重写 | P0 | `packedLinePlans` 按真实宽度定每行小节数；横屏密集小节一行 3–4 而非硬塞 5 | 横屏密排 box 明显放宽、不再拥挤；行宽利用合理，无多余换行 / 孤行 | 已完成（`597ea5f`） |
 | P4-4 | rest 动态垂直选带 | P1 | rest 按附近窗口各弦音符选最空弦间，替代固定上移 B/G 弦间 | rest 不与附近音符贴叠；横 / 竖屏 rest 落位合理 | 已完成（`71a7ddd`） |
-| P4-5 | 多谱回归 + 门禁 | P0 | 疏 / 密 / 双轨 / 横屏多谱回归，三视口 × 深浅主题，`npm test`、`npm run check` 通过 | 无横滚 / 拆行回归；测试与 check 全绿；竖屏 B 口径不回归 | 待启动 |
+| P4-5 | 多谱回归 + 门禁 | P0 | 疏 / 密 / 双轨 / 横屏多谱回归，三视口 × 深浅主题，`npm test`、`npm run check` 通过 | 无横滚 / 拆行回归；测试与 check 全绿；竖屏 B 口径不回归 | 已完成（待提交） |
 
 > 规则：一行一个可独立验收的任务；「验收」列只写一两句可观察现象或关键断言；「状态」列只写简短结论 + 提交 hash。完整选择器 / 行号、阈值、用例与踩坑放表后「执行记录 / 技术落点」。
 
@@ -69,9 +69,13 @@
 - **门禁**：`npm test` 272 pass / 0 fail；`npm run check` 绿。
 - **异常**：无。
 
-### P4-5 多谱回归 + 门禁（待启动）
-- 关键断言：待填。
-- 异常：无。
+### P4-5 多谱回归 + 门禁（已完成 `__HASH__`）
+- **回归探针**：`lab/p4-probe/regression.mjs` 覆盖疏 / 密 / 长短混排 / 双轨密 / 真实 GTM，三视口 1200 / 760 / 360；断言无 NaN 宽、行宽 ≤ tools（无横滚溢出）、双轨窄屏每行 1 小节。
+- **正式回归**：`sheet-packing.test.mjs` 补长短混排 1 例（全音符休小节 × 八分密排小节交替，8 小节全排入、宽为有限值）；`sheet-rest-lane.test.mjs` 4 例（P4-4）。
+- **门禁**：`npm test` 273 pass / 0 fail；`npm run check` 绿（0 硬编码色值 / 0 剩余基线 / SW 一致）。
+- **规范同步**：`TAB_RENDER_SPEC.md` §3 列宽 / 自然宽 / 装箱改为 P4 真实口径，§7.5 补 rest 动态选带。
+- **未覆盖**：用户库真实密排 GP 谱本机无样本，密排极端观感留独立 dev 包真机验收。
+- **异常**：无。
 ```
 
 ## 已定口径

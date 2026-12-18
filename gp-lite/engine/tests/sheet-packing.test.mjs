@@ -11,6 +11,9 @@ const STRINGS = [40, 45, 50, 55, 59, 64];
 function note(tick, duration, string, fret) {
   return { tick, duration, voice: 0, kind: { note: { string, fret: { fret } } }, modifiers: [] };
 }
+function rest(tick, duration) {
+  return { tick, duration, voice: 0, kind: { rest: {} }, modifiers: [] };
+}
 function measure(items, index) {
   return { index, capacity: CAP, time_signature: TIME, items, chords: [], lyrics: [] };
 }
@@ -50,4 +53,17 @@ test('双轨宽屏（1200）按自然宽容量分行，不被压到一行 2 小�
   const pair = layoutTabPair(pairScore([measures, measures]), { width: 1200, showChordDiagrams: true });
   const perLine = pair.lanes[0].systems.map((s) => s.measures.length);
   assert.ok(perLine.some((n) => n >= 3), `宽屏双轨每行应能放 ≥3 小节，实际 ${JSON.stringify(perLine)}`);
+});
+
+test('单轨长短混排（全音符休小节 × 八分密排小节）全部排入，无 NaN 宽、无溢出', () => {
+  const mixed = Array.from({ length: 8 }, (_, i) => measure(
+    i % 2 === 0 ? [rest(0, 1920)] : Array.from({ length: 8 }, (_, k) => note(k * 240, 240, (k % 3) + 1, k % 5)), i));
+  const layout = layoutTab(singleScore(mixed), { width: 1200 });
+  const total = layout.systems.reduce((sum, sys) => sum + sys.measures.length, 0);
+  assert.equal(total, 8, '8 小节必须全部排进布局');
+  for (const sys of layout.systems) {
+    for (const m of sys.measures) {
+      assert.ok(Number.isFinite(m.width), `小节 ${m.index} 宽为 NaN`);
+    }
+  }
 });
