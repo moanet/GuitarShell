@@ -13,7 +13,6 @@ test('页面不再有 select，全部换成自绘选择宿主', () => {
 });
 
 test('三种形态就位：分段 / 锚定 listbox / 底部选择器', () => {
-  assert.match(template, /kind: 'seg'/);
   assert.match(template, /kind: 'menu'/);
   assert.match(template, /kind: 'sheet'/);
   assert.match(template, /className = 'seg'/);
@@ -48,9 +47,6 @@ test('锚定菜单与底部选择器视觉符合规范', () => {
 });
 
 test('分段与选择按钮命中区补到 44，视觉高度不挤压工具条', () => {
-  const trackSeg = template.match(/\.choice-track \.seg-btn \{[\s\S]*?\n  \}/)[0];
-  assert.match(trackSeg, /min-height: 20px/);
-  assert.match(template, /\.choice-track \.seg-btn::after \{ inset: -12px 0; \}/);
   assert.match(template, /\.seg-btn::after \{ content: ''; position: absolute; inset: -10px 0; \}/);
   assert.match(template, /\.pick-btn::after \{ content: ''; position: absolute; inset: -6px 0; \}/);
   assert.match(template, /\.pick-btn \{[\s\S]*?min-height: 32px/);

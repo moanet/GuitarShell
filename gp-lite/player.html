@@ -874,10 +874,6 @@ html[data-theme="light"] {
   .seg-btn:active:not(:disabled) { background: var(--surface-hover); }
   .seg-btn.is-on:active:not(:disabled) { background: var(--accent); }
   .seg-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  /* 信息条里的音轨分段压到与 chip 同高，命中区仍靠伪元素补到 44 */
-  .choice-track .seg { padding: 1px; border-radius: 8px; }
-  .choice-track .seg-btn { min-height: 20px; padding: 0 6px; font-size: 11px; border-radius: 8px; }
-  .choice-track .seg-btn::after { inset: -12px 0; }
   .pick { position: relative; display: inline-flex; flex: none; }
   .pick[hidden] { display: none; }
   .pick-btn {
@@ -14143,7 +14139,6 @@ const metaBpmTextEl = $('meta-bpm-text');
 const metaBpmDown = $('meta-bpm-down');
 const metaBpmUp = $('meta-bpm-up');
 const metaBpmReset = $('meta-bpm-reset');
-const trackSelect = createChoice('track', { kind: 'seg', title: '音轨', short: (label) => label.split(' · ')[0] });
 const statusEl = $('status');
 const issuesEl = $('more-issues');
 const pageToastEl = $('page-toast');
@@ -16966,7 +16961,6 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
 
   titleEl.textContent = title;
   updateMeta();
-  syncTrackSelect();
   syncCapoSection();
   syncPairPanel();
   syncBusVolumeForView();
@@ -17170,28 +17164,6 @@ function setPairVoice(index, id, { save = true } = {}) {
   setStatus(`${pairLaneLabel(lane)}音色 ${voiceLabel(next)} · ${paused ? '点继续' : '就绪'}`);
 }
 
-function syncTrackSelect() {
-  if (!trackSelect) return;
-  const tracks = currentTab?.fullScore?.tracks || [];
-  trackSelect.innerHTML = '';
-  trackSelect.hidden = tracks.length < 2;
-  trackSelect.disabled = tracks.length < 2;
-  if (tracks.length < 2) return;
-  tracks.forEach((track, index) => {
-    const option = document.createElement('option');
-    option.value = String(index);
-    option.textContent = trackOptionLabel(track, index);
-    option.selected = currentViewMode === 'single' && index === currentTab.trackIndex;
-    trackSelect.appendChild(option);
-  });
-  const pairOption = document.createElement('option');
-  pairOption.value = 'pair';
-  pairOption.textContent = '同屏';
-  pairOption.selected = currentViewMode === 'pair';
-  trackSelect.appendChild(pairOption);
-  trackSelect.value = currentViewMode === 'pair' ? 'pair' : String(currentTab.trackIndex);
-}
-
 function syncCapoSection() {
   if (!capoSection) return;
   capoSection.hidden = isPairView();
@@ -17255,7 +17227,6 @@ function switchTrack(index) {
   if (!currentGpScore || !currentTab) return;
   const tracks = currentGpScore.tracks || [];
   if (!Number.isInteger(index) || index < 0 || index >= tracks.length) {
-    syncTrackSelect();
     return;
   }
   if (index === currentTab.trackIndex && currentViewMode === 'single') return;
@@ -17290,7 +17261,6 @@ function setViewMode(mode) {
   const tracks = currentGpScore.tracks || [];
   const next = mode === 'pair' && tracks.length >= 2 ? 'pair' : 'single';
   if (next === currentViewMode) {
-    syncTrackSelect();
     syncCapoSection();
     syncPairPanel();
     return;
@@ -17359,14 +17329,6 @@ function togglePairState(action, trackIndex) {
   renderPairPanel();
   updateMeta();
 }
-
-trackSelect?.addEventListener('change', () => {
-  if (trackSelect.value === 'pair') {
-    setViewMode('pair');
-    return;
-  }
-  switchTrack(Number(trackSelect.value));
-});
 
 function buildTab(text, name = '', { resetSpeed = true, restore = true, useScoreCapo = true } = {}) {
   const parsed = parse(text);
