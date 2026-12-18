@@ -109,7 +109,7 @@ test('1d-a：倍速 7 档预设、BPM 变色提醒与宽范围通道', () => {
   assert.match(template, /function commitBpmInput\(\) \{[\s\S]*?setBpm\(raw\);/);
 });
 
-test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 75；更多面板旧音色/音量区块与 A/B 胶囊入口已移除', () => {
+test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 60；更多面板旧音色/音量区块与 A/B 胶囊入口已移除', () => {
   // 谱子是否双轨与当前是否同屏解耦（isPairView / isMultiTrackScore 模型仍在）
   assert.match(template, /function isPairView\(\) \{\s*return currentViewMode === 'pair' && currentTab\?\.viewMode === 'pair';\s*\}/);
   assert.match(template, /function isMultiTrackScore\(\) \{\s*return Number\(currentTab\?\.trackCount\) >= 2\s*\|\|\s*\(Array\.isArray\(currentTab\?\.fullScore\?\.tracks\) && currentTab\.fullScore\.tracks\.length >= 2\);\s*\}/);
@@ -117,8 +117,8 @@ test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 75；
   assert.ok(!/id="voice-section"/.test(template));
   assert.ok(!/id="volume-section"/.test(template));
   assert.ok(!/id="pair-mix"/.test(template));
-  // 每轨绝对音量默认 75：状态声明、新文件重置、非法值兜底三处一致
-  assert.match(template, /const DEFAULT_PAIR_VOLUME = 75;/);
+  // 每轨绝对音量默认 60：状态声明、新文件重置、非法值兜底三处一致
+  assert.match(template, /const DEFAULT_PAIR_VOLUME = 60;/);
   assert.match(template, /let pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);
   assert.match(template, /pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);
   assert.match(template, /function clampPairVolume\(value\) \{\s*return clampTrackVolume\(value\);\s*\}/);

@@ -2164,8 +2164,8 @@ let visibleTracks = [];
 let landscapePairTipShown = false;
 let pairMute = [false, false];
 let pairSolo = [false, false];
-// 双轨每轨音量为绝对 0–100（与全局音符音量同曲线），默认 75%；gpMeta 用 schema 版本区分旧的「相对总音量」语义。
-const DEFAULT_PAIR_VOLUME = 75;
+// 双轨每轨音量为绝对 0–100（与全局音符音量同曲线），默认 60%；gpMeta 用 schema 版本区分旧的「相对总音量」语义。
+const DEFAULT_PAIR_VOLUME = 60;
 const PAIR_VOLUME_SCHEMA = 2;
 let pairVolume = [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
 let pairVoice = [null, null];
@@ -2201,7 +2201,7 @@ let demoSources = [];
 let demoTimer = 0;
 let currentVoice = DEFAULT_TONE_VOICE;
 let currentCapo = 0;
-let noteVolume = 75;
+let noteVolume = 60;
 let lastNoteMidi = null;
 let firstNoteMidi = null;
 let tempoFactor = 1;
@@ -3197,7 +3197,7 @@ function clampPairVolume(value) {
 }
 
 // 每轨绝对音量：统一曲线 trackGainForVolume（50%→1.0、75%→2.25、100%→4.0）。
-// 同屏时 noteBus 直通（gain=1），这里即该轨最终增益；默认 75% 与旧版「相对 100% × 总音量 75%」响度一致。
+// 同屏时 noteBus 直通（gain=1），这里即该轨最终增益；默认 60% 为这一版偏低响度基线。
 function trackVolumeGain(percent) {
   return trackGainForVolume(percent);
 }
@@ -3424,7 +3424,7 @@ function loadVoicePref() {
 const CAPO_PREF_KEY = 'gs-player-capo';
 const CAPO_MAX = 7;
 const NOTE_VOLUME_PREF_KEY = 'gs-player-note-volume';
-const NOTE_VOLUME_DEFAULT = 75;
+const NOTE_VOLUME_DEFAULT = 60;
 
 function clampNoteVolume(value) {
   const number = Number(value);
@@ -3449,7 +3449,7 @@ function loadNoteVolumePref() {
     const saved = localStorage.getItem(NOTE_VOLUME_PREF_KEY);
     if (saved != null) noteVolume = clampNoteVolume(saved);
   } catch (_) {
-    // 读不到就用默认 75%。
+    // 读不到就用默认 60%。
   }
   syncNoteVolumeUi();
 }
@@ -5187,7 +5187,7 @@ async function loadGpScore(scoreId) {
     currentTrackIndex = chosenTrack;
     pairMute = normalizePairFlags(record.gpMeta?.pairMute);
     pairSolo = normalizePairFlags(record.gpMeta?.pairSolo);
-    // 旧 gpMeta 的 pairVolume 是「相对总音量」（默认 100）；schema 2 起改为每轨绝对音量（默认 75），旧记录回退新默认，避免沿用 100 导致偏响。
+    // 旧 gpMeta 的 pairVolume 是「相对总音量」（默认 100）；schema 2 起改为每轨绝对音量（默认 60），旧记录回退新默认，避免沿用 100 导致偏响。
     pairVolume = Number(record.gpMeta?.pairVolSchema) >= PAIR_VOLUME_SCHEMA
       ? normalizePairVolume(record.gpMeta?.pairVolume)
       : [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];

@@ -1,10 +1,10 @@
 // 音轨可见性模型 / M-S 调度 / 统一音量曲线（纯函数，供播放器页面与单测共用）。
 // 只做纯对象 / 数组 / 数字 / 布尔，不依赖 DOM 与音频上下文。
 
-// 每轨默认音量（0–100）：沿用现状双轨默认 75；单轨主音量也用同一默认。
-export const DEFAULT_TRACK_VOLUME = 75;
+// 每轨默认音量（0–100）：默认 60；单轨主音量也用同一默认。
+export const DEFAULT_TRACK_VOLUME = 60;
 
-// 音量百分比钳制：非有限值回退默认 75，否则钳到 0–100 并四舍五入。
+// 音量百分比钳制：非有限值回退默认 60，否则钳到 0–100 并四舍五入。
 export function clampTrackVolume(percent) {
   const number = Number(percent);
   if (!Number.isFinite(number)) return DEFAULT_TRACK_VOLUME;
