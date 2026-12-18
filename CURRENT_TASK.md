@@ -13,8 +13,8 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| P4-1 | 量化复现与问题定位 | P0 | 浏览器三视口 + 样谱量化密排 / 窄 box 现象，区分估宽偏差还是装箱上限，冻结方案 | 有可复现基线（视口 / 样谱 / 现象）；结论指明改动面在 `naturalWidthOf` / `packedLinePlans` / rest 选带 | 已完成（待提交） |
-| P4-2 | 真实列宽估宽 | P0 | `naturalWidthOf` 按音符 / 品数字位数 / 装饰音 / 箭头 / rest / 歌词 / 和弦图真实占用累加，替代列数 × 固定 pitch | 各类型符号估宽与实际绘制宽度偏差在阈值内；疏 / 密小节不再整体偏密 | 待启动 |
+| P4-1 | 量化复现与问题定位 | P0 | 浏览器三视口 + 样谱量化密排 / 窄 box 现象，区分估宽偏差还是装箱上限，冻结方案 | 有可复现基线（视口 / 样谱 / 现象）；结论指明改动面在 `naturalWidthOf` / `packedLinePlans` / rest 选带 | 已完成（`00880fe`） |
+| P4-2 | 真实列宽估宽 | P0 | `naturalWidthOf` 按音符 / 品数字位数 / 装饰音 / 箭头 / rest / 歌词 / 和弦图真实占用累加，替代列数 × 固定 pitch | 各类型符号估宽与实际绘制宽度偏差在阈值内；疏 / 密小节不再整体偏密 | 已完成（待提交） |
 | P4-3 | 装箱分行重写 | P0 | `packedLinePlans` 按真实宽度定每行小节数；横屏密集小节一行 3–4 而非硬塞 5 | 横屏密排 box 明显放宽、不再拥挤；行宽利用合理，无多余换行 / 孤行 | 待启动 |
 | P4-4 | rest 动态垂直选带 | P1 | rest 按附近窗口各弦音符选最空弦间，替代固定上移 B/G 弦间 | rest 不与附近音符贴叠；横 / 竖屏 rest 落位合理 | 待启动 |
 | P4-5 | 多谱回归 + 门禁 | P0 | 疏 / 密 / 双轨 / 横屏多谱回归，三视口 × 深浅主题，`npm test`、`npm run check` 通过 | 无横滚 / 拆行回归；测试与 check 全绿；竖屏 B 口径不回归 | 待启动 |
@@ -26,7 +26,7 @@
 > 每个任务完成后追加一小节：关键断言 + 异常 + 提交 hash；完整证据随档归档 `docs/archive/`（本地不入库），不堆进任务书。
 
 ```markdown
-### P4-1 量化复现与问题定位（已完成，待提交）
+### P4-1 量化复现与问题定位（已完成 `00880fe`）
 - **探针**：`lab/p4-probe/probe.mjs`（本地试验台，不入库）；直接 import `layoutTab` / `layoutTabPair`，跑构造样本（单轨疏 4 四分 / 单轨密 8 八分 / 双轨密）+ 真实内置 GTM，三宽度 1200 / 760 / 360，提取每小节 cols、box 宽、natural 估算、列距、行宽利用率。
 - **现状两条路径**：
   - 单轨 `layoutTrack`：`naturalWidthOf` 估自然宽 → `packedLinePlans` 贪心装箱 → 整行 natural 等比 scale 放大填满 tools（两端对齐，行利用率恒 100%）。
@@ -40,9 +40,15 @@
 - **异常 / 未覆盖**：内置 GTM 偏疏，本机探针未覆盖用户库真实密排 GP 谱，密排极端样本留 P4-5 多谱回归；双轨 A/B 各成一行 system 是正常上下轨布局，非重复 bug。
 
 
-### P4-2 真实列宽估宽（待启动）
-- 关键断言：待填。
-- 异常：无。
+### P4-2 真实列宽估宽（已完成，待提交）
+- **改造口径**：`naturalWidthOf` 由「列数 × 固定 columnPitch」改为逐列真实占用累加——每列取该列最宽符号全宽（`2×columnHalfWidth`），相邻列留 3px 呼吸缝（与 `buildColumnAnchors` 避让口径一致）；`eventTicks` 从 `columnCount` 抽出复用；自然宽挂到 box 产物 `natural` 字段供回归断言。
+- **实测 natural（1200 宽，4 列基准）**：一位数字 / 切音 96、扫弦 113、两位数 126；密排 8 列 156。natural 随符号类型与列数单调增大，与避让需求 `minNeed` 同向（一位 14.8 / 扫弦 19 / 两位 22.3）。
+- **不计入横向 natural 的符号**：和弦图纵向悬浮小节上方、不占横向列空间；歌词对齐音符、不超小节宽；grace 装饰音挤在主音前，列间避让走 `graceGaps`；rest 列不额外占宽。
+- **踩坑**：弱起小节补足列宽最初误用「一位数字基准列宽」，扫弦小节的弱起会比完整小节窄（宽度比 0.879，破 b7b 容差）；改为按该小节自身真实列宽（扫弦 / 两位优先）补足到 `referenceColumns` 列，弱起与完整小节宽度比回到 1.0。
+- **快照同步**：`tab-gp-chord-diagram.svg` 小节线 / 小节号 / 符干 x 坐标随估宽口径重排，结构断言不变（8 个 chord-diagram group、和弦名 C/Cm/D/Dm、base-fret、5fr、横按 rect 全保留）；差异仅坐标数值，无结构回退、无 NaN。
+- **新增回归**：`sheet-estimate-width.test.mjs` 4 例（两位 > 一位、扫弦 > 一位、密排 > 疏排、切音 ≈ 一位）。
+- **门禁**：`npm test` 265 pass / 0 fail；`npm run check` 绿（0 硬编码色值 / 0 剩余基线 / SW 一致）。
+- **未覆盖**：双轨列宽仍按拍数均分，自然宽权重归 P4-3；装箱每行小节数本轮未动，密排是否放宽到一行 3–4 个待 P4-3 落地后观感复核。
 
 ### P4-3 装箱分行重写（待启动）
 - 关键断言：待填。
@@ -69,14 +75,14 @@
 > 以 `0.3.12` 为准，行号会漂移；本档进引擎布局逻辑，改动面以 P4-1 定位结论为准。
 
 - **`gp-lite/engine/proto/tab-layout.js`**
-  - `naturalWidthOf`（L364–373）：现 `cols × columnPitch` + pad；弱起小节 / 长音小节已有特判。
-  - `packedLinePlans`（L375–392）：贪心装箱，`need > tools` 或 `line.length >= perLineMax` 换行。
+  - `naturalWidthOf`（L364–390）：P4-2 起逐列 `2×columnHalfWidth` + 列缝 3 累加；弱起按自身真实列宽补足、长音小节特判保留。
+  - `packedLinePlans`（L393–410）：贪心装箱，`need > tools` 或 `line.length >= perLineMax` 换行。
   - 双轨 `maxPerLine`（L205–208）：`measuresPerLine(width)` 硬分档 + `tools/(48×1.35×maxBeats)` 压缩；`columnWidths` 按拍数均分（L217–229）。
-  - 宽度常量：`measurePadLeft/Right`、`measureGap`（L356–358）、`columnPitch`（L359）；纵向 `laneGap=10` / `pairGap=18`（L243–244）。
+  - 宽度常量：`measurePadLeft/Right`、`measureGap`（L356–358）、`columnGap=3`（L359）；纵向 `laneGap=10` / `pairGap=18`（L243–244）。
   - 主入口 `layoutTabPair`（L150）；rest 事件列等距（L871–877）。
 - **`gp-lite/engine/proto/layout.js`**：`measuresPerLine(width)`（L141–145）纯宽度分档上限。
 - **`gp-lite/engine/pages/player.template.html`**：`currentWidth()` 行宽取值、双轨渲染调用处。
 - **`gp-lite/engine/proto/tab-render-svg.js`**：列宽避让 / 符号绘制相关。
-- **回归测试**：`sheet-b2.test.mjs`、`sheet-b5.test.mjs`、`sheet-e2e.test.mjs`、`tab-render-tuplet.test.mjs`、`tab-render-tie-dense.test.mjs`、`sheet-layout-spacing.test.mjs`；按改动面补密排估宽 / 分行用例。
+- **回归测试**：`sheet-b2.test.mjs`、`sheet-b5.test.mjs`、`sheet-e2e.test.mjs`、`tab-render-tuplet.test.mjs`、`tab-render-tie-dense.test.mjs`、`sheet-layout-spacing.test.mjs`、`sheet-estimate-width.test.mjs`；按改动面补密排估宽 / 分行用例。
 - **规范同步**：`TAB_RENDER_SPEC.md` 列宽 / 装箱章节。
 - **回归基线**：浏览器三视口（横 838×358 / 竖 393×873 / 窄 360×800）× 深 / 浅主题；门禁 `npm test`、`npm run check`；UI / 排版改动补本人真机复核。

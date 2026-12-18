@@ -356,20 +356,35 @@ function layoutTrack(score, options = {}) {
   const measurePadLeft = 34;
   const measurePadRight = 6;
   const measureGap = 10;
-  const columnPitch = Math.max(13, (metrics.twoDigitFontSize || metrics.fretFontSize) * 0.62 + 3.5);
+  // 列间呼吸缝：与 buildColumnAnchors 避让口径一致（两列底色之间留 3px 防弦线漏点）
+  const columnGap = 3;
   const referenceColumns = (() => {
     const full = measures.filter((measure) => !measure.is_pickup).map((measure) => columnCount(measure));
     return full.length ? Math.max(...full) : 4;
   })();
+  // 一位数字基准半宽（弱起补足列宽用）
+  const baseHalf = 1 * metrics.fretFontSize * 0.34 + 1.5;
   const naturalWidthOf = (measure) => {
-    // 弱起小节：内容只占末几拍，但版面宽度按整小节密度给，不能缩成一窄条
-    const cols = measure.is_pickup
-      ? Math.max(Math.max(1, columnCount(measure)), referenceColumns)
-      : Math.max(1, columnCount(measure));
     // 长音小节（全音符 / 二分音符为主，最多两列）：一个音符要占满整小节的时间，
     // 宽度按整行给，独占一行；否则会被压成窄条，全音符看起来和四分音符没区别。
     if (isSparseLongMeasure(measure, standardCapacity)) return tools;
-    return measurePadLeft + measurePadRight + cols * columnPitch;
+    const ticks = eventTicks(measure);
+    // 内容宽：每列取该列最宽符号的全宽（2×half），相邻列之间留 columnGap 缝
+    let content = 0;
+    ticks.forEach((tick, i) => {
+      content += 2 * columnHalfWidth(measure, tick, metrics);
+      if (i > 0) content += columnGap;
+    });
+    // 弱起小节：内容只占末几拍，但版面宽度按整小节密度给，不能缩成一窄条。
+    // 补足列宽按该小节自身真实列宽（扫弦/两位数优先），不用数字基准列宽，
+    // 否则扫弦小节的弱起会比完整小节窄。
+    if (measure.is_pickup && ticks.length < referenceColumns) {
+      const colHalf = ticks.length
+        ? Math.max(...ticks.map((t) => columnHalfWidth(measure, t, metrics)))
+        : baseHalf;
+      content = referenceColumns * 2 * colHalf + columnGap * (referenceColumns - 1);
+    }
+    return measurePadLeft + measurePadRight + content;
   };
   const perLineMax = Number(options.maxPerLine) > 0 ? Math.max(1, Math.floor(Number(options.maxPerLine))) : Infinity;
   const packedLinePlans = () => {
@@ -467,6 +482,7 @@ function layoutTrack(score, options = {}) {
         measure,
         x: xCursor,
         width: measureWidth,
+        natural: lineNaturals[lineIndex],
         tickStart: 0,
         tickEnd: measure.capacity,
         beats: measureBeats,
@@ -749,14 +765,19 @@ function attackDensity(measure) {
   return counts.size ? Math.max(...counts.values()) : 1;
 }
 
-// 该小节实际占几列：发声点与扫弦事件取并集，用来判断要不要拆行
-function columnCount(measure) {
+// 该小节实际事件列：发声点与扫弦事件取并集，按 tick 排序，用来估宽与判断要不要拆行
+function eventTicks(measure) {
   const ticks = new Set();
   for (const item of measure.items || []) {
     const name = Object.keys(item.kind)[0];
     if (name === 'note' || name === 'pluck' || name === 'strum') ticks.add(item.tick);
   }
-  return ticks.size;
+  return [...ticks].sort((a, b) => a - b);
+}
+
+// 该小节实际占几列：发声点与扫弦事件取并集，用来判断要不要拆行
+function columnCount(measure) {
+  return eventTicks(measure).length;
 }
 
 // 长音小节：列很少（≤3）而单个音占掉半小节以上（二分 / 全音符）。
