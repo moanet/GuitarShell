@@ -1364,6 +1364,8 @@ html[data-theme="light"] {
   @media (max-width: 620px) and (orientation: portrait) {
     /* P1.1：折叠态 status 已全局隐藏，竖屏折叠条只剩播放钮 + ⌄；把 ⌄ 推到右端，避免两个按钮挤在左侧 */
     body.transport-collapsed #transport-toggle { margin-left: auto; }
+    /* 展开态折叠钮同样定位到行末（面板右下角），靠右对齐 */
+    body:not(.transport-collapsed) #transport-toggle { margin-left: auto; }
     /* 竖屏控制条在顶部文档流：音轨面板锚定入口下方（精确 top 由 JS 按入口 rect 写入），不贴底 */
     .pair-panel { bottom: auto; top: 70px; }
     /* 倍速竖屏：垂直下拉列表，向下展开，不横向溢出 */
@@ -14167,7 +14169,8 @@ function createChoice(id, config = {}) {
       });
       host.appendChild(btn);
     }
-    const text = label();
+    const hit = state.items.find((item) => item.value === value);
+    const text = hit ? (hit.trigger || hit.label) : '';
     btn.disabled = state.disabled;
     btn.setAttribute('aria-label', config.title ? `${config.title}：${text}` : text);
     btn.title = config.title || '';
@@ -17078,8 +17081,9 @@ function pairLaneLabel(index) {
   return index === 1 ? 'B 轨' : 'A 轨';
 }
 
+// 下拉选项标签：音色名 + 默认标记（默认标记只出现在选项里，行内触发钮不带）。
 function toneVoiceOptionText(voice) {
-  return `${voice.short} · ${voice.name}${voice.id === DEFAULT_TONE_VOICE ? '（默认）' : ''}`;
+  return `${voice.name}${voice.id === DEFAULT_TONE_VOICE ? '（默认）' : ''}`;
 }
 
 function renderPairPanel() {
@@ -17124,7 +17128,7 @@ function renderPairPanel() {
       kind: 'menu',
       title: `${pairLaneLabel(lane)}音色`,
       value: pairVoice[lane] || currentVoice,
-      items: TONE_VOICES.map((item) => ({ value: item.id, label: toneVoiceOptionText(item) }))
+      items: TONE_VOICES.map((item) => ({ value: item.id, label: toneVoiceOptionText(item), trigger: item.name }))
     });
     choice?.addEventListener('change', () => setPairVoice(lane, choice.value));
   });
