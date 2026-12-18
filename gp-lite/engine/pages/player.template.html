@@ -1269,6 +1269,16 @@
       width: min(560px, 86vw);
       max-height: calc(100dvh - 24px);
     }
+    /* 横屏：音轨面板居中 popover（锚定悬浮条上方），不贴底、全圆角 */
+    .pair-panel {
+      left: 50%;
+      bottom: 54px;
+      transform: translate(-50%, 0);
+      border-bottom: 1px solid var(--line);
+      border-radius: 18px;
+    }
+    /* B5.1：横屏引导提示落顶部，避开底部居中悬浮控制条 */
+    .page-toast { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); }
     .cp-sheet { max-width: 100%; padding: 10px 18px 42px; }
   }
 </style>
@@ -1997,6 +2007,16 @@ function isCompactLandscape() {
   return window.matchMedia('(orientation: landscape) and (max-height: 520px)').matches;
 }
 
+// B5.1：横屏矮视口下勾选 AB 同屏时，非阻断轻提示引导竖屏（提示但不拦：不锁方向、不拦截、不回退单轨）。
+function maybeLandscapePairTip() {
+  if (!isCompactLandscape()) return;
+  const visible = currentTab?.visibleIndexes || [];
+  if (visible.length < 2) return;
+  if (landscapePairTipShown) return;
+  landscapePairTipShown = true;
+  showPageToast('双轨同屏竖屏更清楚，把手机竖过来即可');
+}
+
 moreBtn.addEventListener('click', (event) => {
   event.stopPropagation();
   setMoreOpen(!moreEntry);
@@ -2088,6 +2108,8 @@ let currentTrackIndex = 0;
 let currentViewMode = 'single';
 // 谱面显示唯一来源：长度=轨数的布尔集合；[true,true]=AB 同屏，单勾=单轨。旧 viewMode/trackIndex 仅作迁移与派生过渡（B3 清理）。
 let visibleTracks = [];
+// B5.1：本次横屏会话内双轨引导提示只弹一次，避免切轨重复打扰。
+let landscapePairTipShown = false;
 let pairMute = [false, false];
 let pairSolo = [false, false];
 // 双轨每轨音量为绝对 0–100（与全局音符音量同曲线），默认 75%；gpMeta 用 schema 版本区分旧的「相对总音量」语义。
@@ -4513,6 +4535,7 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   updateMeta();
   syncCapoSection();
   syncPairPanel();
+  maybeLandscapePairTip();
   syncBusVolumeForView();
   document.title = `${title} · 播放`;
   announceIssues(setIssues(issues), sourceKey || name || title);

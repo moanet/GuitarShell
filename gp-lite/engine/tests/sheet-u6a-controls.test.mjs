@@ -130,7 +130,7 @@ test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 75；
   assert.match(template, /createAudioBus\(audioCtx, \{ volume: isPairView\(\) \? 1 : noteVolumeGain\(noteVolume\) \}\)/);
   // 换谱 / 切视图后刷新总线与每轨推子
   assert.match(template, /function syncBusVolumeForView\(\) \{[\s\S]*?applyNoteVolume\(noteVolume, true\);[\s\S]*?applyPairVolume\(lane, pairVolume\[lane\], true\)/);
-  assert.match(template, /syncPairPanel\(\);\s*syncBusVolumeForView\(\);/);
+  assert.match(template, /syncPairPanel\(\);[\s\S]*?maybeLandscapePairTip\(\);[\s\S]*?syncBusVolumeForView\(\);/);
   // 旧「相对总音量」gpMeta 用 schema 2 迁移：无标记回退新默认，落库统一打标
   assert.match(template, /const PAIR_VOLUME_SCHEMA = 2;/);
   assert.match(template, /Number\(record\.gpMeta\?\.pairVolSchema\) >= PAIR_VOLUME_SCHEMA\s*\? normalizePairVolume\(record\.gpMeta\?\.pairVolume\)\s*: \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\]/);
