@@ -25,8 +25,8 @@
 | B1 | lab 音轨面板原型 | P0 | 横屏 / 窄屏入口固定悬浮栏播放前、面板居中 popover；竖屏入口在展开控件区、面板底部 sheet；A/B 行勾选/M/S/音色/音量；三态联动 + 看 A 听 B 状态示意；截图定形态 / 勾选位 / M-S 配色 / 滑条密度 | 16 视口场景 + D4 断言全 PASS、无溢出；用户拍板面板形态与控件密度；B5.1 提示不进原型 | 已完成（`2044e6f`，lab 定稿） |
 | B2 | 模型 / 引擎 | P0 | `visibleTracks` + gpMeta 迁移 + 渲染过滤 + 显示/发声解耦 + 音量曲线统一 + 单测 | 迁移 / 解耦 / 音量 / M-S / 三态测试全绿；`npm test` 全绿、`npm run check` 通过；看 A 听 B 有测试覆盖 | 已完成（`4c25da7`，模型/引擎接线） |
 | B3 | UI 迁移 | P0 | 横屏上拉面板 + 竖屏 sheet 入口 + 旧 `#pair-mix`/`trackSelect`/更多音色音量清理 + 主题 / 安全区 + B5.1 提示落地 | 三视口深浅主题面板可用、旧入口与死 CSS 无残留；竖屏折叠态停止/节拍器/入口可见；解耦基线全轨；面板浮层无抓手；竖屏面板锚定入口下方、倍速竖屏垂直下拉；B5.1 横屏勾 AB 出顶部非阻断提示；播放中换音色/M-S/倍速/预备拍/勾选音轨不中断，单轨音量音色可控，折叠钮不独占行 | 本人真机复验通过（dev 包 `20261218-1733-af9e129`，`b36406d`） |
-| B4 | 验收 + dev 包真机 | P0 | CDP 三视口（838×358 / 393×873 / 360）× 深浅 + 全量测试 + dev 包交本人真机 | CDP 断言全过、`test`/`check` 绿；用户本人真机验收面板 / 看 A 听 B / 响度 / B5.1 提示 / B5.2 竖屏双轨；助手 ADB 不算 | 待启动 |
-| B5 | 双轨显示（原 P2） | P1 | B5.1 横屏引导竖屏提示（复用现成组件，随 B3 落地、B4 真机微调）；B5.2 竖屏观感回归 + 不缩放紧凑微调 | B5.1 提示但不拦、横屏仍可滚动看双轨、转竖屏完整呈现、横屏单轨不弹；B5.2 竖屏 A+B 上下对照 / 折行 / 滚动 / 跟随居中正常，微调前后对比截图 | 待启动（B5.1 可与 B1–B4 并行；B5.2 依赖 B2） |
+| B4 | 验收 + dev 包真机 | P0 | CDP 三视口（838×358 / 393×873 / 360）× 深浅 + 全量测试 + dev 包交本人真机 | CDP 断言全过、`test`/`check` 绿；用户本人真机验收面板 / 看 A 听 B / 响度 / B5.1 提示 / B5.2 竖屏双轨；助手 ADB 不算 | 本人真机验收通过 |
+| B5 | 双轨显示（原 P2） | P1 | B5.1 横屏引导竖屏提示（复用现成组件，随 B3 落地、B4 真机微调）；B5.2 竖屏观感回归 + 不缩放紧凑微调 | B5.1 提示但不拦、横屏仍可滚动看双轨、转竖屏完整呈现、横屏单轨不弹；B5.2 竖屏 A+B 上下对照 / 折行 / 滚动 / 跟随居中正常，微调前后对比截图 | 本人真机验收通过 |
 
 > 「验收」列只写一两句可观察现象 / 关键断言；完整口径、代码落点、CDP 原始数据、截图清单与踩坑放表后「已定口径 / 技术落点 / 执行记录」，归档时随档进 `docs/archive/`（本地不入库）。
 
@@ -91,7 +91,12 @@
 - 整改项：① **勾选音轨不中断**——`applyTabScore` 增 `keepPlayback` 选项，`toggleTrackVisible` 切可见集合时不清 `paused`/`pausedTick`、不重置滚动位置与按钮文案，只 `renderWindow(true)` 重排后按 `currentTick()` 接续播放头；勾选只影响谱面显示。② **音量统一归每轨总线（D6 提前一小步）**——发声一律经每轨 `trackBus` 汇到 `noteBus`，`noteBus` 恒直通（gain=1）；单/双轨面板音量条都读写 `pairVolume[lane]`，音色都取 `pairVoice[lane] || currentVoice`，不再有单轨映射全局 `noteVolume`/`currentVoice` 的分支；`noteVolume` 退出面板与发声链路（变量 / 兜底函数保留兼容，不进总线）。③ **音量行首加「音量」文字标签**（`.tr-vol-label`，11px 弱化色）。
 - 复测：探针 verify7 全过（单/双轨音量都写 `pairVolume`、切双轨 A 轨数值保持一致、勾选前后播放态 / 暂停态不变、四类操作不触发暂停、横屏两行无溢出无抓手）；`npm test` 261 全绿、`npm run check` 通过（47 JS、硬编码色值 0、SW 版本一致）。
 - 真机：本人在 dev 包 `20261218-1733-af9e129`（code 162）复验通过——勾选音轨不中断、单/双轨音量数值一致、音量标签观感均无问题。
-- 遗留：旧 `viewMode/trackIndex` 过渡骨架（`switchTrack`/`setViewMode`/`isPairView` 等）与 `noteVolume` 兜底变量清理后置 D6；单轨视图另一轨仍按解耦基线发声、其轨音量在面板不可见，属解耦模型固有行为。
+- 遗留：单轨视图另一轨仍按解耦基线发声、其轨音量在面板不可见，属解耦模型固有行为；旧 `viewMode/trackIndex` 过渡骨架与 `noteVolume` 兜底残留已于八轮 D6 清理。
+
+### B3 八轮：D6 过渡骨架与全局音量残留清理（`4458058`）
+- 清理项：① 删除死链路骨架函数 `switchTrack`/`setViewMode`/`isPairView`/`isMultiTrackScore`/`trackOptionLabel`/`persistTrackSelection`；双轨判断统一改为 `visibleIndexes.length >= 2`，去掉模块级 `currentViewMode` 与 `currentTab.viewMode` 派生字段。② 删除全局音量残留：`noteVolume` 变量、`noteVolumeGain`/`applyNoteVolume`/`setNoteVolume`/`save/loadNoteVolumePref`/`clampNoteVolume`/`syncNoteVolumeUi` 及 `NOTE_VOLUME_*` 常量与 localStorage 加载；调试钩子不再暴露 `selectTrack`/`setViewMode`/`setNoteVolume`/`noteVolumeGain`。③ gpMeta 新记录不再写旧 `viewMode` 键（旧记录迁移读取 `visibleTracksFromLegacy` 保留兼容）。
+- 复测：探针 verify7 全过（音量归 `pairVolume`、勾选不中断、四类操作不暂停、横屏两行无溢出无抓手）；`npm test` 261 全绿、`npm run check` 通过（47 JS、硬编码色值 0、SW 版本一致）。
+- 遗留：gpMeta 旧键 `trackIndex` 写入与 `visibleTracksFromLegacy` 迁移读取保留兼容历史记录；单轨视图另一轨解耦发声行为同上。
 
 ## 已定口径
 
@@ -102,7 +107,7 @@
 3. **D3 显示模型**：`visibleTracks:boolean[]` 取代 `viewMode`+`trackSelect`；`[true,true]`=AB 同屏、单勾=单轨；移除旧 `trackSelect` + `#pair-mix`。
 4. **D4 至少一轨**：都不勾时阻止取消最后一轨并 toast 提示。
 5. **D5 音频控制**：M/S 沿用 `pairMute/pairSolo` 调度（S 优先于 M；两 S 同播）；每轨音量 / 音色沿用现有 pair-panel 能力。
-6. **D6 音量 / 音色统一**：「更多」全局音色 `#voice-choice` 与全局音符音量 `#note-volume` 并入每轨面板（单轨谱=A 行）；单轨全局音量曲线与双轨每轨绝对增益合并为统一每轨模型，补响度回归测试 + 真机 A/B 试听。**七轮已提前完成总线统一一小步**：发声一律经每轨 `trackBus` 汇到直通 `noteBus`，单/双轨音量都绑 `pairVolume[lane]`、音色都绑 `pairVoice[lane]`，`noteVolume` 退出面板与链路；旧过渡骨架（`viewMode/trackIndex`、`noteVolume` 兜底变量）清理后置 D6。
+6. **D6 音量 / 音色统一**：「更多」全局音色 `#voice-choice` 与全局音符音量 `#note-volume` 并入每轨面板（单轨谱=A 行）；单轨全局音量曲线与双轨每轨绝对增益合并为统一每轨模型，补响度回归测试 + 真机 A/B 试听。**总线统一与过渡骨架已清**：发声一律经每轨 `trackBus` 汇到直通 `noteBus`，单/双轨音量都绑 `pairVolume[lane]`、音色都绑 `pairVoice[lane]`；旧 `switchTrack/setViewMode/isPairView/isMultiTrackScore` 骨架函数与 `noteVolume` 全局音量残留已删除，双轨判断统一按 `visibleIndexes`；仅保留 gpMeta 旧键 `trackIndex` 与 `visibleTracksFromLegacy` 供历史记录迁移兼容。
 7. **D7 双轨定位 / 横竖屏分工（2026-12-18 调整）**：双轨同屏（A 上 B 下整对）= 看谱 / 示范，**主场景在竖屏**（用户真机初验不错）；横屏矮视口整对超高时**不做 fit-height 缩放**，维持滚动 / 居中退化兜底，勾 AB 给轻提示引导竖屏，**提示但不拦**（不强制旋转、不拦截、不回退单轨）；跟练 = 单轨显示 + 多轨音频混合（看 A 听 B / AB），横屏单轨宽幅预读不受影响。
 8. **D8 入口清理**：移除 meta 行 `trackSelect` 与 `#pair-mix`；「更多」移除音色 / 音量区块（保留 BPM / 倍速 / 变调夹 / 循环 / 记录 / 编辑 / 打开）。
 9. **D9 视觉规范**：按钮先纯文字（「音轨」），后续可换 SVG 图标，**不用 emoji**；M/S 激活配色、checkbox 位置、滑条密度由 lab 原型定。
@@ -122,7 +127,7 @@
   - 提示：`#page-toast` L1539、`.page-toast` CSS L1026–1045（`.show` L1045）、`showPageToast()` L2358（2.6s、`aria-live`、`pointer-events:none`）。
 - **状态 / 调度 / 持久化**：`pairMute/pairSolo` 声明 L2247–2248；视图耦合点 `viewMode` 判定 L3146 / L3406 / `trackIndexes` L3781 与发声判定 L3783–3788（`anySolo ? pairSolo[index] : !pairMute[index]`，**B2 解耦核心**）；`applyTabScore()` L4601（`viewMode` 参数 L4609）；`syncTrackSelect()` L4883；M/S toggle L5043–5047；gpMeta 写入 L4852–4875 / L5015–5064 / L5681 / L5722–5724 / L5837–5839，加载恢复 L5279–5291（`savedViewMode` L5286），新谱重置 L5629–5633。
 - **渲染 / 布局 / 视口**：`gp-lite/engine/proto/tab-layout.js`（`layoutTab` / `layoutTabPair`，`laneGap`/`pairGap`、双轨不足 2 轨回退单轨）、`tab-render-svg.js`（轨头 M/S 标记约 L193–233、`layout.trackIndex` 与 `system.laneIndex/pairIndex`）、`score-viewport.js`（`spanForSystem` / `followScrollTopForSpan`，**全文件无 scale/zoom**）。
-- **音量 / 音色**：每轨 `trackBus[lane]`（`getTrackBus`）接 `noteBus`，增益取自 `pairVolume[lane]`，统一曲线 `trackGainForVolume`（50%→1.0 / 75%→2.25 / 100%→4.0）；`noteBus` 恒直通 gain=1，`noteVolume` 已退出链路（兜底变量 / 函数保留兼容）；音频调度 `gp-lite/engine/proto/audio-scheduler.js`，音色 `tone-voices.js` / `tone-lib.js`（四音色）。
+- **音量 / 音色**：每轨 `trackBus[lane]`（`getTrackBus`）接 `noteBus`，增益取自 `pairVolume[lane]`，统一曲线 `trackGainForVolume`（50%→1.0 / 75%→2.25 / 100%→4.0）；`noteBus` 恒直通 gain=1，全局 `noteVolume` 及其曲线 / 持久化 / 调试钩子已删除；双轨判断统一按 `visibleIndexes`；音频调度 `gp-lite/engine/proto/audio-scheduler.js`，音色 `tone-voices.js` / `tone-lib.js`（四音色）。
 - **B5.1 提示移植参考**：阅读器 `js/components/sheet-reader.js` 的 `#progressBanner`（CSS 约 L586–602、DOM 约 L785–787、`showProgressBanner` 约 L2794–2829：顶部居中 accent 实底胶囊、`×` 关闭、2s 或滚动收起、独立于滚动容器）；播放器是独立页面不能直接 import，需照抄样式 + 一段 show/close 逻辑（属移植现成，非重新设计）。方向仅参考 `gp-lite/engine/proto/practice-orientation.js` 与 `android/.../OrientationPlugin.java`，**B5.1 不调用强制锁竖屏**。
 - **测试 / 门禁**：`npm test`（当前 256/256，含 pair-mix / viewMode 用例，实现前先 Grep 定位）、`npm run check`（47 个 JS、硬编码色值 0、基线重复 0、SW 缓存与版本一致）、`npm run build:gp-lite`、`npm run apk:dev`。
 - **lab 原型（B1，已定稿）**：`lab/track-mixer-board/`（纯静态 `index.html` + `board.mjs`，ESM 直接 `import` 真实引擎源文件 `/gp-lite/engine/proto/*.js`，走项目根静态服务；双轨 fixture `m18-dual.gp` 已复制入 lab）；自检 `shot.mjs` 走 CDP 截图 + 断言（16 场景 + D4，前置 8123 静态服务 / 9422 CDP）。lab 不入库、不进 APK / SW，长期保留不清理。
