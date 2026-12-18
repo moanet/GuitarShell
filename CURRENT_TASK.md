@@ -83,6 +83,16 @@
 - **改动**：取消该特判，长音 / 全音符小节同样按真实列占用累加；删除 `isSparseLongMeasure`；`TAB_RENDER_SPEC.md` §3.2 同步口径；`sheet-estimate-width.test.mjs` 补全音符不撑整行 1 例。
 - **门禁**：`npm test` 274 pass / 0 fail；`npm run check` 绿。
 - **未覆盖**：真实密排 GP 谱观感仍待本 dev 包真机复核。
+
+### 真机反馈补丁：全音符圈 + 末行底对齐（已完成 `3678c70`）
+- **现象**：①全音符品数字未套 GP 式椭圆圈；②横屏播放到最后一行，谱表底未与界面底齐平，末行偏下。
+- **改动**：
+  - `tab-render-svg.js` `drawNotes`：复用 `isWholeNoteAttack` 判定全音符，品数字外补椭圆圈（fill=none、stroke=color.fret、rx=halfW+2.5、ry=size·0.62+1.5）。
+  - `score-viewport.js` `followScrollTopForSpan`：末行 span 改底对齐（谱表底贴视口底），中间行保持居中；夹取 `[0, maxScrollTop]` 不变。
+- **测试**：`sheet-whole-note.test.mjs` 新增全音符出圈 / 四分音符不出圈断言；`sheet-b5.test.mjs` 双轨末段口径更新为底对齐 810，补「非末段仍居中」用例。
+- **探针复核**：`lab/p4-probe/verify-lastline.mjs` 真实谱末行谱表底距视口底 0；全音符圈 1 个。
+- **门禁**：`npm test` 275 pass / 0 fail；`npm run check` 绿。
+- **未覆盖**：圈的尺寸 / 竖椭圆比例与末行贴底观感待本 dev 包本人真机复核。
 ```
 
 ## 已定口径
