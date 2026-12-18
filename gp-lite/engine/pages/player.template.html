@@ -1145,6 +1145,45 @@
   @media (max-width: 620px) and (orientation: portrait) {
     /* P1.1：折叠态 status 已全局隐藏，竖屏折叠条只剩播放钮 + ⌄；把 ⌄ 推到右端，避免两个按钮挤在左侧 */
     body.transport-collapsed #transport-toggle { margin-left: auto; }
+    /* 竖屏控制条在顶部文档流：音轨面板锚定入口下方（精确 top 由 JS 按入口 rect 写入），不贴底 */
+    .pair-panel { bottom: auto; top: 70px; }
+    /* 倍速竖屏：垂直下拉列表，向下展开，不横向溢出 */
+    .float-speed-pop {
+      position: absolute;
+      top: calc(100% + 6px);
+      bottom: auto;
+      left: auto;
+      right: 0;
+      transform: none;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 92px;
+      padding: 4px;
+      background: var(--surface-raised);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: 0 10px 30px var(--shadow-color);
+      z-index: 50;
+      white-space: nowrap;
+    }
+    .float-speed-opt {
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      width: 100%;
+      min-width: 0;
+      min-height: 30px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+    }
   }
   @media (orientation: landscape) and (max-height: 520px) {
     .shell {
@@ -4694,6 +4733,31 @@ function syncPairPanel() {
   if (pairEntry) renderPairPanel();
 }
 
+// 横屏矮视口控制条在底部悬浮，面板贴其上方（CSS bottom:54px）；其余形态控制条在顶部文档流，
+// 面板锚定入口按钮下方。精确 top 按入口 rect 写入内联样式，关闭时复位回退 CSS。
+function positionPairPanel() {
+  if (!pairPanel) return;
+  if (isCompactLandscape()) {
+    pairPanel.style.top = 'auto';
+    pairPanel.style.bottom = '';
+    pairPanel.style.maxHeight = '';
+    return;
+  }
+  const r = trackEntry?.getBoundingClientRect();
+  const top = r ? Math.round(r.bottom) + 6 : 70;
+  pairPanel.style.top = `${top}px`;
+  pairPanel.style.bottom = 'auto';
+  const avail = window.innerHeight - top - 12;
+  pairPanel.style.maxHeight = `${Math.max(180, avail)}px`;
+}
+
+function resetPairPanelPosition() {
+  if (!pairPanel) return;
+  pairPanel.style.top = 'auto';
+  pairPanel.style.bottom = '';
+  pairPanel.style.maxHeight = '';
+}
+
 function setPairPanelOpen(open) {
   const next = Boolean(open);
   if (!pairPanel) return;
@@ -4709,8 +4773,10 @@ function setPairPanelOpen(open) {
       trackEntry?.setAttribute('aria-expanded', 'true');
     }
     renderPairPanel();
+    positionPairPanel();
   } else if (pairEntry) {
     closeOverlay(pairEntry);
+    resetPairPanelPosition();
   }
 }
 
@@ -5541,6 +5607,7 @@ window.addEventListener('resize', () => {
       playBtn.textContent = '继续';
       setStatus(`窗口已调整，点继续 · ${tickToSeconds(tick, currentTempo()).toFixed(1)} s`);
     }
+    if (pairPanel && !pairPanel.hidden) positionPairPanel();
   }, 180);
 });
 

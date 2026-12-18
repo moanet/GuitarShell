@@ -57,6 +57,16 @@ test('关闭路径：更多支持完成/遮罩/下滑；音轨仅遮罩/再点�
   );
 });
 
+test('竖屏面板锚定入口下方；倍速竖屏垂直下拉', () => {
+  // 竖屏控制条在顶部文档流：面板兜底 top 锚定（精确 top 由 positionPairPanel 按入口 rect 写入）
+  assert.match(template, /\.pair-panel \{ bottom: auto; top: 70px; \}/);
+  assert.match(template, /function positionPairPanel\(\)[\s\S]*?isCompactLandscape\(\)/);
+  assert.match(template, /function resetPairPanelPosition\(\)/);
+  // 竖屏倍速：垂直列表、向下展开、右对齐，不横向溢出
+  assert.match(template, /\.float-speed-pop \{[\s\S]*?right: 0;[\s\S]*?flex-direction: column;/);
+  assert.match(template, /\.float-speed-opt \{[\s\S]*?justify-content: flex-start;/);
+});
+
 test('浮层栈：开后焦点进面板、关后回触发按钮', () => {
   assert.match(template, /const overlayStack = \[\];/);
   assert.match(template, /function openOverlay\([\s\S]*?panel\.focus\(\{ preventScroll: true \}\)/);
