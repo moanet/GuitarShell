@@ -21,11 +21,11 @@ test('两个面板都是 aria-modal 的底部 sheet', () => {
   assert.match(template, /class="app-mask" id="more-mask" hidden/);
   assert.match(template, /class="app-mask" id="pair-mask" hidden/);
   assert.match(template, /id="more-panel" hidden role="dialog" aria-modal="true" aria-labelledby="more-title" tabindex="-1"/);
-  assert.match(template, /id="pair-panel" hidden role="dialog" aria-modal="true" aria-labelledby="pair-title" tabindex="-1"/);
-  for (const part of ['sheet-head', 'sheet-body']) {
-    const count = (template.match(new RegExp(`class="${part}"`, 'g')) || []).length;
-    assert.ok(count >= 2, `sheet 结构 ${part} 应两处都有，实际 ${count}`);
-  }
+  assert.match(template, /id="pair-panel" hidden role="dialog" aria-modal="true" aria-label="音轨" tabindex="-1"/);
+  const bodyCount = (template.match(/class="sheet-body"/g) || []).length;
+  assert.ok(bodyCount >= 2, `sheet-body 应两处都有，实际 ${bodyCount}`);
+  // 音轨面板去标题头；sheet-head 仅「更多」面板保留
+  assert.equal(/<div class="pair-panel[^>]*>[\s\S]{0,80}?sheet-head/.test(template), false, '音轨面板不应带标题头');
   // 抓手仅「更多」面板保留；音轨面板为浮层、不带抓手
   assert.match(template, /<div class="more-panel"[\s\S]*?<div class="sheet-grabber"/);
   assert.equal(/<div class="pair-panel[^>]*>[\s\S]{0,80}?sheet-grabber/.test(template), false, '音轨面板不应带抓手');
