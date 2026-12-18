@@ -873,6 +873,31 @@ function collectRestTicks(box) {
   }
   return ticks.sort((a, b) => a - b);
 }
+
+// 窗口内被音符 / 扫弦占用的弦集合（rest 选避让弦间用）
+export function occupiedStrings(box, tick, windowTicks) {
+  const strings = new Set();
+  for (const item of box.measure.items || []) {
+    const name = Object.keys(item.kind || {})[0];
+    if (name !== 'note' && name !== 'pluck' && name !== 'strum') continue;
+    if (Math.abs(item.tick - tick) > windowTicks) continue;
+    const stringNo = item.kind[name]?.string;
+    if (stringNo) strings.add(stringNo);
+  }
+  return strings;
+}
+
+// 选最空弦间：相邻两弦占用最少者；平分时退回中间弦间（D/A），避免 rest 靠边
+export function restLaneY(system, strings) {
+  const Y = system.stringY;
+  const lanes = [1, 2, 3, 4, 5].map((gap) => ({
+    gap,
+    score: (strings.has(gap) ? 1 : 0) + (strings.has(gap + 1) ? 1 : 0),
+    y: (Y[gap] + Y[gap + 1]) / 2
+  }));
+  lanes.sort((a, b) => a.score - b.score || Math.abs(a.gap - 3) - Math.abs(b.gap - 3));
+  return lanes[0].y;
+}
 // 发声点：同一 tick 的多弦（和弦堆叠）合并成一根符干。
 // 滑音 / 击弦 / 勾弦的目标音在音频上不重新拨弦，但在谱面上仍是一个有独立时值的音符，
 // 必须保留符干；否则源音会被下一根符干推成“四分”，目标音则看起来没有时值。
@@ -996,9 +1021,8 @@ function attackX(box, tick, layout) {
 function drawRests(out, system, layout, color) {
   const gap = Number(layout.metrics?.stringGap) || 18;
   const mid = ((system.stringY[3] || 0) + (system.stringY[4] || 0)) / 2;
-  // 四分 / 八分折线休止符对齐 GTP：画在谱表中上部（B/G 弦之间），
-  // 避开下方 D/A 弦的进音滑斜线与 s 标记（窄列距下画在 G/D 中线会和 slideIn 叠在一起）。
-  const upperMid = ((system.stringY[2] || 0) + (system.stringY[3] || 0)) / 2;
+  // 短休止避让窗口：前后半拍内相邻音符参与选带
+  const REST_WINDOW = 240;
   for (const box of system.measures) {
     for (const item of box.measure.items || []) {
       if (Object.keys(item.kind || {})[0] !== 'rest') continue;
@@ -1006,21 +1030,25 @@ function drawRests(out, system, layout, color) {
       const x = attackX(box, item.tick, layout);
       const duration = Math.max(1, Number(item.duration) || 480);
       const kindName = duration >= 1920 ? 'whole' : duration >= 960 ? 'half' : duration >= 240 ? 'quarter' : 'eighth';
+      // 四分 / 八分折线：按附近窗口各弦音符选最空弦间落位，不再固定 B/G 弦间
+      const laneY = kindName === 'whole' || kindName === 'half'
+        ? mid
+        : restLaneY(system, occupiedStrings(box, item.tick, REST_WINDOW));
       out.push(`<g class="rest rest-${kindName}" data-rest-duration="${Math.round(duration)}">`);
       if (kindName === 'whole') {
         out.push(`<rect x="${round(x - 5)}" y="${round(mid - 2)}" width="10" height="4" rx="0.8" fill="${color.fret}"/>`);
       } else if (kindName === 'half') {
         out.push(`<rect x="${round(x - 5)}" y="${round(mid - 6)}" width="10" height="4" rx="0.8" fill="${color.fret}"/>`);
       } else {
-        const top = upperMid - gap * 0.55;
-        const bottom = upperMid + gap * 0.55;
-        out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(upperMid - gap * 0.18)} L ${round(x + 2)} ${round(upperMid)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
+        const top = laneY - gap * 0.55;
+        const bottom = laneY + gap * 0.55;
+        out.push(`<path d="M ${round(x + 2)} ${round(top)} L ${round(x - 3)} ${round(laneY - gap * 0.18)} L ${round(x + 2)} ${round(laneY)} L ${round(x - 4)} ${round(bottom)}" fill="none" stroke="${color.fret}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`);
       }
       // 休止符附点：与音符附点分开命名，避免和品数字上的附点混在一起。
       const dotted = (item.modifiers || []).find((m) => m.dotted);
       if (dotted) {
         const count = Math.max(1, Number(dotted.dotted?.count) || 1);
-        const dotY = kindName === 'whole' ? mid - 6 : kindName === 'half' ? mid - 8 : upperMid;
+        const dotY = kindName === 'whole' ? mid - 6 : kindName === 'half' ? mid - 8 : laneY;
         out.push(`<g class="rest-dotted-mark" data-dots="${count}">`);
         for (let i = 0; i < count; i += 1) {
           out.push(`<circle cx="${round(x + 8 + i * 4)}" cy="${round(dotY)}" r="1.5" fill="${color.fret}"/>`);
