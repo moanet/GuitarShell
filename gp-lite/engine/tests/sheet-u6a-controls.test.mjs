@@ -109,19 +109,14 @@ test('1d-a：倍速 7 档预设、BPM 变色提醒与宽范围通道', () => {
   assert.match(template, /function commitBpmInput\(\) \{[\s\S]*?setBpm\(raw\);/);
 });
 
-test('1d-b：双轨音量/音色归 A/B 弹窗，每轨绝对音量默认 75，A/B 按钮双轨常驻', () => {
-  // 更多面板音量 / 音色区独立宿主，便于按同屏视图显隐
-  assert.match(template, /<div class="more-section tab-only" id="voice-section">/);
-  assert.match(template, /<div class="more-section tab-only" id="volume-section">/);
-  // 谱子是否双轨（按钮常驻）与当前是否同屏（混音台 / 总线）解耦
+test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 75；更多面板旧音色/音量区块与 A/B 胶囊入口已移除', () => {
+  // 谱子是否双轨与当前是否同屏解耦（isPairView / isMultiTrackScore 模型仍在）
   assert.match(template, /function isPairView\(\) \{\s*return currentViewMode === 'pair' && currentTab\?\.viewMode === 'pair';\s*\}/);
   assert.match(template, /function isMultiTrackScore\(\) \{\s*return Number\(currentTab\?\.trackCount\) >= 2\s*\|\|\s*\(Array\.isArray\(currentTab\?\.fullScore\?\.tracks\) && currentTab\.fullScore\.tracks\.length >= 2\);\s*\}/);
-  // 按钮按谱子轨道数常驻；音量 / 音色区仅同屏隐藏（单轨视图保留，避免练单轨时无音量可调）
-  assert.match(template, /if \(pairMixBtn\) pairMixBtn\.hidden = !multi;/);
-  assert.match(template, /if \(volumeSection\) volumeSection\.hidden = pair;/);
-  assert.match(template, /if \(voiceSection\) voiceSection\.hidden = pair;/);
-  // 点击常驻 A/B 按钮：单轨视图先切同屏再开混音台
-  assert.match(template, /pairMixBtn\?\.addEventListener\('click', \(event\) => \{\s*event\.stopPropagation\(\);\s*if \(!isMultiTrackScore\(\)\) return;[\s\S]*?if \(!isPairView\(\)\) setViewMode\('pair'\);[\s\S]*?setPairPanelOpen\(!pairEntry\);\s*\}\);/);
+  // 旧更多面板音色/音量区块与 A/B 胶囊入口不再存在
+  assert.ok(!/id="voice-section"/.test(template));
+  assert.ok(!/id="volume-section"/.test(template));
+  assert.ok(!/id="pair-mix"/.test(template));
   // 每轨绝对音量默认 75：状态声明、新文件重置、非法值兜底三处一致
   assert.match(template, /const DEFAULT_PAIR_VOLUME = 75;/);
   assert.match(template, /let pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);

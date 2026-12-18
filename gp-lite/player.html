@@ -346,22 +346,6 @@ html[data-theme="light"] {
   }
   .meta::-webkit-scrollbar { display: none; }
   .meta-chips { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-  .track-select {
-    flex: none;
-    width: auto;
-    max-width: min(144px, 40vw);
-    min-width: 92px;
-    min-height: 26px;
-    padding: 0 22px 0 9px;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--panel);
-    color: var(--txt);
-    font-size: 11px;
-    line-height: 1;
-    text-overflow: ellipsis;
-  }
-  .track-select[hidden] { display: none; }
   .meta-chip {
     position: relative;
     flex: none;
@@ -613,23 +597,6 @@ html[data-theme="light"] {
     border-top: 1px solid var(--line);
   }
   .more-label { flex: none; min-width: 34px; color: var(--muted); font-size: 11px; }
-  .note-volume {
-    flex: 1 1 150px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-    min-height: 32px;
-  }
-  .note-volume-range {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 72px;
-    height: 32px;
-    margin: 0;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
   /* U6 · 自绘滑杆：轨道 4 高、已选段走 accent、拇指 18 圆用主按钮渐变 */
   input[type="range"] {
     -webkit-appearance: none;
@@ -674,158 +641,7 @@ html[data-theme="light"] {
   }
   input[type="range"]:disabled { cursor: not-allowed; }
   input[type="range"]:disabled::-webkit-slider-thumb { opacity: .45; }
-  .note-volume-range::-webkit-slider-runnable-track,
-  .note-volume-range::-webkit-slider-thumb {
-    -webkit-tap-highlight-color: transparent;
-  }
-  .note-volume-range:focus:not(:focus-visible),
-  .note-volume-range:active:not(:focus-visible) { outline: none !important; }
-  .note-volume-range:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; border-radius: 8px; }
-  .note-volume-value {
-    flex: none;
-    min-width: 36px;
-    color: var(--ink);
-    font-size: 11px;
-    line-height: 1;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .pair-mix-chip {
-    font: inherit;
-    color: var(--ink);
-    cursor: pointer;
-  }
-  .pair-mix-chip[hidden] { display: none; }
-  /* 同屏时音轨选择器只会显示「同屏」，收窄给 A/B 轨入口和右侧 chips 让位。 */
-  .meta.is-pair .track-select { max-width: 80px; min-width: 80px; }
-  .meta.is-pair .pair-mix-chip { padding: 0 2px; font-size: 10px; }
-  .meta.is-pair .meta-chips { gap: 5px; }
-  .meta.is-pair .meta-chips .meta-chip { padding: 0 5px; }
-  .pair-mix-chip[aria-expanded="true"] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
   .pair-panel[hidden] { display: none; }
-  .pair-mix-card {
-    padding: 12px 0 2px;
-    border-top: 1px solid var(--line);
-  }
-  .pair-mix-card:first-child { margin-top: 10px; }
-  .pair-mix-top {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-width: 0;
-  }
-  .pair-mix-badge {
-    flex: none;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 38px;
-    height: 24px;
-    padding: 0 7px;
-    border-radius: 999px;
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: .02em;
-  }
-  .pair-mix-title { min-width: 0; }
-  .pair-mix-title strong {
-    display: block;
-    overflow: hidden;
-    color: var(--ink);
-    font-size: 14px;
-    font-weight: 600;
-    line-height: 1.3;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pair-mix-meta {
-    display: block;
-    margin-top: 2px;
-    overflow: hidden;
-    color: var(--muted);
-    font-size: 10px;
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pair-mix-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .pair-mix-action {
-    flex: 1 1 0;
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--ink);
-    font: inherit;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .pair-mix-action.is-active {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: var(--on-accent);
-  }
-  .pair-mix-row {
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    min-height: 40px;
-    margin-top: 6px;
-  }
-  .pair-mix-row > span {
-    flex: none;
-    width: 34px;
-    color: var(--muted);
-    font-size: 11px;
-    letter-spacing: .04em;
-  }
-  .pair-mix-row input[type="range"] {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 72px;
-    height: 32px;
-    margin: 0;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  .pair-mix-row input[type="range"]:focus:not(:focus-visible),
-  .pair-mix-row input[type="range"]:active:not(:focus-visible) { outline: none !important; }
-  .pair-mix-row input[type="range"]:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; border-radius: 8px; }
-  .pair-mix-row output {
-    flex: none;
-    min-width: 38px;
-    color: var(--ink);
-    font-size: 11px;
-    line-height: 1;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
-  }
-  .pair-mix-row select {
-    flex: 1 1 auto;
-    width: 100%;
-    min-width: 0;
-    height: 36px;
-  }
-  .pair-panel-hint {
-    margin: 10px 0 0;
-    padding-top: 9px;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
-    font-size: 10px;
-    line-height: 1.6;
-  }
   /* ===== 音轨面板轨行（B3 定稿：勾 → 名字 → 音色 → M · S，音量占剩余空间） ===== */
   .track-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 4px; }
   .track-row {
@@ -1767,18 +1583,9 @@ html[data-theme="light"] {
     <span class="more-label">变调夹</span>
     <div class="choice choice-capo" id="capo-choice" aria-label="变调夹品位" title="只移播放音高，不改谱面和弦名"></div>
   </div>
-  <div class="more-section tab-only" id="voice-section">
-    <span class="more-label">音色</span>
+  <div class="more-section tab-only" id="sound-section">
+    <span class="more-label">声音</span>
     <label class="check"><input id="sound" type="checkbox" checked><span class="check-visual" aria-hidden="true"></span> 声音</label>
-    <div class="choice choice-voice" id="voice-choice" aria-label="音色候选"></div>
-    <button class="ghost-btn" id="voice-demo" type="button" title="用 C–G–Am–F 试听当前音色">试听</button>
-  </div>
-  <div class="more-section tab-only" id="volume-section">
-    <span class="more-label">音量</span>
-    <div class="note-volume" role="group" aria-label="音符音量">
-      <input class="note-volume-range" id="note-volume" type="range" min="0" max="100" step="1" value="75" aria-label="音符音量" title="只调整播放音符，不改变节拍器">
-      <span class="note-volume-value" id="note-volume-value">75%</span>
-    </div>
   </div>
   <div class="more-section tab-only">
     <span class="more-label">循环</span>
@@ -14355,10 +14162,6 @@ function setBackVisible(visible) {
 const followBox = $('follow');
 const soundBox = $('sound');
 const metronomeBox = $('metronome');
-const voiceSelect = createChoice('voice', { kind: 'sheet', title: '音色' });
-const voiceDemoBtn = $('voice-demo');
-const noteVolumeInput = $('note-volume');
-const noteVolumeValue = $('note-volume-value');
 const bpmInput = $('bpm');
 const bpmDown = $('bpm-down');
 const bpmUp = $('bpm-up');
@@ -14371,8 +14174,6 @@ const capoSelect = createChoice('capo', {
   items: [{ value: '0', label: '关' }, ...Array.from({ length: 7 }, (_, i) => ({ value: String(i + 1), label: `${i + 1} 品` }))]
 });
 const capoSection = $('capo-section');
-const voiceSection = $('voice-section');
-const volumeSection = $('volume-section');
 const countInOn = $('countin-on');
 const loopBox = $('loop');
 const loopStartSelect = createChoice('loop-start', { kind: 'sheet', title: '循环起始小节' });
@@ -14388,7 +14189,6 @@ const moreBtn = $('more');
 const morePanel = $('more-panel');
 const moreMask = $('more-mask');
 const moreCloseBtn = $('more-close');
-const pairMixBtn = $('pair-mix');
 const trackEntry = $('track-entry');
 const pairPanel = $('pair-panel');
 const pairMask = $('pair-mask');
@@ -14661,12 +14461,6 @@ moreMask?.addEventListener('click', () => setMoreOpen(false));
 pairMask?.addEventListener('click', () => setPairPanelOpen(false));
 enableSheetDrag(morePanel, moreMask, () => setMoreOpen(false));
 if (pairPanel) enableSheetDrag(pairPanel, pairMask, () => setPairPanelOpen(false));
-pairMixBtn?.addEventListener('click', (event) => {
-  event.stopPropagation();
-  if (!isMultiTrackScore()) return;
-  if (!isPairView()) setViewMode('pair');
-  setPairPanelOpen(!pairEntry);
-});
 trackEntry?.addEventListener('click', (event) => {
   event.stopPropagation();
   setPairPanelOpen(!pairEntry);
@@ -14924,8 +14718,6 @@ function setPlayMode(mode) {
   cpSheet.hidden = !chordpro;
   soundBox.checked = chordpro ? false : true;
   soundBox.disabled = chordpro;
-  voiceSelect.disabled = chordpro;
-  voiceDemoBtn.disabled = chordpro;
   capoSelect.disabled = chordpro;
   loopBox.checked = chordpro ? false : loopBox.checked;
   loopBox.disabled = chordpro;
@@ -15986,14 +15778,6 @@ function voiceLabel(id = currentVoice) {
   return getToneVoice(id).name;
 }
 
-function fillVoiceOptions() {
-  voiceSelect.innerHTML = TONE_VOICES.map((voice) => {
-    const suffix = voice.id === DEFAULT_TONE_VOICE ? '（默认）' : '';
-    return `<option value="${voice.id}" title="${voice.note}">${voice.short} · ${voice.name}${suffix}</option>`;
-  }).join('');
-  voiceSelect.value = currentVoice;
-}
-
 const VOICE_PREF_KEY = 'gs-player-voice';
 
 function saveVoicePref() {
@@ -16016,7 +15800,6 @@ function loadVoicePref() {
   } catch (_) {
     // 读不到就用默认的木吉他。
   }
-  voiceSelect.value = currentVoice;
 }
 
 const CAPO_PREF_KEY = 'gs-player-capo';
@@ -16031,9 +15814,7 @@ function clampNoteVolume(value) {
 }
 
 function syncNoteVolumeUi() {
-  if (!noteVolumeInput || !noteVolumeValue) return;
-  noteVolumeInput.value = String(noteVolume);
-  noteVolumeValue.textContent = `${noteVolume}%`;
+  // 全局音符音量滑条已并入每轨音轨面板（D6 合并），此处无 UI 可同步。
 }
 
 function saveNoteVolumePref() {
@@ -16141,7 +15922,6 @@ function selectVoice(id) {
   if (playState) pausePlayback('音色已切换，已暂停');
   stopVoiceDemo();
   currentVoice = next;
-  voiceSelect.value = next;
   saveVoicePref();
   renderPairPanel();
   // A0：切音色时就把整套 buffer 渲好，别把 250 ms 的等待摊到「按播放后的第一个音」。
@@ -17323,11 +17103,7 @@ function syncBusVolumeForView() {
 
 function syncPairPanel() {
   const pair = isPairView();
-  const multi = isMultiTrackScore();
   if (metaEl) metaEl.classList.toggle('is-pair', pair);
-  if (pairMixBtn) pairMixBtn.hidden = !multi;
-  if (volumeSection) volumeSection.hidden = pair;
-  if (voiceSection) voiceSection.hidden = pair;
   if (pairEntry) renderPairPanel();
 }
 
@@ -17925,14 +17701,6 @@ metronomeBox.addEventListener('change', () => {
   }
 });
 
-voiceSelect.addEventListener('change', () => selectVoice(voiceSelect.value));
-voiceDemoBtn.addEventListener('click', () => { playVoiceDemo(); });
-noteVolumeInput.addEventListener('input', () => {
-  setNoteVolume(noteVolumeInput.value, { save: false });
-});
-noteVolumeInput.addEventListener('change', () => {
-  setNoteVolume(noteVolumeInput.value, { save: true, announce: true });
-});
 capoSelect.addEventListener('change', () => selectCapo(capoSelect.value));
 
 /* U6 · 自绘滑杆的已选段宽度 */
@@ -18516,7 +18284,6 @@ window.__m1 = {
 // 从编辑器点“试听 / 播放”或书架 .cho 分流时带 ?draft=1，读取最后一份草稿；普通打开仍用内置样本。
 loadCountInPref();
 loadMetronomePref();
-fillVoiceOptions();
 loadVoicePref();
 loadCapoPref();
 loadNoteVolumePref();
