@@ -126,9 +126,9 @@ test('1d-b：双轨音量/音色归 A/B 弹窗，每轨绝对音量默认 75，A
   assert.match(template, /const DEFAULT_PAIR_VOLUME = 75;/);
   assert.match(template, /let pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);
   assert.match(template, /pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);
-  assert.match(template, /if \(!Number\.isFinite\(number\)\) return DEFAULT_PAIR_VOLUME;/);
-  // 每轨增益复用全局音符音量曲线（绝对），旧的「相对总音量」平方推子已移除
-  assert.match(template, /function trackVolumeGain\(percent\) \{\s*return noteVolumeGain\(percent\);\s*\}/);
+  assert.match(template, /function clampPairVolume\(value\) \{\s*return clampTrackVolume\(value\);\s*\}/);
+  // 每轨增益复用统一曲线 trackGainForVolume（绝对），旧的「相对总音量」平方推子已移除
+  assert.match(template, /function trackVolumeGain\(percent\) \{\s*return trackGainForVolume\(percent\);\s*\}/);
   assert.ok(!/Math\.pow\(value \/ 100, 2\)/.test(template), '不应再保留相对总音量推子曲线');
   // 同屏时 noteBus 直通（gain=1），单轨恢复全局曲线；总线懒初始化同样按视图分流
   assert.match(template, /const value = isPairView\(\) \? 1 : noteVolumeGain\(percent\);/);
@@ -144,6 +144,26 @@ test('1d-b：双轨音量/音色归 A/B 弹窗，每轨绝对音量默认 75，A
   assert.match(template, /每轨音量为该轨绝对音量/);
   assert.ok(!/轨音量相对「更多」里的总音量/.test(template), '旧相对音量文案应移除');
   assert.match(template, /data-pair-choice="\$\{index\}"/);
+});
+
+test('1d-c：B2 显示模型 visibleTracks 接线——状态/落库/迁移/解耦遍历/按可见轨布局', () => {
+  // 纯函数底座已接入页面脚本
+  assert.match(template, /const \{[^}]*normalizeVisibleTracks[^}]*visibleTracksFromLegacy[^}]*isTrackAudible[^}]*\} = MODULES\['track-model\.js'\]/);
+  // 状态声明：可见轨集合独立于旧 viewMode/trackIndex
+  assert.match(template, /let visibleTracks = \[\];/);
+  // 发声与显示解耦：基线为当前视图轨集合，M/S 过滤由 isTrackAudible 判定，不看谱面勾选
+  assert.match(template, /const allIndexes = \(currentTab\.fullScore\?\.tracks \|\| \[\]\)\.map\(\(_, i\) => i\);/);
+  assert.match(template, /const baseIndexes = currentTab\.visibleIndexes\.length >= 2 \? allIndexes : \[currentTab\.trackIndex\];/);
+  assert.match(template, /trackIndexes: baseIndexes/);
+  assert.match(template, /return isTrackAudible\(index, \{ mute: pairMute, solo: pairSolo \}\);/);
+  // 落库统一写 visibleTracks 副本
+  assert.match(template, /visibleTracks: \[\.\.\.visibleTracks\]/);
+  // 载入迁移：新记录读 visibleTracks，旧记录由 viewMode/trackIndex 映射
+  assert.match(template, /normalizeVisibleTracks\(record\.gpMeta\.visibleTracks, tracks\.length\)/);
+  assert.match(template, /visibleTracksFromLegacy\(\{ viewMode: record\.gpMeta\?\.viewMode, trackIndex: record\.gpMeta\?\.trackIndex \?\? chosenTrack \}, tracks\.length\)/);
+  // 布局按可见轨索引集合过滤
+  assert.match(template, /layoutTabPair\(fullScore, \{ width, showChordDiagrams: true, trackIndexes: visibleIndexes \}\)/);
+  assert.match(template, /currentTab = \{[\s\S]*?visibleTracks: \[\.\.\.nextVisible\][\s\S]*?visibleIndexes,/);
 });
 
 console.log(`\nU6a: ${pass} 通过，${fail.length} 失败`);

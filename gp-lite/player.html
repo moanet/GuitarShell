@@ -2153,6 +2153,64 @@ function fromJSON(text) {
 
 return { PPQ, GRID_TICKS, SCHEMA_VERSION, KIND_RANK, capacityOf, beatsOf, isPowerOfTwo, fret, kind, modifier, kindName, makeMetadata, makeScore, resolveCapo, makeMeasure, sortItems, chordAt, validate, hasErrors, toJSON, fromJSON };
 })();
+MODULES['track-model.js'] = (function () {
+// 音轨可见性模型 / M-S 调度 / 统一音量曲线（纯函数，供播放器页面与单测共用）。
+// 只做纯对象 / 数组 / 数字 / 布尔，不依赖 DOM 与音频上下文。
+
+// 每轨默认音量（0–100）：沿用现状双轨默认 75；单轨主音量也用同一默认。
+const DEFAULT_TRACK_VOLUME = 75;
+
+// 音量百分比钳制：非有限值回退默认 75，否则钳到 0–100 并四舍五入。
+function clampTrackVolume(percent) {
+  const number = Number(percent);
+  if (!Number.isFinite(number)) return DEFAULT_TRACK_VOLUME;
+  return Math.max(0, Math.min(100, Math.round(number)));
+}
+
+// 统一每轨增益曲线：0 静音；50%→1.0、75%→2.25、100%→4.0（沿用现有 noteVolumeGain 曲线）。
+function trackGainForVolume(percent) {
+  const value = clampTrackVolume(percent);
+  if (value <= 0) return 0;
+  return Math.pow(value / 50, 2);
+}
+
+// 归一 visibleTracks：返回长度=轨数的布尔数组，逐项转布尔；轨数 0 返回空数组。
+// 全 false 的合法性由上层 D4（至少保留一轨）判定，这里不强制翻 true。
+function normalizeVisibleTracks(value, trackCount) {
+  const count = Math.max(0, Number(trackCount) || 0);
+  const source = Array.isArray(value) ? value : [];
+  const out = [];
+  for (let i = 0; i < count; i += 1) out.push(Boolean(source[i]));
+  return out;
+}
+
+// 旧 viewMode + trackIndex → visibleTracks 迁移映射：
+// pair → [true,true]；single + 0 → [true,false]；single + 1 → [false,true]；非法索引回退 0。
+function visibleTracksFromLegacy(legacy = {}, trackCount = 0) {
+  const count = Math.max(0, Number(trackCount) || 0);
+  const out = new Array(count).fill(false);
+  if (count === 0) return out;
+  if (legacy && legacy.viewMode === 'pair') {
+    for (let i = 0; i < count; i += 1) out[i] = true;
+    return out;
+  }
+  const idx = Number(legacy && legacy.trackIndex);
+  const chosen = Number.isInteger(idx) && idx >= 0 && idx < count ? idx : 0;
+  out[chosen] = true;
+  return out;
+}
+
+// M/S 调度：S 优先于 M。任一轨 solo 时只发 solo 轨（两 solo 同播）；无 solo 时未 mute 的轨发声。
+function isTrackAudible(index, { mute, solo } = {}) {
+  const muteFlags = Array.isArray(mute) ? mute : [];
+  const soloFlags = Array.isArray(solo) ? solo : [];
+  const anySolo = soloFlags.some(Boolean);
+  if (anySolo) return Boolean(soloFlags[index]);
+  return !Boolean(muteFlags[index]);
+}
+
+return { DEFAULT_TRACK_VOLUME, clampTrackVolume, trackGainForVolume, normalizeVisibleTracks, visibleTracksFromLegacy, isTrackAudible };
+})();
 MODULES['parser.js'] = (function () {
 // GuitarTabMark v0.1 → Score（DataModel v0.1）
 // 入口：parse(text, { mode?, syntax? }) → { score, issues }
@@ -13953,6 +14011,7 @@ return { renderTabSVG };
 const { parse } = MODULES['parser.js'];
 const { buildPlayPlan, playTickToScoreTick } = MODULES['play-plan.js'];
 const { resolveCapo } = MODULES['model.js'];
+const { DEFAULT_TRACK_VOLUME, clampTrackVolume, trackGainForVolume, normalizeVisibleTracks, visibleTracksFromLegacy, isTrackAudible } = MODULES['track-model.js'];
 const { importGpBytes } = MODULES['gpif.js'];
 const { layoutTab, layoutTabPair } = MODULES['tab-layout.js'];
 const { visibleSystemRange, anchorForScroll, scrollTopForAnchor, followScrollTop, followScrollTopForSpan, spanForSystem } = MODULES['score-viewport.js'];
@@ -14636,6 +14695,8 @@ let currentChordPro = null;
 let currentGpScore = null;
 let currentTrackIndex = 0;
 let currentViewMode = 'single';
+// 谱面显示唯一来源：长度=轨数的布尔集合；[true,true]=AB 同屏，单勾=单轨。旧 viewMode/trackIndex 仅作迁移与派生过渡（B3 清理）。
+let visibleTracks = [];
 let pairMute = [false, false];
 let pairSolo = [false, false];
 // 双轨每轨音量为绝对 0–100（与全局音符音量同曲线），默认 75%；gpMeta 用 schema 版本区分旧的「相对总音量」语义。
@@ -15669,15 +15730,13 @@ function applyNoteVolume(percent, immediate = false) {
 }
 
 function clampPairVolume(value) {
-  const number = Number(value);
-  if (!Number.isFinite(number)) return DEFAULT_PAIR_VOLUME;
-  return Math.max(0, Math.min(100, Math.round(number)));
+  return clampTrackVolume(value);
 }
 
-// 每轨绝对音量：与全局音符音量同一条曲线（50%→1.0、75%→2.25、100%→4.0）。
+// 每轨绝对音量：统一曲线 trackGainForVolume（50%→1.0、75%→2.25、100%→4.0）。
 // 同屏时 noteBus 直通（gain=1），这里即该轨最终增益；默认 75% 与旧版「相对 100% × 总音量 75%」响度一致。
 function trackVolumeGain(percent) {
-  return noteVolumeGain(percent);
+  return trackGainForVolume(percent);
 }
 
 function getTrackBus(index) {
@@ -16165,21 +16224,21 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
   const loopStartScoreTick = loop && currentTab.plan
     ? playTickToScoreTick(currentTab.plan, loop.startTick)
     : null;
-  let events = buildAudioEvents(currentTab.score, {
+  // 显示与发声解耦：发声基线为当前视图轨集合，M/S 过滤由 isTrackAudible 判定，与谱面勾选解耦（看 A 听 B 的基础）。
+  const allIndexes = (currentTab.fullScore?.tracks || []).map((_, i) => i);
+  const baseIndexes = currentTab.visibleIndexes.length >= 2 ? allIndexes : [currentTab.trackIndex];
+  let events = buildAudioEvents(currentTab.fullScore || currentTab.score, {
     click: false,
     notes: soundBox.checked,
     playPlan: currentTab.plan,
     loopStartScoreTick,
-    trackIndexes: currentTab.viewMode === 'pair' ? [0, 1] : [0]
+    trackIndexes: baseIndexes
   });
-  if (currentTab.viewMode === 'pair') {
-    const anySolo = Boolean(pairSolo[0] || pairSolo[1]);
-    events = events.filter((event) => {
-      if (event.role !== 'note') return true;
-      const index = Number(event.trackIndex) || 0;
-      return anySolo ? Boolean(pairSolo[index]) : !pairMute[index];
-    });
-  }
+  events = events.filter((event) => {
+    if (event.role !== 'note') return true;
+    const index = Number(event.trackIndex) || 0;
+    return isTrackAudible(index, { mute: pairMute, solo: pairSolo });
+  });
   if (loop) {
     events = events.filter((event) => event.tick >= loop.startTick && event.tick < loop.endTick);
   }
@@ -16990,19 +17049,24 @@ async function startPlayback(fromTick = 0, { fresh = false, countIn: allowCountI
   }
 }
 
-function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null, viewMode = 'single' } = {}) {
+function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { resetSpeed = true, restore = true, useScoreCapo = true, trackIndex = null, viewMode = 'single', visible = null } = {}) {
   const fullScore = score;
   const tracks = Array.isArray(fullScore?.tracks) ? fullScore.tracks : [];
-  const requested = Number(trackIndex);
-  const nextTrackIndex = Number.isInteger(requested)
-    ? Math.max(0, Math.min(tracks.length - 1, requested))
-    : Math.max(0, Math.min(tracks.length - 1, currentTrackIndex));
+  const trackCount = tracks.length;
+  // 可见轨集合：优先传入 visible；否则由旧 viewMode/trackIndex 派生（迁移过渡，B3 清理）。
+  let nextVisible = Array.isArray(visible)
+    ? normalizeVisibleTracks(visible, trackCount)
+    : visibleTracksFromLegacy({ viewMode, trackIndex }, trackCount);
+  if (!nextVisible.some(Boolean)) nextVisible = nextVisible.map((_, i) => i === 0); // 兜底至少一轨（D4 上层阻止全 false）
+  visibleTracks = nextVisible;
+  const visibleIndexes = nextVisible.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
+  const nextTrackIndex = visibleIndexes[0] ?? 0;
   currentTrackIndex = nextTrackIndex;
-  const isPair = viewMode === 'pair' && tracks.length >= 2;
+  const isPair = visibleIndexes.length >= 2;
   currentViewMode = isPair ? 'pair' : 'single';
   const selectedTrack = tracks[nextTrackIndex];
   const measures = isPair
-    ? Math.max(0, ...tracks.slice(0, 2).map((track) => track?.measures?.length || 0))
+    ? Math.max(0, ...tracks.map((track) => track?.measures?.length || 0))
     : selectedTrack?.measures || [];
   const width = currentWidth();
   const selectedScore = !isPair && selectedTrack
@@ -17016,7 +17080,7 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
       }
     : fullScore;
   const layout = isPair
-    ? layoutTabPair(fullScore, { width, showChordDiagrams: true, trackIndexes: [0, 1] })
+    ? layoutTabPair(fullScore, { width, showChordDiagrams: true, trackIndexes: visibleIndexes })
     : layoutTab(selectedScore, { width, showChordDiagrams: true, trackIndex: 0 });
   const planTrackIndex = isPair ? layout.primaryTrackIndex : 0;
   const plan = buildPlayPlan(isPair ? fullScore : selectedScore, { trackIndex: planTrackIndex });
@@ -17044,7 +17108,9 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     score: selectedScore,
     fullScore,
     trackIndex: nextTrackIndex,
-    trackCount: tracks.length,
+    trackCount,
+    visibleTracks: [...nextVisible],
+    visibleIndexes,
     viewMode: currentViewMode,
     primaryTrackIndex: planTrackIndex,
     layout,
@@ -17324,6 +17390,7 @@ async function writeGpMeta(extra = {}) {
       trackIds: currentGpScore.metadata?.track_ids || [],
       selectedTrackId: track.id,
       pairVolSchema: PAIR_VOLUME_SCHEMA,
+      visibleTracks: [...visibleTracks],
       ...extra
     };
     await new Promise((resolve, reject) => {
@@ -17363,12 +17430,12 @@ function switchTrack(index) {
   const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
   const wasRunning = Boolean(playState);
   if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  const nextVisible = tracks.map((_, i) => i === index);
   applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
     resetSpeed: false,
     restore: false,
     useScoreCapo: true,
-    trackIndex: index,
-    viewMode: 'single'
+    visible: nextVisible
   });
   const pos = tick > 0 ? updatePlayhead(tick) : null;
   if (pos) updateFollow(pos);
@@ -17399,12 +17466,12 @@ function setViewMode(mode) {
   const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
   const wasRunning = Boolean(playState);
   if (wasRunning) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
+  const nextVisible = tracks.map((_, i) => next === 'pair' ? true : i === currentTab.trackIndex);
   applyTabScore(currentGpScore, currentName, currentTab.baseIssues || [], currentSource, {
     resetSpeed: false,
     restore: false,
     useScoreCapo: next === 'single',
-    trackIndex: currentTab.trackIndex,
-    viewMode: next
+    visible: nextVisible
   });
   const pos = tick > 0 ? updatePlayhead(tick) : null;
   if (pos) updateFollow(pos);
@@ -17675,12 +17742,14 @@ async function loadGpScore(scoreId) {
       ? normalizePairVolume(record.gpMeta?.pairVolume)
       : [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
     pairVoice = normalizePairVoice(record.gpMeta?.pairVoice);
-    const savedViewMode = record.gpMeta?.viewMode === 'pair' && tracks.length >= 2 ? 'pair' : 'single';
+    // 显示模型迁移：新记录读 visibleTracks；旧记录由 viewMode/trackIndex 映射。
+    const savedVisible = Array.isArray(record.gpMeta?.visibleTracks)
+      ? normalizeVisibleTracks(record.gpMeta.visibleTracks, tracks.length)
+      : visibleTracksFromLegacy({ viewMode: record.gpMeta?.viewMode, trackIndex: record.gpMeta?.trackIndex ?? chosenTrack }, tracks.length);
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
       restore: true,
-      trackIndex: chosenTrack,
-      viewMode: savedViewMode
+      visible: savedVisible
     });
     setStatus(`就绪 · ${String(result.format || 'GP').toUpperCase()} · 只读 · 点击播放`);
     return result;
@@ -18018,6 +18087,7 @@ fileInput.addEventListener('change', async () => {
       currentGpScore = result.score;
       currentTrackIndex = 0;
       currentViewMode = 'single';
+      visibleTracks = [];
       pairMute = [false, false];
       pairSolo = [false, false];
       pairVolume = [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
@@ -18069,8 +18139,8 @@ window.addEventListener('resize', () => {
     const anchor = anchorForScroll(currentTab.layout, stage.scrollTop);
     if (currentGpScore) {
       applyTabScore(currentGpScore, currentName, currentTab?.baseIssues || [], `gp:${currentScoreId}`, {
-        resetSpeed: false, restore: false, useScoreCapo: false, trackIndex: currentTab?.trackIndex ?? 0,
-        viewMode: currentTab?.viewMode || 'single'
+        resetSpeed: false, restore: false, useScoreCapo: false,
+        visible: currentTab?.visibleTracks ?? []
       });
     } else {
       buildTab(currentSource, currentName, { resetSpeed: false, restore: false, useScoreCapo: false });
@@ -18112,6 +18182,8 @@ window.__m1 = {
     trackIds: currentTab?.fullScore?.metadata?.track_ids || [],
     trackNames: currentTab?.fullScore?.metadata?.track_names || [],
     viewMode: currentTab?.viewMode || 'single',
+    visibleTracks: [...(currentTab?.visibleTracks || visibleTracks)],
+    visibleIndexes: [...(currentTab?.visibleIndexes || [])],
     pairMute: [...pairMute],
     pairSolo: [...pairSolo],
     pairVolume: [...pairVolume],
@@ -18227,6 +18299,7 @@ window.__m1 = {
   setViewMode: (mode) => { setViewMode(mode); return window.__m1.state(); },
   pairState: () => ({
     viewMode: currentTab?.viewMode || 'single',
+    visibleTracks: [...(currentTab?.visibleTracks || visibleTracks)],
     mute: [...pairMute],
     solo: [...pairSolo],
     volume: [...pairVolume],
