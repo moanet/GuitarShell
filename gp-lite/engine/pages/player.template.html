@@ -1147,6 +1147,9 @@
     body.transport-collapsed #transport-toggle { margin-left: auto; }
     /* 展开态折叠钮同样定位到行末（面板右下角），靠右对齐 */
     body:not(.transport-collapsed) #transport-toggle { margin-left: auto; }
+    /* 展开态第二行：状态文字居左、折叠钮居右，共用一行，折叠钮不单独占一行 */
+    body:not(.transport-collapsed) .status { order: 1; flex: 1 1 auto; }
+    body:not(.transport-collapsed) #transport-toggle { order: 2; margin-left: auto; }
     /* 竖屏控制条在顶部文档流：音轨面板锚定入口下方（精确 top 由 JS 按入口 rect 写入），不贴底 */
     .pair-panel { bottom: auto; top: 70px; }
     /* 倍速竖屏：垂直下拉列表，向下展开，不横向溢出 */
@@ -2439,21 +2442,26 @@ function setBpm(value, options = {}) {
     return currentTempo();
   }
 
-  const tick = currentTick();
   const wasPlaying = Boolean(playState);
   resetAcceleration({ disable: true });
-  if (wasPlaying) pausePlayback('BPM 已变化，已暂停');
   currentBpm = next;
   tempoFactor = base ? currentBpm / base : 1;
   notePracticeBpm(currentBpm);
   syncBpmControl();
   updateMeta();
   scheduleSessionSave();
-  if (paused) pausedTick = tick;
+
+  if (wasPlaying) {
+    // A 档：当前遍不中断；循环曲目下一遍边界换新速度，非循环曲目下次起播才生效。
+    if (scheduler) scheduler.setTempoForNextLoop(next);
+    if (clickScheduler) clickScheduler.setTempoForNextLoop(next);
+    if (!selectedLoop()) showPageToast('非循环曲目，新速度下次起播生效');
+  }
+
   const speedText = Math.abs(currentBpm - base) < 0.05
     ? `BPM ${bpmText(currentBpm)}`
     : `BPM ${bpmText(currentBpm)} · 原速 ${bpmText(base)}`;
-  setStatus(`${speedText} · ${paused ? '点继续' : '就绪'}`);
+  setStatus(`${speedText} · ${wasPlaying ? '播放中' : paused ? '点继续' : '就绪'}`);
   return currentBpm;
 }
 
@@ -3688,11 +3696,6 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     loopStartScoreTick,
     trackIndexes: baseIndexes
   });
-  events = events.filter((event) => {
-    if (event.role !== 'note') return true;
-    const index = Number(event.trackIndex) || 0;
-    return isTrackAudible(index, { mute: pairMute, solo: pairSolo });
-  });
   if (loop) {
     events = events.filter((event) => event.tick >= loop.startTick && event.tick < loop.endTick);
   }
@@ -3719,7 +3722,8 @@ function startScheduler(fromTick, atTime, tempo = currentTempo(), loop = null) {
     loop,
     createClick: makeClick,
     createNote: makeNote,
-    onLoopBoundary: handleLoopBoundary
+    onLoopBoundary: handleLoopBoundary,
+    audibleCheck: (index) => isTrackAudible(index, { mute: pairMute, solo: pairSolo })
   });
   scheduler.startAt(fromTick, atTime);
   schedulerTimer = setInterval(() => {
@@ -4648,7 +4652,7 @@ function renderPairPanel() {
     const checked = Boolean(visible[index]);
     const mute = Boolean(pairMute[index]);
     const solo = Boolean(pairSolo[index]);
-    const volume = pairVolume[index];
+    const volume = isPairView() ? pairVolume[index] : noteVolume;
     return `<div class="track-row" data-track-card="${index}">
       <div class="tr-line">
         <label class="tr-check">
@@ -4677,7 +4681,7 @@ function renderPairPanel() {
       host,
       kind: 'menu',
       title: `${pairLaneLabel(lane)}音色`,
-      value: pairVoice[lane] || currentVoice,
+      value: isPairView() ? (pairVoice[lane] || currentVoice) : currentVoice,
       items: TONE_VOICES.map((item) => ({ value: item.id, label: toneVoiceOptionText(item), trigger: item.name }))
     });
     choice?.addEventListener('change', () => setPairVoice(lane, choice.value));
@@ -4784,6 +4788,15 @@ function setPairPanelOpen(open) {
 function setPairVolume(index, value, { save = true, announce = false } = {}) {
   const lane = index === 1 ? 1 : 0;
   const next = clampPairVolume(value);
+  if (!isPairView()) {
+    // 单轨视图：发声走全局主音量总线，面板音量条映射到 noteVolume，而非每轨总线。
+    setNoteVolume(next, { save, announce });
+    const output = pairPanel?.querySelector(`[data-pair-volume-value="${lane}"]`);
+    if (output) output.textContent = `${next}%`;
+    const input = pairPanel?.querySelector(`[data-pair-mix="volume"][data-pair-track="${lane}"]`);
+    if (input && Number(input.value) !== next) input.value = String(next);
+    return;
+  }
   const changed = next !== pairVolume[lane];
   pairVolume[lane] = next;
   applyPairVolume(lane, next);
@@ -4808,8 +4821,15 @@ function setPairVolume(index, value, { save = true, announce = false } = {}) {
 function setPairVoice(index, id, { save = true } = {}) {
   const lane = index === 1 ? 1 : 0;
   const next = normalizeToneVoiceId(id);
+  if (!isPairView()) {
+    if (currentVoice === next) return;
+    currentVoice = next;
+    saveVoicePref();
+    renderPairPanel();
+    setStatus(`音色 ${voiceLabel(next)} · ${paused ? '点继续' : '就绪'}`);
+    return;
+  }
   if ((pairVoice[lane] || currentVoice) === next) return;
-  if (playState) pausePlayback(`${pairLaneLabel(lane)}音色已切换，已暂停`);
   pairVoice[lane] = next;
   renderPairPanel();
   if (save) {
@@ -4967,15 +4987,7 @@ function togglePairState(action, trackIndex) {
     pairSolo[index] = !pairSolo[index];
     active = pairSolo[index];
   } else return;
-  const tick = Math.max(0, Math.min(currentTab.total, currentTick()));
-  if (playState) stopPlayback('', { keepLine: true, suspend: false, saveSession: false });
-  if (tick > 0 && tick < currentTab.total) {
-    paused = true;
-    pausedTick = tick;
-    playBtn.textContent = '继续';
-  }
   renderWindow(true);
-  if (tick > 0) updatePlayhead(tick);
   const lane = index === 0 ? 'A' : 'B';
   const state = action === 'mute' ? '静音' : '独奏';
   setStatus(`${lane} 轨${active ? `已${state}` : `已取消${state}`}`);
@@ -5453,11 +5465,6 @@ function loadMetronomePref() {
 }
 
 function handleCountInChange() {
-  if (playState) {
-    const tick = currentTick();
-    pausePlayback('预备拍设置变化，已暂停');
-    pausedTick = tick;
-  }
   saveCountInPref();
   const bars = currentCountInBars();
   setStatus(`预备拍${bars ? ` ${bars} 小节` : '关'} · ${paused ? '点继续' : '就绪'}`);

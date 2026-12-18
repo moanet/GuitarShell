@@ -152,7 +152,8 @@ test('1d-c：B2 显示模型 visibleTracks 接线——状态/落库/迁移/解�
   assert.match(template, /const allIndexes = \(currentTab\.fullScore\?\.tracks \|\| \[\]\)\.map\(\(_, i\) => i\);/);
   assert.match(template, /const baseIndexes = allIndexes;/);
   assert.match(template, /trackIndexes: baseIndexes/);
-  assert.match(template, /return isTrackAudible\(index, \{ mute: pairMute, solo: pairSolo \}\);/);
+  // M/S 过滤下沉到调度器发声前逐条判定，播放中切 M/S 即时生效
+  assert.match(template, /audibleCheck: \(index\) => isTrackAudible\(index, \{ mute: pairMute, solo: pairSolo \}\)/);
   // 落库统一写 visibleTracks 副本
   assert.match(template, /visibleTracks: \[\.\.\.visibleTracks\]/);
   // 载入迁移：新记录读 visibleTracks，旧记录由 viewMode/trackIndex 映射

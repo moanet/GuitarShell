@@ -807,13 +807,15 @@ export class AudioScheduler {
     createNote,
     scheduleAheadMs = 100,
     loop = null,
-    onLoopBoundary = null
+    onLoopBoundary = null,
+    audibleCheck = null
   }) {
     this.context = context;
     this.events = events || [];
     this.tempo = Number(tempo) || 90;
     this.createClick = createClick;
     this.createNote = createNote;
+    this.audibleCheck = typeof audibleCheck === 'function' ? audibleCheck : null;
     this.scheduleAhead = Math.max(0, Number(scheduleAheadMs) || 0) / 1000;
     this.loop = normalizeLoop(loop);
     this.onLoopBoundary = typeof onLoopBoundary === 'function' ? onLoopBoundary : null;
@@ -863,6 +865,8 @@ export class AudioScheduler {
           (Number(event.offsetSeconds) || 0);
         if (at > horizon + EPSILON) break;
         this.nextIndex += 1;
+        // M/S 实时过滤：发声前逐条判定可闻，不可闻轨不排（播放中切 M/S 即时生效）。
+        if (event.role === 'note' && this.audibleCheck && !this.audibleCheck(Number(event.trackIndex) || 0)) continue;
         // 起播/恢复时，窗口内已经过去几十毫秒的拍点仍然补一声，但不补更早的。
         if (at < now - 0.02) continue;
         const when = Math.max(at, now + 0.003);
