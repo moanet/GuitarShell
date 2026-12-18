@@ -4869,7 +4869,7 @@ function setViewMode(mode) {
 }
 
 function togglePairState(action, trackIndex) {
-  if (currentViewMode !== 'pair' || !currentTab) return;
+  if (!currentTab) return;
   const index = Number(trackIndex);
   if (!Number.isInteger(index) || index < 0 || index >= 2) return;
   let active = false;

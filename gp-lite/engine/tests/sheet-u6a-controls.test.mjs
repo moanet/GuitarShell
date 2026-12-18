@@ -138,6 +138,9 @@ test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 75；
   // 旧「相对总音量」文案移除；每轨独立音色宿主保留（长说明按产品化口径不进正式界面）
   assert.ok(!/轨音量相对「更多」里的总音量/.test(template), '旧相对音量文案应移除');
   assert.match(template, /data-pair-choice="\$\{index\}"/);
+  // M/S 不再绑旧 viewMode==='pair' 门槛：单轨视图下面板轨行的 M/S 同样可切换
+  assert.match(template, /function togglePairState\(action, trackIndex\) \{\s*if \(!currentTab\) return;/);
+  assert.ok(!/currentViewMode !== 'pair' \|\| !currentTab\) return;/.test(template), 'M/S 门槛不应再要求双轨同屏');
 });
 
 test('1d-c：B2 显示模型 visibleTracks 接线——状态/落库/迁移/解耦遍历/按可见轨布局', () => {
