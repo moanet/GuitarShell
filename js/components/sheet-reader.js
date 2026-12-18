@@ -84,7 +84,7 @@ const readerCSS = `
   
   /* UI-3：标题栏对齐 GP-lite 播放页顶栏（UI-2 定稿）——纯 --bg0 底、无下边框，
      UI-6：阅读内容区 .viewer 与全屏 host 同步由 --viewer 改为 --bg0，标题栏与页面底色统一；内容层次改由 PDF/图片纸张 + 投影、txt/md 章节高亮与分隔线承担。 */
-  .toolbar { display: none; gap: 4px; padding: 1px 8px; background: var(--bg0); border-bottom: 0; align-items: center; z-index: 10; flex-wrap: nowrap; min-height: 44px; box-sizing: border-box; }
+  .toolbar { display: none; gap: 4px; padding: 1px 12px; background: var(--bg0); border-bottom: 0; align-items: center; z-index: 10; flex-wrap: nowrap; min-height: 44px; box-sizing: border-box; width: 100%; max-width: 1200px; margin: 0 auto; }
   :host(.reading) .toolbar { display: flex; }
   .tool-btn {
     position: relative; flex: 1 1 0; min-width: 0; height: 40px; padding: 0 2px; box-sizing: border-box;
@@ -370,7 +370,7 @@ const readerCSS = `
 
   .viewer { flex: 1; overflow: auto; position: relative; background: var(--bg0); cursor: grab; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y; display: none; }
   .viewer:active { cursor: grabbing; }
-  .content-container { display: flex; flex-direction: column; align-items: center; min-width: 100%; width: 100%; padding: 20px 0; box-sizing: border-box; }
+  .content-container { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; padding: 20px 0; box-sizing: border-box; }
   .page-box { width: 100%; margin-bottom: 15px; background: var(--surface-deep); box-shadow: 0 4px 12px rgba(var(--shadow-rgb),0.5); display: flex; justify-content: center; align-items: center; overflow: hidden; position: relative; }
   .page-box::after { content: '加载中...'; color: var(--muted); font-size: 12px; position: absolute; }
   .page-box.loaded::after { display: none; }

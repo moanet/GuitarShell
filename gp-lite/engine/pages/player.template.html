@@ -68,7 +68,9 @@
     /* F1：顶部安全区 / 左右内边距抽成变量，供 #topbar 负 margin 出血与顶部渐变共用 */
     --shell-top-pad: max(8px, env(safe-area-inset-top, 0px));
     --shell-pad-x: 10px;
-    max-width: 960px;
+    /* 宽屏容器适配：外壳上限对齐 currentWidth() 横屏内置上限 1200，桌面宽屏居中、两侧留背景；
+       只放宽外层容器，谱面一行小节数 / box 宽度仍由引擎装箱决定（P4 宽度根治，本批次不碰）。 */
+    max-width: 1200px;
     height: 100vh;
     height: 100dvh;
     margin: 0 auto;
