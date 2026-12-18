@@ -76,6 +76,13 @@
 - **规范同步**：`TAB_RENDER_SPEC.md` §3 列宽 / 自然宽 / 装箱改为 P4 真实口径，§7.5 补 rest 动态选带。
 - **未覆盖**：用户库真实密排 GP 谱本机无样本，密排极端观感留独立 dev 包真机验收。
 - **异常**：无。
+
+### 真机反馈补丁：长音小节撑整行宽（`266e3a2`）
+- **现象**：「难忘的一天 尾奏solo」末行末小节（全音符单音）占大半行宽，相邻两小节密排被挤窄。
+- **根因**：旧 `isSparseLongMeasure` 把长音小节 natural 直接设成整行 `tools`，末行等比放大时按占比吞掉过大宽度。
+- **改动**：取消该特判，长音 / 全音符小节同样按真实列占用累加；删除 `isSparseLongMeasure`；`TAB_RENDER_SPEC.md` §3.2 同步口径；`sheet-estimate-width.test.mjs` 补全音符不撑整行 1 例。
+- **门禁**：`npm test` 274 pass / 0 fail；`npm run check` 绿。
+- **未覆盖**：真实密排 GP 谱观感仍待本 dev 包真机复核。
 ```
 
 ## 已定口径
