@@ -242,6 +242,23 @@ test('双轨非末段仍按整段居中，只有末段改底对齐', () => {
   assert.equal(followScrollTopForSpan(layout, tail, 0, 600), 120);
 });
 
+test('横屏末行扣悬浮条预留：谱表底贴可视区底，不压进预留', () => {
+  const layout = {
+    pair: true,
+    height: 3000,
+    systems: [
+      { index: 0, pairIndex: 0, y: 100, height: 200 },
+      { index: 1, pairIndex: 0, y: 310, height: 200 },
+      { index: 2, pairIndex: 1, y: 2800, height: 150 }
+    ]
+  };
+  const tail = spanForSystem(layout, layout.systems[2]);
+  // 横屏视口 306，悬浮条预留 54，可视底 252；末行 bottom=2950 → 2950-252=2698。
+  const target = followScrollTopForSpan(layout, tail, 0, 306, 153, 'visual', 252);
+  assert.equal(target, 2698);
+  assert.equal(2950 - target, 252, '谱表底贴可视区底，距悬浮条上沿 0');
+});
+
 test('单轨跟随稳健：首行与谱尾被滚动边界夹住，不出现反复回弹', () => {
   const flat = { height: 5000, systems: [] };
   const head = { y: 0, height: 200 };

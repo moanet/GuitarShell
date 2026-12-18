@@ -38,3 +38,19 @@ test('全音符品数字外画椭圆圈，四分音符不画', () => {
   const qsvg = renderTabSVG(q, ql, {});
   assert.ok(!qsvg.includes('whole-note-ring'), '四分音符不应有圈');
 });
+
+test('和弦全音符整组只套一个大圈，不逐弦画圈', () => {
+  const chord = scoreFor([
+    { tick: 0, duration: 1920, voice: 0, kind: { note: { string: 1, fret: { fret: 0 } } }, modifiers: [] },
+    { tick: 0, duration: 1920, voice: 0, kind: { note: { string: 2, fret: { fret: 1 } } }, modifiers: [] },
+    { tick: 0, duration: 1920, voice: 0, kind: { note: { string: 3, fret: { fret: 2 } } }, modifiers: [] },
+    { tick: 0, duration: 1920, voice: 0, kind: { note: { string: 4, fret: { fret: 2 } } }, modifiers: [] },
+    { tick: 0, duration: 1920, voice: 0, kind: { note: { string: 5, fret: { fret: 0 } } }, modifiers: [] }
+  ]);
+  const cl = layoutTab(chord, { width: 1200 });
+  const csvg = renderTabSVG(chord, cl, {});
+  const rings = (csvg.match(/whole-note-ring/g) || []).length;
+  assert.equal(rings, 1, '和弦全音符只一个整组圈');
+  const ry = Number((csvg.match(/ry="([0-9.]+)"/) || [])[1]);
+  assert.ok(ry > 12, `和弦大圈 ry=${ry} 应包住五弦组高`);
+});

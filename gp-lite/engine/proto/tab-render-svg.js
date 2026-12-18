@@ -1180,6 +1180,8 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
   const previous = new Map();
   // 连接弧统一延后到品数字之后绘制：先画弧会被目标音的白底压掉右半段（W8）。
   const deferred = [];
+  // 和弦全音符：同 tick 多弦整组只套一个大椭圆圈（GP 口径），不逐弦画圈。
+  const chordRings = [];
   // W4：tie 右侧被连到的音符不打印数字，弧照画，列位仍按 tick 占位
   const suppressed = new Set(
     tieTargets.map((target) => `${target.measureIndex}:${target.tick}:${target.string}`)
@@ -1255,11 +1257,21 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
         anchor: 'middle'
       }));
 
-      // 全音符：品数字外画椭圆圈（GP 口径），与全休止符横块区分。
+      // 全音符：单音在数字外套细圈；和弦（同 tick 多弦）整组聚合，小节末补一个大圈。
       if (isWholeNoteAttack(item, box)) {
-        const rx = halfW + 2.5;
-        const ry = size * 0.62 + 1.5;
-        out.push(`<ellipse class="whole-note-ring" cx="${round(x)}" cy="${round(y)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.fret}" stroke-width="1.2"/>`);
+        const chordCount = (box.measure.items || []).filter((i) => {
+          const k = Object.keys(i.kind)[0];
+          return i.tick === item.tick && (k === 'note' || k === 'pluck');
+        }).length;
+        if (chordCount <= 1) {
+          const rx = halfW + 2.5;
+          const ry = size * 0.62 + 1.5;
+          out.push(`<ellipse class="whole-note-ring" cx="${round(x)}" cy="${round(y)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.muted}" stroke-width="0.9"/>`);
+        } else {
+          let ring = chordRings.find((r) => r.tick === item.tick && r.box === box);
+          if (!ring) { ring = { box, tick: item.tick, rows: [] }; chordRings.push(ring); }
+          ring.rows.push({ x, y, size, halfW });
+        }
       }
 
       // 幽灵音：品数字左右加一对括号，仍按弱力度发声。
@@ -1306,6 +1318,16 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
       const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
       previous.set(stringNo, { x, y, size, tech, fret: fretObj?.fret });
     }
+  }
+  // 和弦全音符整组大圈：包住最高弦到最低弦，只画一个。
+  for (const ring of chordRings) {
+    const rows = ring.rows;
+    const yTop = Math.min(...rows.map((r) => r.y));
+    const yBottom = Math.max(...rows.map((r) => r.y));
+    const rx = Math.max(...rows.map((r) => r.halfW)) + 2.5;
+    const cy = (yTop + yBottom) / 2;
+    const ry = (yBottom - yTop) / 2 + rows[0].size * 0.5 + 1.5;
+    out.push(`<ellipse class="whole-note-ring" cx="${round(rows[0].x)}" cy="${round(cy)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.muted}" stroke-width="0.9"/>`);
   }
   for (const chunk of deferred) out.push(chunk);
 }

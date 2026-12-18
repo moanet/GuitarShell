@@ -8307,7 +8307,7 @@ function spanViewportState(span, scrollTop, viewportHeight) {
 // P1.2：新增可选 anchor：'visual' 时对齐六线谱「视觉谱表行」中心（span.visual，谱表+符杠层），
 //   用于横屏——system 预留盒含和弦/技术行等空层，盒中心比实际谱表偏上；缺省 'box' 用整个预留盒中心
 //   （竖屏 P1.1 已认可，保持不变）。段高于视口时退化为顶对齐；首尾内容受 0 / maxScrollTop 夹取。
-function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY, anchor) {
+function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY, anchor, viewBottom) {
   if (!span) return null;
   const state = spanViewportState(span, scrollTop, viewportHeight);
 
@@ -8317,17 +8317,21 @@ function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY
   const aTop = visual ? visual.top : state.top;
   const aBottom = visual ? visual.bottom : state.bottom;
   const anchorHeight = Math.max(0, aBottom - aTop);
+  // 可视区底 y：横屏底部悬浮条预留 padding 不应被谱面盖住；缺省 = 视口物理底。
+  const bottom = Number.isFinite(Number(viewBottom)) ? Math.max(0, Number(viewBottom)) : view;
 
-  // 末行：谱表底部贴视口底部，不再居中。否则末行预留盒底部空层会把谱表顶偏，
+  // 末行：谱表底部贴可视区底部，不再居中。否则末行预留盒底部空层会把谱表顶偏，
   // 视觉上最后一行偏下、谱底与界面底不齐。
   const systems = layout?.systems || [];
   const lastSystem = systems[systems.length - 1];
   const isLast = Boolean(lastSystem && span.systems.includes(lastSystem));
 
   const target = isLast
-    ? aBottom - view
+    ? aBottom - bottom
     : aTop - Math.max(0, center - anchorHeight / 2);
-  const clamped = Math.min(maxScrollTop(layout, view), Math.max(0, target));
+  // 夹取上限按可视高（扣掉悬浮条预留）：末行才能滚到可视底对齐位，不被压进预留区。
+  const maxScroll = Math.max(0, Number(layout?.height) || 0) - bottom;
+  const clamped = Math.min(maxScroll, Math.max(0, target));
   const current = Math.max(0, Number(scrollTop) || 0);
   return Math.abs(clamped - current) < 1 ? null : clamped;
 }
@@ -13152,6 +13156,8 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
   const previous = new Map();
   // 连接弧统一延后到品数字之后绘制：先画弧会被目标音的白底压掉右半段（W8）。
   const deferred = [];
+  // 和弦全音符：同 tick 多弦整组只套一个大椭圆圈（GP 口径），不逐弦画圈。
+  const chordRings = [];
   // W4：tie 右侧被连到的音符不打印数字，弧照画，列位仍按 tick 占位
   const suppressed = new Set(
     tieTargets.map((target) => `${target.measureIndex}:${target.tick}:${target.string}`)
@@ -13227,11 +13233,21 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
         anchor: 'middle'
       }));
 
-      // 全音符：品数字外画椭圆圈（GP 口径），与全休止符横块区分。
+      // 全音符：单音在数字外套细圈；和弦（同 tick 多弦）整组聚合，小节末补一个大圈。
       if (isWholeNoteAttack(item, box)) {
-        const rx = halfW + 2.5;
-        const ry = size * 0.62 + 1.5;
-        out.push(`<ellipse class="whole-note-ring" cx="${round(x)}" cy="${round(y)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.fret}" stroke-width="1.2"/>`);
+        const chordCount = (box.measure.items || []).filter((i) => {
+          const k = Object.keys(i.kind)[0];
+          return i.tick === item.tick && (k === 'note' || k === 'pluck');
+        }).length;
+        if (chordCount <= 1) {
+          const rx = halfW + 2.5;
+          const ry = size * 0.62 + 1.5;
+          out.push(`<ellipse class="whole-note-ring" cx="${round(x)}" cy="${round(y)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.muted}" stroke-width="0.9"/>`);
+        } else {
+          let ring = chordRings.find((r) => r.tick === item.tick && r.box === box);
+          if (!ring) { ring = { box, tick: item.tick, rows: [] }; chordRings.push(ring); }
+          ring.rows.push({ x, y, size, halfW });
+        }
       }
 
       // 幽灵音：品数字左右加一对括号，仍按弱力度发声。
@@ -13278,6 +13294,16 @@ function drawNotes(out, system, layout, color, tieTargets = []) {
       const tech = (item.modifiers || []).find((m) => m.hammer || m.pull || m.slide) || null;
       previous.set(stringNo, { x, y, size, tech, fret: fretObj?.fret });
     }
+  }
+  // 和弦全音符整组大圈：包住最高弦到最低弦，只画一个。
+  for (const ring of chordRings) {
+    const rows = ring.rows;
+    const yTop = Math.min(...rows.map((r) => r.y));
+    const yBottom = Math.max(...rows.map((r) => r.y));
+    const rx = Math.max(...rows.map((r) => r.halfW)) + 2.5;
+    const cy = (yTop + yBottom) / 2;
+    const ry = (yBottom - yTop) / 2 + rows[0].size * 0.5 + 1.5;
+    out.push(`<ellipse class="whole-note-ring" cx="${round(rows[0].x)}" cy="${round(cy)}" rx="${round(rx)}" ry="${round(ry)}" fill="none" stroke="${color.muted}" stroke-width="0.9"/>`);
   }
   for (const chunk of deferred) out.push(chunk);
 }
@@ -16442,11 +16468,15 @@ function followSpanTarget(system) {
   // 竖屏保持「容器中心 + 预留盒」（P1.1 真机已认可），不传 centerY/anchor。
   let centerY;
   let anchor;
+  let viewBottom = stage.clientHeight;
   if (isCompactLandscape()) {
     centerY = window.innerHeight / 2 - stage.getBoundingClientRect().top;
     anchor = 'visual';
+    // 横屏底部悬浮条预留了 padding-bottom；末行谱表底贴可视区底（悬浮条上沿），不压进预留区。
+    const padBottom = parseFloat(getComputedStyle(stage).paddingBottom) || 0;
+    viewBottom = stage.clientHeight - padBottom;
   }
-  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight, centerY, anchor);
+  return followScrollTopForSpan(currentTab.layout, span, stage.scrollTop, stage.clientHeight, centerY, anchor, viewBottom);
 }
 
 function updateFollow(pos) {

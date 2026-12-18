@@ -165,7 +165,7 @@ export function spanViewportState(span, scrollTop, viewportHeight) {
 // P1.2：新增可选 anchor：'visual' 时对齐六线谱「视觉谱表行」中心（span.visual，谱表+符杠层），
 //   用于横屏——system 预留盒含和弦/技术行等空层，盒中心比实际谱表偏上；缺省 'box' 用整个预留盒中心
 //   （竖屏 P1.1 已认可，保持不变）。段高于视口时退化为顶对齐；首尾内容受 0 / maxScrollTop 夹取。
-export function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY, anchor) {
+export function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, centerY, anchor, viewBottom) {
   if (!span) return null;
   const state = spanViewportState(span, scrollTop, viewportHeight);
 
@@ -175,17 +175,21 @@ export function followScrollTopForSpan(layout, span, scrollTop, viewportHeight, 
   const aTop = visual ? visual.top : state.top;
   const aBottom = visual ? visual.bottom : state.bottom;
   const anchorHeight = Math.max(0, aBottom - aTop);
+  // 可视区底 y：横屏底部悬浮条预留 padding 不应被谱面盖住；缺省 = 视口物理底。
+  const bottom = Number.isFinite(Number(viewBottom)) ? Math.max(0, Number(viewBottom)) : view;
 
-  // 末行：谱表底部贴视口底部，不再居中。否则末行预留盒底部空层会把谱表顶偏，
+  // 末行：谱表底部贴可视区底部，不再居中。否则末行预留盒底部空层会把谱表顶偏，
   // 视觉上最后一行偏下、谱底与界面底不齐。
   const systems = layout?.systems || [];
   const lastSystem = systems[systems.length - 1];
   const isLast = Boolean(lastSystem && span.systems.includes(lastSystem));
 
   const target = isLast
-    ? aBottom - view
+    ? aBottom - bottom
     : aTop - Math.max(0, center - anchorHeight / 2);
-  const clamped = Math.min(maxScrollTop(layout, view), Math.max(0, target));
+  // 夹取上限按可视高（扣掉悬浮条预留）：末行才能滚到可视底对齐位，不被压进预留区。
+  const maxScroll = Math.max(0, Number(layout?.height) || 0) - bottom;
+  const clamped = Math.min(maxScroll, Math.max(0, target));
   const current = Math.max(0, Number(scrollTop) || 0);
   return Math.abs(clamped - current) < 1 ? null : clamped;
 }
