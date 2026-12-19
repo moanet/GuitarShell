@@ -141,23 +141,28 @@ Guitar Shell
 ├─ css/layout.css              全局布局与双主题 token
 ├─ js/
 │  ├─ main.js                  入口、Tab 切换、组件加载、SW 注册
-│  ├─ components/              书架读谱、节拍器、调音器、练习记录、设置、分享预览、背景裁切、通用弹窗
-│  ├─ services/                服务层：storage / audio / share / score / app / ui
+│  ├─ components/              书架读谱、节拍器、调音器、练习记录、设置、云同步、分享预览、背景裁切、通用弹窗
+│  ├─ services/                服务层：storage / audio / score / share / app / ui
 │  └─ lib/                     PDF.js、pdf-lib、拼音字典
-├─ scripts/                    build-www.mjs、build-apk.mjs、check.mjs
-├─ tests/browser/              gs_015–gs_030 浏览器回归
-├─ gp-lite/                    正式乐谱练习模块（模板、引擎、探针、样谱；GP 样谱在 samples/gp/17-bars-test）
-├─ lab/                        后续实验区（不参与正式构建）
+├─ scripts/                    build-www / build-apk / check / check-workspace / regress-ui-cdp / release-finalize / release-publish
+├─ tests/                      单元测试 + browser/ 浏览器回归（gs_015–gs_032）
+├─ gp-lite/                    GP-lite 乐谱练习模块
+│  ├─ engine/proto/             解析、排版、渲染、播放与音色引擎
+│  ├─ engine/tests/            引擎单测与 GP 夹具（real / device-boundary 仅本地）
+│  ├─ samples/gp/              真实 GP 样谱（17-bars-test）
+│  ├─ songs/ · bench/          曲目资源与性能基准
+│  ├─ chordpro.html / chordpro-core.js  ChordPro 弹唱谱预览页与解析核心
+│  └─ player.html / editor.html 构建生成页（入库）
+├─ samples/                    builtin 内置样谱 + trial-scores 试用谱例
+├─ lab/                        本地试验台（不参与正式构建，不入库）
 ├─ android/                    Capacitor Android 壳与原生插件
-├─ www/                        构建产物（Git 忽略）
+├─ www/ · dist/                构建产物（Git 忽略）
 ├─ proxy/                      Node / Cloudflare WebDAV 代理
-├─ samples/trial-scores/       TXT / ChordPro / Markdown 试用谱例
-├─ docs/                        本地文档与素材（仅 README 截图入库）
-│  └─ screenshots/              README 直接引用的 6 张界面截图
-├─ 项目目录结构.txt              项目目录速览（本地，不入库）
-├─ CHANGELOG.md                逐版本迭代记录
-├─ CURRENT_TASK.md             当前阶段任务表（开发中改名为单项任务书）
-├─ TASK.md                     长期工程维护手册
+├─ docs/                       本地文档与素材（仅 README 截图入库；plan/ 规划档、archive/ 归档）
+│  └─ screenshots/             README 直接引用的 6 张界面截图
+├─ splash-preview/             启动动画预览稿（本地素材）
+├─ 项目目录结构.txt             项目目录速览（本地，不入库）
+├─ CHANGELOG.md · CURRENT_TASK.md · TASK.md
 └─ package.json · capacitor.config.json
 ```
 
