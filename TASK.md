@@ -202,8 +202,6 @@
 
 * **横屏双轨适配残留（暂缓，未立项）**：宽屏容器适配与 P4 宽度根治已消化「谱面过挤 / 列距不均 / 连音线消失 / 悬浮条占流」；残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.0 立项时再评估。已决策**不做**：fit-height 等比把整对缩塞进可视高（改横屏引导竖屏提示）、双轨左右分栏（远期可选，本轮不做）。规划原件与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
 
-* **GP-lite 双轨播放指针消失（已加固，待 dev 回归）**：桌面网页端双轨同显 / 播放中切轨后指针概率性消失，停止重启单轨恢复。已落地三处兜底加固：pair 纵向区间有限值守卫、定位失败清悬空旧线、指针线显式挂窗口 g；Edge 单/双轨与播中切轨复核未复现，门禁通过。加固记录与残留观察见 [docs/plan/playhead-pair-vanish-plan.md](docs/plan/playhead-pair-vanish-plan.md)（本地不入库）。
-
 用户自测项（不进助手任务队列）：
 
 
