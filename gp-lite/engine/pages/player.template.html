@@ -2243,6 +2243,7 @@ let lastSessionSavedAt = 0;
 let followPaused = false;
 let lastAutoScrollAt = 0;
 let scrollRaf = 0;
+let playheadGuardRaf = 0;
 let resizeTimer = 0;
 
 // 播放线模式先只分两档：tick 画单音时刻的竖线；chord 留给 V2-03 的和弦级光标。
@@ -3832,6 +3833,19 @@ function locatePlayhead(tick) {
     : locateTickPlayhead(tick);
 }
 
+// 双保险：窗口 SVG 重建后，下一帧复核指针线是否仍挂在当前 SVG 内；
+// 兜住“旧线随旧 SVG 销毁、新线尚未挂入 / 同步补画被后续重建覆盖”的中间帧。
+function schedulePlayheadGuard() {
+  if (playheadGuardRaf) return;
+  playheadGuardRaf = requestAnimationFrame(() => {
+    playheadGuardRaf = 0;
+    if (!playState || lastTick == null || playMode !== 'tab') return;
+    const svg = windowEl.querySelector('svg');
+    if (svg && playheadLine && svg.contains(playheadLine)) return;
+    updatePlayhead(lastTick);
+  });
+}
+
 function ensurePlayheadLine() {
   const svg = windowEl.querySelector('svg');
   if (!svg) return null;
@@ -3930,8 +3944,8 @@ function updateFollow(pos) {
   const target = followSpanTarget(pos.system);
   if (target == null) return;
   lastAutoScrollAt = performance.now();
+  // 滚动由 scroll 事件的 rAF 节流统一重建窗口，避免跟随帧内同步 + 异步两次替换 SVG。
   stage.scrollTop = target;
-  renderWindow();
 }
 
 function currentLoopRange() {
@@ -3959,6 +3973,7 @@ function renderWindow(force = false) {
     && lastWindow.end === win.end
     && lastWindow.pairHeaderVisible === showPairHeader) {
     if (lastTick != null) updatePlayhead(lastTick);
+    schedulePlayheadGuard();
     return;
   }
   const offsetY = showPairHeader ? 0 : win.offsetY;
@@ -3981,6 +3996,7 @@ function renderWindow(force = false) {
     pairSolo
   });
   if (lastTick != null) updatePlayhead(lastTick);
+  schedulePlayheadGuard();
 }
 
 function currentTabTheme() {
