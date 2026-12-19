@@ -3772,10 +3772,13 @@ function locateTickPlayhead(tick) {
       (system.measures || []).some((box) => box.index === measureIndex)
     ));
     if (rows.length) {
-      y1 = Math.min(...rows.map((system) => system.staffTop));
-      y2 = Math.max(...rows.map((system) => system.staffBottom + 38));
+      const top = Math.min(...rows.map((system) => system.staffTop));
+      const bottom = Math.max(...rows.map((system) => system.staffBottom + 38));
+      if (Number.isFinite(top)) y1 = top;
+      if (Number.isFinite(bottom)) y2 = bottom;
     }
   }
+  if (!Number.isFinite(y1) || !Number.isFinite(y2) || y2 < y1) return null;
   return {
     mode: PLAYHEAD_MODE_TICK,
     tick,
@@ -3830,11 +3833,12 @@ function locatePlayhead(tick) {
 function ensurePlayheadLine() {
   const svg = windowEl.querySelector('svg');
   if (!svg) return null;
+  const windowG = Array.from(svg.childNodes).find((node) => node.tagName === 'g') || svg;
   if (playheadLine && playheadLine.parentNode && svg.contains(playheadLine)) return playheadLine;
   playheadLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
   playheadLine.setAttribute('class', 'playhead');
   playheadLine.setAttribute('data-role', 'playhead');
-  (svg.querySelector('g') || svg).appendChild(playheadLine);
+  windowG.appendChild(playheadLine);
   return playheadLine;
 }
 
@@ -3872,6 +3876,7 @@ function updatePlayhead(tick) {
   if (!currentTab) return null;
   const playhead = locatePlayhead(tick);
   if (!playhead) {
+    removePlayhead();
     lastPos = null;
     return null;
   }
