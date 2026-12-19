@@ -3183,8 +3183,8 @@ function clampPairVolume(value) {
   return clampTrackVolume(value);
 }
 
-// 全局主电平校准：所有轨最终增益统一乘该系数，把整体响度压到基线的约 60%（≈ −4.4 dB）；滑块相对手感与限幅兜底不变。
-const PLAYBACK_MASTER_LEVEL = 0.6;
+// 全局主电平校准：所有轨最终增益统一乘该系数，使默认 60% 档位回到曲线 30% 档位的响度（≈ −12 dB）；滑块相对手感与限幅兜底不变。
+const PLAYBACK_MASTER_LEVEL = 0.25;
 // 每轨绝对音量：统一曲线 trackGainForVolume（50%→1.0、75%→2.25、100%→4.0），再叠主电平系数。
 // 同屏时 noteBus 直通（gain=1），这里即该轨最终增益。
 function trackVolumeGain(percent) {

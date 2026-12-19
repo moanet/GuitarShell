@@ -126,7 +126,7 @@ test('1d-b：双轨音量/音色归音轨面板，每轨绝对音量默认 60；
   assert.match(template, /pairVolume = \[DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME\];/);
   assert.match(template, /function clampPairVolume\(value\) \{\s*return clampTrackVolume\(value\);\s*\}/);
   // 每轨增益复用统一曲线 trackGainForVolume（绝对），再叠全局主电平系数 PLAYBACK_MASTER_LEVEL；旧的「相对总音量」平方推子已移除
-  assert.match(template, /const PLAYBACK_MASTER_LEVEL = 0\.6;/);
+  assert.match(template, /const PLAYBACK_MASTER_LEVEL = 0\.25;/);
   assert.match(template, /function trackVolumeGain\(percent\) \{\s*return trackGainForVolume\(percent\) \* PLAYBACK_MASTER_LEVEL;\s*\}/);
   assert.ok(!/Math\.pow\(value \/ 100, 2\)/.test(template), '不应再保留相对总音量推子曲线');
   // 发声统一经每轨 trackBus，noteBus 恒直通（gain=1），不再叠加全局主音量
