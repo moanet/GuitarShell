@@ -152,8 +152,8 @@ async function main() {
         hasWhite: fills.includes('#ffffff') || strokes.includes('#ffffff')
       };
     })()`);
-    expect('GTM 暗色使用暖黑底与浅色谱面', darkTab.theme === 'dark' && darkTab.surface === '#1B1814' && darkTab.staff === '#5A5046' && darkTab.fills.includes('#EAE3D9') && darkTab.fills.includes('#CFC6BA'), JSON.stringify(darkTab));
-    expect('GTM 暗色无残留蓝黑 / 白底', darkTab.hasBlueBlack === false && darkTab.hasWhite === false, JSON.stringify(darkTab));
+    expect('GTM 暗色使用纯黑谱纸与白墨', darkTab.theme === 'dark' && darkTab.surface === '#000000' && darkTab.staff === '#A6A6A6' && darkTab.fills.includes('#FFFFFF') && darkTab.fills.includes('#D0D0D0'), JSON.stringify(darkTab));
+    expect('GTM 暗色无残留蓝黑', darkTab.hasBlueBlack === false, JSON.stringify(darkTab));
 
     const darkShot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
     const darkShotPath = path.join(os.tmpdir(), `probe-v4-03-${VIEW_W}-dark-tab.png`);
@@ -181,7 +181,7 @@ async function main() {
         surface: svg?.querySelector(':scope > rect')?.getAttribute('fill') || ''
       };
     })()`);
-    expect('切回暗色后谱面重绘为暖黑底', backToDark.theme === 'dark' && backToDark.surface === '#1B1814', JSON.stringify(backToDark));
+    expect('切回暗色后谱面重绘为纯黑底', backToDark.theme === 'dark' && backToDark.surface === '#000000', JSON.stringify(backToDark));
 
     const panel = await evaluate(cdp, `(() => {
       document.getElementById('more').click();

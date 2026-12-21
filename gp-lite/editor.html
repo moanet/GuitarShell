@@ -8379,24 +8379,25 @@ const THEMES = {
     diagramLabel: '#6b7280'
   },
   dark: {
-    /* 主题配色重构 T5：谱纸底与 layout.css --score-paper 同源 #1B1814（深谱纸，略亮于 bg0 #161412）；
-       accent 对齐新主题 --accent #F2C26E，与播放页动态播放头 var(--playhead)=var(--accent) 同源，
-       使静态 SVG 播放头/当前行/导航记号与动态播放头无色差。五线/音符/和弦图等其余颜色不做整体暖化；
-       浅色 accent #c8562a 砖红按用户拍板保留（播放页浅色例外），不在本档改动。 */
-    surface: '#1B1814',
-    chord: '#EAE3D9',
-    lyric: '#CFC6BA',
-    staffLine: '#5A5046',
-    stringLabel: '#8F8376',
-    fret: '#EAE3D9',
-    modifier: '#B8AA9A',
-    barline: '#8A7663',
-    muted: '#9A8C7D',
+    /* 2026-12-21 用户定稿：深色谱纸改为「纯黑纸 + 白墨」，与浅色白纸黑字正好反相；
+       surface 与 layout.css --score-paper 同源 #000000（viewer 同步，窗口化缝隙不露色）。
+       墨色按浅色板反相提亮：fret/chord 纯白、staffLine/barline 中性灰、muted 更深一档；
+       accent 保留 #F2C26E 暖金，与播放页动态播放头 var(--playhead)=var(--accent) 同源，
+       黑底上金色对比更强，故不随浅色 accent 反相成青蓝。 */
+    surface: '#000000',
+    chord: '#FFFFFF',
+    lyric: '#D0D0D0',
+    staffLine: '#A6A6A6',
+    stringLabel: '#909090',
+    fret: '#FFFFFF',
+    modifier: '#C2C2C2',
+    barline: '#E8E8E8',
+    muted: '#8C8C8C',
     accent: '#F2C26E',
-    diagramLine: '#6B5C4D',
-    diagramDot: '#EAE3D9',
-    diagramMark: '#A89683',
-    diagramLabel: '#B8AA9A'
+    diagramLine: '#A6A6A6',
+    diagramDot: '#FFFFFF',
+    diagramMark: '#B4B4B4',
+    diagramLabel: '#C2C2C2'
   }
 };
 
