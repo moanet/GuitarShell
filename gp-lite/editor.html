@@ -8379,26 +8379,25 @@ const THEMES = {
     diagramLabel: '#6b7280'
   },
   dark: {
-    /* 2026-12-21 用户定稿：深色谱纸改为「纯黑纸 + 白墨」，与浅色白纸黑字正好反相；
-       surface 与 layout.css --score-paper 同源 #000000（viewer 同步，窗口化缝隙不露色）。
-       墨色按浅色板反相提亮后再压一档：纯白 #FFFFFF 在纯黑上偏刺眼（用户真机反馈「谱子有点偏亮」），
-       品数字/和弦收到 #E3E3E3、小节线 #DADADA，谱线与标记同步降一档，对比仍有 16:1 左右。
-       accent 保留 #F2C26E 暖金，与播放页动态播放头 var(--playhead)=var(--accent) 同源，
-       黑底上金色对比更强，故不随浅色 accent 反相成青蓝。 */
-    surface: '#000000',
-    chord: '#E3E3E3',
-    lyric: '#C8C8C8',
-    staffLine: '#989898',
+    /* 2026-12-21 用户定稿：深色改「暖黑纸 + 浅灰墨」，不再用纯黑反相白（纯黑纯白刺眼）。
+       surface 与 layout.css --score-paper 同源 #1B1814（viewer 同步，窗口化缝隙不露色）；
+       主墨 #DEDEDE 与暖黑纸的对比度 13.2:1（按目标值反推，非纯白 21:1）。
+       其余层级沿同一亮度梯度递减：小节线 > 标记 > 弱化 > 谱线 > 弦标；灰一律中性，不带棕。
+       accent 保留 #F2C26E 暖金，与播放页动态播放头 var(--playhead)=var(--accent) 同源。 */
+    surface: '#1B1814',
+    chord: '#DEDEDE',
+    lyric: '#C4C4C4',
+    staffLine: '#949494',
     stringLabel: '#868686',
-    fret: '#E3E3E3',
-    modifier: '#B4B4B4',
-    barline: '#DADADA',
-    muted: '#808080',
+    fret: '#DEDEDE',
+    modifier: '#B0B0B0',
+    barline: '#CACACA',
+    muted: '#7C7C7C',
     accent: '#F2C26E',
-    diagramLine: '#989898',
-    diagramDot: '#E3E3E3',
-    diagramMark: '#A8A8A8',
-    diagramLabel: '#B4B4B4'
+    diagramLine: '#949494',
+    diagramDot: '#DEDEDE',
+    diagramMark: '#A4A4A4',
+    diagramLabel: '#B0B0B0'
   }
 };
 

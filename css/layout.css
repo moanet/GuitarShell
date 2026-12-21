@@ -21,11 +21,12 @@
   --surface-sunken: #24201B;
   --surface-hover: #342E26;
   --surface-active: #3E372D;
-  --viewer: #000000;
+  --viewer: #1B1814;
   /* GP-lite 播放页谱纸底色：必须与 gp-lite/engine/proto/tab-render-svg.js 的
      THEMES.dark.surface 一致；viewer 与谱纸同色，窗口化渲染未铺满的缝隙才不会露出对比色框（F1）。
-     2026-12-21 用户定稿：深色谱纸改纯黑纸 + 白墨，与浅色白纸黑字反相。 */
-  --score-paper: #000000;
+     2026-12-21 用户定稿：暖黑纸 + 浅灰墨，主墨与纸对比 13.2:1（#DEDEDE on #1B1814），
+     不用纯黑反相白（纯黑纯白刺眼）。 */
+  --score-paper: #1B1814;
   --grad-end: #161412;
   --drawer-a: #221E1A;
   --drawer-b: #161412;
