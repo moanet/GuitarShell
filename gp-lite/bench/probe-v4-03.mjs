@@ -152,7 +152,7 @@ async function main() {
         hasWhite: fills.includes('#ffffff') || strokes.includes('#ffffff')
       };
     })()`);
-    expect('GTM 暗色使用纯黑谱纸与白墨', darkTab.theme === 'dark' && darkTab.surface === '#000000' && darkTab.staff === '#A6A6A6' && darkTab.fills.includes('#FFFFFF') && darkTab.fills.includes('#D0D0D0'), JSON.stringify(darkTab));
+    expect('GTM 暗色使用纯黑谱纸与压暗白墨', darkTab.theme === 'dark' && darkTab.surface === '#000000' && darkTab.staff === '#989898' && darkTab.fills.includes('#E3E3E3') && darkTab.fills.includes('#C8C8C8'), JSON.stringify(darkTab));
     expect('GTM 暗色无残留蓝黑', darkTab.hasBlueBlack === false, JSON.stringify(darkTab));
 
     const darkShot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
