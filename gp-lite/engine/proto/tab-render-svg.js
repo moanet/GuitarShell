@@ -30,25 +30,27 @@ const THEMES = {
     diagramLabel: '#6b7280'
   },
   dark: {
-    /* 2026-12-21 用户定稿：深色改「暖黑纸 + 浅灰墨」，不再用纯黑反相白（纯黑纯白刺眼）。
-       surface 与 layout.css --score-paper 同源 #1B1814（viewer 同步，窗口化缝隙不露色）；
-       主墨 #DEDEDE 与暖黑纸的对比度 13.2:1（按目标值反推，非纯白 21:1）。
-       其余层级沿同一亮度梯度递减：小节线 > 标记 > 弱化 > 谱线 > 弦标；灰一律中性，不带棕。
-       accent 保留 #F2C26E 暖金，与播放页动态播放头 var(--playhead)=var(--accent) 同源。 */
+    /* 2026-12-21 定稿（第二轮）：深色保持「暖黑纸」#1B1814，但墨色回到色板同色相（暖金 H30–35°），
+       不用中性灰（中性灰是色板外的第二种彩度，与暖金体系观感脱节），也不回退旧暖米墨——
+       旧墨的谱线只有 2.25:1，低于图形 3:1 底线。做法：沿用暖色相，亮度按对比度重定。
+       主墨 #E6DED3 与纸 13.27:1（接近用户目标 13.2）；梯度沿亮度递减：
+       小节线 10.3 > 歌词 8.7 > 修饰/和弦图标签 7.2 > 和弦图记号 6.7 > 谱线 5.5 > 弦标 4.7 > 弱化 4.6。
+       accent 保留 #F2C26E 暖金，与播放页动态播放头 var(--playhead)=var(--accent) 同源。
+       surface 与 layout.css --score-paper 同源，viewer 同步，窗口化缝隙不露色。 */
     surface: '#1B1814',
-    chord: '#DEDEDE',
-    lyric: '#C4C4C4',
-    staffLine: '#949494',
-    stringLabel: '#868686',
-    fret: '#DEDEDE',
-    modifier: '#B0B0B0',
-    barline: '#CACACA',
-    muted: '#7C7C7C',
+    chord: '#E6DED3',
+    lyric: '#C3B4A2',
+    staffLine: '#A08D79',
+    stringLabel: '#93806C',
+    fret: '#E6DED3',
+    modifier: '#B4A28E',
+    barline: '#D0C4B3',
+    muted: '#8D7F71',
     accent: '#F2C26E',
-    diagramLine: '#949494',
-    diagramDot: '#DEDEDE',
-    diagramMark: '#A4A4A4',
-    diagramLabel: '#B0B0B0'
+    diagramLine: '#A08D79',
+    diagramDot: '#E6DED3',
+    diagramMark: '#AE9D89',
+    diagramLabel: '#B4A28E'
   }
 };
 
