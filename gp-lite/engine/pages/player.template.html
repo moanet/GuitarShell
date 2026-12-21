@@ -3204,9 +3204,54 @@ function getTrackBus(index) {
   return trackBuses[lane];
 }
 
+// 节拍器跟随轨道音量：click 不进 trackBus，轨道推满时会相对变弱；
+// 按最响的可见发声轨与「默认 60% 档」的增益比做部分补偿（平方根缩放，1.0–1.6 封顶），
+// 只向上跟随、不向下压，保证小音量时 click 仍是原有可听度。
+const CLICK_FOLLOW = { min: 1, max: 1.6, reference: trackVolumeGain(DEFAULT_TRACK_VOLUME) };
+let clickBus = null;
+
+function clickLevelFactor() {
+  const visible = currentTab?.visibleTracks || visibleTracks || [];
+  const lanes = [0, 1].filter((index) => visible[index] !== false && isTrackAudible(index, { mute: pairMute, solo: pairSolo }));
+  const gains = (lanes.length ? lanes : [0]).map((index) => trackVolumeGain(pairVolume[index]));
+  const maxGain = Math.max(0, ...gains);
+  if (!maxGain || !CLICK_FOLLOW.reference) return CLICK_FOLLOW.min;
+  const ratio = Math.sqrt(maxGain / CLICK_FOLLOW.reference);
+  return Math.min(CLICK_FOLLOW.max, Math.max(CLICK_FOLLOW.min, ratio));
+}
+
+// click 独立总线：直接接压缩器入口，增益随轨道音量联动
+function getClickBus() {
+  if (!audioCtx) return null;
+  if (!clickBus) {
+    clickBus = audioCtx.createGain();
+    clickBus.gain.value = clickLevelFactor();
+    clickBus.connect(getMasterLimiter());
+  }
+  return clickBus;
+}
+
+function applyClickLevel(immediate = false) {
+  if (!clickBus || !audioCtx) return;
+  const value = clickLevelFactor();
+  const now = audioCtx.currentTime;
+  try {
+    clickBus.gain.cancelScheduledValues(now);
+    if (immediate) {
+      clickBus.gain.setValueAtTime(value, now);
+    } else {
+      clickBus.gain.setValueAtTime(clickBus.gain.value, now);
+      clickBus.gain.linearRampToValueAtTime(value, now + 0.02);
+    }
+  } catch (_) {
+    clickBus.gain.value = value;
+  }
+}
+
 function applyPairVolume(index, percent, immediate = false) {
   const lane = index === 1 ? 1 : 0;
   pairVolume[lane] = clampPairVolume(percent);
+  applyClickLevel(immediate);
   const bus = trackBuses[lane];
   if (!bus || !audioCtx) return;
   const value = trackVolumeGain(pairVolume[lane]);
@@ -3276,7 +3321,7 @@ function makeClick(at, event) {
   gain.gain.exponentialRampToValueAtTime(accent ? CLICK_PEAK.accent : CLICK_PEAK.normal, at + 0.002);
   gain.gain.exponentialRampToValueAtTime(0.0001, at + (accent ? 0.055 : 0.035));
   osc.connect(gain);
-  gain.connect(getMasterLimiter());
+  gain.connect(getClickBus() || getMasterLimiter());
   osc.start(at);
   osc.stop(at + (accent ? 0.065 : 0.045));
   attachFadeOut(osc, gain);
@@ -3674,6 +3719,9 @@ function startClickScheduler(fromTick, atTime, tempo = currentTempo(), loop = nu
   // 和弦谱自带走 click 的排程，这里不插一脚
   if (playMode === 'chordpro') return 0;
   if (!audioCtx || !currentTab || !metronomeBox.checked) return 0;
+  // 起播前按当前可见轨音量同步一次 click 电平，避免沿用上一首的旧联动值
+  getClickBus();
+  applyClickLevel(true);
   const loopStartScoreTick = loop && currentTab.plan
     ? playTickToScoreTick(currentTab.plan, loop.startTick)
     : null;
@@ -4474,10 +4522,10 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   const fullScore = score;
   const tracks = Array.isArray(fullScore?.tracks) ? fullScore.tracks : [];
   const trackCount = tracks.length;
-  // 可见轨集合：优先传入 visible；未传时默认只显示 A 轨（迁移派生由调用方在载入前完成）。
+  // 可见轨集合：优先传入 visible；未传时双轨谱默认 AB 同显（前两轨），其余多轨谱仍只取首轨避免三轨以上同屏。
   let nextVisible = Array.isArray(visible)
     ? normalizeVisibleTracks(visible, trackCount)
-    : Array.from({ length: trackCount }, (_, i) => i === 0);
+    : Array.from({ length: trackCount }, (_, i) => i < 2);
   if (!nextVisible.some(Boolean)) nextVisible = nextVisible.map((_, i) => i === 0); // 兜底至少一轨（D4 上层阻止全 false）
   visibleTracks = nextVisible;
   const visibleIndexes = nextVisible.map((v, i) => (v ? i : -1)).filter((i) => i >= 0);
@@ -5061,10 +5109,13 @@ async function loadGpScore(scoreId) {
       ? normalizePairVolume(record.gpMeta?.pairVolume)
       : [DEFAULT_PAIR_VOLUME, DEFAULT_PAIR_VOLUME];
     pairVoice = normalizePairVoice(record.gpMeta?.pairVoice);
-    // 显示模型迁移：新记录读 visibleTracks；旧记录由 viewMode/trackIndex 映射。
+    // 显示模型迁移：新记录读 visibleTracks；老记录按 viewMode/trackIndex 迁移；
+    // 两者都没有（从未选择过）时为 null，落到 applyTabScore 的「双轨谱默认 AB 同显」。
     const savedVisible = Array.isArray(record.gpMeta?.visibleTracks)
       ? normalizeVisibleTracks(record.gpMeta.visibleTracks, tracks.length)
-      : visibleTracksFromLegacy({ viewMode: record.gpMeta?.viewMode, trackIndex: record.gpMeta?.trackIndex ?? chosenTrack }, tracks.length);
+      : (record.gpMeta?.viewMode
+        ? visibleTracksFromLegacy({ viewMode: record.gpMeta?.viewMode, trackIndex: record.gpMeta?.trackIndex ?? chosenTrack }, tracks.length)
+        : null);
     applyTabScore(result.score, currentName, result.issues || [], `gp:${currentScoreId}`, {
       resetSpeed: true,
       restore: true,

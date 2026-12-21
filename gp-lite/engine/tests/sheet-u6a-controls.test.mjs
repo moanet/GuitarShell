@@ -168,5 +168,21 @@ test('1d-c：B2 显示模型 visibleTracks 接线——状态/落库/迁移/解�
   assert.match(template, /currentTab = \{[\s\S]*?visibleTracks: \[\.\.\.nextVisible\][\s\S]*?visibleIndexes,/);
 });
 
+test('1d-d：双轨谱默认 AB 同显；节拍器音量跟随最响可见轨（部分补偿，1.0–1.6）', () => {
+  // 未传 visible 时默认前两轨同显（不再只取 A 轨），三轨以上仍不同屏
+  assert.match(template, /: Array\.from\(\{ length: trackCount \}, \(_, i\) => i < 2\);/);
+  // 载入记录：从未选择过可见轨（无 visibleTracks 也无 viewMode）时为 null，落到上面的默认
+  assert.match(template, /const savedVisible = Array\.isArray\(record\.gpMeta\?\.visibleTracks\)[\s\S]*?: null\);/);
+  // 节拍器独立总线：不进 trackBus，随最响可见且发声轨的增益比做平方根部分补偿
+  assert.match(template, /const CLICK_FOLLOW = \{ min: 1, max: 1\.6, reference: trackVolumeGain\(DEFAULT_TRACK_VOLUME\) \};/);
+  assert.match(template, /function clickLevelFactor\(\) \{[\s\S]*?Math\.sqrt\(maxGain \/ CLICK_FOLLOW\.reference\)[\s\S]*?Math\.min\(CLICK_FOLLOW\.max, Math\.max\(CLICK_FOLLOW\.min, ratio\)\)/);
+  assert.match(template, /function getClickBus\(\) \{[\s\S]*?clickBus\.connect\(getMasterLimiter\(\)\)/);
+  // click 接自己的联动总线；改音量时同步刷新电平
+  assert.match(template, /gain\.connect\(getClickBus\(\) \|\| getMasterLimiter\(\)\)/);
+  assert.match(template, /function applyPairVolume\(index, percent, immediate = false\) \{\s*const lane = index === 1 \? 1 : 0;\s*pairVolume\[lane\] = clampPairVolume\(percent\);\s*applyClickLevel\(immediate\);/);
+  // 起播前强制同步一次，避免沿用上一首的旧联动值
+  assert.match(template, /getClickBus\(\);\s*applyClickLevel\(true\);/);
+});
+
 console.log(`\nU6a: ${pass} 通过，${fail.length} 失败`);
 if (fail.length) process.exitCode = 1;
