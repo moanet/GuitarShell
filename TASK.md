@@ -198,9 +198,11 @@
 
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11、v0.3.12 两次实战（建 draft / 上传 / 打 tag / publish 全流程，写请求 JSON Content-Type 修复已随 dev 累积并经实战验证；v0.3.12 上传首次遇 ECONNRESET 瞬断，幂等续跑成功、远端 digest 与本地一致）；`--apply` 按需再评估。不碰 App / 不发版 / 无真机；规划与实战复盘见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
-* **练习计划板块（0.4.0，待开工；C 全量）**：当日练习编排 + 逐项计时记录 + 小结回写 + 板块归类；0.3.x 显示层债已随 0.3.13 清完，0.4.0 集中攻。任务书 [docs/plan/任务书-练习计划-v3.md](docs/plan/任务书-练习计划-v3.md)（本地不入库）。**v3 事实已于 2026-12-21 按 0.3.13 基线刷新**（六条更正，含 GP-lite 整页跳转需落盘、`createPracticeTimer` 需扩 build-www 复制清单）；开工先写 CURRENT_TASK 拆 M 批次。
+* **练习计划板块（0.4.0，形态重新设计；C 全量）**：当日练习编排 + 逐项计时记录 + 小结回写 + 板块归类；0.3.x 显示层债已随 0.3.13 清完，0.4.0 集中攻。**M1–M5 首版实现已于 2026-12-22 整体回退**（dev 退回 `04e4bce` 基线，全部提交保留在本地归档分支 `archive/0.4.0-plan-m1m5` = `e74fc7e`，未推远端），原任务书 [docs/plan/任务书-练习计划-v3.md](docs/plan/任务书-练习计划-v3.md)（本地不入库）的模块 / 六星 / 番茄钟口径**不再作为实现依据**，只作素材参考；形态定案后重写任务书并重拆 M 批次。
 
 * **横屏双轨适配残留（暂缓，未立项）**：宽屏容器适配与 P4 宽度根治已消化「谱面过挤 / 列距不均 / 连音线消失 / 悬浮条占流」；残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.0 立项时再评估。已决策**不做**：fit-height 等比把整对缩塞进可视高（改横屏引导竖屏提示）、双轨左右分栏（远期可选，本轮不做）。规划原件与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
+
+* **UI 收敛专项（未立项，待排期）**：配色色相不动，只收紧主色面积、统一次级控件语言、修工艺瑕疵。T-01～T-07 条目结论已拍板（T-01 零柱留空，T-02～07 按建议态）；H-1～H-5 不纳入本轮（H-5 再议）。规划原件 [docs/plan/ui-tightening-plan.md](docs/plan/ui-tightening-plan.md)（本地不入库），对比板 `lab/ui-tightening-board/`。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 
