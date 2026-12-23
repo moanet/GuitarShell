@@ -10,8 +10,8 @@
 ## [0.3.14] — 2026-12-23
 
 > 基线 `0.3.13` / `versionCode 164`。本版为 0.3.13 发布后的 dev 累积：GP-lite 收尾小修（播放响度标定、节拍器随轨道联动、双轨谱默认同显、深色谱面暖黑纸暖白墨、双轨播放指针加固）与 UI 收敛专项 T-01～T-07（柱图零值 / 当前柱 / 范围组 / 删除弱化 / 标题剥后缀 / 数字收敛 / 徽章中性）。
-> 发布：待回填。
-> 验证：`npm test` 276/276 通过；`npm run check` 通过（v0.3.14、47 个 JS 文件、SW 缓存与版本一致、硬编码色值 0）；`npm run regress:ui` 0 failure / 0 runtime-error（360×900 深浅×四 Tab + 三弹层、320×720 深浅×四 Tab）。
+> 发布：tag `v0.3.14`（指向提交 `fdca629`），Release ID `494691540`，asset `GuitarShell-0.3.14.apk`（asset ID `928418441`），本地 `dist/GuitarShell-0.3.14.apk`（`5,272,659` 字节，SHA-256 `AABD1B30482081CE898D382FC48C094B62B664F1B349AF7108A792E38B5E7846`）。
+> 验证：`npm test` 276/276 通过；`npm run check` 通过（v0.3.14、47 个 JS 文件、SW 缓存与版本一致、硬编码色值 0）；`npm run regress:ui` 0 failure / 0 runtime-error（360×900 深浅×四 Tab + 三弹层、320×720 深浅×四 Tab）。本版 GP-lite 与 UI 收敛改动经本人 dev 包（`1828c52`）真机验收认可；正式包按当轮指令发布，已装机 `ca14b16` 核对 `versionName=0.3.14 / versionCode=165`。
 
 **新增**
 
