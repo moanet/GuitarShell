@@ -1,67 +1,47 @@
-# CURRENT_TASK-0.3.13-dev-gp-lite-polish
+# CURRENT_TASK-0.3.13-dev-ui-tightening
 
-- **状态**：本档已收口（2026-12-21）。GP-lite 收尾小修全部落地在 dev，未发版，等下一正式版一并带出；`0.4.0` 练习计划板块**按用户指令待命**，未开工。
-- **基线**：起始 `0.3.13` / `versionCode 164`（2026-12-18 已发布，tag `v0.3.13`）；dev 累积默认末位 +1 为 `0.3.14`，本轮**决定不为这批小修单发版本**（见口径 5），发布时再定版本号并走 [VERSIONING.md](docs/Standard/VERSIONING.md)。
-- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.12-dev-p4-width.md](docs/archive/0.3.X/CURRENT_TASK-0.3.12-dev-p4-width.md)（宽屏容器适配 + P4 谱面宽度根治，已随 `0.3.13` 发布归档）。
-- **依据**：[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/TAB_RENDER_SPEC.md](docs/Standard/TAB_RENDER_SPEC.md)、[docs/Standard/palette/token-spec.md](docs/Standard/palette/token-spec.md)、[TASK.md](TASK.md) 第 4 节。
+- **状态**：进行中（2026-12-23 开工）。UI 收敛专项按 S 批次落地 dev；本批**不切版本号**，随下一正式版带出。
+- **基线**：`0.3.13` / `versionCode 164`（2026-12-18 已发布，tag `v0.3.13`）；dev 头部含 GP-lite 收尾小修（响度 0.25 / 节拍器音量联动 / 双轨默认同显 / 深色暖黑纸），未发版。
+- **上一档**：[docs/archive/0.3.X/CURRENT_TASK-0.3.13-dev-gp-lite-polish.md](docs/archive/0.3.X/CURRENT_TASK-0.3.13-dev-gp-lite-polish.md)（GP-lite 收尾小修，已收口）。
+- **依据**：[docs/plan/ui-tightening-plan.md](docs/plan/ui-tightening-plan.md)（本地不入库，2026-12-22 拍板 T-01～T-07）、[docs/Standard/UI_DESIGN_SPEC.md](docs/Standard/UI_DESIGN_SPEC.md)、[docs/Standard/palette/token-spec.md](docs/Standard/palette/token-spec.md)、[TASK.md](TASK.md) §4 UI 收敛专项条；对比板 `lab/ui-tightening-board/`。
+- **口径边界**：暖白 + 陶土/琥珀**色相不动**；只收紧主色面积、次级控件归一中性语言、修工艺瑕疵。H-1～H-5 不纳入本轮。
 
-## 本档目标
-
-用一轮 dev 小修把 `0.3.13` 后遗留的播放侧体验债清掉：响度偏吵、节拍器被轨道淹没、双轨谱默认只显 A 轨、深色谱面配色与项目色板不统一；并把「改配色必须同步标准」的落点补齐，避免下一轮再漂移。
-
-## 阶段任务表
+## 阶段任务
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| S1 | 双轨播放指针加固与复核 | 高 | 同显/切轨场景指针不丢线 | 双轨播放全程指针连续可见，暂停继续、播放中取消 B 轨均不消失（CDP 断言通过） | 已完成加固（`adf48b3`）；Edge 间歇丢线残留，归入 TASK §4 暂未解 |
-| S2 | 播放响度标定 | 高 | 默认档不再偏吵 | 同谱同档主观响度明显下降；滑块手感、已存音量、限幅兜底不变 | 已完成（`ae02fb2`，主系数 0.25） |
-| S3 | 节拍器随轨道联动 + 双轨默认 AB 同显 | 中 | 轨道推满时 click 不被淹没；双轨谱开箱同显 | 双轨音量拉满仍能听清 click；双轨谱打开即见 A+B，三轨以上不同屏 | 已完成（`1a53ffb`） |
-| S4 | 深色谱面配色改版 | 中 | 深色读谱清晰且符合色板 | 谱纸暖黑、墨色暖白，主墨对纸 ≥13:1；真机不刺眼 | 已定稿（`5c03757`；前三版弃用） |
-| S5 | 色板标准同步与 `--viewer` 漂移更正 | 中 | 代码与规范同源 | `check-token-spec.mjs` ALL PASS；`npm run check` 硬编码色值 0 处 | 已完成（docs / lab 本地，不入库） |
-| S6 | 文档收口 | 低 | 结构、变更、任务书三方一致 | README 结构与根目录 `项目目录结构.txt` 一致；Unreleased 三段齐备；v3 任务书按 `0.3.13` 刷新 | 已完成（`5a90374`） |
+| S1 | 柱图零值与当前柱（T-01/T-02） | P0 | 0 分钟不画柱身；今日柱改深暖橙 | 0 分钟列无柱身无 0 字；今日柱 `#9E3A14`、普通柱橙不变；深色 token 不动 | 已完成（待回填 hash） |
+| S2 | 分组与操作按钮（T-03/T-04） | P0 | 范围组退中性选中；删除退弱按钮 | 同屏只一组实心；删除按钮无粉底、热区 ≥44px、仍常驻 | 已完成（待回填 hash） |
+| S3 | 乐谱标题与统计数字（T-05/T-06） | P0 | 后缀剥到 meta；数字回归深灰 | 标题不拆 `.pdf/.gpx`、两行省略；统计值深灰加粗，整页最多一处暖色关键值 | 已完成（待回填 hash） |
+| S4 | 次级标签与徽章（T-07） | P1 | 标签/徽章/分享按钮归一中性 | `#标签` 徽章中性胶囊；分享按钮中性底边；仅选中项用主色浅底 | 已完成（待回填 hash） |
+| S5 | 文档同步与回归收口 | P1 | UI_DESIGN_SPEC 与门禁 | 规范补收敛口径；`npm test` / `check` / `regress:ui` 通过；三视口无回退 | 待开工 |
 
-## 执行记录（紧凑）
+## 已定口径（plan 中「开工再定」项）
 
-### S1 双轨播放指针加固与复核（`7d9bca0` / `adf48b3`）
-- 关键断言：双轨区间补有限值守卫、失败帧清悬空旧线、指针线显式挂窗口谱表组、重建后下一帧复核补画，CDP 断言全过。
-- 异常：Edge 实机仍能肉眼看到间歇丢失/闪烁（面板打开时可见、关闭后不可见），bib 与 Edge 桌面通道均复现不出；已停手，不占本档排期。
+1. **T-02**：当前柱只换色（`--chart-current` 浅色改 `#9E3A14`），不加顶部标记 —— 窄柱 / 小值柱加标记会拥挤。
+2. **T-04**：弱按钮**常驻**，不做菜单收纳 / 左滑露出 —— 列表项左滑与现有 sheet-swipe 手势语义冲突。
+3. **T-05**：卡片视图保留**两行** clamp，`word-break` 改 `normal`，仅超长单词 `overflow-wrap: break-word` 兜底；list / grid-sm 仍单行省略。
+4. **T-06**：练习页唯一暖色关键值定为「今天」折叠头的打卡摘要（`form-peek b`）；趋势统计行、练习榜分钟、记录详情、设置用量、书架徽章全部回归深灰 / 中性。
+5. **T-07**：选中态用**主色浅底**；`#标签` 徽章、自动徽章、分享按钮统一中性底 + 中性边 + `txt-soft` 字。
 
-### S2 播放响度标定（`7298fb2` → `ae02fb2`）
-- 关键断言：每轨总线乘主电平 `PLAYBACK_MASTER_LEVEL = 0.25`，默认 60% 档 ≈ 原曲线 30% 档响度；用户真机确认「差不多合适了」。
-- 异常：首轮 0.6 系数用户仍觉偏吵，二轮才落到 0.25。
+## 执行记录
 
-### S3 节拍器联动 + 双轨默认 AB 同显（`1a53ffb`）
-- 关键断言：`CLICK_FOLLOW {min 1, max 1.6}` 按最响可见发声轨做平方根部分补偿，click 走独立 `clickBus` 直连限幅器；`visibleTracks` 默认 `i < 2`。
-- 异常：无。
+### S1 柱图零值与当前柱（T-01/T-02）
+- 代码：`js/components/practice-log.js` `svgBars` 改为 `it.value > 0` 才渲染 rect（零值只留 tooltip「没有记录」，不画柱身、不标 0）；`css/layout.css` 浅色 `--chart-current` 由 `#2B2722` 改 `#9E3A14`（深色 `--chart-current:#F6EFE1` 与 `--chart-bar` 不动）。
+- 断言：柱身最小 2px 兜底只作用于正值；零值列宽仍占位（保持 X 轴节奏），轴标签照常显示。
 
-### S4 深色谱面配色改版（`2000a83` → `56a968f` → `0e5bbcb` → `5c03757`）
-- 关键断言：最终 `THEMES.dark` = 暖黑纸 `#1B1814` + 色板暖白色相墨（主墨 `#E6DED3`，实测 13.27:1；谱线 `#A08D79` 5.54:1）；`--viewer` 同为 `#1B1814`，窗口缝隙不露色。
-- 异常：前三版均被真机否决（纯黑纸 + 白墨两档偏刺眼、中性灰墨脱离色板）；并核出旧暖米墨谱线仅 2.25:1、低于图形 3:1 底线，故不整体回退。
+### S2 分组与操作按钮（T-03/T-04）
+- 代码：`#segBtns` 加 `class="seg neutral"`，新增 `.seg.neutral .seg-btn.active { background: var(--surface-active); color: var(--heading); }`；`.btn-del` 改透明弱文字按钮（`min-width/height:44px`、`danger-text` 700、12px、`margin-left:8px`，`:active` 淡危险底 8%）。
+- 断言：趋势/日历仍实心主色，近 7 天/近 12 月选中为中性浅底 + 深色粗体；删除按钮常驻、无粉底、44px 热区。
 
-### S5 色板标准同步与漂移更正
-- 关键断言：`UI_DESIGN_SPEC` §2.1 与 §6 例外表、`TAB_RENDER_SPEC` §5/§6.1/§14、`layout.css` 注释统一到「暖黑纸 + 色板暖白墨」；`palette/token-spec*.md` 与 `reference-0.3.8.json` 的 `--viewer` 从旧的 `#0F0D0B` 更正为 `#1B1814`，lab 四份 ai-kit 快照重同步，`check-token-spec.mjs` 由 1 项 FAIL 回到 ALL PASS。
-- 异常：`--viewer` 在标准里长期写着旧值（代码早已是 `#1B1814`），属真实漂移，本轮一并修掉。
+### S3 乐谱标题与统计数字（T-05/T-06）
+- 代码：`sheet-reader.js` 新增 `scoreTitleOf()`（按 `fileExtension` 剥尾缀，原名保留在 `title`），卡片标题改用剥后缀文案；`.score-name` 断词 `break-word` → `normal` + `overflow-wrap: break-word`；`practice-log.js` `.stats-line .stat-val`/`.top-min` → `txt-soft`、`.log-detail span` 由暖色 700 改 `muted` 600；`settings.js` `.fold-value b` → `heading`。
+- 断言：唯一保留暖色的关键值是 `form-peek b`（今天打卡摘要）；list / grid-sm 标题仍单行省略。
 
-### S6 文档收口（`261ff93` / `74752a9` / `8dd3078` / `25bd2d8` / `5a90374`）
-- 关键断言：README 项目结构与 `项目目录结构.txt` 按当前 `gp-lite/engine` 分层重写；`CHANGELOG` `[Unreleased]` 修复 1 条 + 变更 3 条；`TASK.md` 当前阶段与 §4 同步；`任务书-练习计划-v3.md` 按 `0.3.13` 刷新六条事实。
-- 异常：无。
+### S4 次级标签与徽章（T-07）
+- 代码：`practice-log.js` `.share-btn` 改 `line-strong` 边 + `surface-raised` 底 + `txt-soft` 字（`:active` 用 `surface-active`）、`.auto-badge` 改 `surface-sunken` + `txt-soft`；`sheet-reader.js` `.tag-badge` / `.card-tag` 改 `line-strong` 边 + `surface-sunken` 底 + `txt-soft` 字；`.tag-chip.active`（主色浅底 20%）与 `.day-chip` 保持选中态语义不变。
+- 断言：书架卡片标签、自动徽章、分享按钮均中性；只有标签筛选真正选中项仍用主色浅底。
 
-## 已定口径
-
-1. **2026-12-19**：不为这批 GP-lite 小修单发 `0.3.14`，也不另开 dev 分支，改动累积在 dev，随下一个正式版带出。
-2. **2026-12-19**：播放整体响度以「默认 60% 档 ≈ 原曲线 30% 档」为基准，主电平系数 0.25；滑块相对手感、已存音量与限幅兜底不动。
-3. **2026-12-20**：节拍器音量随轨道联动——click 独立总线、平方根部分补偿、1.0–1.6 只向上不向下压。
-4. **2026-12-20**：双轨谱默认 AB 同显；三轨以上仍不同屏；横屏矮视口沿用原「双轨同屏竖屏更清楚」轻提示。
-5. **2026-12-21**：深色配色定为「暖黑纸 `#1B1814` + 色板暖白墨」，观感是黑底白字但色相属暖金体系，主墨对纸 13.2:1。**不做**纯黑纸反相、**不做**中性灰墨；旧暖米墨不整体回退（谱线 2.25:1 不达标）。
-6. **2026-12-21**：改配色必须同步 `layout.css`（`--score-paper` / `--viewer`）与 `THEMES.dark` 两处，并回写 `docs/Standard`。
-7. **2026-12-21**：Edge 双轨播放指针间歇丢线**暂缓不修**，只在 TASK §4 挂账；复现不了的问题不再投入排期。
-8. **2026-12-21**：`0.4.0` 主攻练习计划板块（C 全量），开工前复刷 [任务书-练习计划-v3.md](docs/plan/任务书-练习计划-v3.md) 并按当时基线再核一次；横屏双轨纵向度量收紧暂缓，视用户后续实测再定。
-
-## 技术落点
-
-- `gp-lite/engine/pages/player.template.html`：`PLAYBACK_MASTER_LEVEL`（≈3188）、`CLICK_FOLLOW` 与 `clickBus` / `getClickBus`（≈3210–3245）、双轨默认 `i < 2`（≈4528）、指针线挂载与复核补画（跟随滚动节流内）。
-- `gp-lite/engine/proto/tab-render-svg.js`：`THEMES.dark` 全量墨色（本轮唯一配色真源）。
-- `css/layout.css`：深色 `--score-paper` / `--viewer` 与注释；深浅值以本文件为准。
-- `gp-lite/bench/probe-v4-03.mjs`：暗色断言（谱线 `#A08D79`、fills 含 `#E6DED3` / `#C3B4A2`）。
-- 产物：`gp-lite/player.html`、`gp-lite/editor.html` 由 `npm run build:gp-lite` 重新生成，勿手改。
-- dev 包：`dist/dev/GuitarShell-dev-20261221-1743-5c03757.apk`（本档最终包，已装 `ca14b16`）。
+### 门禁（本批）
+- `npm test` 276/276；`npm run check` 通过（v0.3.13、47 个 JS、硬编码色值 0）；`npm run regress:ui` 0 failure / 0 runtime-error（360×900 深浅×四 Tab + 三弹层、320×720 深浅×四 Tab）。
+- 待真机复核：柱图零值列观感、删除按钮触控、卡片标题两行截断、统计行暖色收敛。

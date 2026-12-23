@@ -101,7 +101,7 @@ const settingsCSS = `
     margin-left: auto; min-width: 0; max-width: 58%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
     font-size: 11px; font-weight: 600; line-height: 1.4; color: var(--txt-soft); font-variant-numeric: tabular-nums;
   }
-  .fold-value b { color: var(--accent-text); font-weight: 700; }
+  .fold-value b { color: var(--heading); font-weight: 700; }
   .fold-value .sep { margin: 0 5px; color: var(--muted-soft); font-weight: 400; }
   .fold-value.metrics { white-space: normal; line-height: 1.25; display: flex; flex-wrap: wrap; justify-content: flex-end; }
   .fold-value.metrics .metric { white-space: nowrap; }

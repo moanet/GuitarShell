@@ -15,7 +15,7 @@ const logCSS = `
      连带恢复 .heat-cell.selected/.today 被旧 !important 压制的状态轮廓） */
   :host { display: flex; flex-direction: column; height: 100%; width: 100%; background: var(--bg0); overflow: hidden; }
   .stats-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 5px; margin: 10px 4px 0; padding: 10px 4px 2px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
-  .stats-line .stat-val { font-size: 14px; font-weight: 700; color: var(--accent-text); }
+  .stats-line .stat-val { font-size: 14px; font-weight: 700; color: var(--txt-soft); }
   .stats-line .stats-sep { color: var(--muted-soft); margin: 0 3px; }
   .form-box { margin: 12px 16px 0; padding: 0; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; flex-shrink: 0; }
   .form-head { width: 100%; min-height: 48px; padding: 0 16px; border: 0; background: transparent; color: inherit; font-family: inherit; display: flex; align-items: center; gap: 8px; text-align: left; cursor: pointer; }
@@ -89,14 +89,15 @@ const logCSS = `
   .log-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
   .log-info { flex: 1; min-width: 0; }
   .log-title { font-size: 14px; font-weight: 700; color: var(--heading); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .auto-badge { display:inline-block; margin-left:6px; padding:1px 5px; border-radius:8px; background:rgba(var(--accent-rgb),.16); color:var(--accent-text); font-size:10px; font-weight:700; vertical-align:2px; }
+  .auto-badge { display:inline-block; margin-left:6px; padding:1px 5px; border-radius:8px; background:var(--surface-sunken); color:var(--txt-soft); font-size:10px; font-weight:700; vertical-align:2px; }
   .log-detail { font-size: 11px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; line-height: 1.45; }
-  .log-detail span { color: var(--accent-text); font-weight: 700; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex: 0 0 auto; }
+  .log-detail span { color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex: 0 0 auto; }
   @media (max-width: 360px) {
     .log-detail { font-size: 11px; gap: 3px 8px; }
     .log-detail span { gap: 3px; }
   }
-  .btn-del { min-height: 44px; background: rgba(var(--danger-rgb), 0.12); color: var(--danger); border: none; border-radius: 14px; padding: 0 12px; font-size: 14px; cursor: pointer; margin-left: 12px; display: inline-flex; align-items: center; }
+  .btn-del { position: relative; min-width: 44px; min-height: 44px; background: transparent; border: 0; color: var(--danger-text); padding: 0 4px; font-size: 12px; font-weight: 700; cursor: pointer; margin-left: 8px; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; }
+  .btn-del:active { background: rgba(var(--danger-rgb), 0.08); border-radius: 10px; }
   .empty-tip { text-align: center; color: var(--muted); font-size: 14px; margin-top: 28px; }
   .toast { position: absolute; left: 50%; bottom: 30px; transform: translate(-50%, 10px); background: rgba(var(--accent-rgb), 0.92); color: var(--on-accent); padding: 10px 20px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -105,13 +106,13 @@ const logCSS = `
   .trend-toggle-row { flex: 1; min-width: 0; min-height: 48px; border: none; background: transparent; display: flex; align-items: center; gap: 6px; padding: 0 0 0 16px; cursor: pointer; color: var(--txt); font-family: inherit; text-align: left; }
   .share-btn {
     position: relative; box-sizing: border-box; flex: 0 0 auto; height: 32px; min-height: 32px; margin: 0 16px 0 4px; padding: 0 9px; border-radius: 10px;
-    border: 1px solid rgba(var(--primary-rgb), .42); background: var(--surface-deep); box-shadow: none;
-    color: var(--accent-text); font-size: 12px; font-weight: 700; font-family: inherit;
+    border: 1px solid var(--line-strong); background: var(--surface-raised); box-shadow: none;
+    color: var(--txt-soft); font-size: 12px; font-weight: 700; font-family: inherit;
     white-space: nowrap; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
     -webkit-appearance: none; appearance: none;
   }
   .share-btn::after { content: ''; position: absolute; inset: -6px -4px; }
-  .share-btn:active { background: var(--bg2); filter: none; }
+  .share-btn:active { background: var(--surface-active); filter: none; }
   .share-btn svg { width: 12px; height: 12px; }
   .trend-title { font-size: 14px; font-weight: 700; flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; color: var(--heading); }
   .trend-title svg { display: block; color: currentColor; }
@@ -123,6 +124,8 @@ const logCSS = `
   .seg { display: flex; background: var(--surface-raised); border: 1px solid var(--line); border-radius: 8px; padding: 2px; box-sizing: border-box; }
   .seg-btn { box-sizing: border-box; height: 30px; min-height: 30px; border: none; background: transparent; color: var(--muted); font-size: 12px; padding: 0 9px; border-radius: 6px; cursor: pointer; }
   .seg-btn.active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+  /* T-03：范围组退中性选中，主色只锚定视图组 */
+  .seg.neutral .seg-btn.active { background: var(--surface-active); color: var(--heading); }
   .trend-body { max-height: 56vh; overflow-y: auto; padding: 0 16px 16px; }
   .trend-box.collapsed .trend-body { display: none; }
   .trend-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 8px; }
@@ -164,7 +167,7 @@ const logCSS = `
   .top-name { width: 96px; color: var(--txt); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
   .top-track { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
   .top-fill { height: 100%; background: linear-gradient(90deg, var(--line-warm), var(--accent)); border-radius: 3px; }
-  .top-min { width: 52px; text-align: right; color: var(--accent-text); font-weight: 700; flex-shrink: 0; }
+  .top-min { width: 52px; text-align: right; color: var(--txt-soft); font-weight: 700; flex-shrink: 0; }
 `;
 
 const logHTML = `
@@ -183,7 +186,7 @@ const logHTML = `
           <button class="seg-btn active" type="button" data-view="trend" aria-pressed="true">趋势</button>
           <button class="seg-btn" type="button" data-view="calendar" aria-pressed="false">日历</button>
         </div>
-        <div class="seg" id="segBtns">
+        <div class="seg neutral" id="segBtns">
           <button class="seg-btn active" data-range="week">近 7 天</button>
           <button class="seg-btn" data-range="month">近 12 月</button>
         </div>
@@ -427,8 +430,13 @@ class GuitarPracticeLog extends HTMLElement {
         const x = i * slot + (slot - bw) / 2;
         const h = (it.value / maxVal) * (BASE - TOP);
         const barClass = it.current ? 'bar current' : 'bar';
-        body += `<g><title>${it.full}：${formatMinutes(it.value)} 分钟</title>`
-             + `<rect class="${barClass}" x="${x.toFixed(1)}" y="${(BASE - Math.max(h, 2)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 2).toFixed(1)}" rx="3"/></g>`;
+        // T-01：零分钟不画柱身、不标 0，只保留轴标签与 tooltip
+        if (it.value > 0) {
+          body += `<g><title>${it.full}：${formatMinutes(it.value)} 分钟</title>`
+               + `<rect class="${barClass}" x="${x.toFixed(1)}" y="${(BASE - Math.max(h, 2)).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(h, 2).toFixed(1)}" rx="3"/></g>`;
+        } else {
+          body += `<g><title>${it.full}：没有记录</title></g>`;
+        }
         if (showValue && it.value > 0) {
           body += `<text class="axis-label" x="${(x + bw / 2).toFixed(1)}" y="${(BASE - h - 3).toFixed(1)}" text-anchor="middle" font-size="10">${formatMinutes(it.value)}</text>`;
         }

@@ -61,6 +61,17 @@ function formatBadge(format, name = '') {
   return ext ? ext.slice(0, 4).toUpperCase() : 'FILE';
 }
 
+// T-05：卡片标题剥掉扩展名（后缀由 meta 行的 formatDisplay 承担），避免 .pdf/.gpx 被拆到第二行。
+// 只剥已知看起来像扩展名的尾段，原名仍保留在 title 属性里可悬停查看。
+function scoreTitleOf(name = '') {
+  const raw = String(name || '');
+  const ext = fileExtension(raw);
+  if (!ext) return raw;
+  const suffix = `.${ext}`;
+  if (raw.length <= suffix.length) return raw;
+  return raw.toLowerCase().endsWith(suffix) ? raw.slice(0, -suffix.length) : raw;
+}
+
 const readerCSS = `
   /* D1：:host 的 user-select/touch-callout/tap-highlight/字体/color/box-sizing 与表单元素选择恢复由 base-sheet 基线提供；
      主阅读宿主保留 --bg0 底与 flex 纵向/overflow/定位布局（D1 主 Tab 四组件保留 bg0，不设全局 line-height/background 之外的重复） */
@@ -253,7 +264,7 @@ const readerCSS = `
   .score-cover-fallback { font-size: 26px; line-height: 1; color: var(--muted); }
   .score-icon { font-size: 36px; margin-bottom: 8px; }
   .score-info { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding-top: 1px; }
-  .score-name { font-size: 14px; text-align: left; display: -webkit-box; width: 100%; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; margin-top: 0; word-break: break-word; }
+  .score-name { font-size: 14px; text-align: left; display: -webkit-box; width: 100%; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.35; margin-top: 0; word-break: normal; overflow-wrap: break-word; }
   .score-meta { font-size: 11px; color: var(--muted); text-align: left; margin-top: 4px; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (min-width: 341px) and (max-width: 380px) {
     .score-cover { width: 72px; flex-basis: 72px; box-sizing: border-box; }
@@ -262,8 +273,8 @@ const readerCSS = `
 
   .tag-badge {
     display: block; margin-top: 7px; z-index: 2; max-width: 100%; box-sizing: border-box;
-    padding: 3px 7px; border-radius: 8px; border: 1px solid rgba(var(--primary-rgb), .32);
-    background: rgba(var(--primary-rgb), .13); color: var(--accent-text);
+    padding: 3px 7px; border-radius: 8px; border: 1px solid var(--line-strong);
+    background: var(--surface-sunken); color: var(--txt-soft);
     font-size: 10px; line-height: 1.4; font-weight: 700; pointer-events: none;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center;
   }
@@ -279,7 +290,7 @@ const readerCSS = `
   .score-card.selected .select-mark { background: var(--primary); border-color: var(--primary); }
 
   .card-tags { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 8px; }
-  .card-tag { font-size: 10px; padding: 2px 6px; border-radius: 8px; background: rgba(var(--primary-rgb), 0.14); color: var(--accent-text); border: 1px solid rgba(var(--primary-rgb), 0.3); }
+  .card-tag { font-size: 10px; padding: 2px 6px; border-radius: 8px; background: var(--surface-sunken); color: var(--txt-soft); border: 1px solid var(--line-strong); }
 
   .card-edit-btn {
     position: absolute; top: 6px; left: 6px; z-index: 3; width: 22px; height: 22px;
@@ -1649,6 +1660,7 @@ class SheetReader extends HTMLElement {
         const formatSvg = formatIcon(format, score.name);
         const formatBadgeText = formatBadge(format, score.name);
         const metaText = formatDisplay(format, score.name, score.pageCount, score.gpMeta);
+        const titleText = scoreTitleOf(score.name);
         const playable = isGpLiteScore(score.name);
         const tags = uniqueTags(score.tags || []);
         const badgeText = tags.length === 0
@@ -1664,7 +1676,7 @@ class SheetReader extends HTMLElement {
           </div>
           <div class="score-format-icon" aria-hidden="true">${formatSvg}</div>
           <div class="score-info">
-            <div class="score-name" title="${escapeHtml(score.name)}">${escapeHtml(score.name)}</div>
+            <div class="score-name" title="${escapeHtml(score.name)}">${escapeHtml(titleText)}</div>
             <div class="score-meta">${escapeHtml(metaText)}</div>
             ${tags.length ? `<span class="tag-badge" title="${escapeHtml(tags.join('，'))}">${escapeHtml(badgeText)}</span>` : ''}
           </div>
