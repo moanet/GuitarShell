@@ -20,7 +20,9 @@ const APP_VERSION = '0.3.14';
 // r12：T1 mini 拍号移入展开区、T2 GP-lite 返回首帧底色（index.html 内联主题解析补 auto 口径）、
 //      T3 书架列表/小图标布局（sheet-reader.js）、T4 GP-lite 跟随系统外观；本批资源变更漏升后缀，
 //      补升一档强制重建缓存，避免覆盖安装时 cache-first 命中旧 SW 缓存。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r12';
+// r13：0.4.0 M1 练习计划接入（底栏第 5 个 Tab + plan.js 与 services/plan/*、layout.css 新增类型色 token），
+//      升一档刷新 r12 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r13';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -62,6 +64,12 @@ const ASSETS_TO_CACHE = [
   // 自定义调准音效：音频放进 assets/ 后取消下一行注释，并同步 audio.js 的 CUSTOM_CHIME_URL
   // './assets/tuner-ding.mp3',
   './js/ui/base-sheet.js',
+  './js/services/plan/model.js',
+  './js/services/plan/templates.js',
+  './js/services/plan/library.js',
+  './js/services/plan/store.js',
+  './js/services/plan/run.js',
+  './js/components/plan.js',
   './js/components/app-dialog.js',
   './js/components/metronome.js',
   './js/components/sheet-reader.js',

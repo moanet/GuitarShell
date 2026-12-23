@@ -63,6 +63,19 @@
   --on-success: #1E1B18;
   --on-danger: #F3E8D6;
 
+  /* 练习计划类型色（0.4.0 新增颜色角色，UI_DESIGN_SPEC §2.1）：
+     只用于类型标签选中实心与类型标记点，不给按钮 / 卡片整块上色，不与 primary 叠加。 */
+  --t-fitness: #D29C56;
+  --t-technique: #8FB3D9;
+  --t-rhythm: #7FD1A8;
+  --t-repertoire: #E4735E;
+  --t-theory: #B79CE0;
+  --t-fitness-on: #241705;
+  --t-technique-on: #0D2235;
+  --t-rhythm-on: #0B2A1C;
+  --t-repertoire-on: #2B0A05;
+  --t-theory-on: #1F1233;
+
   --dot-accent: #6b5131;
   --dot-beat: #3f3221;
   --dot-sub: #5c4c2f;
@@ -177,6 +190,18 @@ html[data-theme="light"] {
   --on-accent: #2A2520;
   --on-success: #F3E8D6;
   --on-danger: #F3E8D6;
+
+  /* 练习计划类型色（0.4.0 新增颜色角色，浅底反向：同色相深一档，保证 11px 白/近白字可读） */
+  --t-fitness: #A8691A;
+  --t-technique: #3C6A99;
+  --t-rhythm: #2F7D58;
+  --t-repertoire: #B4402B;
+  --t-theory: #6A4D9C;
+  --t-fitness-on: #FFF8EE;
+  --t-technique-on: #F5FAFF;
+  --t-rhythm-on: #F2FFF8;
+  --t-repertoire-on: #FFF6F3;
+  --t-theory-on: #FAF6FF;
 
   --dot-accent: #d3a28c;
   --dot-beat: #e5cbbd;
@@ -316,6 +341,9 @@ body { display: flex; flex-direction: column; }
   opacity: 0; pointer-events: none; transition: .2s; z-index: 9999; text-align: center;
 }
 .app-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* 练习计划页底部叠了两层固定条（编辑页「＋ 添加模块」+ 保存/开始动作区；
+   首页是内容库入口条），76px 会压住它们，故该页激活时把轻提示抬到最上层之上 */
+body:has(#view-plan.active) .app-toast { bottom: calc(196px + env(safe-area-inset-bottom)); }
 
 .tabs { display: flex; gap: 8px; }
 /* 底部导航：等分四格，安全区自己垫，主区不再往下伸 */

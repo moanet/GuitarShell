@@ -12,7 +12,8 @@ export const APP_VERSION = '0.3.14';
 export const BUILD_STAMP = '';
 
 // 备份载荷的 schema 版本：字段增删 / 语义变化时才升，与 APP_VERSION 解耦
-export const BACKUP_SCHEMA = 3;
+// 4：0.4.0 起带 plans / planLib（练习计划与内容库）
+export const BACKUP_SCHEMA = 4;
 
 
 

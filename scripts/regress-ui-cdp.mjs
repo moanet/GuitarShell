@@ -1,10 +1,10 @@
 // ==========================================
 // scripts/regress-ui-cdp.mjs
 // 主 App 综合 UI 回归（CDP 真实交互，不是单元测试）：
-//   A. 360x900 深/浅 × 四 Tab：主题 token、横向溢出（含 shadowRoot，排除隐藏弹层）、
+//   A. 360x900 深/浅 × 五 Tab：主题 token、横向溢出（含 shadowRoot，排除隐藏弹层）、
 //      底栏可见、主 CTA 纯色
 //   B. 360 下三类弹层开合：乐谱排序下拉、全局设置抽屉 + 外观胶囊、调音器设置 + A4 卡
-//   C. 320x720 深/浅 × 四 Tab：横向溢出 + 底栏可见（布局边界升级）
+//   C. 320x720 深/浅 × 五 Tab：横向溢出 + 底栏可见（布局边界升级）
 //   D. 全程收集 Runtime 异常 / console.error
 //
 // 前置（仓库根目录，两个独立进程）：
@@ -28,7 +28,7 @@
 const ORIGIN = process.env.GS_WEB_ORIGIN || 'http://127.0.0.1:8123';
 const CDP_HTTP = process.env.GS_CDP_HTTP || 'http://127.0.0.1:9422';
 const ORIGIN_HOST = new URL(ORIGIN).host;
-const TABS = [['view-reader', '乐谱'], ['view-metronome', '节拍器'], ['view-tuner', '调音器'], ['view-log', '记录']];
+const TABS = [['view-reader', '乐谱'], ['view-metronome', '节拍器'], ['view-tuner', '调音器'], ['view-log', '记录'], ['view-plan', '计划']];
 // 当前主题基线（0.3.8 中性橙配色）；改主题 token 时同步这两个期望值。
 const BG = { deep: '#161412', light: '#f6f3ec' };
 const PRI = { deep: '#d29c56', light: '#a83f16' };
@@ -90,10 +90,31 @@ async function connect() {
 }
 
 const CLEAN_FN = `(async()=>{
-  const out={sw:0,caches:0,ls:0};
+  const out={sw:0,caches:0,ls:0,plans:0};
   try{const rs=await navigator.serviceWorker.getRegistrations();out.sw=rs.length;await Promise.all(rs.map(r=>r.unregister()));}catch(e){out.swErr=String(e);}
   try{const ks=await caches.keys();out.caches=ks.length;await Promise.all(ks.map(k=>caches.delete(k)));}catch(e){out.cacheErr=String(e);}
   try{out.ls=localStorage.length;localStorage.clear();}catch(e){}
+  // 计划表 + 内容库表：每轮清空，保证「我的计划默认为空」「内容库 14 条」等断言可重复
+  // （planLib 清空后由 ensureSeeded 在首屏重新播种，回到 14 条基线）
+  try{
+    const names = indexedDB.databases ? (await indexedDB.databases()).map(d=>d.name) : [];
+    if(names.includes('GuitarShellDB')){
+      await new Promise((res)=>{
+        const req=indexedDB.open('GuitarShellDB');
+        req.onerror=()=>res();
+        req.onblocked=()=>res();
+        req.onsuccess=()=>{
+          const db=req.result;
+          const stores=['plans','planLib'].filter(n=>db.objectStoreNames.contains(n));
+          if(!stores.length){db.close();res();return;}
+          const tx=db.transaction(stores,'readwrite');
+          stores.forEach(n=>tx.objectStore(n).clear());
+          tx.oncomplete=()=>{out.plans=1;db.close();res();};
+          tx.onerror=()=>{db.close();res();};
+        };
+      });
+    }
+  }catch(e){out.planErr=String(e);}
   return out;
 })()`;
 
@@ -160,8 +181,14 @@ async function freshLoad(w, h, theme) {
   await sleep(700);
   const add = await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('gs_theme','${theme}');` });
   await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 2, mobile: true });
-  await send('Page.navigate', { url: `${ORIGIN}/index.html?regress=ui&theme=${theme}&w=${w}&t=${Date.now()}` });
-  await sleep(5500);
+  const url = `${ORIGIN}/index.html?regress=ui&theme=${theme}&w=${w}&t=${Date.now()}`;
+  await send('Page.navigate', { url });
+  await sleep(5200);
+  // 上一版 SW（cache-first）会把旧 js 喂给首次导航：清掉注册与缓存后再强制重载一次，确保拿到本版文件
+  await evalJs(CLEAN_FN);
+  await sleep(300);
+  await send('Page.reload', { ignoreCache: true });
+  await sleep(4800);
   await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: add.identifier });
   await evalJs(HELPERS);
 }
@@ -171,9 +198,92 @@ async function clickTab(target) {
   await sleep(1100);
 }
 
-// ---------- 阶段 A：360x900 深/浅 × 四 Tab ----------
+// ---------- 计划板块专项（0.4.0 M1–M5）----------
+const PLAN_SR = "document.querySelector('guitar-plan').shadowRoot";
+const planAct = async (actExpr) => { await evalJs(`(()=>{const sr=${PLAN_SR};${actExpr};return 'ok';})()`); await sleep(420); };
+
+async function planSection(theme) {
+  console.log('  -- 练习计划：三段 / 脏返回 / 只读详情 / 内容库 --');
+  await clickTab('view-plan');
+  const base = await evalJs(`(()=>{const sr=${PLAN_SR};const e=sr.querySelector('.lib-entry');return {segs:[...sr.querySelectorAll('.seg-btn')].map(b=>b.textContent.trim()),empty:!!sr.querySelector('.empty'),libH:e?e.getBoundingClientRect().height:0};})()`);
+  ok(base.segs.length === 3 && base.segs.join('/') === '我的计划/预设计划/新建', `三段切换=${base.segs.join(' / ')}`);
+  ok(base.empty, '我的计划默认为空（一行提示）');
+  ok(Math.round(base.libH) === 44, `首页内容库入口条高=${Math.round(base.libH)}（期望 44）`);
+
+  // 新建后不改任何东西直接退出：不应在「我的计划」里留下空计划（回归 bug）
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
+  await planAct(`sr.querySelector('[data-act="create-plan"]').click()`);
+  const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);
+  ok(editing.hasName && editing.mods === 5 && editing.addbar, `新建进编辑页：${editing.mods} 个空模块 + 底部「添加模块」`);
+  await planAct(`sr.querySelector('[data-act="back"]').click()`);
+  const back1 = await evalJs(`(()=>{const sr=${PLAN_SR};return {home:!!sr.querySelector('.home'),empty:!!sr.querySelector('.empty'),dlg:!!sr.querySelector('.dlg')};})()`);
+  ok(back1.home && back1.empty && !back1.dlg, `未修改直接退出不落库（home=${back1.home}, empty=${back1.empty}）`);
+
+  // 有改动才弹脏返回，且为三选一（保存并返回整行 + 下排两钮等宽）
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
+  await planAct(`sr.querySelector('[data-act="create-plan"]').click()`);
+  await planAct(`sr.querySelector('.mod-more').click()`);
+  await evalJs(`(()=>{const sr=${PLAN_SR};const inp=sr.querySelector('[data-field="mod-name"]');inp.value='热身改';inp.dispatchEvent(new Event('input',{bubbles:true}));return 'ok';})()`);
+  await planAct(`sr.querySelector('[data-act="mod-done"]').click()`);
+  await planAct(`sr.querySelector('[data-act="back"]').click()`);
+  const dirty = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');if(!d)return {dlg:false};const btns=[...d.querySelectorAll('.dlg-acts .btn')].map(b=>b.textContent.trim());const w=[...d.querySelectorAll('.dlg-row .btn')].map(b=>Math.round(b.getBoundingClientRect().width));return {dlg:true,btns,w};})()`);
+  ok(dirty.dlg && dirty.btns.length === 3 && dirty.btns[0] === '保存并返回', `脏返回三选一=${dirty.btns.join(' / ')}`);
+  ok(dirty.w.length === 2 && Math.abs(dirty.w[0] - dirty.w[1]) <= 2, `下排两钮等宽=${dirty.w.join('/')}`);
+  await planAct(`sr.querySelector('[data-act="dlg-drop-back"]').click()`);
+  const back2 = await evalJs(`(()=>{const sr=${PLAN_SR};return {empty:!!sr.querySelector('.empty'),dlg:!!sr.querySelector('.dlg')};})()`);
+  ok(back2.empty && !back2.dlg, '「直接退出」回首页且不留空计划');
+
+  // 预设计划：加入我的计划 / 已加入拦截 / 卡片上无「开始」
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
+  const tpls = await evalJs(`(()=>{const sr=${PLAN_SR};return {rows:sr.querySelectorAll('.row-card').length,join:sr.querySelectorAll('[data-act="join-tpl"]').length,run:sr.querySelectorAll('[data-act="run-row"]').length};})()`);
+  ok(tpls.rows === 2 && tpls.join === 2 && tpls.run === 0, `预设计划 ${tpls.rows} 张卡、行上只有「加入我的计划」无「开始」`);
+  await planAct(`sr.querySelector('[data-act="join-tpl"]').click()`);
+  const joined = await evalJs(`(()=>{const sr=${PLAN_SR};return {joined:sr.querySelectorAll('.joined').length};})()`);
+  ok(joined.joined === 1, `加入后首行变「已加入」（${joined.joined}）`);
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
+  const mine = await evalJs(`(()=>{const sr=${PLAN_SR};return {rows:sr.querySelectorAll('.row-card').length,del:sr.querySelectorAll('[data-act="del-plan"]').length,run:sr.querySelectorAll('[data-act="run-row"]').length};})()`);
+  ok(mine.rows === 1 && mine.del === 1 && mine.run === 1, `我的计划 1 行、行右固定「删除」+「开始」（${mine.rows}/${mine.del}/${mine.run}）`);
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
+  await planAct(`sr.querySelector('[data-act="tpl-joined"]').click()`);
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
+  const mine2 = await evalJs(`(()=>{const sr=${PLAN_SR};return {rows:sr.querySelectorAll('.row-card').length};})()`);
+  ok(mine2.rows === 1, `重复点「已加入」不产生第二份（${mine2.rows}）`);
+
+  // 只读详情：单「开始」限宽 240 居中
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
+  await planAct(`sr.querySelector('.row-card').click()`);
+  const detail = await evalJs(`(()=>{const sr=${PLAN_SR};const b=sr.querySelector('.bottom .btn');if(!b)return {missing:true};const r=b.getBoundingClientRect();const box=sr.querySelector('.bottom').getBoundingClientRect();return {w:Math.round(r.width),text:b.textContent.trim(),left:Math.round(r.left-box.left),right:Math.round(box.right-r.right),mods:sr.querySelectorAll('.mod-card').length,more:sr.querySelectorAll('.mod-more').length};})()`);
+  ok(detail.text === '开始' && Math.round(detail.w) === 240, `详情底栏单「开始」宽=${detail.w}（期望 240）`);
+  ok(detail.left >= 40 && detail.right >= 40, `「开始」左右各留 ${detail.left}/${detail.right}px 安全空间`);
+  ok(detail.mods === 5 && detail.more === 0, `只读详情 ${detail.mods} 个模块、无编辑钮`);
+  // 模块卡整块点击收拢成一行（只收拢被点的那一张，其余仍展开）
+  await planAct(`sr.querySelector('.mod-head').click()`);
+  const folded = await evalJs(`(()=>{const sr=${PLAN_SR};const card=sr.querySelector('.mod-card');if(!card)return {missing:true};return {h:Math.round(card.getBoundingClientRect().height),bodyInCard:!!card.querySelector('.mod-body'),bodies:sr.querySelectorAll('.mod-body').length,name:sr.querySelector('.mod-name').textContent.trim(),sum:sr.querySelector('.mod-sum').textContent.trim()};})()`);
+  ok(!folded.bodyInCard && folded.h >= 42 && folded.h <= 48, `模块收拢为一行（${folded.name} / ${folded.sum}，高 ${folded.h}，其余展开 ${folded.bodies} 张）`);
+  await planAct(`sr.querySelector('[data-act="back"]').click()`);
+
+  // 内容库抽屉：五类型方块标签，仅选中显实心
+  await planAct(`sr.querySelector('.lib-entry').click()`);
+  const lib0 = await evalJs(`(()=>{const sr=${PLAN_SR};const chips=[...sr.querySelectorAll('.type-chips .chip')];if(!chips.length)return {missing:true};const c=chips[0];const st=getComputedStyle(c);const sheet=sr.querySelector('.sheet');return {n:chips.length,h:Math.round(c.getBoundingClientRect().height),radius:Math.round(parseFloat(st.borderRadius)),rows:sr.querySelectorAll('.lib-row').length,foot:!!sr.querySelector('.sheet-foot'),offBg:st.backgroundColor,bottom:sheet?Math.round(sheet.getBoundingClientRect().bottom):0,vh:innerHeight};})()`);
+  ok(!lib0.missing && lib0.n === 5 && lib0.h === 32 && lib0.radius === 8, `类型标签 ${lib0.n} 个、${lib0.h} 高、圆角 ${lib0.radius}（期望 5/32/8）`);
+  ok(lib0.foot && lib0.rows > 0, `内容库 ${lib0.rows} 行、底部固定「新增内容」`);
+  await planAct(`sr.querySelector('[data-act="lib-filter"][data-type="technique"]').click()`);
+  const lib1 = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.type-chips .chip.on');if(!on)return {missing:true};const st=getComputedStyle(on);const bt=sr.querySelector('.sheet-foot .btn');return {bg:st.backgroundColor,border:st.borderTopColor,color:st.color,rows:sr.querySelectorAll('.lib-row').length,footBottom:bt?Math.round(bt.getBoundingClientRect().bottom):0,h:Math.round(on.getBoundingClientRect().height)};})()`);
+  ok(lib1.bg !== lib0.offBg && lib1.border === 'rgba(0, 0, 0, 0)', `选中实心无描边（bg=${lib1.bg}, border=${lib1.border}）`);
+  ok(lib1.rows >= 1 && lib1.rows < lib0.rows, `筛选后行数 ${lib1.rows}（全量 ${lib0.rows}）`);
+  ok(lib1.footBottom > 0 && lib1.footBottom <= lib0.vh, `「新增内容」仍在内容库底部（bottom=${lib1.footBottom}）`);
+  await planAct(`sr.querySelector('[data-act="sheet-close"]').click()`);
+
+  // 书架筛选条（M4 同批迁移）
+  await clickTab('view-reader');
+  const book = await evalJs(`(()=>{const sr=document.querySelector('guitar-sheet-reader').shadowRoot;const c=sr.querySelector('.tag-chip');if(!c)return {missing:true};const st=getComputedStyle(c);return {h:Math.round(c.getBoundingClientRect().height),radius:Math.round(parseFloat(st.borderRadius))};})()`);
+  if (book.missing) console.log('  SKIP  书架暂无标签 chip');
+  else ok(book.h === 32 && book.radius === 8, `书架筛选 chip ${book.h} 高、圆角 ${book.radius}（期望 32/8）`);
+}
+
+// ---------- 阶段 A：360x900 深/浅 × 五 Tab ----------
 for (const theme of ['deep', 'light']) {
-  console.log(`\n===== A 360x900 ${theme} × 四 Tab =====`);
+  console.log(`\n===== A 360x900 ${theme} × 五 Tab =====`);
   await freshLoad(360, 900, theme);
   const meta = await evalJs(`(()=>({theme:document.documentElement.dataset.theme,
     bg:getComputedStyle(document.documentElement).getPropertyValue('--bg0').trim(),
@@ -187,8 +297,8 @@ for (const theme of ['deep', 'light']) {
     const ov = await evalJs(`window.__uiReg.overflow()`);
     ok(ov.bad.length === 0, `[${name}] 无横向溢出（sw=${ov.sw}, vw=${ov.vw}${ov.bad.length ? '，' + ov.bad.join('；') : ''}）`);
     const nav = await evalJs(`window.__uiReg.navRects()`);
-    const allVisible = nav.length === 4 && nav.every(n => n.vis && n.bottom <= 900 + 2 && n.top >= 0);
-    ok(allVisible, `[${name}] 底栏 4 Tab 均在视口内（${nav.map(n => n.t.replace('view-', '') + ':' + n.bottom).join(' ')}）`);
+    const allVisible = nav.length === 5 && nav.every(n => n.vis && n.bottom <= 900 + 2 && n.top >= 0);
+    ok(allVisible, `[${name}] 底栏 5 Tab 均在视口内（${nav.map(n => n.t.replace('view-', '') + ':' + n.bottom).join(' ')}）`);
   }
 
   // ---------- 弹层 1：乐谱排序下拉（UI-1） ----------
@@ -235,19 +345,22 @@ for (const theme of ['deep', 'light']) {
   await sleep(650); // closeSettings 退场 220ms 后才把 hidden 置回 true
   const tunClosed = await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;const m=sr.getElementById('settingsMask');return m?{hidden:m.hidden,show:m.classList.contains('show')}:null;})()`);
   ok(tunClosed && tunClosed.hidden === true && tunClosed.show === false, `调音器设置关闭（${JSON.stringify(tunClosed)}）`);
+
+  // ---------- 计划板块专项 ----------
+  await planSection(theme);
 }
 
-// ---------- 阶段 C：320x720 深/浅 × 四 Tab 边界 ----------
+// ---------- 阶段 C：320x720 深/浅 × 五 Tab 边界 ----------
 for (const theme of ['deep', 'light']) {
-  console.log(`\n===== C 320x720 ${theme} × 四 Tab 边界 =====`);
+  console.log(`\n===== C 320x720 ${theme} × 五 Tab 边界 =====`);
   await freshLoad(320, 720, theme);
   for (const [target, name] of TABS) {
     await clickTab(target);
     const ov = await evalJs(`window.__uiReg.overflow()`);
     ok(ov.bad.length === 0, `[320/${name}] 无横向溢出（sw=${ov.sw}, vw=${ov.vw}${ov.bad.length ? '，' + ov.bad.join('；') : ''}）`);
     const nav = await evalJs(`window.__uiReg.navRects()`);
-    const allVisible = nav.length === 4 && nav.every(n => n.vis && n.bottom <= 720 + 2 && n.top >= 0);
-    ok(allVisible, `[320/${name}] 底栏 4 Tab 可见`);
+    const allVisible = nav.length === 5 && nav.every(n => n.vis && n.bottom <= 720 + 2 && n.top >= 0);
+    ok(allVisible, `[320/${name}] 底栏 5 Tab 可见`);
   }
 }
 

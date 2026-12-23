@@ -2,7 +2,12 @@ const DB_NAME = 'GuitarShellDB';
 const STORE_NAME = 'scores';
 const LOG_STORE_NAME = 'logs';
 const ASSET_STORE_NAME = 'assets';
-const DB_VERSION = 4;
+// 练习计划（0.4.0）：plans 存用户计划，planLib 存内容库条目；主键是字符串 id，故不 autoIncrement
+const PLAN_STORE_NAME = 'plans';
+const PLAN_LIB_STORE_NAME = 'planLib';
+// v5 曾被 0.4.0 首版实现（已整体回退）占用过 plans 表（autoIncrement + 旧字段），
+// 本档必须再升一档到 6，并在升级时把那张不兼容的旧表重建成字符串主键
+const DB_VERSION = 6;
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -26,6 +31,16 @@ function openDB() {
         if (!assetStore.indexNames.contains('scoreId')) {
           assetStore.createIndex('scoreId', 'scoreId', { unique: false });
         }
+      }
+      // v4 → v6：补建计划两张表；若库里已有「旧废案的 v5 plans（无 planLib 伴生）」则重建它
+      if (db.objectStoreNames.contains(PLAN_STORE_NAME) && !db.objectStoreNames.contains(PLAN_LIB_STORE_NAME)) {
+        db.deleteObjectStore(PLAN_STORE_NAME);
+      }
+      if (!db.objectStoreNames.contains(PLAN_STORE_NAME)) {
+        db.createObjectStore(PLAN_STORE_NAME, { keyPath: 'id' });
+      }
+      if (!db.objectStoreNames.contains(PLAN_LIB_STORE_NAME)) {
+        db.createObjectStore(PLAN_LIB_STORE_NAME, { keyPath: 'id' });
       }
     };
   });
@@ -255,6 +270,72 @@ export const dbService = {
     });
   },
 
+  // ==================== 练习计划（0.4.0） ====================
+  // plans 按 createdAt 升序返回，保持「新建的计划排最后」的用户直觉
+  async getAllPlans() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PLAN_STORE_NAME, 'readonly');
+      const request = tx.objectStore(PLAN_STORE_NAME).getAll();
+      request.onsuccess = () => resolve((request.result || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)));
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async putPlan(plan) {
+    if (!plan || !plan.id) throw new Error('计划缺少 id');
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PLAN_STORE_NAME, 'readwrite');
+      const request = tx.objectStore(PLAN_STORE_NAME).put(plan);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async deletePlan(id) {
+    if (!id) return;
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PLAN_STORE_NAME, 'readwrite');
+      tx.objectStore(PLAN_STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+
+  async getAllPlanLib() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PLAN_LIB_STORE_NAME, 'readonly');
+      const request = tx.objectStore(PLAN_LIB_STORE_NAME).getAll();
+      request.onsuccess = () => resolve((request.result || []).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0)));
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async putPlanLibItem(item) {
+    if (!item || !item.id) throw new Error('内容库条目缺少 id');
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PLAN_LIB_STORE_NAME, 'readwrite');
+      const request = tx.objectStore(PLAN_LIB_STORE_NAME).put(item);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  },
+
+  async deletePlanLibItem(id) {
+    if (!id) return;
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(PLAN_LIB_STORE_NAME, 'readwrite');
+      tx.objectStore(PLAN_LIB_STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+
   async addLog(logData) {
     const db = await openDB();
     return new Promise((resolve, reject) => {
@@ -326,26 +407,38 @@ export const dbService = {
     });
   },
 
-  async clearAllData() {
+  // includePlans=false 用于恢复「旧备份（schema 3，不带 plans）」：
+  // 只清乐谱 / 记录 / 资产三表，本机计划与内容库原样保留
+  async clearAllData({ includePlans = true } = {}) {
     const db = await openDB();
+    const stores = includePlans
+      ? [STORE_NAME, LOG_STORE_NAME, ASSET_STORE_NAME, PLAN_STORE_NAME, PLAN_LIB_STORE_NAME]
+      : [STORE_NAME, LOG_STORE_NAME, ASSET_STORE_NAME];
     return new Promise((resolve, reject) => {
-      const tx = db.transaction([STORE_NAME, LOG_STORE_NAME, ASSET_STORE_NAME], 'readwrite');
-      tx.objectStore(STORE_NAME).clear();
-      tx.objectStore(LOG_STORE_NAME).clear();
-      tx.objectStore(ASSET_STORE_NAME).clear();
+      const tx = db.transaction(stores, 'readwrite');
+      stores.forEach((name) => tx.objectStore(name).clear());
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
   },
 
-  async bulkImport(scores, logs) {
+  // plans / planLib 缺省为空数组：旧备份（schema 3）恢复时不写这两表
+  async bulkImport(scores, logs, plans = [], planLib = []) {
     const db = await openDB();
+    const stores = [STORE_NAME, LOG_STORE_NAME];
+    if (plans.length || planLib.length) stores.push(PLAN_STORE_NAME, PLAN_LIB_STORE_NAME);
     return new Promise((resolve, reject) => {
-      const tx = db.transaction([STORE_NAME, LOG_STORE_NAME], 'readwrite');
+      const tx = db.transaction(stores, 'readwrite');
       const scoreStore = tx.objectStore(STORE_NAME);
       const logStore = tx.objectStore(LOG_STORE_NAME);
       scores.forEach(item => { delete item.id; scoreStore.add(item); });
       logs.forEach(item => { delete item.id; logStore.add(item); });
+      if (plans.length || planLib.length) {
+        const planStore = tx.objectStore(PLAN_STORE_NAME);
+        const libStore = tx.objectStore(PLAN_LIB_STORE_NAME);
+        plans.forEach(item => { planStore.put({ ...item }); });
+        planLib.forEach(item => { libStore.put({ ...item }); });
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });

@@ -1,0 +1,1491 @@
+// ==========================================
+// js/components/plan.js
+// 练习计划板块（0.4.0）：<guitar-plan>
+// 视图：home（我的计划 / 预设计划 / 新建三段） · edit · detail（只读） · quick · run
+// 浮层：sheet（内容库底部弹层） · dialog（条目编辑 / 模块设置 / 脏返回 / 删除确认）
+// 口径：UI 全部走 docs/Standard/UI_DESIGN_SPEC.md 的尺寸与 token，不照 lab 原型散值
+// ==========================================
+import { adoptBase } from '../ui/base-sheet.js';
+import { icon } from '../services/ui/icons.js';
+import { registerLayer } from '../services/ui/ui-layer.js';
+import { showToast } from '../services/ui/toast.js';
+import { dbService } from '../services/storage/db.js';
+import {
+  TYPES, TYPE_KEYS, modLabel, mkItem, mkModule, mkPlan, clone,
+  metaOf, moduleSummary, moduleOver, countItems, clamp5
+} from '../services/plan/model.js';
+import { TEMPLATES, findTpl, tplDesc } from '../services/plan/templates.js';
+import { listLibrary, addLibraryItem, updateLibraryItem, removeLibraryItem, ensureSeeded } from '../services/plan/library.js';
+import { loadPlans, savePlanAsCurrent, removePlan, hasTemplate } from '../services/plan/store.js';
+import { createRun, currentEntry, elapsedSec, fmtClock, finishCurrent, skipCurrent, runProgress } from '../services/plan/run.js';
+
+const esc = (value) => String(value === undefined || value === null ? '' : value)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
+
+const planCSS = `
+/* ============================================================
+   外壳
+   ============================================================ */
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  background: var(--bg0);
+}
+.wrap { position: relative; display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+
+/* ============================================================
+   首页
+   ============================================================ */
+.home { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.home-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 8px; }
+
+.quick-card {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  padding: 12px 16px; border-radius: 16px;
+  border: 1px solid var(--line); background: var(--surface-raised);
+  color: var(--txt); text-align: left;
+}
+.q-ico {
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px; flex: 0 0 auto;
+  background: rgba(var(--primary-rgb), .14); color: var(--primary);
+}
+.q-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.q-title { font-size: 14px; font-weight: 700; }
+.q-note { font-size: 11px; font-weight: 600; color: var(--muted); }
+
+.seg {
+  display: flex; gap: 4px; margin: 16px 0 12px; padding: 4px;
+  border-radius: 10px; border: 1px solid var(--line); background: var(--bg1);
+}
+.seg-btn {
+  flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px;
+  border: 0; border-radius: 8px; background: transparent;
+  color: var(--muted); font-size: 14px; font-weight: 600;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.seg-btn.on {
+  background: var(--surface-raised); color: var(--txt); font-weight: 700;
+  box-shadow: 0 1px 2px rgba(var(--scroll-rgb), .35);
+}
+
+.panel { padding-bottom: 4px; }
+
+.row-card {
+  display: flex; align-items: center; gap: 12px; min-height: 64px;
+  margin-bottom: 12px; padding: 12px 8px 12px 16px;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised);
+}
+.row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.row-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.row-name .nm {
+  font-size: 14px; font-weight: 600; max-width: 10em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.row-meta { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.cur-pill {
+  flex: 0 0 auto; height: 20px; padding: 0 8px; border-radius: 8px;
+  font-size: 10px; font-weight: 700; line-height: 20px;
+  background: rgba(var(--primary-rgb), .16); color: var(--primary);
+}
+.row-acts { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+.joined { font-size: 14px; font-weight: 700; color: var(--success); padding: 0 8px; white-space: nowrap; }
+
+.empty {
+  margin: 4px 0 0; padding: 20px 16px; text-align: center;
+  border: 1px dashed var(--line-strong); border-radius: 14px;
+  color: var(--muted); font-size: 14px;
+}
+.tip { margin-top: 12px; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.6; }
+.hint { color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.6; }
+
+/* 新建 */
+.new-body { padding: 4px 0 8px; }
+.fld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.fld-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+.cta-row { display: flex; justify-content: center; margin-top: 20px; }
+
+/* 内容库入口条（固定首页底部） */
+.lib-entry {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  height: 44px; margin: 0 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 0 12px; border-radius: 14px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--txt);
+}
+.li-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.li-name { font-size: 14px; font-weight: 600; flex: 0 0 auto; }
+.li-count { font-size: 11px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ============================================================
+   子页（编辑 / 只读详情 / 随手练 / 执行台共用）
+   ============================================================ */
+.sub { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.sub-top { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 8px 12px 0 4px; }
+.icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--txt); flex: 0 0 auto;
+}
+.head-meta {
+  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
+  padding: 2px 16px 8px; font-size: 11px; font-weight: 600; color: var(--muted);
+}
+.head-meta .dirty { color: var(--primary); }
+.sub-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 12px; }
+
+/* 模块卡：整块点击收拢成一行 */
+.mod-card {
+  margin-bottom: 12px; border-radius: 16px; overflow: hidden;
+  border: 1px solid var(--line); background: var(--surface-raised);
+}
+.mod-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px 0 8px; }
+.mod-arrow {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; color: var(--muted); transition: transform .16s ease;
+}
+.mod-arrow.open { transform: rotate(90deg); }
+.mod-name { flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mod-sum { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.mod-sum.over { color: var(--danger); }
+.mod-more {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted);
+}
+.mod-body { padding: 0 8px 8px; border-top: 1px solid var(--line); }
+
+/* 条目行：48 高 + 细分隔线（与原型一致，避免纯空白让行距显松） */
+.items { display: block; }
+.item { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; border-bottom: 1px solid var(--line); }
+.items .item:last-child { border-bottom: 0; }
+.dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: 999px; }
+.dot.t-fitness { background: var(--t-fitness); }
+.dot.t-technique { background: var(--t-technique); }
+.dot.t-rhythm { background: var(--t-rhythm); }
+.dot.t-repertoire { background: var(--t-repertoire); }
+.dot.t-theory { background: var(--t-theory); }
+.it-name {
+  flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600;
+  max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.it-meta { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.it-bpm {
+  flex: 0 0 auto; max-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.it-opt {
+  flex: 0 0 auto; height: 18px; padding: 0 8px; border-radius: 8px; line-height: 18px;
+  border: 1px solid var(--line-strong); color: var(--muted); font-size: 10px; font-weight: 700;
+}
+.item-add {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  width: 100%; height: 44px; margin-top: 4px; border-radius: 10px;
+  border: 1px dashed var(--line-strong); background: transparent;
+  color: var(--primary); font-size: 14px; font-weight: 600;
+}
+
+/* 底栏 */
+.addmod-bar {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px;
+  height: 44px; margin: 8px 16px 8px; border-radius: 14px;
+  border: 1px dashed var(--line-strong); background: transparent;
+  color: var(--primary); font-size: 14px; font-weight: 700;
+}
+.bottom {
+  flex: 0 0 auto; display: flex; gap: 12px;
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line); background: var(--bg0);
+}
+.bottom .btn { flex: 1 1 0; }
+.bottom.single { justify-content: center; }
+.bottom .solo { flex: 0 0 auto; width: 240px; max-width: 100%; }
+
+/* 按钮变体（基类 .btn 已在 base-sheet 提供 44 / 圆角 14 / 14-700） */
+.btn.primary {
+  height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
+  background: var(--primary); color: var(--on-primary);
+  font-size: 16px; font-weight: 700;
+  box-shadow: 0 6px 16px rgba(var(--primary-rgb), .18);
+}
+.btn.ghost {
+  height: 46px; min-height: 46px; padding: 0 20px; border-radius: 16px;
+  border: 1px solid var(--line-strong); background: var(--surface-raised);
+  color: var(--txt); font-size: 16px; font-weight: 700;
+}
+.btn.act {
+  height: 44px; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 14px;
+  border: 1px solid var(--line-strong); background: var(--surface-raised);
+  color: var(--txt); font-size: 14px; font-weight: 700;
+}
+.btn.text {
+  height: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
+  background: transparent; color: var(--muted); font-size: 14px; font-weight: 600;
+}
+/* 文字变体必须显式清底：.btn.danger 与本组同为 0-2-0 特异性，靠后的实心变体会把透底吃掉 */
+.btn.text.danger { color: var(--danger); background: transparent; border: 0; }
+.btn.text.accent { color: var(--primary); font-weight: 700; background: transparent; border: 0; }
+.btn.dashed {
+  height: 44px; min-height: 44px; padding: 0 16px; border-radius: 14px;
+  border: 1px dashed var(--line-strong); background: transparent;
+  color: var(--primary); font-size: 14px; font-weight: 700;
+}
+.btn.danger {
+  height: 44px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px;
+  background: var(--danger); color: var(--on-danger); font-size: 14px; font-weight: 700;
+}
+
+/* 输入框：容器选择器提高特异性，压过 base-sheet 的 input[type] 基线 */
+.fld .txt-in, .sub-top .txt-in, .sub-top .name-in {
+  height: 44px; min-height: 44px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--line-strong); background: var(--surface-raised);
+  color: var(--txt); font-size: 14px; font-weight: 600; width: 100%;
+}
+.sub-top .name-in { font-size: 16px; font-weight: 700; flex: 1 1 auto; min-width: 0; }
+.fld-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* ============================================================
+   随手练 / 执行台
+   ============================================================ */
+.center-body {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 8px; padding: 16px; text-align: center;
+}
+.big-clock { font-size: 72px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.run-clock { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.run-prog { font-size: 11px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+.run-mod { font-size: 11px; font-weight: 600; color: var(--primary); }
+.run-name { font-size: 20px; font-weight: 700; line-height: 1.3; max-width: 100%; }
+.run-meta { font-size: 11px; font-weight: 600; color: var(--muted); }
+.run-req { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.6; max-width: 320px; }
+
+/* ============================================================
+   内容库抽屉（底部弹层 90% / 最大 400 / 顶部圆角 18）
+   ============================================================ */
+.scrim { position: absolute; inset: 0; background: var(--mask); }
+.scrim-top { z-index: 20; }
+.sheet {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 24;
+  width: 90%; max-width: 400px; height: 76%; max-height: 86%;
+  display: flex; flex-direction: column;
+  border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0;
+  background: var(--bg0); box-shadow: 0 -24px 64px rgba(var(--scroll-rgb), .28);
+}
+.sheet-grab { flex: 0 0 auto; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 999px; background: var(--line-strong); }
+.sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 12px 8px 4px; }
+.sheet-title { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.s-tag { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--muted); }
+.type-chips { flex: 0 0 auto; display: flex; gap: 8px; padding: 0 16px 8px; }
+
+/* 类型标签：方块 32 / 圆角 8 / 11px；仅选中显实心类型色（禁止半透明叠色） */
+.chip {
+  position: relative; flex: 1 1 0; min-width: 0; height: 32px; padding: 0 12px;
+  border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-raised);
+  color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.chip::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.chip.on { font-weight: 700; border-color: transparent; color: var(--on-primary); background: var(--primary); }
+.chip.on.t-fitness { background: var(--t-fitness); color: var(--t-fitness-on); }
+.chip.on.t-technique { background: var(--t-technique); color: var(--t-technique-on); }
+.chip.on.t-rhythm { background: var(--t-rhythm); color: var(--t-rhythm-on); }
+.chip.on.t-repertoire { background: var(--t-repertoire); color: var(--t-repertoire-on); }
+.chip.on.t-theory { background: var(--t-theory); color: var(--t-theory-on); }
+
+.lib-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 8px; }
+.lib-row {
+  display: flex; align-items: center; gap: 8px; min-height: 52px;
+  margin-bottom: 8px; padding: 8px 8px 8px 12px;
+  border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised);
+}
+.lib-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lib-name {
+  font-size: 14px; font-weight: 600; max-width: 10em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lib-meta { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lib-act { flex: 0 0 auto; min-width: 44px; text-align: right; font-size: 14px; font-weight: 700; color: var(--primary); }
+.lib-act.joined { color: var(--success); }
+.lib-act.edit { color: var(--muted); font-weight: 600; }
+.sheet-foot { flex: 0 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg0); }
+.sheet-foot .btn { width: 100%; }
+
+/* ============================================================
+   对话框（92vw / 最大 380 / 圆角 18 / 内边距 20 / 动作 44 并排）
+   ============================================================ */
+.dlg {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 24;
+  width: 92vw; max-width: 380px; max-height: 88%;
+  display: flex; flex-direction: column; overflow: hidden;
+  border-radius: 18px; border: 1px solid var(--line);
+  background: var(--bg0); box-shadow: 0 24px 64px rgba(var(--scroll-rgb), .35);
+}
+.dlg-head { flex: 0 0 auto; padding: 20px 20px 0; font-size: 16px; font-weight: 700; }
+.dlg-sub { flex: 0 0 auto; padding: 6px 20px 0; font-size: 11px; font-weight: 600; color: var(--muted); }
+.dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 20px 0; }
+.dlg-acts { flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; }
+.dlg-row { display: flex; gap: 12px; }
+.dlg-row .btn { flex: 1 1 0; }
+.dlg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.dlg-grid .btn { width: 100%; }
+.dlg-acts .btn { height: 44px; min-height: 44px; font-size: 14px; border-radius: 14px; }
+.dlg-acts .btn.primary, .dlg-acts .btn.ghost { height: 44px; min-height: 44px; border-radius: 14px; font-size: 14px; }
+
+/* 性质行：勾选与文字同排 */
+.prop-row { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; }
+.prop-label { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--muted); }
+.chk {
+  position: relative; display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line-strong); background: var(--surface-raised);
+  color: var(--muted); font-size: 11px; font-weight: 600;
+}
+.chk::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
+.chk.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.chk-mark {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 14px; height: 14px; border-radius: 999px; border: 1px solid currentColor;
+}
+.chk.on .chk-mark { border-color: transparent; background: var(--on-primary); color: var(--primary); }
+`;
+
+const SVG_CHECK = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 7"/></svg>`;
+
+class GuitarPlan extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    this._ready = false;
+    this._layerOff = null;
+    this._timer = null;
+    this._scrollMemo = { list: 0 };
+    this._loaded = false;
+    this.state = {
+      view: 'home',
+      seg: 'mine',
+      plans: [],
+      lib: [],
+      newName: '新计划',
+      draft: null,
+      dirty: false,
+      detail: null,
+      sheet: null,
+      dialog: null,
+      folded: {},
+      quick: { running: false, base: 0, startedAt: 0 },
+      run: null
+    };
+  }
+
+  connectedCallback() {
+    if (this._ready) return;
+    this._ready = true;
+    this.shadowRoot.innerHTML = '<div class="wrap"></div>';
+    adoptBase(this.shadowRoot, planCSS);
+    this.wrap = this.shadowRoot.querySelector('.wrap');
+
+    this.shadowRoot.addEventListener('click', (e) => this.onClick(e));
+    this.shadowRoot.addEventListener('input', (e) => this.onInput(e));
+    this.shadowRoot.addEventListener('change', (e) => this.onInput(e));
+
+    this._onTab = (e) => {
+      if (e.detail && e.detail.target === 'view-plan') this.boot();
+    };
+    window.addEventListener('app-tab-changed', this._onTab);
+    if (this.sectionActive()) this.boot();
+    else this.render();
+  }
+
+  disconnectedCallback() {
+    window.removeEventListener('app-tab-changed', this._onTab);
+    this.stopTimer();
+    this.dropViewLayer();
+  }
+
+  sectionActive() {
+    const host = this.closest('.view-section');
+    return !!(host && host.classList.contains('active'));
+  }
+
+  async boot() {
+    if (!this._loaded) {
+      this._loaded = true;
+      try {
+        await ensureSeeded();
+        this.state.plans = await loadPlans();
+        this.state.lib = await listLibrary();
+      } catch (err) {
+        console.error('练习计划数据加载失败', err);
+      }
+    }
+    this.render();
+  }
+
+  // ============================================================
+  // 渲染
+  // ============================================================
+  render() {
+    const st = this.state;
+    let html = '';
+    if (st.view === 'home') html = this.homeHTML();
+    else if (st.view === 'edit') html = this.subHTML(true);
+    else if (st.view === 'detail') html = this.subHTML(false);
+    else if (st.view === 'quick') html = this.quickHTML();
+    else if (st.view === 'run') html = this.runHTML();
+    if (st.sheet) html += this.sheetHTML();
+    if (st.dialog) html += this.dialogHTML();
+    this.wrap.innerHTML = html;
+    this.restoreScroll();
+  }
+
+  restoreScroll() {
+    if (this.state.sheet) {
+      const list = this.wrap.querySelector('.lib-scroll');
+      if (list) list.scrollTop = this._scrollMemo.list || 0;
+    }
+  }
+
+  // ---------- 首页 ----------
+  homeHTML() {
+    const st = this.state;
+    const seg = `<div class="seg" role="tablist">
+      ${this.segBtn('mine', '我的计划')}${this.segBtn('tpl', '预设计划')}${this.segBtn('new', '新建')}
+    </div>`;
+    let panel = '';
+    if (st.seg === 'mine') panel = this.minePanel();
+    else if (st.seg === 'tpl') panel = this.tplPanel();
+    else panel = this.newPanel();
+    return `<div class="home">
+      <div class="home-scroll">
+        <button class="quick-card" type="button" data-act="quick-open">
+          <span class="q-ico">${icon('clock', 20)}</span>
+          <span class="q-txt"><span class="q-title">随手练</span><span class="q-note">不绑计划 · 只记一条</span></span>
+        </button>
+        ${seg}
+        <div class="panel">${panel}</div>
+      </div>
+      <button class="lib-entry" type="button" data-act="lib-open">
+        <span class="li-main">
+          <span class="li-name">内容库</span>
+          <span class="li-count">${st.lib.length} 条练习条目 · 查看 / 编辑</span>
+        </span>
+        ${icon('chevronRight', 18)}
+      </button>
+    </div>`;
+  }
+
+  segBtn(key, label) {
+    const on = this.state.seg === key ? ' on' : '';
+    return `<button class="seg-btn${on}" type="button" role="tab" data-act="seg" data-seg="${key}">${label}</button>`;
+  }
+
+  minePanel() {
+    const plans = this.state.plans;
+    if (!plans.length) {
+      return '<div class="empty">还没有计划 · 去「新建」建一份，或从「预设计划」挑一套</div>';
+    }
+    return plans.map((p) => `<div class="row-card" data-act="open-plan" data-id="${p.id}">
+      <div class="row-main">
+        <div class="row-name"><span class="nm">${esc(p.name)}</span>${p.current ? '<span class="cur-pill">当前</span>' : ''}</div>
+        <div class="row-meta">${metaOf(p)}</div>
+      </div>
+      <div class="row-acts">
+        <button class="btn text danger" type="button" data-act="del-plan" data-id="${p.id}">删除</button>
+        <button class="btn act" type="button" data-act="run-row" data-id="${p.id}">开始</button>
+      </div>
+    </div>`).join('');
+  }
+
+  tplPanel() {
+    const plans = this.state.plans;
+    const rows = TEMPLATES.map((t) => {
+      const joined = hasTemplate(plans, t.id);
+      return `<div class="row-card" data-act="open-tpl" data-id="${t.id}">
+        <div class="row-main">
+          <div class="row-name"><span class="nm">${esc(t.name)}</span></div>
+          <div class="row-meta">${tplDesc(t)}</div>
+        </div>
+        <div class="row-acts">
+          ${joined
+    ? '<button class="btn text" type="button" data-act="tpl-joined"><span class="joined">已加入</span></button>'
+    : `<button class="btn text accent" type="button" data-act="join-tpl" data-id="${t.id}">加入我的计划</button>`}
+        </div>
+      </div>`;
+    }).join('');
+    return `${rows}<div class="tip">预设计划只读：点开看内容，要改就自己「新建」一份。</div>`;
+  }
+
+  newPanel() {
+    return `<div class="new-body">
+      <div class="fld">
+        <span class="fld-label">计划名</span>
+        <input class="txt-in" type="text" data-field="new-name" maxlength="40" value="${esc(this.state.newName)}" placeholder="给这份计划起个名字">
+      </div>
+      <div class="hint">进来就是五个空模块，模块名、顺序、增删都在编辑页里改。</div>
+      <div class="cta-row"><button class="btn primary" type="button" data-act="create-plan">创建并开始编辑</button></div>
+    </div>`;
+  }
+
+  // ---------- 编辑页 / 只读详情 ----------
+  subHTML(editable) {
+    const st = this.state;
+    const plan = editable ? st.draft : st.detail;
+    if (!plan) return '<div class="sub"></div>';
+    const title = editable
+      ? `<input class="name-in" type="text" data-field="plan-name" maxlength="40" value="${esc(plan.name)}">`
+      : `<span class="sheet-title" style="padding-left:4px">${esc(plan.name)}</span>`;
+    const meta = editable
+      ? `${metaOf(plan)}${st.dirty ? ' <span class="dirty">· 未保存</span>' : ''}`
+      : `${metaOf(plan)} · 预设计划 · 只读`;
+    const mods = plan.modules.map((m, i) => this.modCard(m, i, editable)).join('');
+    const footer = editable
+      ? `<button class="addmod-bar" type="button" data-act="mod-add">＋ 添加模块</button>
+         <div class="bottom">
+           <button class="btn ghost" type="button" data-act="save">保存</button>
+           <button class="btn primary" type="button" data-act="start">开始</button>
+         </div>`
+      : `<div class="bottom single">
+           <button class="btn primary solo" type="button" data-act="start">开始</button>
+         </div>`;
+    return `<div class="sub">
+      <div class="sub-top">
+        <button class="icon-btn" type="button" data-act="back">${icon('chevronLeft', 20)}</button>
+        ${title}
+      </div>
+      <div class="head-meta">${meta}</div>
+      <div class="sub-scroll">${mods || '<div class="empty">这份计划还没有模块</div>'}</div>
+      ${footer}
+    </div>`;
+  }
+
+  modCard(mod, index, editable) {
+    const folded = !!this.state.folded[mod.id];
+    const items = (mod.items || []).map((it) => this.itemRow(it, mod.id, editable)).join('');
+    const addBtn = editable
+      ? `<button class="item-add" type="button" data-act="item-add" data-id="${mod.id}">＋ 添加</button>`
+      : '';
+    return `<div class="mod-card">
+      <div class="mod-head" data-act="fold" data-id="${mod.id}">
+        <span class="mod-arrow${folded ? ' open' : ''}">${icon('chevronRight', 18)}</span>
+        <span class="mod-name">${esc(modLabel(index, mod.name))}</span>
+        <span class="mod-sum${moduleOver(mod) ? ' over' : ''}">${moduleSummary(mod)}</span>
+        ${editable ? `<button class="mod-more" type="button" data-act="mod-set" data-id="${mod.id}">${icon('pencil', 18)}</button>` : ''}
+      </div>
+      ${folded ? '' : `<div class="mod-body"><div class="items">${items}</div>${addBtn}</div>`}
+    </div>`;
+  }
+
+  itemRow(item, moduleId, editable) {
+    const typeCls = TYPE_KEYS.includes(item.type) ? ` t-${item.type}` : '';
+    return `<div class="item"${editable ? ` data-act="item-edit" data-id="${item.id}" data-mod="${moduleId}"` : ''}>
+      <span class="dot${typeCls}"></span>
+      <span class="it-name">${esc(item.name)}</span>
+      <span class="it-meta">${Number(item.minutes) || 0}′</span>
+      ${item.bpm ? `<span class="it-bpm">${esc(item.bpm)}</span>` : ''}
+      ${item.must ? '' : '<span class="it-opt">选做</span>'}
+    </div>`;
+  }
+
+  // ---------- 随手练 ----------
+  quickHTML() {
+    const q = this.state.quick;
+    const sec = this.quickSeconds();
+    const toggle = q.running
+      ? `<button class="btn ghost" type="button" data-act="quick-pause">${icon('pause', 18)}暂停</button>`
+      : `<button class="btn primary" type="button" data-act="quick-run">${icon('play', 18)}${sec > 0 ? '继续' : '开始'}</button>`;
+    return `<div class="sub">
+      <div class="sub-top">
+        <button class="icon-btn" type="button" data-act="quick-back">${icon('chevronLeft', 20)}</button>
+        <span class="sheet-title">随手练</span>
+      </div>
+      <div class="center-body">
+        <div class="big-clock" data-clock>${fmtClock(sec)}</div>
+        <div class="q-note">不绑计划 · 只记一条</div>
+      </div>
+      <div class="bottom">
+        ${toggle}
+        <button class="btn ghost" type="button" data-act="quick-finish"${sec > 0 ? '' : ' disabled'}>结束</button>
+      </div>
+    </div>`;
+  }
+
+  quickSeconds() {
+    const q = this.state.quick;
+    return q.base + (q.running ? elapsedSec(q.startedAt) : 0);
+  }
+
+  // ---------- 执行台 ----------
+  runHTML() {
+    const run = this.state.run;
+    if (!run) return '<div class="sub"></div>';
+    const entry = currentEntry(run);
+    if (!entry) {
+      return `<div class="sub">
+        <div class="sub-top">
+          <button class="icon-btn" type="button" data-act="run-back">${icon('chevronLeft', 20)}</button>
+          <span class="sheet-title">${esc(run.planName)}</span>
+        </div>
+        <div class="center-body">
+          <div class="run-name">这一轮练完了</div>
+          <div class="run-meta">共 ${run.done.length} 条</div>
+          <div class="run-clock" data-clock>${fmtClock(Math.round(this.runTotalSec()))}</div>
+        </div>
+        <div class="bottom">
+          <button class="btn primary" type="button" data-act="run-back">回到计划</button>
+        </div>
+      </div>`;
+    }
+    const it = entry.item;
+    return `<div class="sub">
+      <div class="sub-top">
+        <button class="icon-btn" type="button" data-act="run-quit">${icon('chevronLeft', 20)}</button>
+        <span class="sheet-title">${esc(run.planName)}</span>
+      </div>
+      <div class="center-body">
+        <div class="run-prog">${runProgress(run)} 条</div>
+        <div class="run-mod">${esc(modLabel(entry.modIndex, entry.modName))}</div>
+        <div class="run-name">${esc(it.name)}</div>
+        <div class="run-meta">${it.minutes}′${it.bpm ? ` · BPM ${esc(it.bpm)}` : ''}${it.must ? '' : ' · 选做'}</div>
+        ${it.req ? `<div class="run-req">${esc(it.req)}</div>` : ''}
+        <div class="run-clock" data-clock>${fmtClock(elapsedSec(run.itemStartedAt))}</div>
+      </div>
+      <div class="bottom">
+        <button class="btn ghost" type="button" data-act="run-skip">跳过</button>
+        <button class="btn primary" type="button" data-act="run-done">完成</button>
+      </div>
+    </div>`;
+  }
+
+  runTotalSec() {
+    const run = this.state.run;
+    if (!run) return 0;
+    return run.done.reduce((acc, d) => acc + (d.seconds || 0), 0);
+  }
+
+  // ---------- 内容库抽屉 ----------
+  sheetHTML() {
+    const st = this.state;
+    const sheet = st.sheet;
+    const manage = sheet.mode === 'manage';
+    const filter = sheet.filter || '';
+    const lib = st.lib.filter((it) => !filter || it.type === filter);
+    const headTitle = manage ? '内容库' : '添加条目';
+    const rows = lib.map((it) => {
+      const joined = !manage && this.moduleHasItem(sheet.moduleId, it.name);
+      const act = manage
+        ? '<span class="lib-act edit" data-act="lib-edit" data-id="' + it.id + '">编辑</span>'
+        : (joined ? '<span class="lib-act joined">已加入</span>' : '<span class="lib-act" data-act="lib-pick" data-id="' + it.id + '">＋</span>');
+      return `<div class="lib-row" data-act="lib-row" data-id="${it.id}">
+        <span class="dot t-${it.type}"></span>
+        <div class="lib-main">
+          <div class="lib-name">${esc(it.name)}</div>
+          <div class="lib-meta">${it.minutes} 分${it.bpm ? ` · BPM ${esc(it.bpm)}` : ''} · ${it.must ? '必做' : '选做'}</div>
+        </div>
+        ${act}
+      </div>`;
+    }).join('');
+    const chips = TYPE_KEYS.map((key) => {
+      const on = filter === key ? ` on t-${key}` : '';
+      return `<button class="chip${on}" type="button" data-act="lib-filter" data-type="${key}">${TYPES[key]}</button>`;
+    }).join('');
+    return `<div class="scrim scrim-top" data-act="sheet-mask"></div>
+    <div class="sheet" role="dialog" aria-label="${headTitle}">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <button class="icon-btn" type="button" data-act="sheet-close">${icon('chevronLeft', 20)}</button>
+        <span class="sheet-title">${headTitle}</span>
+        <span class="s-tag">${manage ? `库管理 · ${st.lib.length} 条` : `${lib.length} 条`}</span>
+      </div>
+      <div class="type-chips">${chips}</div>
+      <div class="lib-scroll">${rows || '<div class="empty">这个类型下还没有条目</div>'}</div>
+      <div class="sheet-foot"><button class="btn dashed" type="button" data-act="lib-new">＋ 新增内容</button></div>
+    </div>`;
+  }
+
+  moduleHasItem(moduleId, name) {
+    const plan = this.state.draft;
+    if (!plan) return false;
+    const mod = plan.modules.find((m) => m.id === moduleId);
+    return !!(mod && (mod.items || []).some((it) => it.name === name));
+  }
+
+  // ---------- 对话框 ----------
+  dialogHTML() {
+    const d = this.state.dialog;
+    if (!d) return '';
+    if (d.kind === 'item') return this.itemDialogHTML(d);
+    if (d.kind === 'mod') return this.modDialogHTML(d);
+    if (d.kind === 'dirty') {
+      return `<div class="scrim" data-act="dlg-mask-none"></div>
+      <div class="dlg" role="dialog" aria-label="计划还没保存">
+        <div class="dlg-head">计划还没保存</div>
+        <div class="dlg-sub">「${esc(d.name)}」的改动会丢掉。</div>
+        <div class="dlg-acts">
+          <button class="btn primary" type="button" data-act="dlg-save-back">保存并返回</button>
+          <div class="dlg-row">
+            <button class="btn ghost" type="button" data-act="dlg-drop-back">直接退出</button>
+            <button class="btn ghost" type="button" data-act="dlg-cancel">取消</button>
+          </div>
+        </div>
+      </div>`;
+    }
+    if (d.kind === 'confirm-del') {
+      return `<div class="scrim" data-act="dlg-cancel"></div>
+      <div class="dlg" role="dialog" aria-label="删除计划">
+        <div class="dlg-head">删除计划</div>
+        <div class="dlg-sub">「${esc(d.name)}」及其条目会一起删除。</div>
+        <div class="dlg-acts">
+          <div class="dlg-row">
+            <button class="btn ghost" type="button" data-act="dlg-cancel">取消</button>
+            <button class="btn danger" type="button" data-act="dlg-del">删除</button>
+          </div>
+        </div>
+      </div>`;
+    }
+    if (d.kind === 'run-quit') {
+      return `<div class="scrim" data-act="dlg-cancel"></div>
+      <div class="dlg" role="dialog" aria-label="结束这一轮练习">
+        <div class="dlg-head">结束这一轮练习？</div>
+        <div class="dlg-sub">已完成的 ${this.state.run ? this.state.run.done.length : 0} 条会照常记入练琴记录。</div>
+        <div class="dlg-acts">
+          <div class="dlg-row">
+            <button class="btn ghost" type="button" data-act="dlg-cancel">继续练</button>
+            <button class="btn danger" type="button" data-act="dlg-run-end">结束</button>
+          </div>
+        </div>
+      </div>`;
+    }
+    return '';
+  }
+
+  itemDialogHTML(d) {
+    const chips = TYPE_KEYS.map((key) => {
+      const on = d.type === key ? ` on t-${key}` : '';
+      return `<button class="chip${on}" type="button" data-act="dlg-type" data-type="${key}">${TYPES[key]}</button>`;
+    }).join('');
+    const isEdit = !!d.itemId;
+    return `<div class="scrim" data-act="dlg-cancel"></div>
+    <div class="dlg" role="dialog" aria-label="${isEdit ? '编辑条目' : '新增条目'}">
+      <div class="dlg-head">${isEdit ? '编辑条目' : '新增条目'}</div>
+      <div class="dlg-sub">${d.toLib ? '写进内容库，之后每个计划都能挑。' : '只写进这份计划，不进内容库。'}</div>
+      <div class="dlg-body">
+        <div class="fld">
+          <span class="fld-label">名称</span>
+          <input class="txt-in" type="text" data-field="dlg-name" maxlength="60" value="${esc(d.name)}" placeholder="练什么">
+        </div>
+        <div class="fld">
+          <span class="fld-label">板块</span>
+          <div class="type-chips" style="padding:0">${chips}</div>
+        </div>
+        <div class="fld-2col">
+          <div class="fld">
+            <span class="fld-label">时长（分）</span>
+            <input class="txt-in" type="number" inputmode="numeric" min="5" max="120" step="5" data-field="dlg-min" value="${d.minutes}">
+          </div>
+          <div class="fld">
+            <span class="fld-label">BPM</span>
+            <input class="txt-in" type="text" data-field="dlg-bpm" maxlength="12" value="${esc(d.bpm)}" placeholder="可留空">
+          </div>
+        </div>
+        <div class="hint">时长只能填 5 的倍数（5–120）。</div>
+        <div class="fld">
+          <span class="fld-label">要求</span>
+          <input class="txt-in" type="text" data-field="dlg-req" maxlength="60" value="${esc(d.req)}" placeholder="一句可检查的要点">
+        </div>
+        <div class="fld">
+          <span class="fld-label">绑谱</span>
+          <input class="txt-in" type="text" data-field="dlg-book" maxlength="40" value="${esc(d.book)}" placeholder="书名 / 页码，可留空">
+        </div>
+        <div class="prop-row">
+          <span class="prop-label">性质</span>
+          <button class="chk${d.must ? ' on' : ''}" type="button" data-act="dlg-must" aria-pressed="${d.must ? 'true' : 'false'}">
+            <span class="chk-mark">${d.must ? SVG_CHECK : ''}</span>${d.must ? '必做' : '选做'}
+          </button>
+        </div>
+      </div>
+      <div class="dlg-acts">
+        ${isEdit ? `<button class="btn ghost" type="button" data-act="dlg-item-del">删除这条</button>` : ''}
+        <div class="dlg-row">
+          <button class="btn ghost" type="button" data-act="dlg-cancel">取消</button>
+          <button class="btn primary" type="button" data-act="dlg-ok">${isEdit ? '完成' : '加入'}</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  modDialogHTML(d) {
+    const plan = this.state.draft;
+    const mod = plan ? plan.modules[d.index] : null;
+    if (!mod) return '';
+    return `<div class="scrim" data-act="dlg-cancel"></div>
+    <div class="dlg" role="dialog" aria-label="模块设置">
+      <div class="dlg-head">模块设置</div>
+      <div class="dlg-sub">当前位置：${esc(modLabel(d.index, mod.name))}</div>
+      <div class="dlg-body">
+        <div class="fld">
+          <span class="fld-label">模块名</span>
+          <input class="txt-in" type="text" data-field="mod-name" maxlength="20" value="${esc(mod.name)}">
+        </div>
+        <div class="hint">序号跟着位置自动变，不用手改。</div>
+      </div>
+      <div class="dlg-acts">
+        <div class="dlg-grid">
+          <button class="btn ghost" type="button" data-act="mod-up"${d.index === 0 ? ' disabled' : ''}>上移</button>
+          <button class="btn ghost" type="button" data-act="mod-down"${d.index === plan.modules.length - 1 ? ' disabled' : ''}>下移</button>
+          <button class="btn ghost" type="button" data-act="mod-del">删除模块</button>
+          <button class="btn primary" type="button" data-act="mod-done">完成</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // ============================================================
+  // 浮层与层栈
+  // ============================================================
+  openSheet(sheet) {
+    this.state.sheet = sheet;
+    this._scrollMemo.list = 0;
+    this.registerOverlay('plan-sheet', () => this.closeSheet());
+    this.render();
+  }
+
+  closeSheet() {
+    if (!this.state.sheet) return;
+    this.state.sheet = null;
+    this.dropOverlay();
+    this.render();
+  }
+
+  openDialog(dialog) {
+    this.state.dialog = dialog;
+    this.registerOverlay('plan-dialog', () => this.closeDialog());
+    this.render();
+  }
+
+  closeDialog() {
+    if (!this.state.dialog) return;
+    this.state.dialog = null;
+    this.dropOverlay();
+    this.render();
+  }
+
+  registerOverlay(id, close) {
+    this.dropOverlay();
+    if (this._layerOff) { this._layerOff(); this._layerOff = null; }
+    this._layerOff = registerLayer({ id, close, blocksNavigation: true });
+  }
+
+  dropOverlay() {
+    if (this._layerOff) { this._layerOff(); this._layerOff = null; }
+  }
+
+  // 视图层：编辑 / 详情 / 随手练 / 执行台也要吃返回键，否则返回直接退应用
+  setViewLayer(id, close) {
+    this.dropViewLayer();
+    this._viewLayerOff = registerLayer({ id, close, blocksNavigation: false });
+  }
+
+  dropViewLayer() {
+    if (this._viewLayerOff) { this._viewLayerOff(); this._viewLayerOff = null; }
+  }
+
+  // ============================================================
+  // 计时
+  // ============================================================
+  startTimer() {
+    this.stopTimer();
+    this._timer = setInterval(() => {
+      const st = this.state;
+      let sec = 0;
+      if (st.view === 'quick') sec = this.quickSeconds();
+      else if (st.view === 'run' && st.run) {
+        const entry = currentEntry(st.run);
+        sec = entry ? elapsedSec(st.run.itemStartedAt) : Math.round(this.runTotalSec());
+      } else return;
+      const clock = this.wrap.querySelector('[data-clock]');
+      if (clock) clock.textContent = fmtClock(sec);
+    }, 250);
+  }
+
+  stopTimer() {
+    if (this._timer) { clearInterval(this._timer); this._timer = null; }
+  }
+
+  // ============================================================
+  // 状态切换
+  // ============================================================
+  goHome() {
+    this.state.view = 'home';
+    this.state.detail = null;
+    this.dropViewLayer();
+    this.stopTimer();
+    this.render();
+  }
+
+  async openPlan(plan) {
+    this.state.draft = clone(plan);
+    this.state.dirty = false;
+    this.state.view = 'edit';
+    this.state.folded = {};
+    this.setViewLayer('plan-edit', () => this.backFromEdit());
+    this.render();
+  }
+
+  backFromEdit() {
+    if (this.state.dirty) {
+      this.openDialog({ kind: 'dirty', name: this.state.draft ? this.state.draft.name : '' });
+      return;
+    }
+    this.state.draft = null;
+    this.goHome();
+  }
+
+  openDetail(plan) {
+    this.state.detail = plan;
+    this.state.view = 'detail';
+    this.state.folded = {};
+    this.setViewLayer('plan-detail', () => this.goHome());
+    this.render();
+  }
+
+  // ============================================================
+  // 动作
+  // ============================================================
+  async onClick(e) {
+    const hit = e.target.closest('[data-act]');
+    if (!hit) return;
+    const act = hit.getAttribute('data-act');
+    const id = hit.getAttribute('data-id');
+    const st = this.state;
+
+    switch (act) {
+      // ---------- 首页 ----------
+      case 'seg':
+        st.seg = hit.getAttribute('data-seg');
+        this.render();
+        return;
+      case 'quick-open':
+        st.quick = { running: false, base: 0, startedAt: 0 };
+        st.view = 'quick';
+        this.setViewLayer('plan-quick', () => this.closeQuick());
+        this.startTimer();
+        this.render();
+        return;
+      case 'open-plan': {
+        const plan = st.plans.find((p) => p.id === id);
+        if (plan) this.openPlan(plan);
+        return;
+      }
+      case 'del-plan': {
+        const plan = st.plans.find((p) => p.id === id);
+        if (plan) this.openDialog({ kind: 'confirm-del', id: plan.id, name: plan.name });
+        return;
+      }
+      case 'run-row': {
+        const plan = st.plans.find((p) => p.id === id);
+        if (plan) this.startRun(plan);
+        return;
+      }
+      case 'open-tpl': {
+        const tpl = findTpl(id);
+        if (tpl) this.openDetail(tpl.make());
+        return;
+      }
+      case 'join-tpl': {
+        const tpl = findTpl(id);
+        if (!tpl) return;
+        if (hasTemplate(st.plans, tpl.id)) { showToast('这份已经在「我的计划」里了'); return; }
+        const plan = tpl.make();
+        plan.fromTpl = tpl.id;
+        plan.current = false;
+        st.plans.push(plan);
+        // 加入预设计划不抢「当前」标记，用户点「开始」时才切
+        await dbService.putPlan(plan);
+        this.render();
+        showToast('已加入「我的计划」');
+        return;
+      }
+      case 'tpl-joined':
+        showToast('这份已经在「我的计划」里了');
+        return;
+      case 'create-plan': {
+        const name = (st.newName || '').trim() || '新计划';
+        st.draft = mkPlan(name);
+        st.dirty = false;
+        st.seg = 'mine';
+        st.view = 'edit';
+        st.folded = {};
+        st.newName = '新计划';
+        this.setViewLayer('plan-edit', () => this.backFromEdit());
+        this.render();
+        return;
+      }
+      case 'lib-open':
+        this.openSheet({ mode: 'manage', moduleId: null, filter: '' });
+        return;
+
+      // ---------- 子页通用 ----------
+      case 'back':
+        this.backFromEdit();
+        return;
+      case 'save':
+        await this.saveDraft();
+        return;
+      case 'start':
+        await this.startFromCurrentView();
+        return;
+
+      // ---------- 模块 ----------
+      case 'fold': {
+        if (hit.getAttribute('data-act') !== 'fold') return;
+        st.folded[id] = !st.folded[id];
+        this.render();
+        return;
+      }
+      case 'mod-add': {
+        const plan = st.draft;
+        if (!plan) return;
+        plan.modules.push(mkModule({ name: '新模块', budget: 0 }));
+        st.dirty = true;
+        this.render();
+        return;
+      }
+      case 'mod-set': {
+        const plan = st.draft;
+        const index = plan.modules.findIndex((m) => m.id === id);
+        if (index < 0) return;
+        this.openDialog({ kind: 'mod', index, modId: id });
+        return;
+      }
+      case 'mod-up':
+        this.moveModule(-1);
+        return;
+      case 'mod-down':
+        this.moveModule(1);
+        return;
+      case 'mod-del': {
+        const plan = st.draft;
+        if (!plan || plan.modules.length <= 1) { showToast('至少留一个模块'); return; }
+        const mod = plan.modules[st.dialog.index];
+        plan.modules.splice(st.dialog.index, 1);
+        st.dirty = true;
+        this.closeDialog();
+        return;
+      }
+      case 'mod-done':
+        this.closeDialog();
+        return;
+      case 'item-edit': {
+        const plan = st.draft;
+        if (!plan) return;
+        const modId = hit.getAttribute('data-mod');
+        const mod = plan.modules.find((m) => m.id === modId);
+        const item = mod ? mod.items.find((it) => it.id === id) : null;
+        if (!item) return;
+        this.openDialog({
+          kind: 'item',
+          moduleId: modId,
+          itemId: item.id,
+          name: item.name,
+          type: item.type,
+          minutes: item.minutes,
+          bpm: item.bpm,
+          req: item.req,
+          book: item.book,
+          must: item.must,
+          toLib: false
+        });
+        return;
+      }
+      case 'item-add':
+        this.openSheet({ mode: 'add', moduleId: id, filter: '' });
+        return;
+
+      // ---------- 内容库 ----------
+      case 'sheet-mask':
+      case 'sheet-close':
+        this.closeSheet();
+        return;
+      case 'lib-filter': {
+        const type = hit.getAttribute('data-type');
+        const list = this.wrap.querySelector('.lib-scroll');
+        this._scrollMemo.list = list ? list.scrollTop : 0;
+        st.sheet.filter = st.sheet.filter === type ? '' : type;
+        this.render();
+        return;
+      }
+      case 'lib-row': {
+        if (st.sheet.mode !== 'add') return;
+        const item = st.lib.find((it) => it.id === id);
+        if (item) this.addLibToModule(item);
+        return;
+      }
+      case 'lib-pick': {
+        const item = st.lib.find((it) => it.id === id);
+        if (item) this.addLibToModule(item);
+        return;
+      }
+      case 'lib-edit': {
+        const item = st.lib.find((it) => it.id === id);
+        if (!item) return;
+        this.openDialog({
+          kind: 'item',
+          libId: item.id,
+          name: item.name,
+          type: item.type,
+          minutes: item.minutes,
+          bpm: item.bpm,
+          req: item.req,
+          book: item.book,
+          must: item.must,
+          toLib: true
+        });
+        return;
+      }
+      case 'lib-new':
+        this._libReturnTo = st.sheet;
+        this.openDialog({
+          kind: 'item',
+          name: '新条目',
+          type: 'fitness',
+          minutes: 5,
+          bpm: '60',
+          req: '',
+          book: '',
+          must: true,
+          toLib: true,
+          fromSheet: true
+        });
+        return;
+
+      // ---------- 对话框通用 ----------
+      case 'dlg-cancel':
+        this.closeDialog();
+        return;
+      case 'dlg-type': {
+        st.dialog.type = hit.getAttribute('data-type');
+        this.render();
+        return;
+      }
+      case 'dlg-must':
+        st.dialog.must = !st.dialog.must;
+        this.render();
+        return;
+      case 'dlg-ok':
+        await this.dialogItemOk();
+        return;
+      case 'dlg-item-del':
+        await this.dialogItemDelete();
+        return;
+      case 'dlg-save-back':
+        await this.saveDraft();
+        this.closeDialog();
+        st.draft = null;
+        this.goHome();
+        return;
+      case 'dlg-drop-back':
+        this.closeDialog();
+        st.draft = null;
+        st.dirty = false;
+        this.goHome();
+        return;
+      case 'dlg-del': {
+        const planId = st.dialog ? st.dialog.id : null;
+        this.closeDialog();
+        if (!planId) return;
+        st.plans = await removePlan(st.plans, planId);
+        this.render();
+        showToast('计划已删除');
+        return;
+      }
+
+      // ---------- 执行台 ----------
+      case 'run-done':
+        await this.runNext(false);
+        return;
+      case 'run-skip':
+        await this.runNext(true);
+        return;
+      case 'run-quit':
+        this.openDialog({ kind: 'run-quit' });
+        return;
+      case 'run-back':
+        this.closeDialogIfAny();
+        this.endRun();
+        return;
+      case 'dlg-run-end':
+        this.closeDialog();
+        this.endRun();
+        return;
+
+      // ---------- 随手练 ----------
+      case 'quick-run':
+        st.quick.running = true;
+        st.quick.startedAt = Date.now();
+        this.startTimer();
+        this.render();
+        return;
+      case 'quick-pause':
+        st.quick.base = this.quickSeconds();
+        st.quick.running = false;
+        this.render();
+        return;
+      case 'quick-finish':
+        await this.finishQuick();
+        return;
+      case 'quick-back':
+        this.closeQuick();
+        return;
+      default:
+    }
+  }
+
+  closeDialogIfAny() {
+    if (this.state.dialog) this.closeDialog();
+  }
+
+  onInput(e) {
+    const field = e.target.getAttribute && e.target.getAttribute('data-field');
+    if (!field) return;
+    const st = this.state;
+    const value = e.target.value;
+    if (field === 'new-name') { st.newName = value; return; }
+    if (field === 'plan-name') { if (st.draft) { st.draft.name = value; st.dirty = true; } return; }
+    if (field === 'mod-name') {
+      const d = st.dialog;
+      if (d && st.draft && st.draft.modules[d.index]) {
+        st.draft.modules[d.index].name = value;
+        st.dirty = true;
+        const sub = this.wrap.querySelector('.dlg-sub');
+        if (sub) sub.textContent = `当前位置：${modLabel(d.index, value)}`;
+      }
+      return;
+    }
+    if (!st.dialog) return;
+    if (field === 'dlg-name') st.dialog.name = value;
+    else if (field === 'dlg-min') st.dialog.minutes = value;
+    else if (field === 'dlg-bpm') st.dialog.bpm = value;
+    else if (field === 'dlg-req') st.dialog.req = value;
+    else if (field === 'dlg-book') st.dialog.book = value;
+  }
+
+  moveModule(delta) {
+    const plan = this.state.draft;
+    const d = this.state.dialog;
+    if (!plan || !d) return;
+    const from = d.index;
+    const to = from + delta;
+    if (to < 0 || to >= plan.modules.length) return;
+    const mods = plan.modules;
+    const tmp = mods[from];
+    mods[from] = mods[to];
+    mods[to] = tmp;
+    d.index = to;
+    this.state.dirty = true;
+    this.render();
+  }
+
+  // ============================================================
+  // 内容库
+  // ============================================================
+  async addLibToModule(item) {
+    const st = this.state;
+    const plan = st.draft;
+    if (!plan) return;
+    const mod = plan.modules.find((m) => m.id === st.sheet.moduleId);
+    if (!mod) return;
+    const index = (mod.items || []).findIndex((it) => it.name === item.name);
+    if (index >= 0) {
+      mod.items.splice(index, 1);
+      st.dirty = true;
+      this.render();
+      return;
+    }
+    mod.items.push(mkItem(item));
+    st.dirty = true;
+    this.closeSheet();
+    showToast(`已加入「${mod.name}」`);
+  }
+
+  async dialogItemOk() {
+    const d = this.state.dialog;
+    if (!d) return;
+    const payload = {
+      name: (d.name || '').trim() || '未命名条目',
+      type: TYPE_KEYS.includes(d.type) ? d.type : 'fitness',
+      minutes: clamp5(d.minutes),
+      bpm: (d.bpm || '').trim(),
+      req: (d.req || '').trim(),
+      book: (d.book || '').trim(),
+      must: !!d.must
+    };
+    if (d.toLib) {
+      if (d.libId) await updateLibraryItem(d.libId, payload, this.state.lib.find((it) => it.id === d.libId));
+      else await addLibraryItem(payload);
+      this.state.lib = await listLibrary();
+      this.closeDialog();
+      this.render();
+      showToast(d.libId ? '条目已更新' : `已写入内容库（${this.state.lib.length} 条）`);
+      return;
+    }
+    const plan = this.state.draft;
+    if (!plan) { this.closeDialog(); return; }
+    const mod = plan.modules.find((m) => m.id === d.moduleId);
+    if (!mod) { this.closeDialog(); return; }
+    if (d.itemId) {
+      const item = mod.items.find((it) => it.id === d.itemId);
+      if (item) Object.assign(item, payload);
+    } else {
+      mod.items.push(mkItem(payload));
+    }
+    this.state.dirty = true;
+    this.closeDialog();
+    this.render();
+  }
+
+  async dialogItemDelete() {
+    const d = this.state.dialog;
+    if (!d) return;
+    if (d.toLib && d.libId) {
+      await removeLibraryItem(d.libId);
+      this.state.lib = await listLibrary();
+      this.closeDialog();
+      this.render();
+      showToast('条目已从内容库删除');
+      return;
+    }
+    const plan = this.state.draft;
+    const mod = plan ? plan.modules.find((m) => m.id === d.moduleId) : null;
+    if (mod && d.itemId) {
+      mod.items = mod.items.filter((it) => it.id !== d.itemId);
+      this.state.dirty = true;
+    }
+    this.closeDialog();
+    this.render();
+  }
+
+  // ============================================================
+  // 保存 / 开始
+  // ============================================================
+  async saveDraft({ silent = false } = {}) {
+    const st = this.state;
+    const draft = st.draft;
+    if (!draft) return null;
+    const idx = st.plans.findIndex((p) => p.id === draft.id);
+    if (idx >= 0) st.plans[idx] = draft;
+    else st.plans.push(draft);
+    await savePlanAsCurrent(st.plans, draft);
+    st.dirty = false;
+    if (!silent) { showToast('已保存'); this.render(); }
+    return draft;
+  }
+
+  async startFromCurrentView() {
+    const st = this.state;
+    const plan = st.view === 'detail' ? st.detail : st.draft;
+    if (!plan) return;
+    if (countItems(plan) === 0) { showToast('还没有条目，先加一条再开始'); return; }
+    if (st.view === 'edit') await this.saveDraft({ silent: true });
+    this.startRun(plan);
+  }
+
+  startRun(plan) {
+    this.state.run = createRun(plan);
+    this.state.view = 'run';
+    this.setViewLayer('plan-run', () => this.openDialog({ kind: 'run-quit' }));
+    this.startTimer();
+    this.render();
+  }
+
+  async runNext(skipped) {
+    const st = this.state;
+    const run = st.run;
+    if (!run) return;
+    const entry = currentEntry(run);
+    if (!entry) return;
+    const sec = elapsedSec(run.itemStartedAt);
+    if (!skipped) {
+      try {
+        await dbService.addLog({
+          name: entry.item.name,
+          minutes: Math.max(1, Math.round(sec / 60)),
+          durationSec: sec,
+          bpm: entry.item.bpm || '',
+          type: entry.item.type,
+          must: entry.item.must,
+          planId: run.planId,
+          planName: run.planName,
+          moduleName: entry.modName,
+          itemId: entry.item.id,
+          source: 'plan'
+        });
+        window.dispatchEvent(new CustomEvent('log-updated'));
+      } catch (err) {
+        console.error('写练习记录失败', err);
+      }
+    }
+    const next = skipped ? skipCurrent(run, sec) : finishCurrent(run, sec);
+    if (!next) { this.endRun(); return; }
+    run.itemStartedAt = Date.now();
+    this.render();
+  }
+
+  endRun() {
+    const run = this.state.run;
+    const done = run ? run.done.filter((d) => !d.skipped) : [];
+    const totalMin = done.reduce((acc, d) => acc + Math.max(1, Math.round((d.seconds || 0) / 60)), 0);
+    this.state.run = null;
+    this.dropViewLayer();
+    this.stopTimer();
+    this.state.view = 'home';
+    this.render();
+    if (done.length) showToast(`本轮练完 ${done.length} 条 · 约 ${totalMin} 分钟`);
+    else showToast('这一轮没有记入条目');
+  }
+
+  // ============================================================
+  // 随手练
+  // ============================================================
+  closeQuick() {
+    const sec = this.quickSeconds();
+    if (sec > 0) this.state.quick.base = sec;
+    this.state.quick.running = false;
+    this.dropViewLayer();
+    this.stopTimer();
+    this.state.view = 'home';
+    this.render();
+  }
+
+  async finishQuick() {
+    const sec = this.quickSeconds();
+    if (sec < 60) {
+      showToast('不足 1 分钟，这次不记入');
+    } else {
+      try {
+        await dbService.addLog({
+          name: '随手练',
+          minutes: Math.max(1, Math.round(sec / 60)),
+          durationSec: sec,
+          source: 'quick'
+        });
+        window.dispatchEvent(new CustomEvent('log-updated'));
+        showToast(`已记入 ${Math.max(1, Math.round(sec / 60))} 分钟`);
+      } catch (err) {
+        console.error('写练习记录失败', err);
+      }
+    }
+    this.state.quick = { running: false, base: 0, startedAt: 0 };
+    this.dropViewLayer();
+    this.stopTimer();
+    this.state.view = 'home';
+    this.render();
+  }
+}
+
+customElements.define('guitar-plan', GuitarPlan);

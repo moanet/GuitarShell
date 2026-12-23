@@ -71,6 +71,8 @@ async function loadComponents() {
   try { await import(`${base}js/components/tuner.js`); } catch (e) { console.error('调音器加载失败', e); }
   // 全局设置抽屉
   try { await import(`${base}js/components/settings.js`); } catch (e) { console.error('全局设置加载失败', e); }
+  // 练习计划（0.4.0）
+  try { await import(`${base}js/components/plan.js`); } catch (e) { console.error('练习计划加载失败', e); }
 }
 
 function withTimeout(promise, ms) {

@@ -22,9 +22,11 @@ export function backupFileName(now = new Date()) {
 }
 
 export async function getDataStats() {
-  const [scores, logs] = await Promise.all([
+  const [scores, logs, plans, planLib] = await Promise.all([
     dbService.getAllScores(),
-    dbService.getAllLogs()
+    dbService.getAllLogs(),
+    dbService.getAllPlans(),
+    dbService.getAllPlanLib()
   ]);
   let usage = 0;
   try {
@@ -33,13 +35,15 @@ export async function getDataStats() {
       usage = est.usage || 0;
     }
   } catch (err) {}
-  return { scores: scores.length, logs: logs.length, usage };
+  return { scores: scores.length, logs: logs.length, plans: plans.length, libItems: planLib.length, usage };
 }
 
 export async function buildBackupPayload() {
   const scores = await dbService.getAllScores();
   const logs = await dbService.getAllLogs();
-  if (!scores.length && !logs.length) return null;
+  const plans = await dbService.getAllPlans();
+  const planLib = await dbService.getAllPlanLib();
+  if (!scores.length && !logs.length && !plans.length && !planLib.length) return null;
 
   const exportScores = [];
   for (const item of scores) {
@@ -66,7 +70,9 @@ export async function buildBackupPayload() {
     schema: BACKUP_SCHEMA,
     exportedAt: Date.now(),
     scores: exportScores,
-    logs
+    logs,
+    plans,
+    planLib
   };
 }
 
@@ -133,6 +139,8 @@ export async function parseBackupFile(file) {
   }
   if (!payload || !Array.isArray(payload.scores)) throw new Error('备份文件格式不正确');
   if (payload.logs && !Array.isArray(payload.logs)) throw new Error('备份文件的练习记录格式不正确');
+  if (payload.plans && !Array.isArray(payload.plans)) throw new Error('备份文件的练习计划格式不正确');
+  if (payload.planLib && !Array.isArray(payload.planLib)) throw new Error('备份文件的内容库格式不正确');
   const badScore = payload.scores.find((item) => (
     !item || typeof item.name !== 'string' || typeof item.data !== 'string' || !item.data.startsWith('data:')
   ));
@@ -161,7 +169,17 @@ export async function restoreBackup(payload) {
       pageCount: item.pageCount || 0
     });
   }
-  await dbService.clearAllData();
-  await dbService.bulkImport(scoreRecords, payload.logs || []);
-  return { scores: scoreRecords.length, logs: (payload.logs || []).length };
+  // schema 3 的旧备份不带 plans / planLib：不清本机计划、也不写计划表（避免把用户攒下的计划洗掉）
+  const hasPlans = Number(payload.schema) >= 4 && Array.isArray(payload.plans);
+  const plans = hasPlans ? payload.plans : [];
+  const planLib = hasPlans && Array.isArray(payload.planLib) ? payload.planLib : [];
+  await dbService.clearAllData({ includePlans: hasPlans });
+  await dbService.bulkImport(scoreRecords, payload.logs || [], plans, planLib);
+  return {
+    scores: scoreRecords.length,
+    logs: (payload.logs || []).length,
+    plans: plans.length,
+    planLib: planLib.length,
+    keptLocalPlans: !hasPlans
+  };
 }

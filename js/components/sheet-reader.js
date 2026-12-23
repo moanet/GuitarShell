@@ -215,8 +215,9 @@ const readerCSS = `
   .tag-row { display: flex; gap: 8px; align-items: center; }
   .tag-bar { display: flex; gap: 8px; overflow-x: auto; flex: 1; min-width: 0; align-items: center; padding: 6px 0; }
   .tag-bar::-webkit-scrollbar { display: none; }
-  .tag-chip { position: relative; height: 32px; min-height: 32px; box-sizing: border-box; padding: 0 15px; border-radius: 999px; border: 1px solid var(--line-strong); background: var(--surface-raised); font-size: 13px; font-weight: 500; cursor: pointer; white-space: nowrap; color: var(--muted); display: inline-flex; align-items: center; }
-  .tag-chip.active { background: rgba(var(--primary-rgb), 0.20); border-color: var(--primary); color: var(--heading); font-weight: 600; }
+  /* 0.4.0 M4：筛选 chip 与练习计划类型标签统一为方块（32 / 圆角 8 / 11px / 0 12），选中一律实心 */
+  .tag-chip { position: relative; height: 32px; min-height: 32px; box-sizing: border-box; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-raised); font-size: 11px; font-weight: 600; cursor: pointer; white-space: nowrap; color: var(--muted); display: inline-flex; align-items: center; }
+  .tag-chip.active { background: var(--primary); border-color: transparent; color: var(--on-primary); font-weight: 700; }
   /* F5：视觉 chip 压到 32px，透明伪元素把触控热区上下外扩到约 44px（落在 .tag-bar 的 6px 纵向 padding 内，不被横滑裁剪） */
   .tag-chip::before { content: ''; position: absolute; top: -6px; bottom: -6px; left: 0; right: 0; }
   .tag-bar.disabled { opacity: .4; pointer-events: none; }

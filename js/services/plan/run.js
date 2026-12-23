@@ -1,0 +1,63 @@
+// ==========================================
+// js/services/plan/run.js
+// 执行台状态（0.4.0 本期只做内存态 + 结束时写一条练习记录）
+// 预留：saveRunState / loadRunState —— 「执行态落盘、杀进程续练」不在本期范围，
+//       接的时候把下面的 KEY 和 JSON 序列化启用即可，UI 侧只调这两个函数。
+// ==========================================
+import { mkItem } from './model.js';
+
+export const RUN_STATE_KEY = 'gs-plan-run';
+
+export function createRun(plan) {
+  const items = [];
+  (plan.modules || []).forEach((mod, modIndex) => {
+    (mod.items || []).forEach((item) => {
+      items.push({ modIndex, modName: mod.name, item: mkItem(item) });
+    });
+  });
+  const now = Date.now();
+  return {
+    planId: plan.id,
+    planName: plan.name,
+    items,
+    index: 0,
+    startedAt: now,
+    itemStartedAt: now,
+    done: []
+  };
+}
+
+export const currentEntry = (run) => run.items[run.index] || null;
+
+export const elapsedSec = (since) => Math.max(0, Math.floor((Date.now() - since) / 1000));
+
+export const fmtClock = (seconds) => {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+};
+
+// 完成当前条目：记下实际用时，返回下一条（没有下一条返回 null 表示收工）
+export function finishCurrent(run, seconds) {
+  const entry = currentEntry(run);
+  if (!entry) return null;
+  run.done.push({ ...entry, seconds: Math.max(1, seconds) });
+  run.index += 1;
+  run.itemStartedAt = Date.now();
+  return currentEntry(run);
+}
+
+export function skipCurrent(run) {
+  const entry = currentEntry(run);
+  if (!entry) return null;
+  run.done.push({ ...entry, seconds: 0, skipped: true });
+  run.index += 1;
+  run.itemStartedAt = Date.now();
+  return currentEntry(run);
+}
+
+export const runProgress = (run) => `${Math.min(run.index, run.items.length)} / ${run.items.length}`;
+
+// 预留接口（本期空实现，见文件头说明）
+export function saveRunState() { /* 预留：执行态落盘，见 TASK.md §4.1 */ }
+export function loadRunState() { return null; /* 预留：杀进程续练 */ }
