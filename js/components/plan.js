@@ -125,10 +125,11 @@ const planCSS = `
 .new-body { padding: 4px 0 8px; }
 .fld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 /* 新建表单与行卡同宽（296），整体居中，与三段/卡片形成层级 */
-.new-body .fld { max-width: 296px; margin-left: auto; margin-right: auto; width: 100%; }
-.fld-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+/* 新建表单撑满 home-scroll 的内容宽（360 屏 = 328），与「我的计划 / 预设计划」的卡同宽同边距 */
+.new-body .fld { margin: 0 0 12px; }
+.fld-label { font-size: var(--fs-aux); font-weight: 600; color: var(--muted); }
 /* 起步方式改成两个入口行（与内容库条同一套语言：48 高 / 圆角 16 / bg1 面 + 强线），点了直接开草稿 */
-.start-opt { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 296px; margin: 0 auto; }
+.start-opt { display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .start-row {
   display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; padding: 6px 16px;
   border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--bg1);
@@ -299,7 +300,7 @@ const planCSS = `
   width: 90%; max-width: 400px; height: 80%; max-height: 86%;
   display: flex; flex-direction: column;
   border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0;
-  background: var(--bg0); box-shadow: 0 -24px 64px rgba(var(--scroll-rgb), .28);
+  background: var(--bg0); box-shadow: 0 -24px 64px rgba(var(--shadow-float-rgb), .22);
 }
 .sheet-grab { flex: 0 0 auto; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 999px; background: var(--line-strong); }
 .sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 12px 8px 4px; }
@@ -349,7 +350,7 @@ const planCSS = `
   width: 92vw; max-width: 380px; max-height: 88%;
   display: flex; flex-direction: column; overflow: hidden;
   border-radius: 18px; border: 1px solid var(--line);
-  background: var(--bg0); box-shadow: 0 24px 64px rgba(var(--scroll-rgb), .35);
+  background: var(--bg0); box-shadow: 0 24px 64px rgba(var(--shadow-float-rgb), .26);
 }
 .dlg-head { flex: 0 0 auto; padding: 20px 20px 0; font-size: 16px; font-weight: 700; }
 /* 带返回箭头的一行头：‹ 等价于取消，标题占满剩余宽度 */
@@ -1122,7 +1123,6 @@ class GuitarPlan extends HTMLElement {
         const val = hit.getAttribute('data-val') || 'blank';
         st.draft = mkPlan(name, val === 'def' ? null : []);
         st.dirty = false;
-        st.seg = 'mine';
         st.view = 'edit';
         st.folded = {};
         st.nameEdit = false;
@@ -1534,6 +1534,8 @@ class GuitarPlan extends HTMLElement {
     else st.plans.push(draft);
     await savePlanAsCurrent(st.plans, draft);
     st.dirty = false;
+    // 已落库的计划进「我的计划」，保存后返回应落在那个 tab（新建页起始的草稿未保存时保持原 tab）
+    st.seg = 'mine';
     if (!silent) { showToast('已保存'); this.render(); }
     return draft;
   }

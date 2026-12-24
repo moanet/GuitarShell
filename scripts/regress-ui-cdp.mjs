@@ -229,21 +229,21 @@ async function planSection(theme) {
       rowW:rows[0]?Math.round(rows[0].getBoundingClientRect().width):0,fldW:fld?Math.round(fld.getBoundingClientRect().width):0,
       ctaRow:!!sr.querySelector('.cta-row'),hint:!!sr.querySelector('.hint')};})()`);
   ok(opts.n === 2 && opts.on === 0, `起步方式为两个入口行、无选中态（${opts.titles.join(' / ')}）`);
-  ok(opts.hs.every((h) => h === 48) && opts.rowW === opts.fldW && opts.fldW > 0, `入口行 48 高、与计划名同宽（${opts.hs.join('/')} / ${opts.rowW} vs ${opts.fldW}）`);
+  ok(opts.hs.every((h) => h === 48) && opts.rowW === opts.fldW && opts.fldW === 328, `入口行 48 高、与计划名同宽且等于计划卡宽（${opts.hs.join('/')} / ${opts.rowW} vs ${opts.fldW}，期望 328）`);
   ok(!opts.ctaRow && !opts.hint, `新建页不再有独立「创建」按钮与说明小字`);
   await planAct(`sr.querySelectorAll('.start-row')[0].click()`);
   const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]')||!!sr.querySelector('.name-view'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);
   ok(editing.hasName && editing.mods === 0 && editing.addbar, `点「从空白开始」直接进编辑页：${editing.mods} 个空模块 + 底部「添加模块」`);
   await planAct(`sr.querySelector('[data-act="back"]').click()`);
-  const back1 = await evalJs(`(()=>{const sr=${PLAN_SR};return {home:!!sr.querySelector('.home'),empty:!!sr.querySelector('.empty'),dlg:!!sr.querySelector('.dlg')};})()`);
-  ok(back1.home && back1.empty && !back1.dlg, `未修改直接退出不落库（home=${back1.home}, empty=${back1.empty}）`);
+  const back1 = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;const on=sr.querySelector('.seg-btn.on');return {home:!!sr.querySelector('.home'),plans:h.state.plans.length,seg:on?on.getAttribute('data-seg'):null,dlg:!!sr.querySelector('.dlg')};})()`);
+  ok(back1.home && back1.plans === 0 && !back1.dlg && back1.seg === 'new', `新建草稿未改动退出：不落库且回到「新建」tab（home=${back1.home}, plans=${back1.plans}, seg=${back1.seg}）`);
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
   await planAct(`sr.querySelectorAll('.start-row')[1].click()`);
   const preset = await evalJs(`(()=>{const sr=${PLAN_SR};return {mods:sr.querySelectorAll('.mod-card').length,edit:!!sr.querySelector('.addmod-bar')};})()`);
   ok(preset.edit && preset.mods === 5, `点「预置 5 个空模块」直接进编辑页：${preset.mods} 个空模块`);
   await planAct(`sr.querySelector('[data-act="back"]').click()`);
-  const back1b = await evalJs(`(()=>{const sr=${PLAN_SR};return {home:!!sr.querySelector('.home'),empty:!!sr.querySelector('.empty')};})()`);
-  ok(back1b.home && back1b.empty, `预置草稿未改动退出也不落库（home=${back1b.home}, empty=${back1b.empty}）`);
+  const back1b = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;const on=sr.querySelector('.seg-btn.on');return {home:!!sr.querySelector('.home'),plans:h.state.plans.length,seg:on?on.getAttribute('data-seg'):null};})()`);
+  ok(back1b.home && back1b.plans === 0 && back1b.seg === 'new', `预置草稿未改动退出：不落库且回到「新建」tab（home=${back1b.home}, plans=${back1b.plans}, seg=${back1b.seg}）`);
 
   // 有改动才弹脏返回，且为三选一（保存并返回整行 + 下排两钮等宽）
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
@@ -259,8 +259,8 @@ async function planSection(theme) {
   ok(dirty.w.length === 2 && dirty.w.every(v => v === 120), `弹窗并排钮固定 120（${dirty.w.join('/')}）`);
   ok(dirty.mainW === 200, `弹窗单列主钮 200（${dirty.mainW}）`);
   await planAct(`sr.querySelector('[data-act="dlg-drop-back"]').click()`);
-  const back2 = await evalJs(`(()=>{const sr=${PLAN_SR};return {empty:!!sr.querySelector('.empty'),dlg:!!sr.querySelector('.dlg')};})()`);
-  ok(back2.empty && !back2.dlg, '「直接退出」回首页且不留空计划');
+  const back2 = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;return {plans:h.state.plans.length,dlg:!!sr.querySelector('.dlg')};})()`);
+  ok(back2.plans === 0 && !back2.dlg, `「直接退出」回首页且不留空计划（plans=${back2.plans}）`);
 
   // 预设计划：加入我的计划 / 已加入拦截 / 卡片上无「开始」
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
@@ -378,7 +378,7 @@ async function planSection(theme) {
       okColor:os?os.color:null,okBg:os?os.backgroundColor:null,okFs:os?os.fontSize:null,
       back:!!d.querySelector('.dlg-head .icon-btn'),cancelInActs:acts.indexOf('dlg-cancel')>=0,delText:del?del.textContent.trim():null,delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null,
       delH:del?Math.round(del.getBoundingClientRect().height):null,delR:del?Math.round(parseFloat(ds.borderRadius)):null,
-      okH:okBtn?Math.round(okBtn.getBoundingClientRect().height):null,okR:okBtn?Math.round(parseFloat(os.borderRadius)):null};})()`);
+      okH:okBtn?Math.round(okBtn.getBoundingClientRect().height):null,okR:okBtn?Math.round(parseFloat(os.borderRadius)):null,sh:getComputedStyle(d).boxShadow};})()`);
   ok(!edDlg.missing && edDlg.head === '编辑条目' && edDlg.ok === '保存', `库内编辑条目：标题=${edDlg.head} / 主按钮=${edDlg.ok}`);
   ok(edDlg.chk === 2 && edDlg.checked === 1, `性质两个互斥勾选（${edDlg.checked}/${edDlg.chk} 勾中）`);
   ok(edDlg.steps === 2 && edDlg.bpm === 2 && edDlg.dash, `时长 ${edDlg.steps} 个步进、BPM ${edDlg.bpm} 框带短横`);
@@ -386,6 +386,7 @@ async function planSection(theme) {
   ok(edDlg.delFs === edDlg.okFs && edDlg.delFs === '16px' && edDlg.delBg === 'rgba(0, 0, 0, 0)' && edDlg.delColor === layout.dangerTextRgb, `弹窗「删除」与「保存」同为 16/700 透底，删除取红字色（${edDlg.delFs} / ${edDlg.delColor}）`);
   ok(edDlg.delH === edDlg.okH && edDlg.delR === edDlg.okR && edDlg.okH === 46 && edDlg.okR === 16, `弹窗并排两钮同一模子（高 ${edDlg.delH}/${edDlg.okH}，圆角 ${edDlg.delR}/${edDlg.okR}，期望 46/16）`);
   ok(edDlg.okColor === layout.txtRgb && edDlg.okBg === 'rgba(0, 0, 0, 0)', `弹窗「保存」透底、字色保持正文色（${edDlg.okColor} / ${edDlg.okBg}）`);
+  ok(/rgba\(0, 0, 0/.test(edDlg.sh) && !/rgba?\((192|140), (106|107)/.test(edDlg.sh), `弹窗投影为中性黑、不带主题暖色光晕（${edDlg.sh}）`);
   const bpmPh = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');const min=d.querySelector('[data-field="dlg-bpm-min"]');const max=d.querySelector('[data-field="dlg-bpm-max"]');min.value='';min.dispatchEvent(new Event('input',{bubbles:true}));max.value='';max.dispatchEvent(new Event('input',{bubbles:true}));return {min:min.placeholder,max:max.placeholder};})()`);
   ok(bpmPh.min === '起' && bpmPh.max === '止', `BPM 两框空时占位=${bpmPh.min}/${bpmPh.max}（期望 起/止）`);
   await planAct(`sr.querySelector('[data-act="dlg-ok"]').click()`);

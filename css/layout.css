@@ -8,6 +8,9 @@
   --preview-deep-primary: #D29C56;
   --preview-light-primary: #A83F16;
   --shadow-popover: 0 12px 34px rgba(0, 0, 0, .18);
+  /* 3) 浮层投影用中性黑：弹窗/抽屉四周不能带主题暖色（浅色下会泛肉色光晕）。
+        与既有 --shadow-rgb（调音器等暖色投影）分开，避免牵动其它组件。 */
+  --shadow-float-rgb: 0, 0, 0;
 }
 
 /* ===== 控件档位（0.4.0 s2 U1 定稿）：跨主题固定，与色相无关；组件只引用档位，不写数值 =====
@@ -272,7 +275,8 @@ html[data-theme="light"] {
   --tint-rgb: 255, 255, 255;
 
   --card-bg: rgba(253, 251, 246, .9);
-  --mask: rgba(42, 37, 32, .38);
+  /* 遮罩用中性黑：暖褐遮罩会让整屏泛肉色（真机反馈「像加了颜色滤镜」） */
+  --mask: rgba(0, 0, 0, .38);
   --shadow-color: rgba(74, 52, 24, .18);
   --page-glow-primary: .08;
   --page-glow-success: .04;
