@@ -574,7 +574,7 @@ class GuitarPlan extends HTMLElement {
         </div>
       </div>`;
     }).join('');
-    return `${rows}<div class="tip">预设计划只读：点开看内容，要改就自己「新建」一份。</div>`;
+    return `${rows}<div class="tip">预设计划只读：点开看内容，要改就自己「新建」一份。</div>${this.libEntryHTML()}`;
   }
 
   newPanel() {
@@ -595,7 +595,7 @@ class GuitarPlan extends HTMLElement {
           ${opt('def', '预置 5 个空模块', '热身到乐理先摆好')}
         </div>
       </div>
-    </div>`;
+    </div>${this.libEntryHTML()}`;
   }
 
   // ---------- 编辑页 / 只读详情 ----------

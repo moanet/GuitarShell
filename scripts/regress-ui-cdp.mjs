@@ -218,6 +218,15 @@ async function planSection(theme) {
   ok(base.segs.length === 3 && base.segs.join('/') === '我的计划/预设计划/新建', `三段切换=${base.segs.join(' / ')}`);
   ok(base.empty, '我的计划默认为空（一行提示）');
   ok(Math.round(base.libH) === 48, `首页内容库入口为列表尾行、高=${Math.round(base.libH)}（期望 48，与随手练同级）`);
+  // 内容库与「随手练」「三段」同级 = 三个 tab 下都有，且形态/宽度/左缘一致、恒在列表尾
+  const libPerSeg = {};
+  for (const k of ['mine', 'tpl', 'new']) {
+    await planAct(`sr.querySelector('[data-act="seg"][data-seg="${k}"]').click()`);
+    libPerSeg[k] = await evalJs(`(()=>{const sr=${PLAN_SR};const e=sr.querySelector('.lib-entry');if(!e)return null;const b=e.getBoundingClientRect();return {w:Math.round(b.width),l:Math.round(b.left),h:Math.round(b.height),tail:e.parentElement.lastElementChild===e,name:e.querySelector('.li-name')?e.querySelector('.li-name').textContent.trim():null};})()`);
+  }
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
+  const libSegs = ['mine', 'tpl', 'new'].map((k) => libPerSeg[k]);
+  ok(libSegs.every((v) => v && v.h === 48 && v.tail && v.name === '内容库' && v.w === libSegs[0].w && v.l === libSegs[0].l), `内容库入口三 tab 下都在、同级同缘且为列表尾行（${libSegs.map((v) => (v ? v.w + '@' + v.l + '/h' + v.h : 'n/a')).join(' · ')}）`);
   const segOn = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.seg-btn.on');const off=[...sr.querySelectorAll('.seg-btn')].find(b=>!b.classList.contains('on'));if(!on||!off)return {missing:true};return {onBg:getComputedStyle(on).backgroundColor,offBg:getComputedStyle(off).backgroundColor};})()`);
   ok(!segOn.missing && segOn.onBg !== segOn.offBg && segOn.onBg !== 'rgba(0, 0, 0, 0)', `三段选中为实心填充（${segOn.onBg} vs 未选 ${segOn.offBg}）`);
 
