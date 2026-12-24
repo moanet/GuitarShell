@@ -226,7 +226,7 @@ async function planSection(theme) {
   const opts = await evalJs(`(()=>{const sr=${PLAN_SR};const o=[...sr.querySelectorAll('.opt-btn')];return {n:o.length,on:o.filter(b=>b.classList.contains('on')).map(b=>b.textContent.trim()),all:o.map(b=>b.textContent.trim()),cta:(sr.querySelector('[data-act="create-plan"]')||{}).textContent};})()`);
   ok(opts.n === 2 && opts.on.length === 1 && opts.on[0].indexOf('全新') >= 0 && opts.cta === '创建', `起步二选一=${opts.all.join(' / ')}，默认=${opts.on.join('')}，按钮=${opts.cta}`);
   await planAct(`sr.querySelector('[data-act="create-plan"]').click()`);
-  const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);
+  const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]')||!!sr.querySelector('.name-view'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);
   ok(editing.hasName && editing.mods === 0 && editing.addbar, `新建默认「全新」进编辑页：${editing.mods} 个空模块 + 底部「添加模块」`);
   await planAct(`sr.querySelector('[data-act="back"]').click()`);
   const back1 = await evalJs(`(()=>{const sr=${PLAN_SR};return {home:!!sr.querySelector('.home'),empty:!!sr.querySelector('.empty'),dlg:!!sr.querySelector('.dlg')};})()`);
@@ -240,9 +240,11 @@ async function planSection(theme) {
   await evalJs(`(()=>{const sr=${PLAN_SR};const inp=sr.querySelector('[data-field="mod-name"]');inp.value='热身改';inp.dispatchEvent(new Event('input',{bubbles:true}));return 'ok';})()`);
   await planAct(`sr.querySelector('[data-act="mod-done"]').click()`);
   await planAct(`sr.querySelector('[data-act="back"]').click()`);
-  const dirty = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');if(!d)return {dlg:false};const btns=[...d.querySelectorAll('.dlg-acts .btn')].map(b=>b.textContent.trim());const w=[...d.querySelectorAll('.dlg-row .btn')].map(b=>Math.round(b.getBoundingClientRect().width));return {dlg:true,btns,w};})()`);
+  const dirty = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');if(!d)return {dlg:false};const btns=[...d.querySelectorAll('.dlg-acts .btn')].map(b=>b.textContent.trim());const w=[...d.querySelectorAll('.dlg-row .btn')].map(b=>Math.round(b.getBoundingClientRect().width));
+    const main=d.querySelector('[data-act="dlg-save-back"]');return {dlg:true,btns,w,mainW:main?Math.round(main.getBoundingClientRect().width):0};})()`);
   ok(dirty.dlg && dirty.btns.length === 3 && dirty.btns[0] === '保存并返回', `脏返回三选一=${dirty.btns.join(' / ')}`);
-  ok(dirty.w.length === 2 && Math.abs(dirty.w[0] - dirty.w[1]) <= 2, `下排两钮等宽=${dirty.w.join('/')}`);
+  ok(dirty.w.length === 2 && dirty.w.every(v => v === 120), `弹窗并排钮固定 120（${dirty.w.join('/')}）`);
+  ok(dirty.mainW === 200, `弹窗单列主钮 200（${dirty.mainW}）`);
   await planAct(`sr.querySelector('[data-act="dlg-drop-back"]').click()`);
   const back2 = await evalJs(`(()=>{const sr=${PLAN_SR};return {empty:!!sr.querySelector('.empty'),dlg:!!sr.querySelector('.dlg')};})()`);
   ok(back2.empty && !back2.dlg, '「直接退出」回首页且不留空计划');
@@ -257,6 +259,41 @@ async function planSection(theme) {
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
   const mine = await evalJs(`(()=>{const sr=${PLAN_SR};return {rows:sr.querySelectorAll('.row-card').length,del:sr.querySelectorAll('[data-act="del-plan"]').length,run:sr.querySelectorAll('[data-act="run-row"]').length};})()`);
   ok(mine.rows === 1 && mine.del === 1 && mine.run === 1, `我的计划 1 行、行右固定「删除」+「开始」（${mine.rows}/${mine.del}/${mine.run}）`);
+  // 限宽层级 + 行内按钮规格 + 语义键配色（深 primary / 浅 success）+ 标题点击才编辑
+  const layout = await evalJs(`(()=>{const sr=${PLAN_SR};
+    const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
+    const root=getComputedStyle(document.documentElement);
+    const seg=sr.querySelector('.seg');const card=sr.querySelector('.row-card');
+    const run=sr.querySelector('[data-act="run-row"]');const del=sr.querySelector('[data-act="del-plan"]');
+    const rs=run?getComputedStyle(run):null;const ds=del?getComputedStyle(del):null;
+    const segBox=seg?seg.getBoundingClientRect():null;
+    return {segW:segBox?Math.round(segBox.width):0,segLeft:segBox?Math.round(segBox.left):0,vw:innerWidth,
+      cardW:card?Math.round(card.getBoundingClientRect().width):0,
+      runFs:rs?rs.fontSize:null,runH:run?Math.round(run.getBoundingClientRect().height):0,runBg:rs?rs.backgroundColor:null,
+      delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null,
+      priRgb:hex2rgb(root.getPropertyValue('--primary')),succRgb:hex2rgb(root.getPropertyValue('--success')),
+      dangerTextRgb:hex2rgb(root.getPropertyValue('--danger-text'))};})()`);
+  ok(layout.segW === 300 && Math.abs(layout.segLeft - (layout.vw - layout.segW) / 2) <= 2, `三段限宽 300 居中（宽 ${layout.segW}，左 ${layout.segLeft}）`);
+  ok(layout.cardW > 0 && layout.cardW < layout.segW, `计划卡比三段窄一档（${layout.cardW} < ${layout.segW}）`);
+  ok(layout.runFs === '12px' && layout.runH === 36, `行内「开始」字号/高度=${layout.runFs}/${layout.runH}（期望 12px/36）`);
+  const expectRunBg = theme === 'light' ? layout.succRgb : layout.priRgb;
+  ok(layout.runBg === expectRunBg, `行内「开始」填充跟随 GP-lite 播放键（${theme}: ${layout.runBg}）`);
+  ok(layout.delFs === '12px' && layout.delColor === layout.dangerTextRgb && layout.delBg === 'rgba(0, 0, 0, 0)', `行内「删除」= 记录页样式（${layout.delFs} / ${layout.delColor} / 透底 ${layout.delBg}）`);
+  await planAct(`sr.querySelector('.row-card').click()`);
+  const title0 = await evalJs(`(()=>{const sr=${PLAN_SR};return {view:!!sr.querySelector('.name-view'),input:!!sr.querySelector('[data-field="plan-name"]')};})()`);
+  ok(title0.view && !title0.input, `编辑页标题默认纯文本（无输入框）`);
+  await planAct(`sr.querySelector('[data-act="name-edit"]').click()`);
+  const title1 = await evalJs(`(()=>{const sr=${PLAN_SR};const i=sr.querySelector('[data-field="plan-name"]');return {input:!!i,focused:!!i&&sr.activeElement===i};})()`);
+  ok(title1.input && title1.focused, `点标题后原地变输入框并聚焦（focus=${title1.focused}）`);
+  const blurNat = await evalJs(`(()=>{const sr=${PLAN_SR};const i=sr.querySelector('[data-field="plan-name"]');if(!i)return {missing:true};const a=sr.activeElement===i;i.blur();const b=sr.activeElement===i;return {activeBefore:a,activeAfter:b,still:!!sr.querySelector('[data-field="plan-name"]')};})()`);
+  if (blurNat.missing) { ok(false, '标题输入框丢失，无法验证失焦退出'); }
+  else if (blurNat.still) {
+    // 无窗口焦点的 headless 里原生 blur 可能不派发 focusout：补一发合成事件走同一分支
+    await planAct(`(()=>{const sr=${PLAN_SR};const i=sr.querySelector('[data-field="plan-name"]');if(i)i.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));})()`);
+  }
+  const title2 = await evalJs(`(()=>{const sr=${PLAN_SR};const host=document.querySelector('guitar-plan');return {view:!!sr.querySelector('.name-view'),input:!!sr.querySelector('[data-field="plan-name"]'),nameEdit:host&&host.state?host.state.nameEdit:null};})()`);
+  ok(title2.view && !title2.input && title2.nameEdit === false, `失焦后回到纯文本标题（原生 blur 生效=${!blurNat.still}, view=${title2.view}, nameEdit=${title2.nameEdit}）`);
+  await planAct(`sr.querySelector('[data-act="back"]').click()`);
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
   await planAct(`sr.querySelector('[data-act="tpl-joined"]').click()`);
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
@@ -292,10 +329,23 @@ async function planSection(theme) {
 
   // 内容库条目弹窗：编辑态标题/主按钮、性质两互斥勾选、时长步进、BPM 双框、遮罩挡住库底部新增
   await planAct(`sr.querySelector('.lib-act.edit').click()`);
-  const edDlg = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');if(!d)return {missing:true};const chk=[...d.querySelectorAll('.prop-chk input[type="checkbox"]')];const bpm=[...d.querySelectorAll('.bpm-fld input')];return {head:d.querySelector('.dlg-head').textContent.trim(),ok:d.querySelector('[data-act="dlg-ok"]').textContent.trim(),chk:chk.length,checked:chk.filter(c=>c.checked).length,steps:d.querySelectorAll('.step-btn').length,bpm:bpm.length,dash:!!d.querySelector('.bpm-dash')};})()`);
+  const edDlg = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');if(!d)return {missing:true};const chk=[...d.querySelectorAll('.prop-chk input[type="checkbox"]')];const bpm=[...d.querySelectorAll('.bpm-fld input')];
+    const del=d.querySelector('[data-act="dlg-item-del"]');const ds=del?getComputedStyle(del):null;
+    const acts=[...d.querySelectorAll('.dlg-acts .btn')].map(b=>b.getAttribute('data-act'));
+    return {head:d.querySelector('.dlg-head').textContent.trim(),ok:d.querySelector('[data-act="dlg-ok"]').textContent.trim(),chk:chk.length,checked:chk.filter(c=>c.checked).length,steps:d.querySelectorAll('.step-btn').length,bpm:bpm.length,dash:!!d.querySelector('.bpm-dash'),
+      back:!!d.querySelector('.dlg-head .icon-btn'),cancelInActs:acts.indexOf('dlg-cancel')>=0,delText:del?del.textContent.trim():null,delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null};})()`);
   ok(!edDlg.missing && edDlg.head === '编辑条目' && edDlg.ok === '保存', `库内编辑条目：标题=${edDlg.head} / 主按钮=${edDlg.ok}`);
   ok(edDlg.chk === 2 && edDlg.checked === 1, `性质两个互斥勾选（${edDlg.checked}/${edDlg.chk} 勾中）`);
   ok(edDlg.steps === 2 && edDlg.bpm === 2 && edDlg.dash, `时长 ${edDlg.steps} 个步进、BPM ${edDlg.bpm} 框带短横`);
+  ok(edDlg.back && !edDlg.cancelInActs && edDlg.delText === '删除', `弹窗头部「‹ 返回」替代取消、底部只留「删除/保存」（返回=${edDlg.back}）`);
+  ok(edDlg.delFs === '12px' && edDlg.delColor === layout.dangerTextRgb && edDlg.delBg === 'rgba(0, 0, 0, 0)', `弹窗「删除」= 记录页红字样式（${edDlg.delFs} / ${edDlg.delColor}）`);
+  const bpmPh = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');const min=d.querySelector('[data-field="dlg-bpm-min"]');const max=d.querySelector('[data-field="dlg-bpm-max"]');min.value='';min.dispatchEvent(new Event('input',{bubbles:true}));max.value='';max.dispatchEvent(new Event('input',{bubbles:true}));return {min:min.placeholder,max:max.placeholder};})()`);
+  ok(bpmPh.min === '起' && bpmPh.max === '止', `BPM 两框空时占位=${bpmPh.min}/${bpmPh.max}（期望 起/止）`);
+  await planAct(`sr.querySelector('[data-act="dlg-ok"]').click()`);
+  const bpmSaved = await evalJs(`(()=>{const sr=${PLAN_SR};const metas=[...sr.querySelectorAll('.lib-meta')].map(t=>t.textContent.trim());return {metas,has:metas.some(t=>t.indexOf('谱面')>=0),dlg:!!sr.querySelector('.dlg')};})()`);
+  ok(bpmSaved.has && !bpmSaved.dlg, `BPM 两框都空保存后标记「谱面」并关闭弹窗（${bpmSaved.metas.join(' | ') || '无行'} / dlg=${bpmSaved.dlg}）`);
+  // 重开条目弹窗，验证遮罩挡住库底部「新增内容」
+  await planAct(`sr.querySelector('.lib-act.edit').click()`);
   const footPt = await evalJs(`(()=>{const sr=${PLAN_SR};const b=sr.querySelector('.sheet-foot .btn');if(!b)return {missing:true};const r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()`);
   let tapped = !footPt.missing;
   if (tapped) { try { await tapAt(footPt.x, footPt.y); } catch (e) { tapped = false; console.log('  SKIP  坐标点击不可用：' + String(e.message || e).slice(0, 80)); } }
@@ -303,6 +353,7 @@ async function planSection(theme) {
     const afterTap = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');return {open:!!d,head:d?d.querySelector('.dlg-head').textContent.trim():null};})()`);
     ok(!afterTap.open || afterTap.head !== '新增条目', `点库底部「新增内容」位置被弹窗遮住（点后弹窗=${afterTap.open}${afterTap.head ? ' / ' + afterTap.head : ''}）`);
   }
+  await planAct(`sr.querySelector('[data-act="back"]').click()`);
   await planAct(`sr.querySelector('[data-act="sheet-close"]').click()`);
 
   // 书架筛选条（M4 同批迁移）
