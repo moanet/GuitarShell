@@ -60,7 +60,7 @@
 
 16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG 一律放 `%TEMP%\guitarshell\<任务名>\`，任务结束整目录删除，不丢回收站；测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
 
-17. **docs 只留 README 截图**。`docs/` 下只跟踪 README 直接引用的 6 张截图；其余专项、规范、归档、调色板、品牌素材与 `项目目录结构.txt` 一律 `.gitignore`，不同步 `main` / `dev`。
+17. **docs 只留 README 截图**。`docs/` 下只跟踪 README 直接引用的 6 张截图；其余专项、规范、归档、调色板、品牌素材与 `项目目录结构.txt` 一律 `.gitignore`，不同步 `main` / `dev`。截图一律用正式版构建取景，**不要带版本胶囊**（历史截图里出现 `v0.x.y` 胶囊是因为当时跑的是 dev 构建，正式版截图不应出现）。
 
 18. **执行记录紧凑化**。`CURRENT_TASK.md` 表后「执行记录」按任务分小节，每节只留「关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常（误报 / 踩坑 / 处理，无则写「无」）+ 提交 hash」；CDP 原始输出、对比度数据、截图清单、排查过程等完整证据不进任务书，随档归档 `docs/archive/`（本地不入库）。可复制骨架见 `CURRENT_TASK.md` 空闲模板。
 
