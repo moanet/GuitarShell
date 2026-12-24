@@ -527,6 +527,23 @@ for (const theme of ['deep', 'light']) {
     const allVisible = nav.length === 5 && nav.every(n => n.vis && n.bottom <= 720 + 2 && n.top >= 0);
     ok(allVisible, `[320/${name}] 底栏 5 Tab 可见`);
   }
+  // 计划板块在窄屏也要守「三 tab 都有内容库条 + 新建表单与计划卡同宽同缘」
+  await clickTab('view-plan');
+  const nar = {};
+  for (const k of ['mine', 'tpl', 'new']) {
+    await planAct(`sr.querySelector('[data-act="seg"][data-seg="${k}"]').click()`);
+    nar[k] = await evalJs(`(()=>{const sr=${PLAN_SR};const e=sr.querySelector('.lib-entry');const b=e?e.getBoundingClientRect():null;const th=b?Math.round(b.height):0;
+      const fld=sr.querySelector('[data-field="new-name"]');const f=fld?fld.getBoundingClientRect():null;
+      const rows=[...sr.querySelectorAll('.start-row')];const r=rows[0]?rows[0].getBoundingClientRect():null;
+      const card=sr.querySelector('.row-card');const c=card?card.getBoundingClientRect():null;
+      return {libW:b?Math.round(b.width):0,libL:b?Math.round(b.left):0,libH:th,tail:e?e.parentElement.lastElementChild===e:false,
+        fldW:f?Math.round(f.width):0,fldL:f?Math.round(f.left):0,rowW:r?Math.round(r.width):0,srH:r?Math.round(r.height):0,
+        cardW:c?Math.round(c.width):0,cardL:c?Math.round(c.left):0};})()`);
+  }
+  ok(['mine', 'tpl', 'new'].every((k) => nar[k].libH === 48 && nar[k].tail && nar[k].libW === nar.mine.libW && nar[k].libL === nar.mine.libL),
+    `[320] 内容库条三 tab 同级同缘且为尾行（${['mine', 'tpl', 'new'].map((k) => nar[k].libW + '@' + nar[k].libL + '/h' + nar[k].libH).join(' · ')}）`);
+  ok(nar.new.fldW === nar.new.rowW && nar.new.fldW === nar.tpl.cardW && nar.new.fldL === nar.tpl.cardL && nar.new.srH === 48,
+    `[320] 新建表单与计划卡同宽同缘、入口行 48（${nar.new.fldW}@${nar.new.fldL} vs 卡 ${nar.tpl.cardW}@${nar.tpl.cardL}，行高 ${nar.new.srH}）`);
 }
 
 // ---------- 异常汇总 ----------
