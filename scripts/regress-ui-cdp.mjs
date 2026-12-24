@@ -385,7 +385,20 @@ async function planSection(theme) {
   await planAct(`sr.querySelector('[data-act="dlg-ok"]').click()`);
   const bpmSaved = await evalJs(`(()=>{const sr=${PLAN_SR};const metas=[...sr.querySelectorAll('.lib-meta')].map(t=>t.textContent.trim());return {metas,has:metas.some(t=>t.indexOf('谱面')>=0),dlg:!!sr.querySelector('.dlg')};})()`);
   ok(bpmSaved.has && !bpmSaved.dlg, `BPM 两框都空保存后标记「谱面」并关闭弹窗（${bpmSaved.metas.join(' | ') || '无行'} / dlg=${bpmSaved.dlg}）`);
-  // 重开条目弹窗，验证遮罩挡住库底部「新增内容」
+  // 返回栈：抽屉 + 条目弹窗叠放时，返回键逐层退（先关弹窗、再关抽屉），不掉到「退出应用」
+  await planAct(`sr.querySelector('.lib-act.edit').click()`);
+  const bkPre = await evalJs(`(()=>{const h=${PLAN_SR}.host;return {sheet:h.state.sheet,dlg:h.state.dialog?h.state.dialog.kind:null,layers:[...h._overlayOffs.keys()]};})()`);
+  ok(!!bkPre.dlg && !!bkPre.sheet, `抽屉里打开条目弹窗（层级=${bkPre.layers.length}：${bkPre.layers.join('+')}）`);
+  await evalJs(`window.dispatchEvent(new CustomEvent('gs-back-request'))`);
+  await sleep(420);
+  const bkA = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;return {sheet:h.state.sheet,dlg:h.state.dialog?h.state.dialog.kind:null,layers:[...h._overlayOffs.keys()]};})()`);
+  ok(!bkA.dlg && bkA.sheet, `返回键先关条目弹窗、内容库抽屉保留（dlg=${bkA.dlg} / sheet=${bkA.sheet} / 层级=${bkA.layers.join('+') || '空'}）`);
+  await evalJs(`window.dispatchEvent(new CustomEvent('gs-back-request'))`);
+  await sleep(420);
+  const bkB = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;return {sheet:h.state.sheet,home:!!sr.querySelector('.seg'),layers:[...h._overlayOffs.keys()]};})()`);
+  ok(!bkB.sheet && bkB.home && bkB.layers.length === 0, `再按一次返回关掉抽屉、落回计划首页、层级清零（sheet=${bkB.sheet} / 层级=${bkB.layers.join('+') || '空'}）`);
+  // 重开抽屉与条目弹窗，继续验证遮罩挡住库底部「新增内容」
+  await planAct(`sr.querySelector('.lib-entry').click()`);
   await planAct(`sr.querySelector('.lib-act.edit').click()`);
   const footPt = await evalJs(`(()=>{const sr=${PLAN_SR};const b=sr.querySelector('.sheet-foot .btn');if(!b)return {missing:true};const r=b.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};})()`);
   let tapped = !footPt.missing;

@@ -32,7 +32,10 @@ const APP_VERSION = '0.3.14';
 //      资源内容变更，升一档刷新 r13 缓存；发版随版本自然重建。
 // r13：0.4.0 M1 练习计划接入（底栏第 5 个 Tab + plan.js 与 services/plan/*、layout.css 新增类型色 token），
 //      升一档刷新 r12 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r18';
+// r19：0.4.0 s2 U9 真机反馈——plan.js 浮层层栈改多槽（抽屉+弹窗可叠放，返回键逐层退）、
+//      随手练去图标、编辑页统计小字并入标题行、起步方式选中改描边、预设计划说明与卡左对齐、
+//      添加模块贴近底部动作区；升一档刷新 r18 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r19';
 
 const ASSETS_TO_CACHE = [
   './',

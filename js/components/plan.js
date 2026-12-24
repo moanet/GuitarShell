@@ -69,12 +69,6 @@ const planCSS = `
   border: 1px solid var(--line-strong); background: var(--bg1);
   color: var(--txt); text-align: left;
 }
-.q-ico {
-  display: flex; align-items: center; justify-content: center;
-  width: 32px; height: 32px; border-radius: var(--r-chip); flex: 0 0 auto;
-  /* U3：装饰底去掉主色，改中性下沉面 + muted 图标，主色只留给「选中态 / 主操作」 */
-  background: var(--surface-sunken); color: var(--muted);
-}
 /* 说明小字挪到「随手练」右侧同一行，卡片压到 48 高 */
 .q-txt { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1 1 auto; min-width: 0; }
 .q-title { font-size: 14px; font-weight: 700; white-space: nowrap; }
@@ -124,7 +118,7 @@ const planCSS = `
   border: 1px dashed var(--line-strong); border-radius: 14px;
   color: var(--muted); font-size: 14px;
 }
-.tip { margin-top: 12px; color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
+.tip { margin: 12px 16px 0; color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
 .hint { margin-bottom: 8px; color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
 
 /* 新建 */
@@ -140,7 +134,7 @@ const planCSS = `
   border: 1px solid var(--line-strong); background: var(--bg1);
   color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap;
 }
-.opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.opt-btn.on { border-color: var(--primary); background: transparent; color: var(--primary); font-weight: 700; }
 .cta-row { display: flex; justify-content: center; margin-top: 24px; }
 .cta-row .btn { width: 220px; max-width: 100%; }
 /* 内容库入口：列表尾行，与「随手练」「三段」同级（撑满 / 48 高 / 圆角 16 / bg1 面）
@@ -159,15 +153,17 @@ const planCSS = `
    子页（编辑 / 只读详情 / 随手练 / 执行台共用）
    ============================================================ */
 .sub { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
-.sub-top { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 8px 12px 0 4px; }
+.sub-top { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 8px 16px 0 4px; }
 .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
   width: 44px; height: 44px; border: 0; border-radius: 10px;
   background: transparent; color: var(--txt); flex: 0 0 auto;
 }
+/* 统计小字与计划名同行、靠右，与条目行右侧时长/BPM 同一侧 */
 .head-meta {
   flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-  padding: 2px 16px 8px; font-size: var(--fs-aux); font-weight: 400; color: var(--muted);
+  margin-left: 8px; font-size: var(--fs-aux); font-weight: 400; color: var(--muted);
+  white-space: nowrap; overflow: hidden;
 }
 .head-meta .dirty { color: var(--primary); }
 .sub-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 12px; }
@@ -232,14 +228,14 @@ const planCSS = `
 /* 底栏 */
 .addmod-bar {
   flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px;
-  height: var(--ctl-h-sub); margin: 12px 16px; border-radius: var(--r-list);
+  height: var(--ctl-h-sub); margin: 12px 16px 0; border-radius: var(--r-list);
   border: 1px dashed var(--line-strong); background: transparent;
   color: var(--muted); font-size: var(--fs-sub); font-weight: 700;
 }
 /* 底部动作区：不加分隔细线（滚动内容与按钮同底色，靠留白分开） */
 .bottom {
   flex: 0 0 auto; display: flex; gap: 12px;
-  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--bg0);
 }
 .bottom .btn { flex: 1 1 0; }
@@ -404,7 +400,7 @@ class GuitarPlan extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this._ready = false;
-    this._layerOff = null;
+    this._overlayOffs = new Map();
     this._timer = null;
     this._scrollMemo = { list: 0 };
     this._loaded = false;
@@ -451,6 +447,7 @@ class GuitarPlan extends HTMLElement {
     window.removeEventListener('app-tab-changed', this._onTab);
     this.stopTimer();
     this.dropViewLayer();
+    this.dropOverlay();
   }
 
   sectionActive() {
@@ -518,7 +515,6 @@ class GuitarPlan extends HTMLElement {
     return `<div class="home">
       <div class="home-scroll">
         <button class="quick-card" type="button" data-act="quick-open">
-          <span class="q-ico">${icon('clock', 20)}</span>
           <span class="q-txt"><span class="q-title">随手练</span><span class="q-note">不绑计划 · 只记一条</span></span>
         </button>
         ${seg}
@@ -621,8 +617,8 @@ class GuitarPlan extends HTMLElement {
       <div class="sub-top">
         <button class="icon-btn" type="button" data-act="back">${icon('chevronLeft', 20)}</button>
         ${title}
+        <span class="head-meta">${meta}</span>
       </div>
-      <div class="head-meta">${meta}</div>
       <div class="sub-scroll">${mods || '<div class="empty">这份计划还没有模块</div>'}</div>
       ${footer}
     </div>`;
@@ -937,31 +933,49 @@ class GuitarPlan extends HTMLElement {
   closeSheet() {
     if (!this.state.sheet) return;
     this.state.sheet = null;
-    this.dropOverlay();
+    this.dropOverlay('plan-sheet');
     this.render();
   }
 
   openDialog(dialog) {
     this.state.dialog = dialog;
-    this.registerOverlay('plan-dialog', () => this.closeDialog());
+    // 每类弹窗独占一层：抽屉里开条目弹窗、弹窗里再开确认框时，下层不能被一起撤掉
+    this.registerOverlay('plan-dialog-' + (dialog && dialog.kind ? dialog.kind : 'misc'), () => this.closeDialog());
     this.render();
   }
 
   closeDialog() {
     if (!this.state.dialog) return;
+    const id = 'plan-dialog-' + (this.state.dialog.kind || 'misc');
     this.state.dialog = null;
-    this.dropOverlay();
+    this.dropOverlay(id);
     this.render();
   }
 
+  // 浮层可叠放（抽屉 + 弹窗、弹窗 + 确认框）。按 id 分别登记，关一层只撤自己那层；
+  // 早先只用一个槽并在登记时先 drop 旧层，导致「关掉弹窗后抽屉的返回层也没了」，返回键直接退应用。
   registerOverlay(id, close) {
-    this.dropOverlay();
-    if (this._layerOff) { this._layerOff(); this._layerOff = null; }
-    this._layerOff = registerLayer({ id, close, blocksNavigation: true });
+    if (!this._overlayOffs) this._overlayOffs = new Map();
+    const prev = this._overlayOffs.get(id);
+    if (prev) {
+      prev();
+      this._overlayOffs.delete(id);
+    }
+    this._overlayOffs.set(id, registerLayer({ id, close, blocksNavigation: true }));
   }
 
-  dropOverlay() {
-    if (this._layerOff) { this._layerOff(); this._layerOff = null; }
+  dropOverlay(id) {
+    if (!this._overlayOffs) return;
+    if (id) {
+      const off = this._overlayOffs.get(id);
+      if (off) {
+        off();
+        this._overlayOffs.delete(id);
+      }
+      return;
+    }
+    for (const off of this._overlayOffs.values()) off();
+    this._overlayOffs.clear();
   }
 
   // 视图层：编辑 / 详情 / 随手练 / 执行台也要吃返回键，否则返回直接退应用
