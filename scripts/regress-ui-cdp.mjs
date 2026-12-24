@@ -384,11 +384,19 @@ async function planSection(theme) {
   const lib0 = await evalJs(`(()=>{const sr=${PLAN_SR};const chips=[...sr.querySelectorAll('.type-chips .chip')];if(!chips.length)return {missing:true};const c=chips[0];const st=getComputedStyle(c);const sheet=sr.querySelector('.sheet');return {n:chips.length,h:Math.round(c.getBoundingClientRect().height),radius:Math.round(parseFloat(st.borderRadius)),rows:sr.querySelectorAll('.lib-row').length,foot:!!sr.querySelector('.sheet-foot'),offBg:st.backgroundColor,bottom:sheet?Math.round(sheet.getBoundingClientRect().bottom):0,vh:innerHeight};})()`);
   ok(!lib0.missing && lib0.n === 5 && lib0.h === 32 && lib0.radius === 8, `类型标签 ${lib0.n} 个、${lib0.h} 高、圆角 ${lib0.radius}（期望 5/32/8）`);
   ok(lib0.foot && lib0.rows > 0, `内容库 ${lib0.rows} 行、底部固定「新增内容」`);
+  // 类型五色：互不相同，且机能 / 曲目不与按钮三色（primary / success / danger）撞色
+  const typeCols = await evalJs(`(()=>{const cs=getComputedStyle(document.documentElement);const keys=['fitness','technique','rhythm','repertoire','theory'];const o={};keys.forEach(k=>{o[k]=cs.getPropertyValue('--t-'+k).trim().toUpperCase();});o.primary=cs.getPropertyValue('--primary').trim().toUpperCase();o.success=cs.getPropertyValue('--success').trim().toUpperCase();o.danger=cs.getPropertyValue('--danger').trim().toUpperCase();return o;})()`);
+  const typeVals = ['fitness', 'technique', 'rhythm', 'repertoire', 'theory'].map((k) => typeCols[k]);
+  ok(new Set(typeVals).size === 5, `类型五色互不相同（${typeVals.join(' / ')}）`);
+  ok(!['fitness', 'repertoire'].some((k) => [typeCols.primary, typeCols.success, typeCols.danger].includes(typeCols[k])),
+    `机能 / 曲目不与按钮三色撞色（机能 ${typeCols.fitness} / 曲目 ${typeCols.repertoire} vs primary ${typeCols.primary} / success ${typeCols.success} / danger ${typeCols.danger}）`);
   await planAct(`sr.querySelector('[data-act="lib-filter"][data-type="technique"]').click()`);
   const lib1 = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.type-chips .chip.on');if(!on)return {missing:true};const st=getComputedStyle(on);const bt=sr.querySelector('.sheet-foot .btn');return {bg:st.backgroundColor,border:st.borderTopColor,color:st.color,rows:sr.querySelectorAll('.lib-row').length,footBottom:bt?Math.round(bt.getBoundingClientRect().bottom):0,h:Math.round(on.getBoundingClientRect().height)};})()`);
   ok(lib1.bg !== lib0.offBg && lib1.border === 'rgba(0, 0, 0, 0)', `选中实心无描边（bg=${lib1.bg}, border=${lib1.border}）`);
   ok(lib1.rows >= 1 && lib1.rows < lib0.rows, `筛选后行数 ${lib1.rows}（全量 ${lib0.rows}）`);
   ok(lib1.footBottom > 0 && lib1.footBottom <= lib0.vh, `「新增内容」仍在内容库底部（bottom=${lib1.footBottom}）`);
+  const sheetLine = await evalJs(`(()=>{const sr=${PLAN_SR};const sh=sr.querySelector('.sheet');if(!sh)return {missing:true};const probe=document.createElement('div');probe.style.cssText='position:fixed;left:-999px;border:1px solid var(--line-strong);';document.body.appendChild(probe);const want=getComputedStyle(probe).borderTopColor;probe.remove();return {got:getComputedStyle(sh).borderTopColor,want};})()`);
+  ok(!sheetLine.missing && sheetLine.got === sheetLine.want, `抽屉边框已提到强线档（${sheetLine.got} vs --line-strong ${sheetLine.want}）`);
 
   // 内容库条目弹窗：编辑态标题/主按钮、性质两互斥勾选、时长步进、BPM 双框、遮罩挡住库底部新增
   await planAct(`sr.querySelector('.lib-act.edit').click()`);
@@ -400,7 +408,8 @@ async function planSection(theme) {
       okColor:os?os.color:null,okBg:os?os.backgroundColor:null,okFs:os?os.fontSize:null,
       back:!!d.querySelector('.dlg-head .icon-btn'),cancelInActs:acts.indexOf('dlg-cancel')>=0,delText:del?del.textContent.trim():null,delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null,
       delH:del?Math.round(del.getBoundingClientRect().height):null,delR:del?Math.round(parseFloat(ds.borderRadius)):null,
-      okH:okBtn?Math.round(okBtn.getBoundingClientRect().height):null,okR:okBtn?Math.round(parseFloat(os.borderRadius)):null,sh:getComputedStyle(d).boxShadow};})()`);
+      okH:okBtn?Math.round(okBtn.getBoundingClientRect().height):null,okR:okBtn?Math.round(parseFloat(os.borderRadius)):null,sh:getComputedStyle(d).boxShadow,
+      dlgB:getComputedStyle(d).borderTopColor,lineWant:(()=>{const p=document.createElement('div');p.style.cssText='position:fixed;left:-999px;border:1px solid var(--line-strong);';document.body.appendChild(p);const v=getComputedStyle(p).borderTopColor;p.remove();return v;})()};})()`);
   ok(!edDlg.missing && edDlg.head === '编辑条目' && edDlg.ok === '保存', `库内编辑条目：标题=${edDlg.head} / 主按钮=${edDlg.ok}`);
   ok(edDlg.chk === 2 && edDlg.checked === 1, `性质两个互斥勾选（${edDlg.checked}/${edDlg.chk} 勾中）`);
   ok(edDlg.steps === 2 && edDlg.bpm === 2 && edDlg.dash, `时长 ${edDlg.steps} 个步进、BPM ${edDlg.bpm} 框带短横`);
@@ -409,6 +418,7 @@ async function planSection(theme) {
   ok(edDlg.delH === edDlg.okH && edDlg.delR === edDlg.okR && edDlg.okH === 46 && edDlg.okR === 16, `弹窗并排两钮同一模子（高 ${edDlg.delH}/${edDlg.okH}，圆角 ${edDlg.delR}/${edDlg.okR}，期望 46/16）`);
   ok(edDlg.okColor === layout.txtRgb && edDlg.okBg === 'rgba(0, 0, 0, 0)', `弹窗「保存」透底、字色保持正文色（${edDlg.okColor} / ${edDlg.okBg}）`);
   ok(/rgba\(0, 0, 0/.test(edDlg.sh) && !/rgba?\((192|140), (106|107)/.test(edDlg.sh), `弹窗投影为中性黑、不带主题暖色光晕（${edDlg.sh}）`);
+  ok(edDlg.dlgB === edDlg.lineWant, `弹窗边框已提到强线档、与块级同一条线（${edDlg.dlgB} vs --line-strong ${edDlg.lineWant}）`);
   const bpmPh = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');const min=d.querySelector('[data-field="dlg-bpm-min"]');const max=d.querySelector('[data-field="dlg-bpm-max"]');min.value='';min.dispatchEvent(new Event('input',{bubbles:true}));max.value='';max.dispatchEvent(new Event('input',{bubbles:true}));return {min:min.placeholder,max:max.placeholder};})()`);
   ok(bpmPh.min === '起' && bpmPh.max === '止', `BPM 两框空时占位=${bpmPh.min}/${bpmPh.max}（期望 起/止）`);
   await planAct(`sr.querySelector('[data-act="dlg-ok"]').click()`);

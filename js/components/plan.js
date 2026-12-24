@@ -301,7 +301,7 @@ const planCSS = `
   position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 24;
   width: 90%; max-width: 400px; height: 80%; max-height: 86%;
   display: flex; flex-direction: column;
-  border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0;
+  border-radius: 18px 18px 0 0; border: 1px solid var(--line-strong); border-bottom: 0;
   background: var(--bg0); box-shadow: 0 -24px 64px rgba(var(--shadow-float-rgb), .22);
 }
 .sheet-grab { flex: 0 0 auto; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 999px; background: var(--line-strong); }
@@ -351,7 +351,7 @@ const planCSS = `
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 28;
   width: 92vw; max-width: 380px; max-height: 88%;
   display: flex; flex-direction: column; overflow: hidden;
-  border-radius: 18px; border: 1px solid var(--line);
+  border-radius: 18px; border: 1px solid var(--line-strong);
   background: var(--bg0); box-shadow: 0 24px 64px rgba(var(--shadow-float-rgb), .26);
 }
 .dlg-head { flex: 0 0 auto; padding: 20px 20px 0; font-size: 16px; font-weight: 700; }
