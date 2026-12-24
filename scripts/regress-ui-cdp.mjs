@@ -224,12 +224,17 @@ async function planSection(theme) {
   // 新建后不改任何东西直接退出：不应在「我的计划」里留下空计划（回归 bug）
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
   const opts = await evalJs(`(()=>{const sr=${PLAN_SR};const rows=[...sr.querySelectorAll('.start-row')];const fld=sr.querySelector('[data-field="new-name"]');
+    const box=(el)=>el?{w:Math.round(el.getBoundingClientRect().width),l:Math.round(el.getBoundingClientRect().left)}:null;
     return {n:rows.length,titles:rows.map(r=>r.querySelector('.sr-title').textContent.trim()),
       hs:rows.map(r=>Math.round(r.getBoundingClientRect().height)),on:rows.filter(r=>r.classList.contains('on')).length,
-      rowW:rows[0]?Math.round(rows[0].getBoundingClientRect().width):0,fldW:fld?Math.round(fld.getBoundingClientRect().width):0,
+      row:box(rows[0]),fld:box(fld),rowW:rows[0]?Math.round(rows[0].getBoundingClientRect().width):0,fldW:fld?Math.round(fld.getBoundingClientRect().width):0,
       ctaRow:!!sr.querySelector('.cta-row'),hint:!!sr.querySelector('.hint')};})()`);
   ok(opts.n === 2 && opts.on === 0, `起步方式为两个入口行、无选中态（${opts.titles.join(' / ')}）`);
-  ok(opts.hs.every((h) => h === 48) && opts.rowW === opts.fldW && opts.fldW === 328, `入口行 48 高、与计划名同宽且等于计划卡宽（${opts.hs.join('/')} / ${opts.rowW} vs ${opts.fldW}，期望 328）`);
+  ok(opts.hs.every((h) => h === 48) && opts.rowW === opts.fldW && opts.row.l === opts.fld.l, `入口行 48 高、与计划名同宽同左缘（${opts.hs.join('/')} / ${opts.row.w}@${opts.row.l} vs ${opts.fld.w}@${opts.fld.l}）`);
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
+  const cardBox = await evalJs(`(()=>{const sr=${PLAN_SR};const c=sr.querySelector('.row-card');if(!c)return null;const b=c.getBoundingClientRect();return {w:Math.round(b.width),l:Math.round(b.left)};})()`);
+  ok(cardBox && opts.fld.w === cardBox.w && opts.fld.l === cardBox.l, `新建表单与「预设计划」计划卡同宽同缘（${opts.fld.w}@${opts.fld.l} vs 卡 ${cardBox ? cardBox.w + '@' + cardBox.l : 'n/a'}）`);
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
   ok(!opts.ctaRow && !opts.hint, `新建页不再有独立「创建」按钮与说明小字`);
   await planAct(`sr.querySelectorAll('.start-row')[0].click()`);
   const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]')||!!sr.querySelector('.name-view'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);

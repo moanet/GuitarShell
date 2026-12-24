@@ -40,7 +40,7 @@ const APP_VERSION = '0.3.14';
 // r21：0.4.0 s2 U11 三轮口径——新建页草稿返回落到「新建」tab（保存后才归「我的计划」）、
 //      浮层投影改中性黑去肉色光晕、浅色遮罩改中性黑去整屏滤镜感、新建表单与卡同宽 328、
 //      「第一步」标签字降辅助档；升一档刷新 r20 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r21';
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r22';
 
 const ASSETS_TO_CACHE = [
   './',

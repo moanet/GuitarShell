@@ -125,8 +125,8 @@ const planCSS = `
 .new-body { padding: 4px 0 8px; }
 .fld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 /* 新建表单与行卡同宽（296），整体居中，与三段/卡片形成层级 */
-/* 新建表单撑满 home-scroll 的内容宽（360 屏 = 328），与「我的计划 / 预设计划」的卡同宽同边距 */
-.new-body .fld { margin: 0 0 12px; }
+/* 新建表单与两 tab 的计划卡（.row-card）同宽同缘：卡自带 16 外边距叠在 home-scroll 的 16 内边距上 */
+.new-body .fld { margin: 0 16px 12px; }
 .fld-label { font-size: var(--fs-aux); font-weight: 600; color: var(--muted); }
 /* 起步方式改成两个入口行（与内容库条同一套语言：48 高 / 圆角 16 / bg1 面 + 强线），点了直接开草稿 */
 .start-opt { display: flex; flex-direction: column; gap: 8px; width: 100%; }
