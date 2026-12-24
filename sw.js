@@ -35,7 +35,9 @@ const APP_VERSION = '0.3.14';
 // r19：0.4.0 s2 U9 真机反馈——plan.js 浮层层栈改多槽（抽屉+弹窗可叠放，返回键逐层退）、
 //      随手练去图标、编辑页统计小字并入标题行、起步方式选中改描边、预设计划说明与卡左对齐、
 //      添加模块贴近底部动作区；升一档刷新 r18 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r19';
+// r20：0.4.0 s2 U10 二轮口径——新建页去掉「创建」、起步方式改两个入口行（点即开草稿），
+//      改名态收掉右侧统计小字让输入框独占整行；升一档刷新 r19 缓存；发版随版本自然重建。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r20';
 
 const ASSETS_TO_CACHE = [
   './',

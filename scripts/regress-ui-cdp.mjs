@@ -223,28 +223,31 @@ async function planSection(theme) {
 
   // 新建后不改任何东西直接退出：不应在「我的计划」里留下空计划（回归 bug）
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
-  const opts = await evalJs(`(()=>{const sr=${PLAN_SR};const o=[...sr.querySelectorAll('.opt-btn')];
-    const cta=sr.querySelector('[data-act="create-plan"]');
-    const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
-    const succ=hex2rgb(getComputedStyle(document.documentElement).getPropertyValue('--success'));
-    const fld=sr.querySelector('[data-field="new-name"]');const so=sr.querySelector('.start-opt');
-    return {n:o.length,on:o.filter(b=>b.classList.contains('on')).map(b=>b.textContent.trim()),all:o.map(b=>b.textContent.trim()),cta:cta?cta.textContent.trim():null,
-      ctaBg:cta?getComputedStyle(cta).backgroundColor:null,ctaColor:cta?getComputedStyle(cta).color:null,succ:succ,
-      fldW:fld?Math.round(fld.getBoundingClientRect().width):0,optW:so?Math.round(so.getBoundingClientRect().width):0,hint:!!sr.querySelector('.hint')};})()`);
-  ok(opts.n === 2 && opts.on.length === 1 && opts.on[0] === '全新' && opts.cta === '创建', `起步二选一=${opts.all.join(' / ')}，默认=${opts.on.join('')}，按钮=${opts.cta}`);
-  ok(opts.ctaBg === 'rgba(0, 0, 0, 0)' && opts.ctaColor === opts.succ, `「创建」绿字透底（${opts.ctaColor} / ${opts.ctaBg}）`);
-  ok(opts.optW === opts.fldW && opts.fldW > 0, `起步二选一与计划名同宽（${opts.optW} / ${opts.fldW}）`);
-  ok(!opts.hint, `新建页不再有说明小字`);
-  await planAct(`sr.querySelector('[data-act="create-plan"]').click()`);
+  const opts = await evalJs(`(()=>{const sr=${PLAN_SR};const rows=[...sr.querySelectorAll('.start-row')];const fld=sr.querySelector('[data-field="new-name"]');
+    return {n:rows.length,titles:rows.map(r=>r.querySelector('.sr-title').textContent.trim()),
+      hs:rows.map(r=>Math.round(r.getBoundingClientRect().height)),on:rows.filter(r=>r.classList.contains('on')).length,
+      rowW:rows[0]?Math.round(rows[0].getBoundingClientRect().width):0,fldW:fld?Math.round(fld.getBoundingClientRect().width):0,
+      ctaRow:!!sr.querySelector('.cta-row'),hint:!!sr.querySelector('.hint')};})()`);
+  ok(opts.n === 2 && opts.on === 0, `起步方式为两个入口行、无选中态（${opts.titles.join(' / ')}）`);
+  ok(opts.hs.every((h) => h === 48) && opts.rowW === opts.fldW && opts.fldW > 0, `入口行 48 高、与计划名同宽（${opts.hs.join('/')} / ${opts.rowW} vs ${opts.fldW}）`);
+  ok(!opts.ctaRow && !opts.hint, `新建页不再有独立「创建」按钮与说明小字`);
+  await planAct(`sr.querySelectorAll('.start-row')[0].click()`);
   const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]')||!!sr.querySelector('.name-view'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);
-  ok(editing.hasName && editing.mods === 0 && editing.addbar, `新建默认「全新」进编辑页：${editing.mods} 个空模块 + 底部「添加模块」`);
+  ok(editing.hasName && editing.mods === 0 && editing.addbar, `点「从空白开始」直接进编辑页：${editing.mods} 个空模块 + 底部「添加模块」`);
   await planAct(`sr.querySelector('[data-act="back"]').click()`);
   const back1 = await evalJs(`(()=>{const sr=${PLAN_SR};return {home:!!sr.querySelector('.home'),empty:!!sr.querySelector('.empty'),dlg:!!sr.querySelector('.dlg')};})()`);
   ok(back1.home && back1.empty && !back1.dlg, `未修改直接退出不落库（home=${back1.home}, empty=${back1.empty}）`);
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
+  await planAct(`sr.querySelectorAll('.start-row')[1].click()`);
+  const preset = await evalJs(`(()=>{const sr=${PLAN_SR};return {mods:sr.querySelectorAll('.mod-card').length,edit:!!sr.querySelector('.addmod-bar')};})()`);
+  ok(preset.edit && preset.mods === 5, `点「预置 5 个空模块」直接进编辑页：${preset.mods} 个空模块`);
+  await planAct(`sr.querySelector('[data-act="back"]').click()`);
+  const back1b = await evalJs(`(()=>{const sr=${PLAN_SR};return {home:!!sr.querySelector('.home'),empty:!!sr.querySelector('.empty')};})()`);
+  ok(back1b.home && back1b.empty, `预置草稿未改动退出也不落库（home=${back1b.home}, empty=${back1b.empty}）`);
 
   // 有改动才弹脏返回，且为三选一（保存并返回整行 + 下排两钮等宽）
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
-  await planAct(`sr.querySelector('[data-act="create-plan"]').click()`);
+  await planAct(`sr.querySelectorAll('.start-row')[0].click()`);
   await planAct(`sr.querySelector('[data-act="mod-add"]').click()`);
   await planAct(`sr.querySelector('.mod-more').click()`);
   await evalJs(`(()=>{const sr=${PLAN_SR};const inp=sr.querySelector('[data-field="mod-name"]');inp.value='热身改';inp.dispatchEvent(new Event('input',{bubbles:true}));return 'ok';})()`);
@@ -298,8 +301,11 @@ async function planSection(theme) {
   const title0 = await evalJs(`(()=>{const sr=${PLAN_SR};return {view:!!sr.querySelector('.name-view'),input:!!sr.querySelector('[data-field="plan-name"]')};})()`);
   ok(title0.view && !title0.input, `编辑页标题默认纯文本（无输入框）`);
   await planAct(`sr.querySelector('[data-act="name-edit"]').click()`);
-  const title1 = await evalJs(`(()=>{const sr=${PLAN_SR};const i=sr.querySelector('[data-field="plan-name"]');return {input:!!i,focused:!!i&&sr.activeElement===i};})()`);
+  const title1 = await evalJs(`(()=>{const sr=${PLAN_SR};const i=sr.querySelector('[data-field="plan-name"]');const top=sr.querySelector('.sub-top');
+    return {input:!!i,focused:!!i&&sr.activeElement===i,meta:!!sr.querySelector('.head-meta'),
+      inW:i?Math.round(i.getBoundingClientRect().width):0,topW:top?Math.round(top.getBoundingClientRect().width):0};})()`);
   ok(title1.input && title1.focused, `点标题后原地变输入框并聚焦（focus=${title1.focused}）`);
+  ok(!title1.meta && title1.inW >= title1.topW - 90, `改名时右侧统计小字收起、输入框独占整行（meta=${title1.meta} / ${title1.inW} of ${title1.topW}）`);
   const blurNat = await evalJs(`(()=>{const sr=${PLAN_SR};const i=sr.querySelector('[data-field="plan-name"]');if(!i)return {missing:true};const a=sr.activeElement===i;i.blur();const b=sr.activeElement===i;return {activeBefore:a,activeAfter:b,still:!!sr.querySelector('[data-field="plan-name"]')};})()`);
   if (blurNat.missing) { ok(false, '标题输入框丢失，无法验证失焦退出'); }
   else if (blurNat.still) {

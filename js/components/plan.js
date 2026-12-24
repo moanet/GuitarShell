@@ -127,16 +127,19 @@ const planCSS = `
 /* 新建表单与行卡同宽（296），整体居中，与三段/卡片形成层级 */
 .new-body .fld { max-width: 296px; margin-left: auto; margin-right: auto; width: 100%; }
 .fld-label { font-size: 11px; font-weight: 700; color: var(--muted); }
-/* 起步方式二选一：五空模块 / 全新（整体与计划名输入框同宽，两格等分） */
-.start-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 296px; margin: 0 auto; }
-.opt-btn {
-  flex: 1 1 0; min-width: 0; height: 44px; padding: 0 8px; border-radius: 10px;
-  border: 1px solid var(--line-strong); background: var(--bg1);
-  color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap;
+/* 起步方式改成两个入口行（与内容库条同一套语言：48 高 / 圆角 16 / bg1 面 + 强线），点了直接开草稿 */
+.start-opt { display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 296px; margin: 0 auto; }
+.start-row {
+  display: flex; align-items: center; gap: 12px; width: 100%; height: 48px; padding: 6px 16px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-card); background: var(--bg1);
+  color: var(--txt); text-align: left; font-family: inherit;
 }
-.opt-btn.on { border-color: var(--primary); background: transparent; color: var(--primary); font-weight: 700; }
-.cta-row { display: flex; justify-content: center; margin-top: 24px; }
-.cta-row .btn { width: 220px; max-width: 100%; }
+.start-row:active { background: var(--surface-sunken); }
+.sr-main { display: flex; align-items: baseline; gap: 8px; flex: 1 1 auto; min-width: 0; }
+/* 名称列定宽，两行副文案左缘对齐（看起来像一张表的名字列 + 说明列） */
+.sr-title { flex: 0 0 auto; min-width: 112px; font-size: var(--fs-sub); font-weight: 700; white-space: nowrap; }
+.sr-note { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-go { flex: 0 0 auto; display: flex; color: var(--muted); }
 /* 内容库入口：列表尾行，与「随手练」「三段」同级（撑满 / 48 高 / 圆角 16 / bg1 面）
    上边距 12 与计划卡的下边距 12 叠成 24（区块间档） */
 .lib-entry {
@@ -410,7 +413,6 @@ class GuitarPlan extends HTMLElement {
       plans: [],
       lib: [],
       newName: '新计划',
-      newStart: 'blank',
       draft: null,
       dirty: false,
       nameEdit: false,
@@ -576,17 +578,22 @@ class GuitarPlan extends HTMLElement {
 
   newPanel() {
     const st = this.state;
-    const opt = (val, label) => `<button class="opt-btn${st.newStart === val ? ' on' : ''}" type="button" data-act="new-start" data-val="${val}">${label}</button>`;
+    const opt = (val, title, note) => `<button class="start-row" type="button" data-act="create-plan" data-val="${val}">
+        <span class="sr-main"><span class="sr-title">${title}</span><span class="sr-note">${note}</span></span>
+        <span class="sr-go">${icon('chevronRight', 18)}</span>
+      </button>`;
     return `<div class="new-body">
       <div class="fld">
         <span class="fld-label">计划名</span>
         <input class="txt-in" type="text" data-field="new-name" maxlength="40" value="${esc(st.newName)}" placeholder="给这份计划起个名字">
       </div>
       <div class="fld">
-        <span class="fld-label">起步方式</span>
-        <div class="start-opt">${opt('blank', '全新')}${opt('def', '5 个空模块')}</div>
+        <span class="fld-label">第一步</span>
+        <div class="start-opt">
+          ${opt('blank', '从空白开始', '自己一个个搭')}
+          ${opt('def', '预置 5 个空模块', '热身到乐理先摆好')}
+        </div>
       </div>
-      <div class="cta-row"><button class="btn btn-main tone-go" type="button" data-act="create-plan">创建</button></div>
     </div>`;
   }
 
@@ -603,6 +610,8 @@ class GuitarPlan extends HTMLElement {
     const meta = editable
       ? `${metaOf(plan)}${st.dirty ? ' <span class="dirty">· 未保存</span>' : ''}`
       : `${metaOf(plan)} · 预设计划 · 只读`;
+    // 改名时收掉右侧统计小字，让输入框独占整行，长名字也能一次看全
+    const metaHTML = editable && st.nameEdit ? '' : `<span class="head-meta">${meta}</span>`;
     const mods = plan.modules.map((m, i) => this.modCard(m, i, editable)).join('');
     const footer = editable
       ? `<button class="addmod-bar" type="button" data-act="mod-add">＋ 添加模块</button>
@@ -617,7 +626,7 @@ class GuitarPlan extends HTMLElement {
       <div class="sub-top">
         <button class="icon-btn" type="button" data-act="back">${icon('chevronLeft', 20)}</button>
         ${title}
-        <span class="head-meta">${meta}</span>
+        ${metaHTML}
       </div>
       <div class="sub-scroll">${mods || '<div class="empty">这份计划还没有模块</div>'}</div>
       ${footer}
@@ -1110,22 +1119,18 @@ class GuitarPlan extends HTMLElement {
         return;
       case 'create-plan': {
         const name = (st.newName || '').trim() || '新计划';
-        st.draft = mkPlan(name, st.newStart === 'def' ? null : []);
+        const val = hit.getAttribute('data-val') || 'blank';
+        st.draft = mkPlan(name, val === 'def' ? null : []);
         st.dirty = false;
         st.seg = 'mine';
         st.view = 'edit';
         st.folded = {};
         st.nameEdit = false;
         st.newName = '新计划';
-        st.newStart = 'blank';
         this.setViewLayer('plan-edit', () => this.backFromEdit());
         this.render();
         return;
       }
-      case 'new-start':
-        st.newStart = hit.getAttribute('data-val') === 'def' ? 'def' : 'blank';
-        this.render();
-        return;
       case 'lib-open':
         this.openSheet({ mode: 'manage', moduleId: null, filter: '' });
         return;
