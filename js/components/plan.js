@@ -83,7 +83,7 @@ const planCSS = `
 
 /* 三段切换：撑满整行（与首页同宽，不再限宽居中）；只有下面各段里的计划条目卡收窄一档，形成「三段 > 卡片」层级 */
 .seg {
-  display: flex; gap: 4px; margin: 16px 0 24px; padding: 4px;
+  display: flex; gap: 4px; margin: 24px 0 24px; padding: 4px;
   border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--bg1);
 }
 .seg-btn {
@@ -120,12 +120,12 @@ const planCSS = `
 .joined { font-size: 14px; font-weight: 700; color: var(--success); padding: 0 8px; white-space: nowrap; }
 
 .empty {
-  margin: 4px 0 0; padding: 20px 16px; text-align: center;
+  margin: 0 0 12px; padding: 20px 16px; text-align: center;
   border: 1px dashed var(--line-strong); border-radius: 14px;
   color: var(--muted); font-size: 14px;
 }
 .tip { margin-top: 12px; color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
-.hint { color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
+.hint { margin-bottom: 8px; color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
 
 /* 新建 */
 .new-body { padding: 4px 0 8px; }
@@ -143,10 +143,11 @@ const planCSS = `
 .opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .cta-row { display: flex; justify-content: center; margin-top: 24px; }
 .cta-row .btn { width: 220px; max-width: 100%; }
-/* 内容库入口：列表尾行，与「随手练」「三段」同级（撑满 / 48 高 / 圆角 16 / raised 面） */
+/* 内容库入口：列表尾行，与「随手练」「三段」同级（撑满 / 48 高 / 圆角 16 / bg1 面）
+   上边距 12 与计划卡的下边距 12 叠成 24（区块间档） */
 .lib-entry {
   display: flex; align-items: center; gap: 12px; width: 100%;
-  min-height: 48px; margin-top: 16px; padding: 6px 16px;
+  min-height: 48px; margin-top: 12px; padding: 6px 16px;
   border-radius: var(--r-card); border: 1px solid var(--line-strong);
   background: var(--bg1); color: var(--txt); text-align: left;
 }
@@ -169,7 +170,7 @@ const planCSS = `
   padding: 2px 16px 8px; font-size: var(--fs-aux); font-weight: 400; color: var(--muted);
 }
 .head-meta .dirty { color: var(--primary); }
-.sub-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 12px; }
+.sub-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 12px; }
 
 /* 模块卡：整块点击收拢成一行 */
 .mod-card {
@@ -231,14 +232,14 @@ const planCSS = `
 /* 底栏 */
 .addmod-bar {
   flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px;
-  height: var(--ctl-h-sub); margin: 8px 16px; border-radius: var(--r-list);
+  height: var(--ctl-h-sub); margin: 12px 16px; border-radius: var(--r-list);
   border: 1px dashed var(--line-strong); background: transparent;
   color: var(--muted); font-size: var(--fs-sub); font-weight: 700;
 }
 /* 底部动作区：不加分隔细线（滚动内容与按钮同底色，靠留白分开） */
 .bottom {
   flex: 0 0 auto; display: flex; gap: 12px;
-  padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
   background: var(--bg0);
 }
 .bottom .btn { flex: 1 1 0; }
@@ -305,7 +306,7 @@ const planCSS = `
 .sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 12px 8px 4px; }
 .sheet-title { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s-tag { flex: 0 0 auto; font-size: var(--fs-aux); font-weight: 400; color: var(--muted); }
-.type-chips { flex: 0 0 auto; display: flex; gap: 8px; padding: 0 16px 8px; }
+.type-chips { flex: 0 0 auto; display: flex; gap: 8px; padding: 0 16px 12px; }
 
 /* 类型标签：方块 32 / 圆角 8 / 11px；仅选中显实心类型色（禁止半透明叠色） */
 .chip {
@@ -338,7 +339,7 @@ const planCSS = `
 /* 行尾动作：U3 由主色字降为 muted 字，主色不再出现在行尾文本动作上 */
 .lib-act { flex: 0 0 auto; min-width: 44px; text-align: right; font-size: var(--fs-sub); font-weight: 600; color: var(--muted); }
 .lib-act.joined { color: var(--success); font-weight: 700; }
-.sheet-foot { flex: 0 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg0); }
+.sheet-foot { flex: 0 0 auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg0); }
 .sheet-foot .btn { width: 100%; }
 
 /* ============================================================
@@ -357,7 +358,7 @@ const planCSS = `
 .dlg-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dlg-sub { flex: 0 0 auto; padding: 6px 20px 0; font-size: var(--fs-aux); font-weight: 400; color: var(--muted); }
 .dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 20px 0; }
-.dlg-acts { flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; }
+.dlg-acts { flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 20px 20px 20px; }
 .dlg-row { display: flex; gap: 12px; justify-content: center; }
 /* 并排钮不再平分撑满，固定 120 居中；单列主钮 200 居中 */
 .dlg-row .btn { flex: 0 0 auto; width: 120px; }
