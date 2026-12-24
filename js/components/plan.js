@@ -66,7 +66,7 @@ const planCSS = `
 .quick-card {
   display: flex; align-items: center; gap: 12px; width: 100%;
   min-height: 48px; padding: 6px 16px; border-radius: 16px;
-  border: 1px solid var(--line); background: var(--bg1);
+  border: 1px solid var(--line-strong); background: var(--bg1);
   color: var(--txt); text-align: left;
 }
 .q-ico {
@@ -84,7 +84,7 @@ const planCSS = `
 /* 三段切换：撑满整行（与首页同宽，不再限宽居中）；只有下面各段里的计划条目卡收窄一档，形成「三段 > 卡片」层级 */
 .seg {
   display: flex; gap: 4px; margin: 16px 0 24px; padding: 4px;
-  border-radius: var(--r-input); border: 1px solid var(--line); background: var(--bg1);
+  border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--bg1);
 }
 .seg-btn {
   flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px;
@@ -101,7 +101,7 @@ const planCSS = `
 .row-card {
   display: flex; align-items: center; gap: 12px; min-height: 64px;
   margin: 0 16px 12px; padding: 12px 8px 12px 16px;
-  border-radius: 14px; border: 1px solid var(--line); background: var(--bg1);
+  border-radius: 14px; border: 1px solid var(--line-strong); background: var(--bg1);
 }
 .row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .row-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -147,7 +147,7 @@ const planCSS = `
 .lib-entry {
   display: flex; align-items: center; gap: 12px; width: 100%;
   min-height: 48px; margin-top: 16px; padding: 6px 16px;
-  border-radius: var(--r-card); border: 1px solid var(--line);
+  border-radius: var(--r-card); border: 1px solid var(--line-strong);
   background: var(--bg1); color: var(--txt); text-align: left;
 }
 .li-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
@@ -174,7 +174,7 @@ const planCSS = `
 /* 模块卡：整块点击收拢成一行 */
 .mod-card {
   margin-bottom: 12px; border-radius: 16px; overflow: hidden;
-  border: 1px solid var(--line); background: var(--bg1);
+  border: 1px solid var(--line-strong); background: var(--bg1);
 }
 .mod-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px 0 8px; }
 .mod-arrow {
