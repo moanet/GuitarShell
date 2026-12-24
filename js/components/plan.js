@@ -282,6 +282,8 @@ const planCSS = `
 /* 文字变体必须显式清底：.btn.danger 与本组同为 0-2-0 特异性，靠后的实心变体会把透底吃掉 */
 /* 行内「删除」：与记录页条目 .btn-del 同规格（12/700 + danger-text + 透底 + min 44） */
 .btn.text.danger { color: var(--danger-text); background: transparent; border: 0; font-size: 12px; font-weight: 700; min-width: 44px; padding: 0 4px; }
+/* 弹窗底部与「保存」并排时，删除的字号跟保存对齐（16/700），只保留行内小号红字 */
+.dlg-row .btn.text.danger { font-size: 16px; }
 /* 透底常规钮（弹窗 / 编辑页「保存」）：只去掉底色，字色仍是正文色 */
 .btn.text.big {
   height: 46px; min-height: 46px; padding: 0 20px; border-radius: 16px;

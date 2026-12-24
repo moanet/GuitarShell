@@ -362,13 +362,13 @@ async function planSection(theme) {
     const okBtn=d.querySelector('[data-act="dlg-ok"]');const os=okBtn?getComputedStyle(okBtn):null;
     const acts=[...d.querySelectorAll('.dlg-acts .btn')].map(b=>b.getAttribute('data-act'));
     return {head:d.querySelector('.dlg-head').textContent.trim(),ok:d.querySelector('[data-act="dlg-ok"]').textContent.trim(),chk:chk.length,checked:chk.filter(c=>c.checked).length,steps:d.querySelectorAll('.step-btn').length,bpm:bpm.length,dash:!!d.querySelector('.bpm-dash'),
-      okColor:os?os.color:null,okBg:os?os.backgroundColor:null,
+      okColor:os?os.color:null,okBg:os?os.backgroundColor:null,okFs:os?os.fontSize:null,
       back:!!d.querySelector('.dlg-head .icon-btn'),cancelInActs:acts.indexOf('dlg-cancel')>=0,delText:del?del.textContent.trim():null,delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null};})()`);
   ok(!edDlg.missing && edDlg.head === '编辑条目' && edDlg.ok === '保存', `库内编辑条目：标题=${edDlg.head} / 主按钮=${edDlg.ok}`);
   ok(edDlg.chk === 2 && edDlg.checked === 1, `性质两个互斥勾选（${edDlg.checked}/${edDlg.chk} 勾中）`);
   ok(edDlg.steps === 2 && edDlg.bpm === 2 && edDlg.dash, `时长 ${edDlg.steps} 个步进、BPM ${edDlg.bpm} 框带短横`);
   ok(edDlg.back && !edDlg.cancelInActs && edDlg.delText === '删除', `弹窗头部「‹ 返回」替代取消、底部只留「删除/保存」（返回=${edDlg.back}）`);
-  ok(edDlg.delFs === '12px' && edDlg.delColor === layout.dangerTextRgb && edDlg.delBg === 'rgba(0, 0, 0, 0)', `弹窗「删除」= 记录页红字样式（${edDlg.delFs} / ${edDlg.delColor}）`);
+  ok(edDlg.delFs === edDlg.okFs && edDlg.delFs === '16px' && edDlg.delBg === 'rgba(0, 0, 0, 0)' && edDlg.delColor === layout.dangerTextRgb, `弹窗「删除」与「保存」同为 16/700 透底，删除取红字色（${edDlg.delFs} / ${edDlg.delColor}）`);
   ok(edDlg.okColor === layout.txtRgb && edDlg.okBg === 'rgba(0, 0, 0, 0)', `弹窗「保存」透底、字色保持正文色（${edDlg.okColor} / ${edDlg.okBg}）`);
   const bpmPh = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');const min=d.querySelector('[data-field="dlg-bpm-min"]');const max=d.querySelector('[data-field="dlg-bpm-max"]');min.value='';min.dispatchEvent(new Event('input',{bubbles:true}));max.value='';max.dispatchEvent(new Event('input',{bubbles:true}));return {min:min.placeholder,max:max.placeholder};})()`);
   ok(bpmPh.min === '起' && bpmPh.max === '止', `BPM 两框空时占位=${bpmPh.min}/${bpmPh.max}（期望 起/止）`);
