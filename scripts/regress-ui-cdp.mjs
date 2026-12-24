@@ -314,6 +314,12 @@ async function planSection(theme) {
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
   const mine2 = await evalJs(`(()=>{const sr=${PLAN_SR};return {rows:sr.querySelectorAll('.row-card').length};})()`);
   ok(mine2.rows === 1, `重复点「已加入」不产生第二份（${mine2.rows}）`);
+  // U2 档位收敛：同页按钮高度 / 圆角只允许档位值；辅助说明字统一 11/400
+  const tiers = await evalJs(`(()=>{const sr=${PLAN_SR};const bs=[...sr.querySelectorAll('.btn')];const st=bs.map(b=>getComputedStyle(b));const hs=[...new Set(bs.map(b=>Math.round(b.getBoundingClientRect().height)))].sort((a,b)=>a-b);const rs=[...new Set(st.map(s=>Math.round(parseFloat(s.borderRadius))).filter(r=>!isNaN(r)))].sort((a,b)=>a-b);return {hs,rs,n:bs.length};})()`);
+  ok(tiers.hs.every((h)=>[46,44,36].includes(h)), `首页按钮高度只取 46/44/36 三档（${tiers.hs.join('/')}，共 ${tiers.n} 个）`);
+  ok(tiers.rs.every((r)=>[16,14,8].includes(r)), `首页按钮圆角只取 16/14/8 三档（${tiers.rs.join('/')}）`);
+  const aux = await evalJs(`(()=>{const sr=${PLAN_SR};const q=sr.querySelector('.q-note');return {w:q?getComputedStyle(q).fontWeight:null,fs:q?getComputedStyle(q).fontSize:null};})()`);
+  ok(aux.w === '400' && aux.fs === '11px', `说明类辅助字 11/400（${aux.fs} / ${aux.w}）`);
 
   // 只读详情：单「开始」限宽 240 居中
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
@@ -363,12 +369,15 @@ async function planSection(theme) {
     const acts=[...d.querySelectorAll('.dlg-acts .btn')].map(b=>b.getAttribute('data-act'));
     return {head:d.querySelector('.dlg-head').textContent.trim(),ok:d.querySelector('[data-act="dlg-ok"]').textContent.trim(),chk:chk.length,checked:chk.filter(c=>c.checked).length,steps:d.querySelectorAll('.step-btn').length,bpm:bpm.length,dash:!!d.querySelector('.bpm-dash'),
       okColor:os?os.color:null,okBg:os?os.backgroundColor:null,okFs:os?os.fontSize:null,
-      back:!!d.querySelector('.dlg-head .icon-btn'),cancelInActs:acts.indexOf('dlg-cancel')>=0,delText:del?del.textContent.trim():null,delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null};})()`);
+      back:!!d.querySelector('.dlg-head .icon-btn'),cancelInActs:acts.indexOf('dlg-cancel')>=0,delText:del?del.textContent.trim():null,delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null,
+      delH:del?Math.round(del.getBoundingClientRect().height):null,delR:del?Math.round(parseFloat(ds.borderRadius)):null,
+      okH:okBtn?Math.round(okBtn.getBoundingClientRect().height):null,okR:okBtn?Math.round(parseFloat(os.borderRadius)):null};})()`);
   ok(!edDlg.missing && edDlg.head === '编辑条目' && edDlg.ok === '保存', `库内编辑条目：标题=${edDlg.head} / 主按钮=${edDlg.ok}`);
   ok(edDlg.chk === 2 && edDlg.checked === 1, `性质两个互斥勾选（${edDlg.checked}/${edDlg.chk} 勾中）`);
   ok(edDlg.steps === 2 && edDlg.bpm === 2 && edDlg.dash, `时长 ${edDlg.steps} 个步进、BPM ${edDlg.bpm} 框带短横`);
   ok(edDlg.back && !edDlg.cancelInActs && edDlg.delText === '删除', `弹窗头部「‹ 返回」替代取消、底部只留「删除/保存」（返回=${edDlg.back}）`);
   ok(edDlg.delFs === edDlg.okFs && edDlg.delFs === '16px' && edDlg.delBg === 'rgba(0, 0, 0, 0)' && edDlg.delColor === layout.dangerTextRgb, `弹窗「删除」与「保存」同为 16/700 透底，删除取红字色（${edDlg.delFs} / ${edDlg.delColor}）`);
+  ok(edDlg.delH === edDlg.okH && edDlg.delR === edDlg.okR && edDlg.okH === 46 && edDlg.okR === 16, `弹窗并排两钮同一模子（高 ${edDlg.delH}/${edDlg.okH}，圆角 ${edDlg.delR}/${edDlg.okR}，期望 46/16）`);
   ok(edDlg.okColor === layout.txtRgb && edDlg.okBg === 'rgba(0, 0, 0, 0)', `弹窗「保存」透底、字色保持正文色（${edDlg.okColor} / ${edDlg.okBg}）`);
   const bpmPh = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');const min=d.querySelector('[data-field="dlg-bpm-min"]');const max=d.querySelector('[data-field="dlg-bpm-max"]');min.value='';min.dispatchEvent(new Event('input',{bubbles:true}));max.value='';max.dispatchEvent(new Event('input',{bubbles:true}));return {min:min.placeholder,max:max.placeholder};})()`);
   ok(bpmPh.min === '起' && bpmPh.max === '止', `BPM 两框空时占位=${bpmPh.min}/${bpmPh.max}（期望 起/止）`);

@@ -71,18 +71,20 @@ const planCSS = `
 }
 .q-ico {
   display: flex; align-items: center; justify-content: center;
-  width: 32px; height: 32px; border-radius: 8px; flex: 0 0 auto;
-  background: rgba(var(--primary-rgb), .14); color: var(--primary);
+  width: 32px; height: 32px; border-radius: var(--r-chip); flex: 0 0 auto;
+  /* U3：装饰底去掉主色，改中性下沉面 + muted 图标，主色只留给「选中态 / 主操作」 */
+  background: var(--surface-sunken); color: var(--muted);
 }
 /* 说明小字挪到「随手练」右侧同一行，卡片压到 48 高 */
 .q-txt { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1 1 auto; min-width: 0; }
 .q-title { font-size: 14px; font-weight: 700; white-space: nowrap; }
-.q-note { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* 说明性辅助字：11/400（拍板 C 二级方案；计数与单位另用 11/600） */
+.q-note { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* 三段切换：撑满整行（与首页同宽，不再限宽居中）；只有下面各段里的计划条目卡收窄一档，形成「三段 > 卡片」层级 */
 .seg {
-  display: flex; gap: 4px; margin: 16px 0 12px; padding: 4px;
-  border-radius: 10px; border: 1px solid var(--line); background: var(--bg1);
+  display: flex; gap: 4px; margin: 16px 0 24px; padding: 4px;
+  border-radius: var(--r-input); border: 1px solid var(--line); background: var(--bg1);
 }
 .seg-btn {
   flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px;
@@ -109,9 +111,10 @@ const planCSS = `
 }
 .row-meta { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .cur-pill {
-  flex: 0 0 auto; height: 20px; padding: 0 8px; border-radius: 8px;
-  font-size: 10px; font-weight: 700; line-height: 20px;
-  background: rgba(var(--primary-rgb), .16); color: var(--primary);
+  flex: 0 0 auto; height: 20px; padding: 0 8px; border-radius: var(--r-chip);
+  font-size: var(--fs-micro); font-weight: 700; line-height: 18px;
+  /* U3：状态角标不用主色实底，改中性描边 + muted 字 */
+  background: transparent; border: 1px solid var(--line-strong); color: var(--muted);
 }
 .row-acts { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
 .joined { font-size: 14px; font-weight: 700; color: var(--success); padding: 0 8px; white-space: nowrap; }
@@ -121,8 +124,8 @@ const planCSS = `
   border: 1px dashed var(--line-strong); border-radius: 14px;
   color: var(--muted); font-size: 14px;
 }
-.tip { margin-top: 12px; color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.6; }
-.hint { color: var(--muted); font-size: 11px; font-weight: 600; line-height: 1.6; }
+.tip { margin-top: 12px; color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
+.hint { color: var(--muted); font-size: var(--fs-aux); font-weight: 400; line-height: 1.6; }
 
 /* 新建 */
 .new-body { padding: 4px 0 8px; }
@@ -138,7 +141,7 @@ const planCSS = `
   color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap;
 }
 .opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
-.cta-row { display: flex; justify-content: center; margin-top: 20px; }
+.cta-row { display: flex; justify-content: center; margin-top: 24px; }
 .cta-row .btn { width: 220px; max-width: 100%; }
 /* 内容库入口条（固定首页底部） */
 .lib-entry {
@@ -163,7 +166,7 @@ const planCSS = `
 }
 .head-meta {
   flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-  padding: 2px 16px 8px; font-size: 11px; font-weight: 600; color: var(--muted);
+  padding: 2px 16px 8px; font-size: var(--fs-aux); font-weight: 400; color: var(--muted);
 }
 .head-meta .dirty { color: var(--primary); }
 .sub-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 12px; }
@@ -219,17 +222,18 @@ const planCSS = `
 }
 .item-add {
   display: flex; align-items: center; justify-content: center; gap: 4px;
-  width: 100%; height: 44px; margin-top: 4px; border-radius: 10px;
+  width: 100%; height: var(--ctl-h-sub); margin-top: 4px; border-radius: var(--r-list);
   border: 1px dashed var(--line-strong); background: transparent;
-  color: var(--primary); font-size: 14px; font-weight: 600;
+  /* U3：虚线新增钮不再用主色字，避免与选中态争主色 */
+  color: var(--muted); font-size: var(--fs-sub); font-weight: 600;
 }
 
 /* 底栏 */
 .addmod-bar {
   flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px;
-  height: 44px; margin: 8px 16px 8px; border-radius: 14px;
+  height: var(--ctl-h-sub); margin: 8px 16px; border-radius: var(--r-list);
   border: 1px dashed var(--line-strong); background: transparent;
-  color: var(--primary); font-size: 14px; font-weight: 700;
+  color: var(--muted); font-size: var(--fs-sub); font-weight: 700;
 }
 /* 底部动作区：不加分隔细线（滚动内容与按钮同底色，靠留白分开） */
 .bottom {
@@ -244,61 +248,13 @@ const planCSS = `
 .bottom.single { justify-content: center; }
 .bottom .solo { flex: 0 0 auto; width: 240px; max-width: 100%; }
 
-/* 按钮变体（基类 .btn 已在 base-sheet 提供 44 / 圆角 14 / 14-700） */
-.btn.primary {
-  height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
-  background: var(--primary); color: var(--on-primary);
-  font-size: 16px; font-weight: 700;
-  box-shadow: 0 6px 16px rgba(var(--primary-rgb), .18);
-}
-.btn.ghost {
-  height: 46px; min-height: 46px; padding: 0 20px; border-radius: 16px;
-  border: 1px solid var(--line-strong); background: var(--surface-raised);
-  color: var(--txt); font-size: 16px; font-weight: 700;
-}
-/* 行内「开始」：绿字透底（尺寸与记录页「删除」同一档 12/700），深浅同规 */
-.btn.act {
-  position: relative;
-  height: 36px; min-height: 36px; min-width: 56px; padding: 0 12px; border-radius: 10px;
-  border: 0; background: transparent; color: var(--success);
-  font-size: 12px; font-weight: 700;
-}
-.btn.act::after { content: ""; position: absolute; inset: -4px 0; border-radius: inherit; }
-/* 行动作键（创建 / 开始 / 继续 / 详情开始）：绿字透底，深浅同规 */
-.btn.play, .btn.go {
-  height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
-  background: transparent; color: var(--success); font-size: 16px; font-weight: 700;
-}
-/* 停止语义实心钮（随手练「暂停」）：配色同 gp-lite 停止键 */
-.btn.stop {
-  height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
-  background: var(--danger); color: var(--on-danger);
-  font-size: 16px; font-weight: 700;
-}
-.btn.text {
-  height: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
-  background: transparent; color: var(--muted); font-size: 14px; font-weight: 600;
-}
-/* 文字变体必须显式清底：.btn.danger 与本组同为 0-2-0 特异性，靠后的实心变体会把透底吃掉 */
-/* 行内「删除」：与记录页条目 .btn-del 同规格（12/700 + danger-text + 透底 + min 44） */
-.btn.text.danger { color: var(--danger-text); background: transparent; border: 0; font-size: 12px; font-weight: 700; min-width: 44px; padding: 0 4px; }
-/* 弹窗底部与「保存」并排时，删除的字号跟保存对齐（16/700），只保留行内小号红字 */
-.dlg-row .btn.text.danger { font-size: 16px; }
-/* 透底常规钮（弹窗 / 编辑页「保存」）：只去掉底色，字色仍是正文色 */
-.btn.text.big {
-  height: 46px; min-height: 46px; padding: 0 20px; border-radius: 16px;
-  border: 0; background: transparent; color: var(--txt); font-size: 16px; font-weight: 700;
-}
-.btn.text.accent { color: var(--primary); font-weight: 700; background: transparent; border: 0; }
-.btn.dashed {
-  height: 44px; min-height: 44px; padding: 0 16px; border-radius: 14px;
-  border: 1px dashed var(--line-strong); background: transparent;
-  color: var(--primary); font-size: 14px; font-weight: 700;
-}
-.btn.danger {
-  height: 44px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 14px;
-  background: var(--danger); color: var(--on-danger); font-size: 14px; font-weight: 700;
-}
+/* 按钮：尺寸 / 圆角 / 字号全部由 base-sheet 角色层给（.btn-main / .btn-sub / .btn-row），
+   颜色由 .tone-* 给。本组件不再声明 height / border-radius / font-size（§2.9 归属 ②）。
+   这里只保留本板块特有的宽度分配与投影。 */
+/* 主按钮暖色投影：§2.5 唯一例外，只给实心主色钮 */
+.btn-main.tone-solid { box-shadow: 0 6px 16px rgba(var(--primary-rgb), .18); }
+/* 密集行内动作的视觉宽不撑满，热区由 .btn-row::after 外扩补 44 */
+.btn-row.row-act { min-width: 56px; }
 
 /* 输入框：容器选择器提高特异性，压过 base-sheet 的 input[type] 基线 */
 .fld .txt-in, .sub-top .txt-in, .sub-top .name-in {
@@ -329,7 +285,7 @@ const planCSS = `
 .run-mod { font-size: 11px; font-weight: 600; color: var(--primary); }
 .run-name { font-size: 20px; font-weight: 700; line-height: 1.3; max-width: 100%; }
 .run-meta { font-size: 11px; font-weight: 600; color: var(--muted); }
-.run-req { font-size: 11px; font-weight: 600; color: var(--muted); line-height: 1.6; max-width: 320px; }
+.run-req { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); line-height: 1.6; max-width: 320px; }
 
 /* ============================================================
    内容库抽屉（底部弹层 90% / 最大 400 / 顶部圆角 18）
@@ -348,7 +304,7 @@ const planCSS = `
 .sheet-grab { flex: 0 0 auto; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 999px; background: var(--line-strong); }
 .sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 12px 8px 4px; }
 .sheet-title { flex: 1 1 auto; min-width: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.s-tag { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--muted); }
+.s-tag { flex: 0 0 auto; font-size: var(--fs-aux); font-weight: 400; color: var(--muted); }
 .type-chips { flex: 0 0 auto; display: flex; gap: 8px; padding: 0 16px 8px; }
 
 /* 类型标签：方块 32 / 圆角 8 / 11px；仅选中显实心类型色（禁止半透明叠色） */
@@ -366,20 +322,22 @@ const planCSS = `
 .chip.on.t-theory { background: var(--t-theory); color: var(--t-theory-on); }
 
 .lib-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 8px; }
+/* 内容库行：并入 48 裸行 + 细分隔线，与模块内条目同一形态（拍板 D③） */
 .lib-row {
-  display: flex; align-items: center; gap: 8px; min-height: 52px;
-  margin-bottom: 8px; padding: 8px 8px 8px 12px;
-  border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised);
+  display: flex; align-items: center; gap: 8px; min-height: 48px; height: 48px;
+  padding: 0 8px; border-bottom: 1px solid var(--line);
+  background: transparent; border-radius: 0;
 }
+.lib-row:last-child { border-bottom: 0; }
 .lib-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lib-name {
   font-size: 14px; font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .lib-meta { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.lib-act { flex: 0 0 auto; min-width: 44px; text-align: right; font-size: 14px; font-weight: 700; color: var(--primary); }
-.lib-act.joined { color: var(--success); }
-.lib-act.edit { color: var(--muted); font-weight: 600; }
+/* 行尾动作：U3 由主色字降为 muted 字，主色不再出现在行尾文本动作上 */
+.lib-act { flex: 0 0 auto; min-width: 44px; text-align: right; font-size: var(--fs-sub); font-weight: 600; color: var(--muted); }
+.lib-act.joined { color: var(--success); font-weight: 700; }
 .sheet-foot { flex: 0 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--bg0); }
 .sheet-foot .btn { width: 100%; }
 
@@ -397,7 +355,7 @@ const planCSS = `
 /* 带返回箭头的一行头：‹ 等价于取消，标题占满剩余宽度 */
 .dlg-head.bar { display: flex; align-items: center; gap: 2px; padding: 8px 16px 0 4px; }
 .dlg-title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dlg-sub { flex: 0 0 auto; padding: 6px 20px 0; font-size: 11px; font-weight: 600; color: var(--muted); }
+.dlg-sub { flex: 0 0 auto; padding: 6px 20px 0; font-size: var(--fs-aux); font-weight: 400; color: var(--muted); }
 .dlg-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 12px 20px 0; }
 .dlg-acts { flex: 0 0 auto; display: flex; flex-direction: column; gap: 12px; padding: 16px 20px 20px; }
 .dlg-row { display: flex; gap: 12px; justify-content: center; }
@@ -406,8 +364,6 @@ const planCSS = `
 .dlg-acts > .btn { width: 200px; max-width: 100%; margin-left: auto; margin-right: auto; }
 .dlg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .dlg-grid .btn { width: 100%; }
-.dlg-acts .btn { height: 44px; min-height: 44px; font-size: 14px; border-radius: 14px; }
-.dlg-acts .btn.primary, .dlg-acts .btn.ghost { height: 44px; min-height: 44px; border-radius: 14px; font-size: 14px; }
 
 /* 性质行：「性质」与两个互斥勾选同排，勾选样式对齐节拍器「启用 Swing」的原生 checkbox */
 .prop-row { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 8px; }
@@ -593,8 +549,8 @@ class GuitarPlan extends HTMLElement {
         <div class="row-meta">${metaOf(p)}</div>
       </div>
       <div class="row-acts">
-        <button class="btn text danger" type="button" data-act="del-plan" data-id="${p.id}">删除</button>
-        <button class="btn act" type="button" data-act="run-row" data-id="${p.id}">开始</button>
+        <button class="btn btn-row row-act tone-quiet-danger" type="button" data-act="del-plan" data-id="${p.id}">删除</button>
+        <button class="btn btn-row row-act tone-go" type="button" data-act="run-row" data-id="${p.id}">开始</button>
       </div>
     </div>`).join('');
   }
@@ -610,8 +566,8 @@ class GuitarPlan extends HTMLElement {
         </div>
         <div class="row-acts">
           ${joined
-    ? '<button class="btn text" type="button" data-act="tpl-joined"><span class="joined">已加入</span></button>'
-    : `<button class="btn text accent" type="button" data-act="join-tpl" data-id="${t.id}">加入我的计划</button>`}
+    ? '<button class="btn btn-row tone-quiet" type="button" data-act="tpl-joined"><span class="joined">已加入</span></button>'
+    : `<button class="btn btn-row tone-quiet" type="button" data-act="join-tpl" data-id="${t.id}">加入我的计划</button>`}
         </div>
       </div>`;
     }).join('');
@@ -630,7 +586,7 @@ class GuitarPlan extends HTMLElement {
         <span class="fld-label">起步方式</span>
         <div class="start-opt">${opt('blank', '全新')}${opt('def', '5 个空模块')}</div>
       </div>
-      <div class="cta-row"><button class="btn go" type="button" data-act="create-plan">创建</button></div>
+      <div class="cta-row"><button class="btn btn-main tone-go" type="button" data-act="create-plan">创建</button></div>
     </div>`;
   }
 
@@ -651,11 +607,11 @@ class GuitarPlan extends HTMLElement {
     const footer = editable
       ? `<button class="addmod-bar" type="button" data-act="mod-add">＋ 添加模块</button>
          <div class="bottom">
-           <button class="btn text big" type="button" data-act="save">保存</button>
-           <button class="btn play" type="button" data-act="start">开始</button>
+           <button class="btn btn-main tone-quiet" type="button" data-act="save">保存</button>
+           <button class="btn btn-main tone-go" type="button" data-act="start">开始</button>
          </div>`
       : `<div class="bottom single">
-           <button class="btn play solo" type="button" data-act="start">开始</button>
+           <button class="btn btn-main tone-go solo" type="button" data-act="start">开始</button>
          </div>`;
     return `<div class="sub">
       <div class="sub-top">
@@ -703,8 +659,8 @@ class GuitarPlan extends HTMLElement {
     const q = this.state.quick;
     const sec = this.quickSeconds();
     const toggle = q.running
-      ? `<button class="btn stop" type="button" data-act="quick-pause">${icon('pause', 18)}暂停</button>`
-      : `<button class="btn play" type="button" data-act="quick-run">${icon('play', 18)}${sec > 0 ? '继续' : '开始'}</button>`;
+      ? `<button class="btn btn-main tone-danger" type="button" data-act="quick-pause">${icon('pause', 18)}暂停</button>`
+      : `<button class="btn btn-main tone-go" type="button" data-act="quick-run">${icon('play', 18)}${sec > 0 ? '继续' : '开始'}</button>`;
     return `<div class="sub">
       <div class="sub-top">
         <button class="icon-btn" type="button" data-act="quick-back">${icon('chevronLeft', 20)}</button>
@@ -716,7 +672,7 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="bottom tight">
         ${toggle}
-        <button class="btn ghost" type="button" data-act="quick-finish">结束</button>
+        <button class="btn btn-main tone-ghost" type="button" data-act="quick-finish">结束</button>
       </div>
     </div>`;
   }
@@ -743,7 +699,7 @@ class GuitarPlan extends HTMLElement {
           <div class="run-clock" data-clock>${fmtClock(Math.round(this.runTotalSec()))}</div>
         </div>
         <div class="bottom">
-          <button class="btn primary" type="button" data-act="run-back">回到计划</button>
+          <button class="btn btn-main tone-solid" type="button" data-act="run-back">回到计划</button>
         </div>
       </div>`;
     }
@@ -762,8 +718,8 @@ class GuitarPlan extends HTMLElement {
         <div class="run-clock" data-clock>${fmtClock(elapsedSec(run.itemStartedAt))}</div>
       </div>
       <div class="bottom">
-        <button class="btn ghost" type="button" data-act="run-skip">跳过</button>
-        <button class="btn primary" type="button" data-act="run-done">完成</button>
+        <button class="btn btn-main tone-ghost" type="button" data-act="run-skip">跳过</button>
+        <button class="btn btn-main tone-solid" type="button" data-act="run-done">完成</button>
       </div>
     </div>`;
   }
@@ -810,7 +766,7 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="type-chips">${chips}</div>
       <div class="lib-scroll">${rows || '<div class="empty">这个类型下还没有条目</div>'}</div>
-      <div class="sheet-foot"><button class="btn dashed" type="button" data-act="lib-new">＋ 新增内容</button></div>
+      <div class="sheet-foot"><button class="btn btn-sub tone-dashed" type="button" data-act="lib-new">＋ 新增内容</button></div>
     </div>`;
   }
 
@@ -833,10 +789,10 @@ class GuitarPlan extends HTMLElement {
         <div class="dlg-head">计划还没保存</div>
         <div class="dlg-sub">「${esc(d.name)}」的改动会丢掉。</div>
         <div class="dlg-acts">
-          <button class="btn primary" type="button" data-act="dlg-save-back">保存并返回</button>
+          <button class="btn btn-main tone-solid" type="button" data-act="dlg-save-back">保存并返回</button>
           <div class="dlg-row">
-            <button class="btn ghost" type="button" data-act="dlg-drop-back">直接退出</button>
-            <button class="btn ghost" type="button" data-act="dlg-cancel">取消</button>
+            <button class="btn btn-main tone-ghost" type="button" data-act="dlg-drop-back">直接退出</button>
+            <button class="btn btn-main tone-ghost" type="button" data-act="dlg-cancel">取消</button>
           </div>
         </div>
       </div>`;
@@ -848,8 +804,8 @@ class GuitarPlan extends HTMLElement {
         <div class="dlg-sub">「${esc(d.name)}」及其条目会一起删除。</div>
         <div class="dlg-acts">
           <div class="dlg-row">
-            <button class="btn ghost" type="button" data-act="dlg-cancel">取消</button>
-            <button class="btn danger" type="button" data-act="dlg-del">删除</button>
+            <button class="btn btn-main tone-ghost" type="button" data-act="dlg-cancel">取消</button>
+            <button class="btn btn-main tone-danger" type="button" data-act="dlg-del">删除</button>
           </div>
         </div>
       </div>`;
@@ -861,8 +817,8 @@ class GuitarPlan extends HTMLElement {
         <div class="dlg-sub">已完成的 ${this.state.run ? this.state.run.done.length : 0} 条会照常记入练琴记录。</div>
         <div class="dlg-acts">
           <div class="dlg-row">
-            <button class="btn ghost" type="button" data-act="dlg-cancel">继续练</button>
-            <button class="btn danger" type="button" data-act="dlg-run-end">结束</button>
+            <button class="btn btn-main tone-ghost" type="button" data-act="dlg-cancel">继续练</button>
+            <button class="btn btn-main tone-danger" type="button" data-act="dlg-run-end">结束</button>
           </div>
         </div>
       </div>`;
@@ -931,8 +887,8 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="dlg-acts">
         <div class="dlg-row">
-          ${isEdit ? '<button class="btn text danger" type="button" data-act="dlg-item-del">删除</button>' : ''}
-          <button class="btn text big" type="button" data-act="dlg-ok">保存</button>
+          ${isEdit ? '<button class="btn btn-main tone-quiet-danger" type="button" data-act="dlg-item-del">删除</button>' : ''}
+          <button class="btn btn-main tone-quiet" type="button" data-act="dlg-ok">保存</button>
         </div>
       </div>
     </div>`;
@@ -955,10 +911,10 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="dlg-acts">
         <div class="dlg-grid">
-          <button class="btn ghost" type="button" data-act="mod-up"${d.index === 0 ? ' disabled' : ''}>上移</button>
-          <button class="btn ghost" type="button" data-act="mod-down"${d.index === plan.modules.length - 1 ? ' disabled' : ''}>下移</button>
-          <button class="btn ghost" type="button" data-act="mod-del">删除模块</button>
-          <button class="btn primary" type="button" data-act="mod-done">完成</button>
+          <button class="btn btn-sub tone-ghost" type="button" data-act="mod-up"${d.index === 0 ? ' disabled' : ''}>上移</button>
+          <button class="btn btn-sub tone-ghost" type="button" data-act="mod-down"${d.index === plan.modules.length - 1 ? ' disabled' : ''}>下移</button>
+          <button class="btn btn-sub tone-ghost" type="button" data-act="mod-del">删除模块</button>
+          <button class="btn btn-sub tone-solid" type="button" data-act="mod-done">完成</button>
         </div>
       </div>
     </div>`;
