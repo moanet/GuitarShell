@@ -217,7 +217,7 @@ async function planSection(theme) {
   const base = await evalJs(`(()=>{const sr=${PLAN_SR};const e=sr.querySelector('.lib-entry');return {segs:[...sr.querySelectorAll('.seg-btn')].map(b=>b.textContent.trim()),empty:!!sr.querySelector('.empty'),libH:e?e.getBoundingClientRect().height:0};})()`);
   ok(base.segs.length === 3 && base.segs.join('/') === '我的计划/预设计划/新建', `三段切换=${base.segs.join(' / ')}`);
   ok(base.empty, '我的计划默认为空（一行提示）');
-  ok(Math.round(base.libH) === 44, `首页内容库入口条高=${Math.round(base.libH)}（期望 44）`);
+  ok(Math.round(base.libH) === 48, `首页内容库入口为列表尾行、高=${Math.round(base.libH)}（期望 48，与随手练同级）`);
   const segOn = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.seg-btn.on');const off=[...sr.querySelectorAll('.seg-btn')].find(b=>!b.classList.contains('on'));if(!on||!off)return {missing:true};return {onBg:getComputedStyle(on).backgroundColor,offBg:getComputedStyle(off).backgroundColor};})()`);
   ok(!segOn.missing && segOn.onBg !== segOn.offBg && segOn.onBg !== 'rgba(0, 0, 0, 0)', `三段选中为实心填充（${segOn.onBg} vs 未选 ${segOn.offBg}）`);
 
@@ -351,6 +351,7 @@ async function planSection(theme) {
   await planAct(`sr.querySelector('[data-act="quick-back"]').click()`);
 
   // 内容库抽屉：五类型方块标签，仅选中显实心
+  await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
   await planAct(`sr.querySelector('.lib-entry').click()`);
   const lib0 = await evalJs(`(()=>{const sr=${PLAN_SR};const chips=[...sr.querySelectorAll('.type-chips .chip')];if(!chips.length)return {missing:true};const c=chips[0];const st=getComputedStyle(c);const sheet=sr.querySelector('.sheet');return {n:chips.length,h:Math.round(c.getBoundingClientRect().height),radius:Math.round(parseFloat(st.borderRadius)),rows:sr.querySelectorAll('.lib-row').length,foot:!!sr.querySelector('.sheet-foot'),offBg:st.backgroundColor,bottom:sheet?Math.round(sheet.getBoundingClientRect().bottom):0,vh:innerHeight};})()`);
   ok(!lib0.missing && lib0.n === 5 && lib0.h === 32 && lib0.radius === 8, `类型标签 ${lib0.n} 个、${lib0.h} 高、圆角 ${lib0.radius}（期望 5/32/8）`);

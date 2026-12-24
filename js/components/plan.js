@@ -143,16 +143,16 @@ const planCSS = `
 .opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .cta-row { display: flex; justify-content: center; margin-top: 24px; }
 .cta-row .btn { width: 220px; max-width: 100%; }
-/* 内容库入口条（固定首页底部） */
+/* 内容库入口：列表尾行，与「随手练」「三段」同级（撑满 / 48 高 / 圆角 16 / raised 面） */
 .lib-entry {
-  flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
-  height: 44px; margin: 0 32px calc(12px + env(safe-area-inset-bottom, 0px));
-  padding: 0 12px; border-radius: 14px;
-  border: 1px solid var(--line); background: var(--surface); color: var(--txt);
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 48px; margin-top: 16px; padding: 6px 16px;
+  border-radius: var(--r-card); border: 1px solid var(--line);
+  background: var(--surface-raised); color: var(--txt); text-align: left;
 }
-.li-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-width: 0; }
-.li-name { font-size: 14px; font-weight: 600; flex: 0 0 auto; }
-.li-count { font-size: 11px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.li-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.li-name { font-size: var(--fs-sub); font-weight: 700; flex: 0 0 auto; }
+.li-count { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ============================================================
    子页（编辑 / 只读详情 / 随手练 / 执行台共用）
@@ -523,14 +523,17 @@ class GuitarPlan extends HTMLElement {
         ${seg}
         <div class="panel">${panel}</div>
       </div>
-      <button class="lib-entry" type="button" data-act="lib-open">
-        <span class="li-main">
-          <span class="li-name">内容库</span>
-          <span class="li-count">${st.lib.length} 条练习条目 · 查看 / 编辑</span>
-        </span>
-        ${icon('chevronRight', 18)}
-      </button>
     </div>`;
+  }
+
+  libEntryHTML() {
+    return `<button class="lib-entry" type="button" data-act="lib-open">
+      <span class="li-main">
+        <span class="li-name">内容库</span>
+        <span class="li-count">${this.state.lib.length} 条练习条目 · 查看 / 编辑</span>
+      </span>
+      ${icon('chevronRight', 18)}
+    </button>`;
   }
 
   segBtn(key, label) {
@@ -540,19 +543,19 @@ class GuitarPlan extends HTMLElement {
 
   minePanel() {
     const plans = this.state.plans;
-    if (!plans.length) {
-      return '<div class="empty">还没有计划 · 去「新建」建一份，或从「预设计划」挑一套</div>';
-    }
-    return plans.map((p) => `<div class="row-card" data-act="open-plan" data-id="${p.id}">
-      <div class="row-main">
-        <div class="row-name"><span class="nm">${esc(p.name)}</span>${p.current ? '<span class="cur-pill">当前</span>' : ''}</div>
-        <div class="row-meta">${metaOf(p)}</div>
-      </div>
-      <div class="row-acts">
-        <button class="btn btn-row row-act tone-quiet-danger" type="button" data-act="del-plan" data-id="${p.id}">删除</button>
-        <button class="btn btn-row row-act tone-go" type="button" data-act="run-row" data-id="${p.id}">开始</button>
-      </div>
-    </div>`).join('');
+    const body = plans.length
+      ? plans.map((p) => `<div class="row-card" data-act="open-plan" data-id="${p.id}">
+        <div class="row-main">
+          <div class="row-name"><span class="nm">${esc(p.name)}</span>${p.current ? '<span class="cur-pill">当前</span>' : ''}</div>
+          <div class="row-meta">${metaOf(p)}</div>
+        </div>
+        <div class="row-acts">
+          <button class="btn btn-row row-act tone-quiet-danger" type="button" data-act="del-plan" data-id="${p.id}">删除</button>
+          <button class="btn btn-row row-act tone-go" type="button" data-act="run-row" data-id="${p.id}">开始</button>
+        </div>
+      </div>`).join('')
+      : '<div class="empty">还没有计划 · 去「新建」建一份，或从「预设计划」挑一套</div>';
+    return `${body}${this.libEntryHTML()}`;
   }
 
   tplPanel() {
