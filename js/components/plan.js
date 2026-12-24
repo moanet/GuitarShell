@@ -66,7 +66,7 @@ const planCSS = `
 .quick-card {
   display: flex; align-items: center; gap: 12px; width: 100%;
   min-height: 48px; padding: 6px 16px; border-radius: 16px;
-  border: 1px solid var(--line); background: var(--surface-raised);
+  border: 1px solid var(--line); background: var(--bg1);
   color: var(--txt); text-align: left;
 }
 .q-ico {
@@ -101,7 +101,7 @@ const planCSS = `
 .row-card {
   display: flex; align-items: center; gap: 12px; min-height: 64px;
   margin: 0 16px 12px; padding: 12px 8px 12px 16px;
-  border-radius: 14px; border: 1px solid var(--line); background: var(--surface-raised);
+  border-radius: 14px; border: 1px solid var(--line); background: var(--bg1);
 }
 .row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .row-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -137,7 +137,7 @@ const planCSS = `
 .start-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 296px; margin: 0 auto; }
 .opt-btn {
   flex: 1 1 0; min-width: 0; height: 44px; padding: 0 8px; border-radius: 10px;
-  border: 1px solid var(--line-strong); background: var(--surface-raised);
+  border: 1px solid var(--line-strong); background: var(--bg1);
   color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap;
 }
 .opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
@@ -148,7 +148,7 @@ const planCSS = `
   display: flex; align-items: center; gap: 12px; width: 100%;
   min-height: 48px; margin-top: 16px; padding: 6px 16px;
   border-radius: var(--r-card); border: 1px solid var(--line);
-  background: var(--surface-raised); color: var(--txt); text-align: left;
+  background: var(--bg1); color: var(--txt); text-align: left;
 }
 .li-main { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; }
 .li-name { font-size: var(--fs-sub); font-weight: 700; flex: 0 0 auto; }
@@ -174,7 +174,7 @@ const planCSS = `
 /* 模块卡：整块点击收拢成一行 */
 .mod-card {
   margin-bottom: 12px; border-radius: 16px; overflow: hidden;
-  border: 1px solid var(--line); background: var(--surface-raised);
+  border: 1px solid var(--line); background: var(--bg1);
 }
 .mod-head { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 6px 0 8px; }
 .mod-arrow {
@@ -259,7 +259,7 @@ const planCSS = `
 /* 输入框：容器选择器提高特异性，压过 base-sheet 的 input[type] 基线 */
 .fld .txt-in, .sub-top .txt-in, .sub-top .name-in {
   height: 44px; min-height: 44px; padding: 0 12px; border-radius: 10px;
-  border: 1px solid var(--line-strong); background: var(--surface-raised);
+  border: 1px solid var(--line-strong); background: var(--bg1);
   color: var(--txt); font-size: 14px; font-weight: 600; width: 100%;
 }
 .sub-top .name-in { font-size: 16px; font-weight: 700; flex: 1 1 auto; min-width: 0; }
@@ -310,7 +310,7 @@ const planCSS = `
 /* 类型标签：方块 32 / 圆角 8 / 11px；仅选中显实心类型色（禁止半透明叠色） */
 .chip {
   position: relative; flex: 1 1 0; min-width: 0; height: 32px; padding: 0 12px;
-  border-radius: 8px; border: 1px solid var(--line-strong); background: var(--surface-raised);
+  border-radius: 8px; border: 1px solid var(--line-strong); background: var(--bg1);
   color: var(--muted); font-size: 11px; font-weight: 600; white-space: nowrap;
 }
 .chip::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }

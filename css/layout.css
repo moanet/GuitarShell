@@ -34,7 +34,9 @@
   --bg1: #1E1B18;
   --bg2: #191613;
   --surface-deep: #221E1A;
-  --surface-raised: #2E2922;
+  /* 2026-12-24 收敛：抬升面 #2E2922 比 bg1 亮 16 且偏褐（R-B 差 12），大面积填充时显脏；
+     收到 #262220（差 9、R-B 差 6），靠 1px 边框与投影表达抬升，不靠色差。 */
+  --surface-raised: #262220;
   --surface-sunken: #24201B;
   --surface-hover: #342E26;
   --surface-active: #3E372D;

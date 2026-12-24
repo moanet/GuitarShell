@@ -20,13 +20,15 @@ const APP_VERSION = '0.3.14';
 // r12：T1 mini 拍号移入展开区、T2 GP-lite 返回首帧底色（index.html 内联主题解析补 auto 口径）、
 //      T3 书架列表/小图标布局（sheet-reader.js）、T4 GP-lite 跟随系统外观；本批资源变更漏升后缀，
 //      补升一档强制重建缓存，避免覆盖安装时 cache-first 命中旧 SW 缓存。
+// r16：0.4.0 s2 U7「脏面」收敛——深色 --surface-raised 收到 #262220，plan.js 页面内卡/输入/标签
+//      统一改 bg1 填充 + 边框表达层次，升一档刷新 r15 缓存；发版随版本自然重建。
 // r15：0.4.0 s2 U2 跟进——内容库入口由固定底条改为「我的计划」列表尾行（plan.js），
 //      升一档刷新 r14 缓存；发版随版本自然重建。
 // r14：0.4.0 s2 U1 控件档位 token（layout.css）与 base-sheet 按钮角色层新增，
 //      资源内容变更，升一档刷新 r13 缓存；发版随版本自然重建。
 // r13：0.4.0 M1 练习计划接入（底栏第 5 个 Tab + plan.js 与 services/plan/*、layout.css 新增类型色 token），
 //      升一档刷新 r12 缓存；发版随版本自然重建。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r15';
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r16';
 
 const ASSETS_TO_CACHE = [
   './',
