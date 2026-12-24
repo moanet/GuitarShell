@@ -128,7 +128,7 @@ const readerCSS = `
     text-align: left;
   }
   .reader-more {
-    position: absolute; top: calc(44px + 6px); right: 8px; z-index: 30;
+    position: absolute; top: calc(44px + 6px); right: 12px; z-index: 30;
     width: min(220px, calc(100vw - 24px)); padding: 6px; box-sizing: border-box;
     display: flex; flex-direction: column; gap: 2px;
     border: 1px solid var(--line); border-radius: 14px;

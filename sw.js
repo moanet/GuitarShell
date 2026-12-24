@@ -46,8 +46,8 @@ const APP_VERSION = '0.4.0';
 // r25：U14——三段未选中字色提到正文色（与随手练、内容库同色），选中只靠金底区分。
 // r26：U15/U16——浮层边框提到强线档（去掉弱线例外）；类型五色换色（曲目玫）。
 // r27：U17/U18——机能改黄（与技巧蓝拉开色相）；全局设置外观下拉去框去填充、选中只留勾。
-// 0.4.0 正式版：CACHE_NAME 前缀随 APP_VERSION 升到 0.4.0，r27 档位保留（缓存键含版本号，无需重置 r 序号）。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r27';
+// 0.4.0 正式版：CACHE_NAME 前缀随 APP_VERSION 升到 0.4.0；同版本内的代码改动递增 r 序号以换缓存键。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r28';
 
 const ASSETS_TO_CACHE = [
   './',

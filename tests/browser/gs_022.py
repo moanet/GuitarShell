@@ -614,7 +614,7 @@ def main():
         assert 2 <= out["readerShell"]["titleGap"] <= 8, out
         assert out["readerShell"]["fullscreenBtn"] is False, out
         assert out["readerShell"]["moreTop"] == "50px", out
-        assert out["readerShell"]["moreRight"] == "8px", out
+        assert out["readerShell"]["moreRight"] == "12px", out
         assert out["textScroll"]["top"] > 0, out
         assert out["textScroll"]["changed"] is True, out
         assert out["textRestore"]["bannerShown"] is True, out
@@ -630,8 +630,8 @@ def main():
         assert out["longShell"]["titleOverflow"] is True, out
         assert out["longShell"]["titleLength"] > 100, out
         assert out["longShell"]["toolbarHeight"] == 44, out
-        assert out["longShell"]["backRight"] == 48, out
-        assert out["longShell"]["moreRight"] == 8, out
+        assert out["longShell"]["backRight"] == 52, out
+        assert out["longShell"]["moreRight"] == 12, out
         assert out["longShell"]["returned"] is True, out
         assert out["zen"]["locked"] is True and out["zen"]["mask"] is True, out
         assert out["zen"]["zenActive"] is True, out
@@ -679,8 +679,11 @@ def main():
         assert out["keyboard"]["lockedEscUnlocked"] is True, out
         assert out["keyboard"]["longLUnlocked"] is True, out
         assert out["keyboard"]["unlocked"] is True, out
-        assert out["registry"]["dbVersion"]["version"] == 4, out
+        # DB v6：0.4.0 练习计划加入 plans / planLib
+        assert out["registry"]["dbVersion"]["version"] == 6, out
         assert "assets" in out["registry"]["dbVersion"]["stores"], out
+        assert "plans" in out["registry"]["dbVersion"]["stores"], out
+        assert "planLib" in out["registry"]["dbVersion"]["stores"], out
         assert out["shelfFinalOverflow"] is False, out
 
         shot = tempfile.NamedTemporaryFile(prefix=f"gs_022_{WIDTH}_", suffix=".png", delete=False)
@@ -703,3 +706,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
