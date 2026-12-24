@@ -134,10 +134,10 @@ TEST = r"""
     ], '外壳检查.txt', { type: 'text/plain' });
     $('inputSingleFile').onchange({ target: { id: 'inputSingleFile', files: [txt], value: '' } });
     for (let i = 0; i < 80; i++) {
-      if (Array.from(r.querySelectorAll('.score-name')).some((el) => el.textContent === '外壳检查.txt')) break;
+      if (Array.from(r.querySelectorAll('.score-name')).some((el) => el.textContent === '外壳检查')) break;
       await sleep(100);
     }
-    const card = Array.from(r.querySelectorAll('.score-card')).find((el) => el.querySelector('.score-name')?.textContent === '外壳检查.txt');
+    const card = Array.from(r.querySelectorAll('.score-card')).find((el) => el.querySelector('.score-name')?.textContent === '外壳检查');
     card.click();
     for (let i = 0; i < 80; i++) {
       if ($('contentContainer').querySelector('.text-sheet')) break;

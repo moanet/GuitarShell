@@ -460,7 +460,7 @@ def main():
     await sleep(100);
   }
   const cards = Array.from(sr.querySelectorAll('.score-card'));
-  const newCard = cards.find((c) => c.querySelector('.score-name').textContent === '三页测试 · P2-3.pdf');
+  const newCard = cards.find((c) => c.querySelector('.score-name').textContent === '三页测试 · P2-3');
   newCard.click();
   for (let i = 0; i < 60; i++) {
     if (r.pdfDoc && r.pdfDoc.numPages === 2) break;
@@ -523,7 +523,7 @@ def main():
   });
   await r.loadShelf(); await sleep(100);
   const imgCard = Array.from(sr.querySelectorAll('.score-card'))
-    .find((c) => c.querySelector('.score-name').textContent === '图片测试.png');
+    .find((c) => c.querySelector('.score-name').textContent === '图片测试');
   imgCard.click(); await sleep(250);
   out.image = {
     splitDisplay: getComputedStyle(sr.querySelector('#btnSplit')).display,

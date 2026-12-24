@@ -148,7 +148,8 @@ TEST = r"""
     tag: card.querySelector('.tag-badge')?.textContent || ''
   }));
   out.hasCovers = await waitFor(() => {
-    const names = ['示例-两页和弦图.pdf', '示例-单页和弦图.png'];
+    // 卡片显示名已去扩展名（scoreTitleOf）
+    const names = ['示例-两页和弦图', '示例-单页和弦图'];
     return names.every((name) => {
       const card = cards.find((item) => item.querySelector('.score-name')?.textContent === name);
       const img = card?.querySelector('.score-cover.has-cover img');
@@ -169,7 +170,7 @@ TEST = r"""
     await sleep(250);
   };
 
-  await openCard('示例-单页和弦图.png');
+  await openCard('示例-单页和弦图');
   await waitFor(() => reader.currentFormat === 'image' && reader.totalPages === 1, 15000);
   await sleep(400);
   out.pngReader = {
@@ -184,7 +185,7 @@ TEST = r"""
   };
   await closeReader();
 
-  await openCard('示例-两页和弦图.pdf');
+  await openCard('示例-两页和弦图');
   await waitFor(() => reader.currentFormat === 'pdf' && reader.totalPages === 2, 20000);
   await sleep(400);
   out.pdfReader = {
@@ -202,7 +203,7 @@ TEST = r"""
   // L2534-2569）；旧 .card-source-btn 已在 f623215 / 908bf59 重构中移除、不再经 openScore，
   // 故这里不实际点击（会销毁本页上下文、阻断数据层），只验证卡片 meta 与可播放识别。
   const gtmCard = Array.from(reader.shadowRoot.querySelectorAll('.score-card'))
-    .find((item) => item.querySelector('.score-name')?.textContent === '示例-八小节弹唱骨架.gtm');
+    .find((item) => item.querySelector('.score-name')?.textContent === '示例-八小节弹唱骨架');
   const gtmPlayable = await import('/js/services/score/score-format.js')
     .then((m) => m.isGpLiteScore('示例-八小节弹唱骨架.gtm'))
     .catch(() => false);
@@ -387,3 +388,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

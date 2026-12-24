@@ -272,7 +272,7 @@ def main():
   out.shelfLongPress.inputSelectable = getComputedStyle($('searchInp')).userSelect !== 'none';
 
   const textCard = Array.from(reader.shadowRoot.querySelectorAll('.score-card'))
-    .find((card) => card.querySelector('.score-name')?.textContent === '小星星.txt');
+    .find((card) => card.querySelector('.score-name')?.textContent === '小星星');
   textCard.click();
   await waitFor(() => $('contentContainer').querySelector('.text-sheet'));
   await sleep(300);
@@ -351,9 +351,9 @@ def main():
   const pdfBlob = await pdfResp.blob();
   const pdf = new File([pdfBlob], '封面测试.pdf', { type: 'application/pdf' });
   $('inputSingleFile').onchange({ target: { id: 'inputSingleFile', files: [pdf], value: '' } });
-  await waitFor(() => Array.from(reader.shadowRoot.querySelectorAll('.score-name')).some((el) => el.textContent === '封面测试.pdf'));
+  await waitFor(() => Array.from(reader.shadowRoot.querySelectorAll('.score-name')).some((el) => el.textContent === '封面测试'));
   const pdfCard = Array.from(reader.shadowRoot.querySelectorAll('.score-card'))
-    .find((card) => card.querySelector('.score-name')?.textContent === '封面测试.pdf');
+    .find((card) => card.querySelector('.score-name')?.textContent === '封面测试');
   await waitFor(() => pdfCard.querySelector('.score-cover.has-cover img')?.naturalWidth > 0, 15000);
   const pdfScore = await db.dbService.getScore(Number(pdfCard.dataset.scoreId));
   const pdfAsset = pdfScore?.coverAssetId ? await db.dbService.getAsset(pdfScore.coverAssetId) : null;
@@ -568,10 +568,11 @@ def main():
 
         assert out["textImport"]["cards"], out
         names = {item["name"]: item["meta"] for item in out["textImport"]["cards"]}
-        assert names.get("小星星.txt") == "TXT", out
-        assert names.get("晨练.md") == "MD", out
-        assert names.get("弹唱.cho") == "CHO", out
-        assert names.get("无后缀六线谱.gtm") == "GT", out
+        # 卡片显示名已去扩展名（scoreTitleOf），按 stem 取值
+        assert names.get("小星星") == "TXT", out
+        assert names.get("晨练") == "MD", out
+        assert names.get("弹唱") == "CHO", out
+        assert names.get("无后缀六线谱") == "GT", out
         assert out["textImport"]["shelfOverflow"] is False, out
         assert out["textImport"]["octetAccept"] is True, out
         assert out["shelfDensity"]["cardHeight"] >= 140, out

@@ -44,6 +44,9 @@ HEIGHT = int(os.environ.get("GS_HEIGHT", "900"))
 
 GTM_NAME = "first-study.gtm"
 CHO_NAME = "chordpro-8bars.cho"
+# 书架卡片显示名已去扩展名（scoreTitleOf），按 stem 匹配；文件与草稿 name 仍用完整名
+GTM_STEM = "first-study"
+CHO_STEM = "chordpro-8bars"
 GTM_FIXTURE = ROOT / "gp-lite" / "songs" / GTM_NAME
 CHO_FIXTURE = ROOT / "gp-lite" / "samples" / CHO_NAME
 
@@ -181,18 +184,18 @@ CARD_INFO_JS = r"""
 })()
 """
 
-# 点击指定名称的书架卡片（合成 click 走 card.onclick 真实分发）
-def click_card_js(name):
+# 点击指定显示名（已去扩展名）的书架卡片（合成 click 走 card.onclick 真实分发）
+def click_card_js(stem):
     return r"""
 (() => {
   const reader = document.querySelector('guitar-sheet-reader');
   const card = Array.from(reader.shadowRoot.querySelectorAll('.score-card'))
-    .find((item) => (item.querySelector('.score-name')?.textContent || '').includes(%s));
+    .find((item) => (item.querySelector('.score-name')?.textContent || '') === %s);
   if (!card) return false;
   card.click();
   return true;
 })()
-""" % json.dumps(name)
+""" % json.dumps(stem)
 
 # 导航后 URL 探针（导航中返回 None）
 URL_PROBE_JS = r"""
@@ -368,12 +371,13 @@ def main():
         check("注入后书架恰有 2 张卡", seed.get("count") == 2, seed)
         check("GTM / CHO 记录 id 均已生成", bool(seed.get("gtmId")) and bool(seed.get("choId")), seed)
         check("fixture 文本非空", seed.get("gtmLen", 0) > 0 and seed.get("choLen", 0) > 0, seed)
-        check("两张卡名称正确", GTM_NAME in card_names and CHO_NAME in card_names, card_names)
-        check("GTM 卡 meta=GT", card_meta.get(GTM_NAME) == "GT", card_meta)
-        check("CHO 卡 meta=CHO", card_meta.get(CHO_NAME) == "CHO", card_meta)
+        check("两张卡名称正确（显示名去扩展名）", GTM_STEM in card_names and CHO_STEM in card_names, card_names)
+        check("卡片显示名不带扩展名", not any(n.endswith((".gtm", ".cho")) for n in card_names), card_names)
+        check("GTM 卡 meta=GT", card_meta.get(GTM_STEM) == "GT", card_meta)
+        check("CHO 卡 meta=CHO", card_meta.get(CHO_STEM) == "CHO", card_meta)
 
         # ---- 阶段一：点 GTM 卡 → draft 跳转 → tab 播放页 ----
-        clicked_gtm = cdp.ev(click_card_js(GTM_NAME))
+        clicked_gtm = cdp.ev(click_card_js(GTM_STEM))
         check("GTM 卡可点击", clicked_gtm is True, clicked_gtm)
 
         url_gtm = wait_until(
@@ -412,7 +416,7 @@ def main():
         check("返回书架后仍为 2 张卡（IndexedDB 持久化）", len(cards2) == 2,
               [c.get("name") for c in cards2])
 
-        clicked_cho = cdp.ev(click_card_js(CHO_NAME))
+        clicked_cho = cdp.ev(click_card_js(CHO_STEM))
         check("CHO 卡可点击", clicked_cho is True, clicked_cho)
 
         url_cho = wait_until(
@@ -462,3 +466,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

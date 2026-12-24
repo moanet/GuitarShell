@@ -134,14 +134,14 @@ TEST = r"""
     check('品牌名 18 / 图标 26（.brand-mark）', !!brand && !!brandMark && cs(brand).fontSize === '18px' && Math.abs(rect(brandMark).width - 26) <= 1, `${cs(brand)?.fontSize}/${rect(brandMark)?.width.toFixed(1)}`);
     const headerBox = rect(header);
     check('头部单行品牌栏（Tab 已移底）', !!headerBox && Math.abs(headerBox.height - 45) <= 3 && header.querySelectorAll('.tab-btn').length === 0, `headerH=${headerBox?.height.toFixed(1)} 头部内Tab=${header?.querySelectorAll('.tab-btn').length}`);
-    check('底栏 Tab 在头部下方', tabs.length === 4 && !!tabs[0] && !!headerBox && rect(tabs[0]).top > headerBox.bottom + 20, `tab0Top=${rect(tabs[0])?.top.toFixed(1)}/headerBottom=${headerBox?.bottom.toFixed(1)}`);
+    check('底栏 Tab 在头部下方', tabs.length === 5 && !!tabs[0] && !!headerBox && rect(tabs[0]).top > headerBox.bottom + 20, `tab0Top=${rect(tabs[0])?.top.toFixed(1)}/headerBottom=${headerBox?.bottom.toFixed(1)}`);
     check('版本胶囊视觉 23–25', !!version && rect(version).height >= 23 && rect(version).height <= 25 && cs(version).fontSize === '11px', `${rect(version)?.width.toFixed(1)}×${rect(version)?.height.toFixed(1)} / ${cs(version)?.fontSize}`);
     check('版本胶囊热区 44', !!version && cs(version, '::after').content !== 'none' && hit(version, 0, -8), `${cs(version, '::after')?.content}`);
     check('设置按钮视觉 27 / 热区 44', !!settingsBtn && Math.abs(rect(settingsBtn).width - 27) <= 1 && Math.abs(rect(settingsBtn).height - 27) <= 1 && cs(settingsBtn, '::after').content !== 'none' && hit(settingsBtn, 0, -6), `${rect(settingsBtn)?.width.toFixed(1)}/${cs(settingsBtn, '::after')?.content}`);
-    check('底栏 Tab 11.5 / 高约 38 / 热区 44', tabs.length === 4 && tabs.every((el) => cs(el).fontSize === '11.5px' && Math.abs(rect(el).height - 38) <= 2 && cs(el, '::after').content !== 'none' && hit(el, 0, rect(el).height / 2 + 2)), tabs.map((el) => `${cs(el).fontSize}/${rect(el).height.toFixed(1)}/${cs(el).fontWeight}`).join(','));
+    check('底栏 Tab 11.5 / 高约 38 / 热区 44', tabs.length === 5 && tabs.every((el) => cs(el).fontSize === '11.5px' && Math.abs(rect(el).height - 38) <= 2 && cs(el, '::after').content !== 'none' && hit(el, 0, rect(el).height / 2 + 2)), tabs.map((el) => `${cs(el).fontSize}/${rect(el).height.toFixed(1)}/${cs(el).fontWeight}`).join(','));
     check('底栏 Tab 字重 active 800 / 普通 600', tabs.every((el) => cs(el).fontWeight === (el.classList.contains('active') ? '800' : '600')), tabs.map((el) => `${el.classList.contains('active') ? 'A' : 'N'}:${cs(el).fontWeight}`).join(','));
     check('Tab 单行不溢出', tabs.every((el) => el.scrollWidth <= el.clientWidth + 1) && document.documentElement.scrollWidth <= innerWidth + 1, `${document.documentElement.scrollWidth}/${innerWidth}`);
-    check('Tab 文案固定（.tab-label）', tabs.map((el) => el.querySelector('.tab-label')?.textContent.trim()).join('/') === '乐谱/节拍器/调音器/记录', tabs.map((el) => el.querySelector('.tab-label')?.textContent.trim()).join('/'));
+    check('Tab 文案固定（.tab-label）', tabs.map((el) => el.querySelector('.tab-label')?.textContent.trim()).join('/') === '乐谱/节拍器/调音器/记录/计划', tabs.map((el) => el.querySelector('.tab-label')?.textContent.trim()).join('/'));
     const toastSvc = await import('/js/services/ui/toast.js');
     toastSvc.showToast('外壳检查');
     await sleep(80);
