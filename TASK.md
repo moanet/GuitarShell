@@ -194,7 +194,7 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-24 更新：v0.3.14 已发布；练习计划板块已落地收档，当前为 0.4.0 s2「UI 体系收口」，5 条口径已全按推荐拍板、U1–U9 已落地，门禁与回归全绿，待二轮真机复核）
+### 阶段批次与排期（2026-12-24 更新：v0.3.14 已发布；练习计划板块已落地收档，当前为 0.4.0 s2「UI 体系收口」，5 条口径已全按推荐拍板、U1–U10 已落地，门禁与回归全绿，待真机复核）
 
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11、v0.3.12 两次实战（建 draft / 上传 / 打 tag / publish 全流程，写请求 JSON Content-Type 修复已随 dev 累积并经实战验证；v0.3.12 上传首次遇 ECONNRESET 瞬断，幂等续跑成功、远端 digest 与本地一致）；`--apply` 按需再评估。不碰 App / 不发版 / 无真机；规划与实战复盘见 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md)（本地不入库）。
 
