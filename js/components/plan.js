@@ -130,8 +130,8 @@ const planCSS = `
 /* 新建表单与行卡同宽（296），整体居中，与三段/卡片形成层级 */
 .new-body .fld { max-width: 296px; margin-left: auto; margin-right: auto; width: 100%; }
 .fld-label { font-size: 11px; font-weight: 700; color: var(--muted); }
-/* 起步方式二选一：五空模块 / 全新零模块（两格等宽） */
-.start-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 296px; margin: 0 auto; }
+/* 起步方式二选一：五空模块 / 全新（整体与计划名输入框同宽，两格等分） */
+.start-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; max-width: 296px; margin: 0 auto; }
 .opt-btn {
   flex: 1 1 0; min-width: 0; height: 44px; padding: 0 8px; border-radius: 10px;
   border: 1px solid var(--line-strong); background: var(--surface-raised);
@@ -140,7 +140,6 @@ const planCSS = `
 .opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .cta-row { display: flex; justify-content: center; margin-top: 20px; }
 .cta-row .btn { width: 220px; max-width: 100%; }
-
 /* 内容库入口条（固定首页底部） */
 .lib-entry {
   flex: 0 0 auto; display: flex; align-items: center; gap: 8px;
@@ -265,10 +264,10 @@ const planCSS = `
   font-size: 12px; font-weight: 700;
 }
 .btn.act::after { content: ""; position: absolute; inset: -4px 0; border-radius: inherit; }
-/* 行动作实心钮（创建 / 开始 / 继续 / 详情开始）：绿色，深浅同规 */
+/* 行动作键（创建 / 开始 / 继续 / 详情开始）：绿字透底，深浅同规 */
 .btn.play, .btn.go {
   height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
-  background: var(--success); color: var(--on-success); font-size: 16px; font-weight: 700;
+  background: transparent; color: var(--success); font-size: 16px; font-weight: 700;
 }
 /* 停止语义实心钮（随手练「暂停」）：配色同 gp-lite 停止键 */
 .btn.stop {
@@ -283,9 +282,11 @@ const planCSS = `
 /* 文字变体必须显式清底：.btn.danger 与本组同为 0-2-0 特异性，靠后的实心变体会把透底吃掉 */
 /* 行内「删除」：与记录页条目 .btn-del 同规格（12/700 + danger-text + 透底 + min 44） */
 .btn.text.danger { color: var(--danger-text); background: transparent; border: 0; font-size: 12px; font-weight: 700; min-width: 44px; padding: 0 4px; }
-/* 绿字透底（编辑页「保存」、条目弹窗「保存」）：与小号删除同一档，big 变体用于底栏主行 */
-.btn.text.success { color: var(--success); background: transparent; border: 0; font-size: 12px; font-weight: 700; min-width: 44px; padding: 0 4px; }
-.btn.text.success.big { height: 46px; min-height: 46px; font-size: 16px; padding: 0 20px; border-radius: 16px; }
+/* 透底常规钮（弹窗 / 编辑页「保存」）：只去掉底色，字色仍是正文色 */
+.btn.text.big {
+  height: 46px; min-height: 46px; padding: 0 20px; border-radius: 16px;
+  border: 0; background: transparent; color: var(--txt); font-size: 16px; font-weight: 700;
+}
 .btn.text.accent { color: var(--primary); font-weight: 700; background: transparent; border: 0; }
 .btn.dashed {
   height: 44px; min-height: 44px; padding: 0 16px; border-radius: 14px;
@@ -627,7 +628,6 @@ class GuitarPlan extends HTMLElement {
         <span class="fld-label">起步方式</span>
         <div class="start-opt">${opt('blank', '全新')}${opt('def', '5 个空模块')}</div>
       </div>
-      <div class="hint">模块名、顺序、增删都在编辑页里改；序号跟着位置自动变。</div>
       <div class="cta-row"><button class="btn go" type="button" data-act="create-plan">创建</button></div>
     </div>`;
   }
@@ -649,7 +649,7 @@ class GuitarPlan extends HTMLElement {
     const footer = editable
       ? `<button class="addmod-bar" type="button" data-act="mod-add">＋ 添加模块</button>
          <div class="bottom">
-           <button class="btn text success big" type="button" data-act="save">保存</button>
+           <button class="btn text big" type="button" data-act="save">保存</button>
            <button class="btn play" type="button" data-act="start">开始</button>
          </div>`
       : `<div class="bottom single">
@@ -930,7 +930,7 @@ class GuitarPlan extends HTMLElement {
       <div class="dlg-acts">
         <div class="dlg-row">
           ${isEdit ? '<button class="btn text danger" type="button" data-act="dlg-item-del">删除</button>' : ''}
-          <button class="btn text success" type="button" data-act="dlg-ok">保存</button>
+          <button class="btn text big" type="button" data-act="dlg-ok">保存</button>
         </div>
       </div>
     </div>`;

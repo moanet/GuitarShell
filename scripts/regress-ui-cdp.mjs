@@ -227,10 +227,14 @@ async function planSection(theme) {
     const cta=sr.querySelector('[data-act="create-plan"]');
     const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
     const succ=hex2rgb(getComputedStyle(document.documentElement).getPropertyValue('--success'));
+    const fld=sr.querySelector('[data-field="new-name"]');const so=sr.querySelector('.start-opt');
     return {n:o.length,on:o.filter(b=>b.classList.contains('on')).map(b=>b.textContent.trim()),all:o.map(b=>b.textContent.trim()),cta:cta?cta.textContent.trim():null,
-      ctaGreen:!!cta&&getComputedStyle(cta).backgroundColor===succ,ctaBg:cta?getComputedStyle(cta).backgroundColor:null};})()`);
+      ctaBg:cta?getComputedStyle(cta).backgroundColor:null,ctaColor:cta?getComputedStyle(cta).color:null,succ:succ,
+      fldW:fld?Math.round(fld.getBoundingClientRect().width):0,optW:so?Math.round(so.getBoundingClientRect().width):0,hint:!!sr.querySelector('.hint')};})()`);
   ok(opts.n === 2 && opts.on.length === 1 && opts.on[0] === '全新' && opts.cta === '创建', `起步二选一=${opts.all.join(' / ')}，默认=${opts.on.join('')}，按钮=${opts.cta}`);
-  ok(opts.ctaGreen, `新建「创建」为绿色实心（${opts.ctaBg}）`);
+  ok(opts.ctaBg === 'rgba(0, 0, 0, 0)' && opts.ctaColor === opts.succ, `「创建」绿字透底（${opts.ctaColor} / ${opts.ctaBg}）`);
+  ok(opts.optW === opts.fldW && opts.fldW > 0, `起步二选一与计划名同宽（${opts.optW} / ${opts.fldW}）`);
+  ok(!opts.hint, `新建页不再有说明小字`);
   await planAct(`sr.querySelector('[data-act="create-plan"]').click()`);
   const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]')||!!sr.querySelector('.name-view'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);
   ok(editing.hasName && editing.mods === 0 && editing.addbar, `新建默认「全新」进编辑页：${editing.mods} 个空模块 + 底部「添加模块」`);
@@ -279,7 +283,7 @@ async function planSection(theme) {
       quickW:(()=>{const q=sr.querySelector('.quick-card');return q?Math.round(q.getBoundingClientRect().width):0;})(),
       quickH:(()=>{const q=sr.querySelector('.quick-card');return q?Math.round(q.getBoundingClientRect().height):0;})(),
       delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null,
-      priRgb:hex2rgb(root.getPropertyValue('--primary')),succRgb:hex2rgb(root.getPropertyValue('--success')),
+      priRgb:hex2rgb(root.getPropertyValue('--primary')),succRgb:hex2rgb(root.getPropertyValue('--success')),txtRgb:hex2rgb(root.getPropertyValue('--txt')),
       dangerTextRgb:hex2rgb(root.getPropertyValue('--danger-text'))};})()`);
   ok(layout.segW === layout.vw - 32, `三段撑满整行（宽 ${layout.segW} / 视口 ${layout.vw}）`);
   ok(layout.cardW > 0 && layout.cardW < layout.segW, `计划卡比三段窄一档（${layout.cardW} < ${layout.segW}）`);
@@ -288,6 +292,9 @@ async function planSection(theme) {
   ok(layout.runColor === layout.succRgb && layout.runBg === 'rgba(0, 0, 0, 0)', `行内「开始」绿字透底（${layout.runColor} / ${layout.runBg}）`);
   ok(layout.delFs === '12px' && layout.delColor === layout.dangerTextRgb && layout.delBg === 'rgba(0, 0, 0, 0)', `行内「删除」= 记录页样式（${layout.delFs} / ${layout.delColor} / 透底 ${layout.delBg}）`);
   await planAct(`sr.querySelector('.row-card').click()`);
+  const foot = await evalJs(`(()=>{const sr=${PLAN_SR};const s=sr.querySelector('[data-act="save"]');const st=s?getComputedStyle(s):null;const go=sr.querySelector('[data-act="start"]');const gs=go?getComputedStyle(go):null;return {saveColor:st?st.color:null,saveBg:st?st.backgroundColor:null,startBg:gs?gs.backgroundColor:null,startColor:gs?gs.color:null};})()`);
+  ok(foot.saveBg === 'rgba(0, 0, 0, 0)' && foot.saveColor === layout.txtRgb, `编辑页「保存」透底、字色正文（${foot.saveColor}）`);
+  ok(foot.startBg === 'rgba(0, 0, 0, 0)' && foot.startColor === layout.succRgb, `编辑页「开始」绿字透底（${foot.startColor}）`);
   const title0 = await evalJs(`(()=>{const sr=${PLAN_SR};return {view:!!sr.querySelector('.name-view'),input:!!sr.querySelector('[data-field="plan-name"]')};})()`);
   ok(title0.view && !title0.input, `编辑页标题默认纯文本（无输入框）`);
   await planAct(`sr.querySelector('[data-act="name-edit"]').click()`);
@@ -311,8 +318,9 @@ async function planSection(theme) {
   // 只读详情：单「开始」限宽 240 居中
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
   await planAct(`sr.querySelector('.row-card').click()`);
-  const detail = await evalJs(`(()=>{const sr=${PLAN_SR};const b=sr.querySelector('.bottom .btn');if(!b)return {missing:true};const r=b.getBoundingClientRect();const box=sr.querySelector('.bottom').getBoundingClientRect();return {w:Math.round(r.width),text:b.textContent.trim(),left:Math.round(r.left-box.left),right:Math.round(box.right-r.right),mods:sr.querySelectorAll('.mod-card').length,more:sr.querySelectorAll('.mod-more').length};})()`);
+  const detail = await evalJs(`(()=>{const sr=${PLAN_SR};const b=sr.querySelector('.bottom .btn');if(!b)return {missing:true};const st=getComputedStyle(b);const r=b.getBoundingClientRect();const box=sr.querySelector('.bottom').getBoundingClientRect();return {w:Math.round(r.width),text:b.textContent.trim(),left:Math.round(r.left-box.left),right:Math.round(box.right-r.right),mods:sr.querySelectorAll('.mod-card').length,more:sr.querySelectorAll('.mod-more').length,bg:st.backgroundColor,color:st.color};})()`);
   ok(detail.text === '开始' && Math.round(detail.w) === 240, `详情底栏单「开始」宽=${detail.w}（期望 240）`);
+  ok(detail.bg === 'rgba(0, 0, 0, 0)' && detail.color === layout.succRgb, `详情「开始」绿字透底（${detail.color} / ${detail.bg}）`);
   ok(detail.left >= 40 && detail.right >= 40, `「开始」左右各留 ${detail.left}/${detail.right}px 安全空间`);
   ok(detail.mods === 5 && detail.more === 0, `只读详情 ${detail.mods} 个模块、无编辑钮`);
   const rowLayout = await evalJs(`(()=>{const sr=${PLAN_SR};const b=sr.querySelector('.bottom');const right=sr.querySelector('.it-right');const name=sr.querySelector('.it-name');return {bt:b?getComputedStyle(b).borderTopWidth:null,right:!!right,nameMax:name?getComputedStyle(name).maxWidth:null};})()`);
@@ -361,7 +369,7 @@ async function planSection(theme) {
   ok(edDlg.steps === 2 && edDlg.bpm === 2 && edDlg.dash, `时长 ${edDlg.steps} 个步进、BPM ${edDlg.bpm} 框带短横`);
   ok(edDlg.back && !edDlg.cancelInActs && edDlg.delText === '删除', `弹窗头部「‹ 返回」替代取消、底部只留「删除/保存」（返回=${edDlg.back}）`);
   ok(edDlg.delFs === '12px' && edDlg.delColor === layout.dangerTextRgb && edDlg.delBg === 'rgba(0, 0, 0, 0)', `弹窗「删除」= 记录页红字样式（${edDlg.delFs} / ${edDlg.delColor}）`);
-  ok(edDlg.okColor === layout.succRgb && edDlg.okBg === 'rgba(0, 0, 0, 0)', `弹窗「保存」绿字透底（${edDlg.okColor} / ${edDlg.okBg}）`);
+  ok(edDlg.okColor === layout.txtRgb && edDlg.okBg === 'rgba(0, 0, 0, 0)', `弹窗「保存」透底、字色保持正文色（${edDlg.okColor} / ${edDlg.okBg}）`);
   const bpmPh = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');const min=d.querySelector('[data-field="dlg-bpm-min"]');const max=d.querySelector('[data-field="dlg-bpm-max"]');min.value='';min.dispatchEvent(new Event('input',{bubbles:true}));max.value='';max.dispatchEvent(new Event('input',{bubbles:true}));return {min:min.placeholder,max:max.placeholder};})()`);
   ok(bpmPh.min === '起' && bpmPh.max === '止', `BPM 两框空时占位=${bpmPh.min}/${bpmPh.max}（期望 起/止）`);
   await planAct(`sr.querySelector('[data-act="dlg-ok"]').click()`);
