@@ -199,12 +199,11 @@ const settingsCSS = `
   .fold-head-wrap { position: relative; }
   #appearanceCard .fold-value.theme-select {
     display: inline-flex; align-items: center; gap: 6px; max-width: 66%;
-    height: 28px; padding: 0 8px; margin-left: auto;
-    border: 1px solid var(--line-strong); border-radius: 10px; background: var(--surface-raised);
+    height: 28px; padding: 0 2px; margin-left: auto;
+    border: 0; background: transparent;
     color: var(--txt); font-size: 11px; font-weight: 600; line-height: 1;
-    transition: border-color .18s, background .18s;
   }
-  #appearanceCard .fold-head[aria-expanded="true"] .fold-value.theme-select { border-color: var(--primary); }
+  #appearanceCard .fold-head[aria-expanded="true"] .fold-value.theme-select { color: var(--accent-text); }
   #appearanceCard .fold-value.theme-select #themeSummary { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #appearanceCard .fold-value.theme-select .chev { width: 14px; height: 14px; }
   /* 浮层菜单：脱离文档流、右对齐当前值按钮，浮在下方卡片之上；宽度随内容但不超过视口 */
@@ -231,10 +230,9 @@ const settingsCSS = `
   }
   .theme-option:hover:not(.is-disabled) { background: rgba(var(--primary-rgb), .08); }
   .theme-option:active:not(.is-disabled) { transform: scale(.99); }
-  .theme-option.active { border-color: var(--primary); background: rgba(var(--primary-rgb), .12); }
+  /* 选中态只用右侧对勾标记（2026-12-24 真机反馈：去掉选中项边框与主色填充，勾成为唯一标记） */
   .theme-option.is-disabled { opacity: .42; cursor: not-allowed; }
   .theme-option-name { flex: 1; min-width: 0; font-size: 12.5px; line-height: 1.3; color: var(--heading); white-space: nowrap; }
-  .theme-option.active .theme-option-name { font-weight: 700; }
   .theme-check { flex: 0 0 auto; width: 15px; height: 15px; display: grid; place-items: center; color: var(--primary); opacity: 0; }
   .theme-check svg { width: 15px; height: 15px; display: block; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   .theme-option.active .theme-check { opacity: 1; }

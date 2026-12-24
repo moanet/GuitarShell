@@ -390,6 +390,19 @@ async function planSection(theme) {
   ok(new Set(typeVals).size === 5, `类型五色互不相同（${typeVals.join(' / ')}）`);
   ok(!['fitness', 'repertoire'].some((k) => [typeCols.primary, typeCols.success, typeCols.danger].includes(typeCols[k])),
     `机能 / 曲目不与按钮三色撞色（机能 ${typeCols.fitness} / 曲目 ${typeCols.repertoire} vs primary ${typeCols.primary} / success ${typeCols.success} / danger ${typeCols.danger}）`);
+  // 机能必须落在暖黄区（H 40–75），且与技巧蓝的色相差 ≥30°，避免两支冷色并排难分（U17）
+  const hueOf = (hex) => {
+    const n = parseInt(hex.replace('#', ''), 16);
+    const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+    if (!d) return 0;
+    let h = mx === r ? 60 * (((g - b) / d + 6) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return Math.round(h);
+  };
+  const hFit = hueOf(typeCols.fitness), hTec = hueOf(typeCols.technique);
+  ok(hFit >= 40 && hFit <= 75, `机能落在暖黄区（H=${hFit}°）`);
+  ok(Math.min(Math.abs(hFit - hTec), 360 - Math.abs(hFit - hTec)) >= 30,
+    `机能与技巧色相拉开（${hFit}° vs ${hTec}°，差 ${Math.min(Math.abs(hFit - hTec), 360 - Math.abs(hFit - hTec))}°）`);
   await planAct(`sr.querySelector('[data-act="lib-filter"][data-type="technique"]').click()`);
   const lib1 = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.type-chips .chip.on');if(!on)return {missing:true};const st=getComputedStyle(on);const bt=sr.querySelector('.sheet-foot .btn');return {bg:st.backgroundColor,border:st.borderTopColor,color:st.color,rows:sr.querySelectorAll('.lib-row').length,footBottom:bt?Math.round(bt.getBoundingClientRect().bottom):0,h:Math.round(on.getBoundingClientRect().height)};})()`);
   ok(lib1.bg !== lib0.offBg && lib1.border === 'rgba(0, 0, 0, 0)', `选中实心无描边（bg=${lib1.bg}, border=${lib1.border}）`);
@@ -500,6 +513,18 @@ for (const theme of ['deep', 'light']) {
   const set = await evalJs(`(()=>{const host=document.querySelector('guitar-settings');const sr=host&&host.shadowRoot;const mask=sr&&sr.querySelector('.mask');const cs=sr?[...sr.querySelectorAll('[data-theme-pref]')]:[];const enabled=cs.filter(c=>!c.disabled);return {host:!!host,show:mask?mask.classList.contains('show'):false,vis:mask?window.__uiReg.vis(mask):false,n:cs.length,enabled:enabled.length,active:(cs.find(c=>c.classList.contains('active'))||{}).dataset?.themePref||null};})()`);
   ok(set.host && set.show && set.vis && set.n === 4 && set.enabled === 3 && set.active === theme,
     `设置抽屉打开、外观下拉 4 项（3 可选 + 1 置灰）且当前=${set.active}（show=${set.show}, n=${set.n}, enabled=${set.enabled}）`);
+  // 外观下拉：触发值无框、无填充；选中项不以边框 / 填充标记，只留右侧对勾（U18）
+  await evalJs(`(()=>{document.querySelector('guitar-settings').shadowRoot.getElementById('btnToggleAppearance').click();return 'ok';})()`);
+  await sleep(420);
+  const themeUi = await evalJs(`(()=>{const sr=document.querySelector('guitar-settings').shadowRoot;const sel=sr.querySelector('#btnToggleAppearance .theme-select');const menu=sr.getElementById('appearanceBody');const opts=[...sr.querySelectorAll('[data-theme-pref]')];const act=opts.find((o)=>o.classList.contains('active'))||null;const cs=act?getComputedStyle(act):null;const ck=act?act.querySelector('.theme-check'):null;const ckCs=ck?getComputedStyle(ck):null;const others=opts.filter((o)=>o!==act).map((o)=>{const s=getComputedStyle(o.querySelector('.theme-check'));return s.opacity;});return {selBorder:sel?getComputedStyle(sel).borderTopWidth:null,selBg:sel?getComputedStyle(sel).backgroundColor:null,menuHidden:menu?menu.hidden:null,actBorder:cs?cs.borderTopColor:null,actBg:cs?cs.backgroundColor:null,actWeight:act?getComputedStyle(act.querySelector('.theme-option-name')).fontWeight:null,ckOpacity:ckCs?ckCs.opacity:null,otherCk:others};})()`);
+  ok(themeUi.selBorder === '0px' && themeUi.selBg === 'rgba(0, 0, 0, 0)',
+    `外观触发值无框无底（border ${themeUi.selBorder}、bg ${themeUi.selBg}）`);
+  ok(themeUi.menuHidden === false && themeUi.actBorder === 'rgba(0, 0, 0, 0)' && themeUi.actBg === 'rgba(0, 0, 0, 0)' && themeUi.actWeight === '400',
+    `外观选中项无框无填充无字重差（border ${themeUi.actBorder}、bg ${themeUi.actBg}、weight ${themeUi.actWeight}）`);
+  ok(themeUi.ckOpacity === '1' && themeUi.otherCk.every((v) => v === '0'),
+    `外观选中唯一标记是对勾（选中 opacity ${themeUi.ckOpacity}，未选 ${themeUi.otherCk.join('/')}）`);
+  await evalJs(`(()=>{document.querySelector('guitar-settings').shadowRoot.getElementById('btnToggleAppearance').click();return 'ok';})()`);
+  await sleep(350);
   await evalJs(`document.querySelector('guitar-settings').close()`);
   await sleep(450);
   const setClosed = await evalJs(`(()=>{const m=document.querySelector('guitar-settings')?.shadowRoot?.querySelector('.mask');return m?m.classList.contains('show'):null;})()`);

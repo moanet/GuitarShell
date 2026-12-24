@@ -87,14 +87,14 @@
 
   /* 练习计划类型色（0.4.0 新增颜色角色，UI_DESIGN_SPEC §2.1）：
      只用于类型标签选中实心与类型标记点，不给按钮 / 卡片整块上色，不与 primary 叠加。 */
-  /* 类型五色（U16 2026-12-24 换色）：机能 / 曲目原取 --primary、--danger 同族，会跟按钮撞色，
-     改用项目里没有的青 / 玫两支；四支非按钮色保持同明度同饱和（L≈66–70、S≈47–52） */
-  --t-fitness: #7DCBD4;
+  /* 类型五色（U16/U17 2026-12-24 换色）：机能 / 曲目原取 --primary、--danger 同族会跟按钮撞色；
+     机能再改黄（原青与技巧蓝同冷区、并排难分），曲目改玫。四支非按钮色保持同明度同饱和（L≈66–70、S≈47–55） */
+  --t-fitness: #D9CD7D;
   --t-technique: #8FB3D9;
   --t-rhythm: #7FD1A8;
   --t-repertoire: #D98CB9;
   --t-theory: #B79CE0;
-  --t-fitness-on: #06272B;
+  --t-fitness-on: #2A2406;
   --t-technique-on: #0D2235;
   --t-rhythm-on: #0B2A1C;
   --t-repertoire-on: #2B0A1E;
@@ -216,13 +216,14 @@ html[data-theme="light"] {
   --on-danger: #F3E8D6;
 
   /* 练习计划类型色（0.4.0 新增颜色角色，浅底反向：同色相深一档，保证 11px 白/近白字可读） */
-  /* 类型五色（浅色同口径换色）：机能青 / 曲目玫，避开 --primary 砖橙与 --danger 砖红 */
-  --t-fitness: #2D7880;
+  /* 类型五色（浅色同口径换色）：机能黄 / 曲目玫，避开 --primary 砖橙与 --danger 砖红；
+     浅底反向压暗，11px 近白字对比 ≥4.5（机能 #856F14 on #FFF8E0 实测 4.8） */
+  --t-fitness: #856F14;
   --t-technique: #3C6A99;
   --t-rhythm: #2F7D58;
   --t-repertoire: #8C3661;
   --t-theory: #6A4D9C;
-  --t-fitness-on: #F0FBFB;
+  --t-fitness-on: #FFF8E0;
   --t-technique-on: #F5FAFF;
   --t-rhythm-on: #F2FFF8;
   --t-repertoire-on: #FFF4F9;
