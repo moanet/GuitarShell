@@ -80,10 +80,11 @@ const planCSS = `
   display: flex; gap: 4px; margin: 24px 0 24px; padding: 4px;
   border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--bg1);
 }
+/* 三段与「随手练」「内容库」同级：两态都 14/700，只靠实心底区分选中（不再靠加粗） */
 .seg-btn {
   flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px;
   border: 0; border-radius: 8px; background: transparent;
-  color: var(--muted); font-size: 14px; font-weight: 600;
+  color: var(--muted); font-size: 14px; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .seg-btn.on {
@@ -138,7 +139,8 @@ const planCSS = `
 .start-row:active { background: var(--surface-sunken); }
 .sr-main { display: flex; align-items: baseline; gap: 8px; flex: 1 1 auto; min-width: 0; }
 /* 名称列定宽，两行副文案左缘对齐（看起来像一张表的名字列 + 说明列） */
-.sr-title { flex: 0 0 auto; min-width: 112px; font-size: var(--fs-sub); font-weight: 700; white-space: nowrap; }
+/* 名称列 14/600：表单内的选项行，比页面级入口条（随手练 / 内容库，14/700）低一档 */
+.sr-title { flex: 0 0 auto; min-width: 112px; font-size: var(--fs-sub); font-weight: 600; white-space: nowrap; }
 .sr-note { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sr-go { flex: 0 0 auto; display: flex; color: var(--muted); }
 /* 内容库入口：列表尾行，与「随手练」「三段」同级（撑满 / 48 高 / 圆角 16 / bg1 面）

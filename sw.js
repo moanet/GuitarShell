@@ -42,7 +42,8 @@ const APP_VERSION = '0.3.14';
 //      「第一步」标签字降辅助档；升一档刷新 r20 缓存；发版随版本自然重建。
 // r22：U11 修正——新建表单参照物改为计划卡（296@32），不再按 tab 内容宽撑满。
 // r23：U12——内容库入口在「我的计划 / 预设计划 / 新建」三个 tab 下同级出现，恒为列表尾行。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r23';
+// r24：U13——三段未选中字重提到 14/700（与随手练、内容库同级），新建入口行名称列降 600（表单内低一档）。
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r24';
 
 const ASSETS_TO_CACHE = [
   './',

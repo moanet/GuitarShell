@@ -227,8 +227,12 @@ async function planSection(theme) {
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);
   const libSegs = ['mine', 'tpl', 'new'].map((k) => libPerSeg[k]);
   ok(libSegs.every((v) => v && v.h === 48 && v.tail && v.name === '内容库' && v.w === libSegs[0].w && v.l === libSegs[0].l), `内容库入口三 tab 下都在、同级同缘且为列表尾行（${libSegs.map((v) => (v ? v.w + '@' + v.l + '/h' + v.h : 'n/a')).join(' · ')}）`);
-  const segOn = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.seg-btn.on');const off=[...sr.querySelectorAll('.seg-btn')].find(b=>!b.classList.contains('on'));if(!on||!off)return {missing:true};return {onBg:getComputedStyle(on).backgroundColor,offBg:getComputedStyle(off).backgroundColor};})()`);
+  const segOn = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.seg-btn.on');const off=[...sr.querySelectorAll('.seg-btn')].find(b=>!b.classList.contains('on'));if(!on||!off)return {missing:true};const qt=sr.querySelector('.q-title');const li=sr.querySelector('.li-name');
+    return {onBg:getComputedStyle(on).backgroundColor,offBg:getComputedStyle(off).backgroundColor,
+      onW:getComputedStyle(on).fontWeight,offW:getComputedStyle(off).fontWeight,
+      qtW:qt?getComputedStyle(qt).fontWeight:null,liW:li?getComputedStyle(li).fontWeight:null};})()`);
   ok(!segOn.missing && segOn.onBg !== segOn.offBg && segOn.onBg !== 'rgba(0, 0, 0, 0)', `三段选中为实心填充（${segOn.onBg} vs 未选 ${segOn.offBg}）`);
+  ok(segOn.offW === '700' && segOn.onW === segOn.offW && segOn.qtW === '700' && segOn.liW === '700', `三段两态与「随手练」「内容库」同字重 14/700（选中 ${segOn.onW} / 未选 ${segOn.offW} / 随手练 ${segOn.qtW} / 内容库 ${segOn.liW}）`);
 
   // 新建后不改任何东西直接退出：不应在「我的计划」里留下空计划（回归 bug）
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
@@ -237,9 +241,11 @@ async function planSection(theme) {
     return {n:rows.length,titles:rows.map(r=>r.querySelector('.sr-title').textContent.trim()),
       hs:rows.map(r=>Math.round(r.getBoundingClientRect().height)),on:rows.filter(r=>r.classList.contains('on')).length,
       row:box(rows[0]),fld:box(fld),rowW:rows[0]?Math.round(rows[0].getBoundingClientRect().width):0,fldW:fld?Math.round(fld.getBoundingClientRect().width):0,
+      srW:rows[0]?getComputedStyle(rows[0].querySelector('.sr-title')).fontWeight:null,liW:(()=>{const li=sr.querySelector('.li-name');return li?getComputedStyle(li).fontWeight:null;})(),
       ctaRow:!!sr.querySelector('.cta-row'),hint:!!sr.querySelector('.hint')};})()`);
   ok(opts.n === 2 && opts.on === 0, `起步方式为两个入口行、无选中态（${opts.titles.join(' / ')}）`);
   ok(opts.hs.every((h) => h === 48) && opts.rowW === opts.fldW && opts.row.l === opts.fld.l, `入口行 48 高、与计划名同宽同左缘（${opts.hs.join('/')} / ${opts.row.w}@${opts.row.l} vs ${opts.fld.w}@${opts.fld.l}）`);
+  ok(opts.srW === '600' && opts.liW === '700', `入口行名称列 14/600，比页面级入口条（${opts.liW}）低一档（实测 ${opts.srW}）`);
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="tpl"]').click()`);
   const cardBox = await evalJs(`(()=>{const sr=${PLAN_SR};const c=sr.querySelector('.row-card');if(!c)return null;const b=c.getBoundingClientRect();return {w:Math.round(b.width),l:Math.round(b.left)};})()`);
   ok(cardBox && opts.fld.w === cardBox.w && opts.fld.l === cardBox.l, `新建表单与「预设计划」计划卡同宽同缘（${opts.fld.w}@${opts.fld.l} vs 卡 ${cardBox ? cardBox.w + '@' + cardBox.l : 'n/a'}）`);
