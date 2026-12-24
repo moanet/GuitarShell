@@ -5,9 +5,19 @@
 
 > **历史说明**：0.1.21a–c、0.1.22、0.1.23、0.1.25 为未发布的中间记录；其中 0.1.25 有本地验收 APK，无 tag/Release。0.1.26 为稳定快照（tag v0.1.26，Release 460687203）。从 0.1.27 起使用 [Unreleased] + ## [x] 格式。
 
+## [Unreleased]
+
+**新增**
+
+**修复**
+
+**变更**
+
 ## [0.4.0] — 2026-12-24
 
 > 基线 `0.3.14` / `versionCode 165`。本版为 0.3.14 发布后的 dev 累积：练习计划板块 M1–M9（底栏第 5 个 Tab、计划模型与内容库、执行台、随手练、记录）与 UI 体系收口 U1–U18（档位 token + 按钮角色类、计划板块齐档位、真机四轮反馈整改）。
+> 发布：tag `v0.4.0`（指向版本提交 `1051743`），Release ID `496321352`，asset `GuitarShell-0.4.0.apk`（asset ID `935397961`），本地 `dist/GuitarShell-0.4.0.apk`（`5,304,485` 字节，SHA-256 `2DD58BE9AFBFC840E4F7553A82958B857E2FFC0A261F6325BA74211C1FA7AF18`）；GitHub API 上传一次成功，远端 digest 与本地一致。
+> 验证：`npm run check` 通过（v0.4.0，53 个 JS 文件，SW 缓存与版本一致、硬编码色值 0 处）；`npm test` 277/277 通过；`npm run regress:ui` 0 failure / 0 runtime-error（360×900 深浅×五 Tab + 三弹层 + 计划专项、320×720 深浅×五 Tab + 计划页两条）。本版 `0.4.0` 正式包按当轮指令发布，已装机 `ca14b16` 核对 `versionName=0.4.0 / versionCode=166`。
 
 **新增**
 
