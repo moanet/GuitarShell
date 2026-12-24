@@ -4,9 +4,28 @@
 // 约定：当前计划用 plan.current 布尔存在记录上（不再另开 key-value 表），读出来就能保证唯一
 // ==========================================
 import { dbService } from '../storage/db.js';
+import { normBpm } from './model.js';
+
+// 存量清洗（幂等）：BPM 旧三档值（"70-80-90"）只留最小与最大，读出来就顺手写回
+async function cleanBpm(plans) {
+  for (const plan of plans) {
+    let dirty = false;
+    for (const mod of plan.modules || []) {
+      for (const it of mod.items || []) {
+        const next = normBpm(it.bpm);
+        if (next !== it.bpm) {
+          it.bpm = next;
+          dirty = true;
+        }
+      }
+    }
+    if (dirty) await dbService.putPlan(plan);
+  }
+}
 
 export async function loadPlans() {
   const plans = await dbService.getAllPlans();
+  await cleanBpm(plans);
   if (plans.length && !plans.some((p) => p.current)) {
     plans[0].current = true;
     await dbService.putPlan(plans[0]);

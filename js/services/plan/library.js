@@ -4,10 +4,10 @@
 // 首次启动播种 14 条内置条目；用户新增 / 编辑 / 删除都写回本表
 // ==========================================
 import { dbService } from '../storage/db.js';
-import { mkItem, newId } from './model.js';
+import { mkItem, newId, normBpm } from './model.js';
 
 const SEED = [
-  { name: '半音阶爬格子（已学指型）', type: 'fitness', minutes: 5, bpm: '70-80-90', must: true },
+  { name: '半音阶爬格子（已学指型）', type: 'fitness', minutes: 5, bpm: '70-90', must: true },
   { name: '24 种指型轮换（已掌握）', type: 'fitness', minutes: 5, bpm: '60-70', must: false },
   { name: '右手交替拨弦 im / ma', type: 'fitness', minutes: 10, bpm: '60-70', must: true },
   { name: '左手拨片跨弦', type: 'fitness', minutes: 5, bpm: '60-70', must: true },
@@ -44,7 +44,16 @@ export async function ensureSeeded() {
 
 export async function listLibrary() {
   await ensureSeeded();
-  return dbService.getAllPlanLib();
+  const items = await dbService.getAllPlanLib();
+  // 存量清洗（幂等）：旧三档 BPM 只留最小与最大
+  for (const item of items) {
+    const next = normBpm(item.bpm);
+    if (next !== item.bpm) {
+      item.bpm = next;
+      await dbService.putPlanLibItem(item);
+    }
+  }
+  return items;
 }
 
 export async function addLibraryItem(data) {

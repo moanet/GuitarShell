@@ -106,3 +106,15 @@ export const clamp5 = (value) => {
 };
 
 export const isPlanEmpty = (plan) => countItems(plan) === 0;
+
+// BPM 只保留最小与最大值：三档及以上的旧值（"70-80-90"）收敛成「最小-最大」，
+// 非数字写法（"谱面" / 空串 / 单值 / 两段）原样返回，幂等
+export const normBpm = (text) => {
+  const raw = String(text === undefined || text === null ? '' : text).trim();
+  if (!raw) return '';
+  const parts = raw.split(/[-–—~]/).map((s) => s.trim()).filter(Boolean);
+  if (parts.length < 3) return raw;
+  const min = parts[0];
+  const max = parts[parts.length - 1];
+  return min === max ? min : `${min}-${max}`;
+};

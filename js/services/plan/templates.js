@@ -9,7 +9,7 @@ import { mkPlan, mkItem, metaOf } from './model.js';
 function tplComposite() {
   const p = mkPlan('吉他综合模块化日课');
   p.modules[0].items = [
-    mkItem({ name: '半音阶爬格子（已学指型）', type: 'fitness', minutes: 5, bpm: '70-80-90', req: 'im 交替、1 品起步、每指型稳定后升档' }),
+    mkItem({ name: '半音阶爬格子（已学指型）', type: 'fitness', minutes: 5, bpm: '70-90', req: 'im 交替、1 品起步、每指型稳定后升档' }),
     mkItem({ name: '24 种指型轮换（已掌握指型）', type: 'fitness', minutes: 5, bpm: '60-70', must: false, req: '每指型 4 次、慢速准确' })
   ];
   p.modules[1].items = [
