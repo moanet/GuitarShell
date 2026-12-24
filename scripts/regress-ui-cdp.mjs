@@ -223,8 +223,14 @@ async function planSection(theme) {
 
   // 新建后不改任何东西直接退出：不应在「我的计划」里留下空计划（回归 bug）
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
-  const opts = await evalJs(`(()=>{const sr=${PLAN_SR};const o=[...sr.querySelectorAll('.opt-btn')];return {n:o.length,on:o.filter(b=>b.classList.contains('on')).map(b=>b.textContent.trim()),all:o.map(b=>b.textContent.trim()),cta:(sr.querySelector('[data-act="create-plan"]')||{}).textContent};})()`);
-  ok(opts.n === 2 && opts.on.length === 1 && opts.on[0].indexOf('全新') >= 0 && opts.cta === '创建', `起步二选一=${opts.all.join(' / ')}，默认=${opts.on.join('')}，按钮=${opts.cta}`);
+  const opts = await evalJs(`(()=>{const sr=${PLAN_SR};const o=[...sr.querySelectorAll('.opt-btn')];
+    const cta=sr.querySelector('[data-act="create-plan"]');
+    const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
+    const succ=hex2rgb(getComputedStyle(document.documentElement).getPropertyValue('--success'));
+    return {n:o.length,on:o.filter(b=>b.classList.contains('on')).map(b=>b.textContent.trim()),all:o.map(b=>b.textContent.trim()),cta:cta?cta.textContent.trim():null,
+      ctaGreen:!!cta&&getComputedStyle(cta).backgroundColor===succ,ctaBg:cta?getComputedStyle(cta).backgroundColor:null};})()`);
+  ok(opts.n === 2 && opts.on.length === 1 && opts.on[0] === '全新' && opts.cta === '创建', `起步二选一=${opts.all.join(' / ')}，默认=${opts.on.join('')}，按钮=${opts.cta}`);
+  ok(opts.ctaGreen, `新建「创建」为绿色实心（${opts.ctaBg}）`);
   await planAct(`sr.querySelector('[data-act="create-plan"]').click()`);
   const editing = await evalJs(`(()=>{const sr=${PLAN_SR};return {hasName:!!sr.querySelector('[data-field="plan-name"]')||!!sr.querySelector('.name-view'),mods:sr.querySelectorAll('.mod-card').length,addbar:!!sr.querySelector('.addmod-bar')};})()`);
   ok(editing.hasName && editing.mods === 0 && editing.addbar, `新建默认「全新」进编辑页：${editing.mods} 个空模块 + 底部「添加模块」`);
@@ -269,15 +275,17 @@ async function planSection(theme) {
     const segBox=seg?seg.getBoundingClientRect():null;
     return {segW:segBox?Math.round(segBox.width):0,segLeft:segBox?Math.round(segBox.left):0,vw:innerWidth,
       cardW:card?Math.round(card.getBoundingClientRect().width):0,
-      runFs:rs?rs.fontSize:null,runH:run?Math.round(run.getBoundingClientRect().height):0,runBg:rs?rs.backgroundColor:null,
+      runFs:rs?rs.fontSize:null,runH:run?Math.round(run.getBoundingClientRect().height):0,runBg:rs?rs.backgroundColor:null,runColor:rs?rs.color:null,
+      quickW:(()=>{const q=sr.querySelector('.quick-card');return q?Math.round(q.getBoundingClientRect().width):0;})(),
+      quickH:(()=>{const q=sr.querySelector('.quick-card');return q?Math.round(q.getBoundingClientRect().height):0;})(),
       delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null,
       priRgb:hex2rgb(root.getPropertyValue('--primary')),succRgb:hex2rgb(root.getPropertyValue('--success')),
       dangerTextRgb:hex2rgb(root.getPropertyValue('--danger-text'))};})()`);
-  ok(layout.segW === 300 && Math.abs(layout.segLeft - (layout.vw - layout.segW) / 2) <= 2, `三段限宽 300 居中（宽 ${layout.segW}，左 ${layout.segLeft}）`);
+  ok(layout.segW === layout.vw - 32, `三段撑满整行（宽 ${layout.segW} / 视口 ${layout.vw}）`);
   ok(layout.cardW > 0 && layout.cardW < layout.segW, `计划卡比三段窄一档（${layout.cardW} < ${layout.segW}）`);
+  ok(layout.quickW === layout.segW && layout.quickH === 48, `随手练卡与三段同级（${layout.quickW}）且压到 48 高（${layout.quickH}）`);
   ok(layout.runFs === '12px' && layout.runH === 36, `行内「开始」字号/高度=${layout.runFs}/${layout.runH}（期望 12px/36）`);
-  const expectRunBg = theme === 'light' ? layout.succRgb : layout.priRgb;
-  ok(layout.runBg === expectRunBg, `行内「开始」填充跟随 GP-lite 播放键（${theme}: ${layout.runBg}）`);
+  ok(layout.runColor === layout.succRgb && layout.runBg === 'rgba(0, 0, 0, 0)', `行内「开始」绿字透底（${layout.runColor} / ${layout.runBg}）`);
   ok(layout.delFs === '12px' && layout.delColor === layout.dangerTextRgb && layout.delBg === 'rgba(0, 0, 0, 0)', `行内「删除」= 记录页样式（${layout.delFs} / ${layout.delColor} / 透底 ${layout.delBg}）`);
   await planAct(`sr.querySelector('.row-card').click()`);
   const title0 = await evalJs(`(()=>{const sr=${PLAN_SR};return {view:!!sr.querySelector('.name-view'),input:!!sr.querySelector('[data-field="plan-name"]')};})()`);
@@ -316,6 +324,18 @@ async function planSection(theme) {
   ok(!folded.bodyInCard && folded.h >= 42 && folded.h <= 48, `模块收拢为一行（${folded.name} / ${folded.sum}，高 ${folded.h}，其余展开 ${folded.bodies} 张）`);
   await planAct(`sr.querySelector('[data-act="back"]').click()`);
 
+  // 随手练：结束按钮任何时刻可点（曾经 render 时冻结 disabled，tick 只刷时钟 → 只能暂停后才点得动）
+  await planAct(`sr.querySelector('.quick-card').click()`);
+  const quick0 = await evalJs(`(()=>{const sr=${PLAN_SR};const f=sr.querySelector('[data-act="quick-finish"]');return {fin:!!f,disabled:f?f.disabled:null};})()`);
+  ok(quick0.fin && quick0.disabled === false, `随手练「结束」0 秒也可点（disabled=${quick0.disabled}）`);
+  await planAct(`sr.querySelector('[data-act="quick-run"]').click()`);
+  const quick1 = await evalJs(`(()=>{const sr=${PLAN_SR};const f=sr.querySelector('[data-act="quick-finish"]');const p=sr.querySelector('[data-act="quick-pause"]');const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
+    const danger=hex2rgb(getComputedStyle(document.documentElement).getPropertyValue('--danger'));
+    return {disabled:f?f.disabled:null,pauseBg:p?getComputedStyle(p).backgroundColor:null,dangerRgb:danger};})()`);
+  ok(quick1.disabled === false, `随手练运行中「结束」仍可点（disabled=${quick1.disabled}）`);
+  ok(quick1.pauseBg === quick1.dangerRgb, `随手练「暂停」为 danger 实心（${quick1.pauseBg}）`);
+  await planAct(`sr.querySelector('[data-act="quick-back"]').click()`);
+
   // 内容库抽屉：五类型方块标签，仅选中显实心
   await planAct(`sr.querySelector('.lib-entry').click()`);
   const lib0 = await evalJs(`(()=>{const sr=${PLAN_SR};const chips=[...sr.querySelectorAll('.type-chips .chip')];if(!chips.length)return {missing:true};const c=chips[0];const st=getComputedStyle(c);const sheet=sr.querySelector('.sheet');return {n:chips.length,h:Math.round(c.getBoundingClientRect().height),radius:Math.round(parseFloat(st.borderRadius)),rows:sr.querySelectorAll('.lib-row').length,foot:!!sr.querySelector('.sheet-foot'),offBg:st.backgroundColor,bottom:sheet?Math.round(sheet.getBoundingClientRect().bottom):0,vh:innerHeight};})()`);
@@ -331,14 +351,17 @@ async function planSection(theme) {
   await planAct(`sr.querySelector('.lib-act.edit').click()`);
   const edDlg = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');if(!d)return {missing:true};const chk=[...d.querySelectorAll('.prop-chk input[type="checkbox"]')];const bpm=[...d.querySelectorAll('.bpm-fld input')];
     const del=d.querySelector('[data-act="dlg-item-del"]');const ds=del?getComputedStyle(del):null;
+    const okBtn=d.querySelector('[data-act="dlg-ok"]');const os=okBtn?getComputedStyle(okBtn):null;
     const acts=[...d.querySelectorAll('.dlg-acts .btn')].map(b=>b.getAttribute('data-act'));
     return {head:d.querySelector('.dlg-head').textContent.trim(),ok:d.querySelector('[data-act="dlg-ok"]').textContent.trim(),chk:chk.length,checked:chk.filter(c=>c.checked).length,steps:d.querySelectorAll('.step-btn').length,bpm:bpm.length,dash:!!d.querySelector('.bpm-dash'),
+      okColor:os?os.color:null,okBg:os?os.backgroundColor:null,
       back:!!d.querySelector('.dlg-head .icon-btn'),cancelInActs:acts.indexOf('dlg-cancel')>=0,delText:del?del.textContent.trim():null,delFs:ds?ds.fontSize:null,delColor:ds?ds.color:null,delBg:ds?ds.backgroundColor:null};})()`);
   ok(!edDlg.missing && edDlg.head === '编辑条目' && edDlg.ok === '保存', `库内编辑条目：标题=${edDlg.head} / 主按钮=${edDlg.ok}`);
   ok(edDlg.chk === 2 && edDlg.checked === 1, `性质两个互斥勾选（${edDlg.checked}/${edDlg.chk} 勾中）`);
   ok(edDlg.steps === 2 && edDlg.bpm === 2 && edDlg.dash, `时长 ${edDlg.steps} 个步进、BPM ${edDlg.bpm} 框带短横`);
   ok(edDlg.back && !edDlg.cancelInActs && edDlg.delText === '删除', `弹窗头部「‹ 返回」替代取消、底部只留「删除/保存」（返回=${edDlg.back}）`);
   ok(edDlg.delFs === '12px' && edDlg.delColor === layout.dangerTextRgb && edDlg.delBg === 'rgba(0, 0, 0, 0)', `弹窗「删除」= 记录页红字样式（${edDlg.delFs} / ${edDlg.delColor}）`);
+  ok(edDlg.okColor === layout.succRgb && edDlg.okBg === 'rgba(0, 0, 0, 0)', `弹窗「保存」绿字透底（${edDlg.okColor} / ${edDlg.okBg}）`);
   const bpmPh = await evalJs(`(()=>{const sr=${PLAN_SR};const d=sr.querySelector('.dlg');const min=d.querySelector('[data-field="dlg-bpm-min"]');const max=d.querySelector('[data-field="dlg-bpm-max"]');min.value='';min.dispatchEvent(new Event('input',{bubbles:true}));max.value='';max.dispatchEvent(new Event('input',{bubbles:true}));return {min:min.placeholder,max:max.placeholder};})()`);
   ok(bpmPh.min === '起' && bpmPh.max === '止', `BPM 两框空时占位=${bpmPh.min}/${bpmPh.max}（期望 起/止）`);
   await planAct(`sr.querySelector('[data-act="dlg-ok"]').click()`);

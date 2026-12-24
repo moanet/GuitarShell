@@ -25,9 +25,10 @@ const esc = (value) => String(value === undefined || value === null ? '' : value
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
-// BPM 存的是字符串（"60" / "60-70" / 三档旧值 "70-80-90"）：编辑框只取最小与最大值
+// BPM 存的是字符串（"60" / "60-70" / 三档旧值 "70-80-90" / 「谱面」）：编辑框只取数字段的最小与最大值，
+// 非数字写法（「谱面」/ 空串）按「还没定」处理，两框留空、占位「起 / 止」
 const splitBpm = (bpm) => {
-  const parts = String(bpm || '').split(/[-–—~]/).map((s) => s.trim()).filter(Boolean);
+  const parts = String(bpm || '').split(/[-–—~]/).map((s) => s.trim()).filter((s) => /^\d+$/.test(s));
   if (!parts.length) return { bpmMin: '', bpmMax: '' };
   return { bpmMin: parts[0], bpmMax: parts.length > 1 ? parts[parts.length - 1] : '' };
 };
@@ -63,8 +64,8 @@ const planCSS = `
 .home-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 16px 16px 8px; }
 
 .quick-card {
-  display: flex; align-items: center; gap: 12px; width: auto; margin: 0 16px;
-  padding: 12px 16px; border-radius: 16px;
+  display: flex; align-items: center; gap: 12px; width: 100%;
+  min-height: 48px; padding: 6px 16px; border-radius: 16px;
   border: 1px solid var(--line); background: var(--surface-raised);
   color: var(--txt); text-align: left;
 }
@@ -73,13 +74,14 @@ const planCSS = `
   width: 32px; height: 32px; border-radius: 8px; flex: 0 0 auto;
   background: rgba(var(--primary-rgb), .14); color: var(--primary);
 }
-.q-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.q-title { font-size: 14px; font-weight: 700; }
-.q-note { font-size: 11px; font-weight: 600; color: var(--muted); }
+/* 说明小字挪到「随手练」右侧同一行，卡片压到 48 高 */
+.q-txt { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex: 1 1 auto; min-width: 0; }
+.q-title { font-size: 14px; font-weight: 700; white-space: nowrap; }
+.q-note { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* 三段切换：限宽 300 居中（撑满整行会显细长）；行卡再窄一档，形成「三段 > 卡片 > 卡内控件」层级 */
+/* 三段切换：撑满整行（与首页同宽，不再限宽居中）；只有下面各段里的计划条目卡收窄一档，形成「三段 > 卡片」层级 */
 .seg {
-  display: flex; gap: 4px; margin: 16px auto 12px; padding: 4px; max-width: 300px;
+  display: flex; gap: 4px; margin: 16px 0 12px; padding: 4px;
   border-radius: 10px; border: 1px solid var(--line); background: var(--bg1);
 }
 .seg-btn {
@@ -128,12 +130,12 @@ const planCSS = `
 /* 新建表单与行卡同宽（296），整体居中，与三段/卡片形成层级 */
 .new-body .fld { max-width: 296px; margin-left: auto; margin-right: auto; width: 100%; }
 .fld-label { font-size: 11px; font-weight: 700; color: var(--muted); }
-/* 起步方式二选一：五空模块 / 全新零模块 */
-.start-opt { display: flex; gap: 8px; max-width: 296px; margin: 0 auto; }
+/* 起步方式二选一：五空模块 / 全新零模块（两格等宽） */
+.start-opt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 296px; margin: 0 auto; }
 .opt-btn {
-  flex: 1 1 0; min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px;
+  flex: 1 1 0; min-width: 0; height: 44px; padding: 0 8px; border-radius: 10px;
   border: 1px solid var(--line-strong); background: var(--surface-raised);
-  color: var(--muted); font-size: 14px; font-weight: 600;
+  color: var(--muted); font-size: 14px; font-weight: 600; white-space: nowrap;
 }
 .opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .cta-row { display: flex; justify-content: center; margin-top: 20px; }
@@ -255,21 +257,19 @@ const planCSS = `
   border: 1px solid var(--line-strong); background: var(--surface-raised);
   color: var(--txt); font-size: 16px; font-weight: 700;
 }
-/* 行内「开始」：字号与记录页「删除」一致（12/700），配色取 gp-lite 播放键（深 primary / 浅 success） */
+/* 行内「开始」：绿字透底（尺寸与记录页「删除」同一档 12/700），深浅同规 */
 .btn.act {
   position: relative;
   height: 36px; min-height: 36px; min-width: 56px; padding: 0 12px; border-radius: 10px;
-  border: 0; background: var(--primary); color: var(--on-primary);
+  border: 0; background: transparent; color: var(--success);
   font-size: 12px; font-weight: 700;
 }
 .btn.act::after { content: ""; position: absolute; inset: -4px 0; border-radius: inherit; }
-:host-context(html[data-theme="light"]) .btn.act { background: var(--success); color: var(--on-success); }
-/* 播放语义实心钮（随手练开始/继续、编辑与只读详情的「开始」）：配色同 gp-lite 播放键 */
-.btn.play {
+/* 行动作实心钮（创建 / 开始 / 继续 / 详情开始）：绿色，深浅同规 */
+.btn.play, .btn.go {
   height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
-  background: var(--primary); color: var(--on-primary); font-size: 16px; font-weight: 700;
+  background: var(--success); color: var(--on-success); font-size: 16px; font-weight: 700;
 }
-:host-context(html[data-theme="light"]) .btn.play { background: var(--success); color: var(--on-success); }
 /* 停止语义实心钮（随手练「暂停」）：配色同 gp-lite 停止键 */
 .btn.stop {
   height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
@@ -283,6 +283,9 @@ const planCSS = `
 /* 文字变体必须显式清底：.btn.danger 与本组同为 0-2-0 特异性，靠后的实心变体会把透底吃掉 */
 /* 行内「删除」：与记录页条目 .btn-del 同规格（12/700 + danger-text + 透底 + min 44） */
 .btn.text.danger { color: var(--danger-text); background: transparent; border: 0; font-size: 12px; font-weight: 700; min-width: 44px; padding: 0 4px; }
+/* 绿字透底（编辑页「保存」、条目弹窗「保存」）：与小号删除同一档，big 变体用于底栏主行 */
+.btn.text.success { color: var(--success); background: transparent; border: 0; font-size: 12px; font-weight: 700; min-width: 44px; padding: 0 4px; }
+.btn.text.success.big { height: 46px; min-height: 46px; font-size: 16px; padding: 0 20px; border-radius: 16px; }
 .btn.text.accent { color: var(--primary); font-weight: 700; background: transparent; border: 0; }
 .btn.dashed {
   height: 44px; min-height: 44px; padding: 0 16px; border-radius: 14px;
@@ -622,10 +625,10 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="fld">
         <span class="fld-label">起步方式</span>
-        <div class="start-opt">${opt('blank', '全新 · 0 模块')}${opt('def', '5 个空模块')}</div>
+        <div class="start-opt">${opt('blank', '全新')}${opt('def', '5 个空模块')}</div>
       </div>
       <div class="hint">模块名、顺序、增删都在编辑页里改；序号跟着位置自动变。</div>
-      <div class="cta-row"><button class="btn primary" type="button" data-act="create-plan">创建</button></div>
+      <div class="cta-row"><button class="btn go" type="button" data-act="create-plan">创建</button></div>
     </div>`;
   }
 
@@ -646,7 +649,7 @@ class GuitarPlan extends HTMLElement {
     const footer = editable
       ? `<button class="addmod-bar" type="button" data-act="mod-add">＋ 添加模块</button>
          <div class="bottom">
-           <button class="btn ghost" type="button" data-act="save">保存</button>
+           <button class="btn text success big" type="button" data-act="save">保存</button>
            <button class="btn play" type="button" data-act="start">开始</button>
          </div>`
       : `<div class="bottom single">
@@ -711,7 +714,7 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="bottom tight">
         ${toggle}
-        <button class="btn ghost" type="button" data-act="quick-finish"${sec > 0 ? '' : ' disabled'}>结束</button>
+        <button class="btn ghost" type="button" data-act="quick-finish">结束</button>
       </div>
     </div>`;
   }
@@ -927,7 +930,7 @@ class GuitarPlan extends HTMLElement {
       <div class="dlg-acts">
         <div class="dlg-row">
           ${isEdit ? '<button class="btn text danger" type="button" data-act="dlg-item-del">删除</button>' : ''}
-          <button class="btn primary" type="button" data-act="dlg-ok">保存</button>
+          <button class="btn text success" type="button" data-act="dlg-ok">保存</button>
         </div>
       </div>
     </div>`;
