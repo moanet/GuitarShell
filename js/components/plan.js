@@ -80,11 +80,11 @@ const planCSS = `
   display: flex; gap: 4px; margin: 24px 0 24px; padding: 4px;
   border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--bg1);
 }
-/* 三段与「随手练」「内容库」同级：两态都 14/700，只靠实心底区分选中（不再靠加粗） */
+/* 三段与「随手练」「内容库」同级：两态都 14/700 + 正文色，只靠实心底区分选中（不靠加粗、不靠降灰） */
 .seg-btn {
   flex: 1 1 0; min-width: 0; height: 36px; padding: 0 8px;
   border: 0; border-radius: 8px; background: transparent;
-  color: var(--muted); font-size: 14px; font-weight: 700;
+  color: var(--txt); font-size: 14px; font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .seg-btn.on {

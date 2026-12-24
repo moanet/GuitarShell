@@ -230,9 +230,11 @@ async function planSection(theme) {
   const segOn = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.seg-btn.on');const off=[...sr.querySelectorAll('.seg-btn')].find(b=>!b.classList.contains('on'));if(!on||!off)return {missing:true};const qt=sr.querySelector('.q-title');const li=sr.querySelector('.li-name');
     return {onBg:getComputedStyle(on).backgroundColor,offBg:getComputedStyle(off).backgroundColor,
       onW:getComputedStyle(on).fontWeight,offW:getComputedStyle(off).fontWeight,
+      offC:getComputedStyle(off).color,qtC:qt?getComputedStyle(qt).color:null,liC:li?getComputedStyle(li).color:null,
       qtW:qt?getComputedStyle(qt).fontWeight:null,liW:li?getComputedStyle(li).fontWeight:null};})()`);
   ok(!segOn.missing && segOn.onBg !== segOn.offBg && segOn.onBg !== 'rgba(0, 0, 0, 0)', `三段选中为实心填充（${segOn.onBg} vs 未选 ${segOn.offBg}）`);
   ok(segOn.offW === '700' && segOn.onW === segOn.offW && segOn.qtW === '700' && segOn.liW === '700', `三段两态与「随手练」「内容库」同字重 14/700（选中 ${segOn.onW} / 未选 ${segOn.offW} / 随手练 ${segOn.qtW} / 内容库 ${segOn.liW}）`);
+  ok(segOn.offC === segOn.qtC && segOn.offC === segOn.liC, `三段未选中与「随手练」「内容库」同字色（未选 ${segOn.offC} / 随手练 ${segOn.qtC} / 内容库 ${segOn.liC}）`);
 
   // 新建后不改任何东西直接退出：不应在「我的计划」里留下空计划（回归 bug）
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="new"]').click()`);
