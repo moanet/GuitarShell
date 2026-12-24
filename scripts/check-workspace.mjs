@@ -76,8 +76,8 @@ function checkDocsTracking() {
     'docs/screenshots/metronome.png',
     'docs/screenshots/tuner.png',
     'docs/screenshots/practice-log.png',
-    'docs/screenshots/metronome-light.png',
-    'docs/screenshots/0.1.14c-settings.png'
+    'docs/screenshots/plan.png',
+    'docs/screenshots/plan-light.png'
   ]);
 
   let tracked;

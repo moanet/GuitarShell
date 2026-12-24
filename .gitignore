@@ -66,8 +66,8 @@ docs/screenshots/*
 !docs/screenshots/metronome.png
 !docs/screenshots/tuner.png
 !docs/screenshots/practice-log.png
-!docs/screenshots/metronome-light.png
-!docs/screenshots/0.1.14c-settings.png
+!docs/screenshots/plan.png
+!docs/screenshots/plan-light.png
 项目目录结构.txt
 
 # 本地功能整理指南（仅本地，不入库）
