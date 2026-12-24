@@ -60,8 +60,8 @@ export function mkModule(overrides = {}) {
 }
 
 export function mkPlan(name, modDefs) {
-  const custom = Array.isArray(modDefs) && modDefs.length > 0;
-  const defs = custom ? modDefs : MOD_DEF;
+  // 显式传数组就按传入的来（空数组 = 全新零模块起步）；不传才落默认五模块
+  const defs = Array.isArray(modDefs) ? modDefs : MOD_DEF;
   const now = Date.now();
   return {
     id: newId('p'),

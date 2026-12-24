@@ -25,6 +25,22 @@ const esc = (value) => String(value === undefined || value === null ? '' : value
   .replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;');
 
+// BPM 存的是字符串（"60" / "60-70" / 三档旧值 "70-80-90"）：编辑框只取最小与最大值
+const splitBpm = (bpm) => {
+  const parts = String(bpm || '').split(/[-–—~]/).map((s) => s.trim()).filter(Boolean);
+  if (!parts.length) return { bpmMin: '', bpmMax: '' };
+  return { bpmMin: parts[0], bpmMax: parts.length > 1 ? parts[parts.length - 1] : '' };
+};
+
+// 两个 BPM 框并回一个字符串：只填一格或两格相同 → 存单值；两格不同 → 存「起-止」
+const bpmText = (minRaw, maxRaw) => {
+  const min = String(minRaw === undefined || minRaw === null ? '' : minRaw).trim();
+  const max = String(maxRaw === undefined || maxRaw === null ? '' : maxRaw).trim();
+  if (!min && !max) return '';
+  if (!min || !max || min === max) return min || max;
+  return `${min}-${max}`;
+};
+
 const planCSS = `
 /* ============================================================
    外壳
@@ -72,8 +88,7 @@ const planCSS = `
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .seg-btn.on {
-  background: var(--surface-raised); color: var(--txt); font-weight: 700;
-  box-shadow: 0 1px 2px rgba(var(--scroll-rgb), .35);
+  background: var(--primary); color: var(--on-primary); font-weight: 700;
 }
 
 .panel { padding-bottom: 4px; }
@@ -86,7 +101,7 @@ const planCSS = `
 .row-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .row-name { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .row-name .nm {
-  font-size: 14px; font-weight: 600; max-width: 10em;
+  font-size: 14px; font-weight: 600; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .row-meta { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -110,7 +125,16 @@ const planCSS = `
 .new-body { padding: 4px 0 8px; }
 .fld { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
 .fld-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+/* 起步方式二选一：五空模块 / 全新零模块 */
+.start-opt { display: flex; gap: 8px; }
+.opt-btn {
+  flex: 1 1 0; min-width: 0; height: 44px; padding: 0 12px; border-radius: 10px;
+  border: 1px solid var(--line-strong); background: var(--surface-raised);
+  color: var(--muted); font-size: 14px; font-weight: 600;
+}
+.opt-btn.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
 .cta-row { display: flex; justify-content: center; margin-top: 20px; }
+.cta-row .btn { width: 240px; max-width: 100%; }
 
 /* 内容库入口条（固定首页底部） */
 .lib-entry {
@@ -161,7 +185,8 @@ const planCSS = `
 }
 .mod-body { padding: 0 8px 8px; border-top: 1px solid var(--line); }
 
-/* 条目行：48 高 + 细分隔线（与原型一致，避免纯空白让行距显松） */
+/* 条目行：48 高 + 细分隔线（与原型一致，避免纯空白让行距显松）
+   名称列自适应、真正放不下才省略；时长与 BPM 收进固定宽右列，逐行右边缘对齐 */
 .items { display: block; }
 .item { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; border-bottom: 1px solid var(--line); }
 .items .item:last-child { border-bottom: 0; }
@@ -173,12 +198,16 @@ const planCSS = `
 .dot.t-theory { background: var(--t-theory); }
 .it-name {
   flex: 1 1 auto; min-width: 0; font-size: 14px; font-weight: 600;
-  max-width: 10em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.it-meta { flex: 0 0 auto; font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
-.it-bpm {
-  flex: 0 0 auto; max-width: 6em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+.it-right {
+  flex: 0 0 auto; display: flex; align-items: center; justify-content: flex-end; gap: 6px;
+  min-width: 64px; text-align: right;
   font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.it-meta { flex: 0 0 auto; white-space: nowrap; }
+.it-bpm {
+  flex: 0 0 auto; max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .it-opt {
   flex: 0 0 auto; height: 18px; padding: 0 8px; border-radius: 8px; line-height: 18px;
@@ -198,10 +227,11 @@ const planCSS = `
   border: 1px dashed var(--line-strong); background: transparent;
   color: var(--primary); font-size: 14px; font-weight: 700;
 }
+/* 底部动作区：不加分隔细线（滚动内容与按钮同底色，靠留白分开） */
 .bottom {
   flex: 0 0 auto; display: flex; gap: 12px;
   padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--line); background: var(--bg0);
+  background: var(--bg0);
 }
 .bottom .btn { flex: 1 1 0; }
 .bottom.single { justify-content: center; }
@@ -221,8 +251,14 @@ const planCSS = `
 }
 .btn.act {
   height: 44px; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 14px;
-  border: 1px solid var(--line-strong); background: var(--surface-raised);
-  color: var(--txt); font-size: 14px; font-weight: 700;
+  border: 0; background: var(--primary); color: var(--on-primary);
+  font-size: 14px; font-weight: 700;
+}
+/* 次要实心动作：同色相深一档（随手练「暂停」），与主动作同为实心底 */
+.btn.dim {
+  height: 46px; min-height: 46px; padding: 0 20px; border: 0; border-radius: 16px;
+  background: var(--primary-dim); color: var(--on-primary);
+  font-size: 16px; font-weight: 700;
 }
 .btn.text {
   height: 44px; min-height: 44px; padding: 0 10px; border: 0; border-radius: 10px;
@@ -248,7 +284,6 @@ const planCSS = `
   color: var(--txt); font-size: 14px; font-weight: 600; width: 100%;
 }
 .sub-top .name-in { font-size: 16px; font-weight: 700; flex: 1 1 auto; min-width: 0; }
-.fld-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 
 /* ============================================================
    随手练 / 执行台
@@ -269,11 +304,13 @@ const planCSS = `
 /* ============================================================
    内容库抽屉（底部弹层 90% / 最大 400 / 顶部圆角 18）
    ============================================================ */
-.scrim { position: absolute; inset: 0; background: var(--mask); }
-.scrim-top { z-index: 20; }
+/* 层序：抽屉 24 < 抽屉之上弹窗的遮罩 26 / 弹窗 28。
+   弹窗遮罩必须盖住抽屉底部的「＋ 新增内容」，否则弹窗开着还能点到底下按钮。 */
+.scrim { position: absolute; inset: 0; z-index: 20; background: var(--mask); }
+.scrim-over { z-index: 26; }
 .sheet {
   position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); z-index: 24;
-  width: 90%; max-width: 400px; height: 76%; max-height: 86%;
+  width: 90%; max-width: 400px; height: 80%; max-height: 86%;
   display: flex; flex-direction: column;
   border-radius: 18px 18px 0 0; border: 1px solid var(--line); border-bottom: 0;
   background: var(--bg0); box-shadow: 0 -24px 64px rgba(var(--scroll-rgb), .28);
@@ -306,7 +343,7 @@ const planCSS = `
 }
 .lib-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .lib-name {
-  font-size: 14px; font-weight: 600; max-width: 10em;
+  font-size: 14px; font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .lib-meta { font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -320,7 +357,7 @@ const planCSS = `
    对话框（92vw / 最大 380 / 圆角 18 / 内边距 20 / 动作 44 并排）
    ============================================================ */
 .dlg {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 24;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 28;
   width: 92vw; max-width: 380px; max-height: 88%;
   display: flex; flex-direction: column; overflow: hidden;
   border-radius: 18px; border: 1px solid var(--line);
@@ -337,25 +374,38 @@ const planCSS = `
 .dlg-acts .btn { height: 44px; min-height: 44px; font-size: 14px; border-radius: 14px; }
 .dlg-acts .btn.primary, .dlg-acts .btn.ghost { height: 44px; min-height: 44px; border-radius: 14px; font-size: 14px; }
 
-/* 性质行：勾选与文字同排 */
-.prop-row { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; }
-.prop-label { flex: 0 0 auto; font-size: 11px; font-weight: 700; color: var(--muted); }
-.chk {
-  position: relative; display: inline-flex; align-items: center; gap: 6px;
-  height: 32px; padding: 0 12px; border-radius: 8px;
-  border: 1px solid var(--line-strong); background: var(--surface-raised);
-  color: var(--muted); font-size: 11px; font-weight: 600;
+/* 性质行：「性质」与两个互斥勾选同排，勾选样式对齐节拍器「启用 Swing」的原生 checkbox */
+.prop-row { display: flex; align-items: center; gap: 4px; min-height: 44px; margin-bottom: 8px; }
+.prop-label { flex: 0 0 auto; margin-right: 4px; font-size: 11px; font-weight: 700; color: var(--muted); }
+.prop-chk {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px;
+  font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer;
 }
-.chk::before { content: ""; position: absolute; left: 0; right: 0; top: -6px; bottom: -6px; }
-.chk.on { border-color: transparent; background: var(--primary); color: var(--on-primary); font-weight: 700; }
-.chk-mark {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 14px; height: 14px; border-radius: 999px; border: 1px solid currentColor;
+.prop-chk.on { color: var(--txt); font-weight: 700; }
+.prop-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
+
+/* 时长：框内右侧一列上下步进，步长 5（原生 spinner 隐藏，只留自绘一列） */
+.num-fld { position: relative; display: block; }
+.num-fld .txt-in { padding-right: 48px; }
+.num-fld .txt-in::-webkit-outer-spin-button, .num-fld .txt-in::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.step-col {
+  position: absolute; right: 1px; top: 1px; bottom: 1px; width: 44px;
+  display: flex; flex-direction: column;
+  border-left: 1px solid var(--line); border-radius: 0 9px 9px 0;
 }
-.chk.on .chk-mark { border-color: transparent; background: var(--on-primary); color: var(--primary); }
+.step-btn {
+  flex: 1 1 0; display: flex; align-items: center; justify-content: center;
+  border: 0; background: transparent; color: var(--primary); font-size: 11px; font-weight: 700;
+}
+.step-btn.up { border-bottom: 1px solid var(--line); }
+.step-btn:disabled { color: var(--muted); }
+
+/* BPM 起止双框：中间短横；第二格留空 = 沿用第一格，改了才显示区间 */
+.bpm-fld { display: flex; align-items: center; gap: 8px; }
+.bpm-fld .txt-in { flex: 1 1 0; min-width: 0; text-align: center; }
+.bpm-dash { flex: 0 0 auto; color: var(--muted); font-size: 14px; font-weight: 700; }
 `;
 
-const SVG_CHECK = `<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12.5l5 5L20 7"/></svg>`;
 
 class GuitarPlan extends HTMLElement {
   constructor() {
@@ -372,6 +422,7 @@ class GuitarPlan extends HTMLElement {
       plans: [],
       lib: [],
       newName: '新计划',
+      newStart: 'blank',
       draft: null,
       dirty: false,
       detail: null,
@@ -522,13 +573,19 @@ class GuitarPlan extends HTMLElement {
   }
 
   newPanel() {
+    const st = this.state;
+    const opt = (val, label) => `<button class="opt-btn${st.newStart === val ? ' on' : ''}" type="button" data-act="new-start" data-val="${val}">${label}</button>`;
     return `<div class="new-body">
       <div class="fld">
         <span class="fld-label">计划名</span>
-        <input class="txt-in" type="text" data-field="new-name" maxlength="40" value="${esc(this.state.newName)}" placeholder="给这份计划起个名字">
+        <input class="txt-in" type="text" data-field="new-name" maxlength="40" value="${esc(st.newName)}" placeholder="给这份计划起个名字">
       </div>
-      <div class="hint">进来就是五个空模块，模块名、顺序、增删都在编辑页里改。</div>
-      <div class="cta-row"><button class="btn primary" type="button" data-act="create-plan">创建并开始编辑</button></div>
+      <div class="fld">
+        <span class="fld-label">起步方式</span>
+        <div class="start-opt">${opt('blank', '全新 · 0 模块')}${opt('def', '5 个空模块')}</div>
+      </div>
+      <div class="hint">模块名、顺序、增删都在编辑页里改；序号跟着位置自动变。</div>
+      <div class="cta-row"><button class="btn primary" type="button" data-act="create-plan">创建</button></div>
     </div>`;
   }
 
@@ -586,9 +643,11 @@ class GuitarPlan extends HTMLElement {
     return `<div class="item"${editable ? ` data-act="item-edit" data-id="${item.id}" data-mod="${moduleId}"` : ''}>
       <span class="dot${typeCls}"></span>
       <span class="it-name">${esc(item.name)}</span>
-      <span class="it-meta">${Number(item.minutes) || 0}′</span>
-      ${item.bpm ? `<span class="it-bpm">${esc(item.bpm)}</span>` : ''}
       ${item.must ? '' : '<span class="it-opt">选做</span>'}
+      <span class="it-right">
+        <span class="it-meta">${Number(item.minutes) || 0}′</span>
+        ${item.bpm ? `<span class="it-bpm">${esc(item.bpm)}</span>` : ''}
+      </span>
     </div>`;
   }
 
@@ -597,7 +656,7 @@ class GuitarPlan extends HTMLElement {
     const q = this.state.quick;
     const sec = this.quickSeconds();
     const toggle = q.running
-      ? `<button class="btn ghost" type="button" data-act="quick-pause">${icon('pause', 18)}暂停</button>`
+      ? `<button class="btn dim" type="button" data-act="quick-pause">${icon('pause', 18)}暂停</button>`
       : `<button class="btn primary" type="button" data-act="quick-run">${icon('play', 18)}${sec > 0 ? '继续' : '开始'}</button>`;
     return `<div class="sub">
       <div class="sub-top">
@@ -694,7 +753,7 @@ class GuitarPlan extends HTMLElement {
       const on = filter === key ? ` on t-${key}` : '';
       return `<button class="chip${on}" type="button" data-act="lib-filter" data-type="${key}">${TYPES[key]}</button>`;
     }).join('');
-    return `<div class="scrim scrim-top" data-act="sheet-mask"></div>
+    return `<div class="scrim" data-act="sheet-mask"></div>
     <div class="sheet" role="dialog" aria-label="${headTitle}">
       <div class="sheet-grab"></div>
       <div class="sheet-head">
@@ -722,7 +781,7 @@ class GuitarPlan extends HTMLElement {
     if (d.kind === 'item') return this.itemDialogHTML(d);
     if (d.kind === 'mod') return this.modDialogHTML(d);
     if (d.kind === 'dirty') {
-      return `<div class="scrim" data-act="dlg-mask-none"></div>
+      return `<div class="scrim scrim-over" data-act="dlg-mask-none"></div>
       <div class="dlg" role="dialog" aria-label="计划还没保存">
         <div class="dlg-head">计划还没保存</div>
         <div class="dlg-sub">「${esc(d.name)}」的改动会丢掉。</div>
@@ -736,7 +795,7 @@ class GuitarPlan extends HTMLElement {
       </div>`;
     }
     if (d.kind === 'confirm-del') {
-      return `<div class="scrim" data-act="dlg-cancel"></div>
+      return `<div class="scrim scrim-over" data-act="dlg-cancel"></div>
       <div class="dlg" role="dialog" aria-label="删除计划">
         <div class="dlg-head">删除计划</div>
         <div class="dlg-sub">「${esc(d.name)}」及其条目会一起删除。</div>
@@ -749,7 +808,7 @@ class GuitarPlan extends HTMLElement {
       </div>`;
     }
     if (d.kind === 'run-quit') {
-      return `<div class="scrim" data-act="dlg-cancel"></div>
+      return `<div class="scrim scrim-over" data-act="dlg-cancel"></div>
       <div class="dlg" role="dialog" aria-label="结束这一轮练习">
         <div class="dlg-head">结束这一轮练习？</div>
         <div class="dlg-sub">已完成的 ${this.state.run ? this.state.run.done.length : 0} 条会照常记入练琴记录。</div>
@@ -769,8 +828,12 @@ class GuitarPlan extends HTMLElement {
       const on = d.type === key ? ` on t-${key}` : '';
       return `<button class="chip${on}" type="button" data-act="dlg-type" data-type="${key}">${TYPES[key]}</button>`;
     }).join('');
-    const isEdit = !!d.itemId;
-    return `<div class="scrim" data-act="dlg-cancel"></div>
+    // 计划内条目（itemId）与内容库条目（libId）都算编辑态：标题「编辑条目」、按钮「保存」
+    const isEdit = !!d.itemId || !!d.libId;
+    const min = Number(d.minutes) || 0;
+    const bpmMin = d.bpmMin || '';
+    const bpmMax = d.bpmMax || '';
+    return `<div class="scrim scrim-over" data-act="dlg-cancel"></div>
     <div class="dlg" role="dialog" aria-label="${isEdit ? '编辑条目' : '新增条目'}">
       <div class="dlg-head">${isEdit ? '编辑条目' : '新增条目'}</div>
       <div class="dlg-sub">${d.toLib ? '写进内容库，之后每个计划都能挑。' : '只写进这份计划，不进内容库。'}</div>
@@ -783,17 +846,30 @@ class GuitarPlan extends HTMLElement {
           <span class="fld-label">板块</span>
           <div class="type-chips" style="padding:0">${chips}</div>
         </div>
-        <div class="fld-2col">
-          <div class="fld">
-            <span class="fld-label">时长（分）</span>
-            <input class="txt-in" type="number" inputmode="numeric" min="5" max="120" step="5" data-field="dlg-min" value="${d.minutes}">
-          </div>
-          <div class="fld">
-            <span class="fld-label">BPM</span>
-            <input class="txt-in" type="text" data-field="dlg-bpm" maxlength="12" value="${esc(d.bpm)}" placeholder="可留空">
+        <div class="prop-row">
+          <span class="prop-label">性质</span>
+          <label class="prop-chk${d.must ? ' on' : ''}"><input type="checkbox" data-act="dlg-prop" data-val="must"${d.must ? ' checked' : ''}>必做</label>
+          <label class="prop-chk${d.must ? '' : ' on'}"><input type="checkbox" data-act="dlg-prop" data-val="opt"${d.must ? '' : ' checked'}>选做</label>
+        </div>
+        <div class="fld">
+          <span class="fld-label">时长（分）</span>
+          <div class="num-fld">
+            <input class="txt-in" type="number" inputmode="numeric" min="5" max="120" step="5" data-field="dlg-min" value="${min}">
+            <span class="step-col">
+              <button class="step-btn up" type="button" data-act="dlg-min-up"${min >= 120 ? ' disabled' : ''}>${icon('chevronUp', 14)}</button>
+              <button class="step-btn" type="button" data-act="dlg-min-down"${min <= 5 ? ' disabled' : ''}>${icon('chevronDown', 14)}</button>
+            </span>
           </div>
         </div>
-        <div class="hint">时长只能填 5 的倍数（5–120）。</div>
+        <div class="fld">
+          <span class="fld-label">BPM</span>
+          <div class="bpm-fld">
+            <input class="txt-in" type="number" inputmode="numeric" data-field="dlg-bpm-min" value="${esc(bpmMin)}" placeholder="起">
+            <span class="bpm-dash">–</span>
+            <input class="txt-in" type="number" inputmode="numeric" data-field="dlg-bpm-max" value="${esc(bpmMax)}" placeholder="${esc(bpmMin || '可留空')}">
+          </div>
+        </div>
+        <div class="hint">时长只能填 5 的倍数（5–120）。BPM 只填左边就按同值练，右边改了才显示区间。</div>
         <div class="fld">
           <span class="fld-label">要求</span>
           <input class="txt-in" type="text" data-field="dlg-req" maxlength="60" value="${esc(d.req)}" placeholder="一句可检查的要点">
@@ -802,18 +878,12 @@ class GuitarPlan extends HTMLElement {
           <span class="fld-label">绑谱</span>
           <input class="txt-in" type="text" data-field="dlg-book" maxlength="40" value="${esc(d.book)}" placeholder="书名 / 页码，可留空">
         </div>
-        <div class="prop-row">
-          <span class="prop-label">性质</span>
-          <button class="chk${d.must ? ' on' : ''}" type="button" data-act="dlg-must" aria-pressed="${d.must ? 'true' : 'false'}">
-            <span class="chk-mark">${d.must ? SVG_CHECK : ''}</span>${d.must ? '必做' : '选做'}
-          </button>
-        </div>
       </div>
       <div class="dlg-acts">
         ${isEdit ? `<button class="btn ghost" type="button" data-act="dlg-item-del">删除这条</button>` : ''}
         <div class="dlg-row">
           <button class="btn ghost" type="button" data-act="dlg-cancel">取消</button>
-          <button class="btn primary" type="button" data-act="dlg-ok">${isEdit ? '完成' : '加入'}</button>
+          <button class="btn primary" type="button" data-act="dlg-ok">保存</button>
         </div>
       </div>
     </div>`;
@@ -823,7 +893,7 @@ class GuitarPlan extends HTMLElement {
     const plan = this.state.draft;
     const mod = plan ? plan.modules[d.index] : null;
     if (!mod) return '';
-    return `<div class="scrim" data-act="dlg-cancel"></div>
+    return `<div class="scrim scrim-over" data-act="dlg-cancel"></div>
     <div class="dlg" role="dialog" aria-label="模块设置">
       <div class="dlg-head">模块设置</div>
       <div class="dlg-sub">当前位置：${esc(modLabel(d.index, mod.name))}</div>
@@ -1016,16 +1086,21 @@ class GuitarPlan extends HTMLElement {
         return;
       case 'create-plan': {
         const name = (st.newName || '').trim() || '新计划';
-        st.draft = mkPlan(name);
+        st.draft = mkPlan(name, st.newStart === 'def' ? null : []);
         st.dirty = false;
         st.seg = 'mine';
         st.view = 'edit';
         st.folded = {};
         st.newName = '新计划';
+        st.newStart = 'blank';
         this.setViewLayer('plan-edit', () => this.backFromEdit());
         this.render();
         return;
       }
+      case 'new-start':
+        st.newStart = hit.getAttribute('data-val') === 'def' ? 'def' : 'blank';
+        this.render();
+        return;
       case 'lib-open':
         this.openSheet({ mode: 'manage', moduleId: null, filter: '' });
         return;
@@ -1095,7 +1170,7 @@ class GuitarPlan extends HTMLElement {
           name: item.name,
           type: item.type,
           minutes: item.minutes,
-          bpm: item.bpm,
+          ...splitBpm(item.bpm),
           req: item.req,
           book: item.book,
           must: item.must,
@@ -1140,7 +1215,7 @@ class GuitarPlan extends HTMLElement {
           name: item.name,
           type: item.type,
           minutes: item.minutes,
-          bpm: item.bpm,
+          ...splitBpm(item.bpm),
           req: item.req,
           book: item.book,
           must: item.must,
@@ -1155,7 +1230,7 @@ class GuitarPlan extends HTMLElement {
           name: '新条目',
           type: 'fitness',
           minutes: 5,
-          bpm: '60',
+          ...splitBpm('60'),
           req: '',
           book: '',
           must: true,
@@ -1173,10 +1248,18 @@ class GuitarPlan extends HTMLElement {
         this.render();
         return;
       }
-      case 'dlg-must':
-        st.dialog.must = !st.dialog.must;
+      case 'dlg-prop':
+        st.dialog.must = hit.getAttribute('data-val') === 'must';
         this.render();
         return;
+      case 'dlg-min-up':
+      case 'dlg-min-down': {
+        const d = st.dialog;
+        if (!d) return;
+        d.minutes = clamp5((Number(d.minutes) || 0) + (act === 'dlg-min-up' ? 5 : -5));
+        this.render();
+        return;
+      }
       case 'dlg-ok':
         await this.dialogItemOk();
         return;
@@ -1270,7 +1353,12 @@ class GuitarPlan extends HTMLElement {
     if (!st.dialog) return;
     if (field === 'dlg-name') st.dialog.name = value;
     else if (field === 'dlg-min') st.dialog.minutes = value;
-    else if (field === 'dlg-bpm') st.dialog.bpm = value;
+    else if (field === 'dlg-bpm-min') {
+      st.dialog.bpmMin = value;
+      // 右格没填时以灰字占位跟随左格；只改 placeholder 不重绘，避免打字时丢焦点
+      const maxIn = this.wrap.querySelector('[data-field="dlg-bpm-max"]');
+      if (maxIn) maxIn.placeholder = value || '可留空';
+    } else if (field === 'dlg-bpm-max') st.dialog.bpmMax = value;
     else if (field === 'dlg-req') st.dialog.req = value;
     else if (field === 'dlg-book') st.dialog.book = value;
   }
@@ -1320,7 +1408,7 @@ class GuitarPlan extends HTMLElement {
       name: (d.name || '').trim() || '未命名条目',
       type: TYPE_KEYS.includes(d.type) ? d.type : 'fitness',
       minutes: clamp5(d.minutes),
-      bpm: (d.bpm || '').trim(),
+      bpm: bpmText(d.bpmMin, d.bpmMax),
       req: (d.req || '').trim(),
       book: (d.book || '').trim(),
       must: !!d.must
