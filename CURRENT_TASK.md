@@ -134,5 +134,5 @@
 - **计划板块两件**：(1) 7 处 `background: var(--surface-raised)` 全改 `var(--bg1)`——`quick-card` / `row-card` / `opt-btn` / `lib-entry` / `mod-card` / 输入框 `.txt-in` / 类型标签 `.chip`；(2) 层次改由 1px `--line` 边框承担，与三段同面。
 - **全站一件**：`--surface-raised` 收到 `#262220`（亮差 16→9、R-B 差 12→6），其余 7 个组件的 81 处引用不逐个改、随 token 一起变干净。
 - 实测：回归 0 failure / 0 runtime-error；r6 / r7 截图上首页三块与三段同面、模块卡不再发褐。
-- **取舍（留给后续判断）**：填色近背景后层次全靠边框，深色低对比下卡片边界偏弱；若嫌"太平"，可把这批卡的边框提到 `--line-strong`，或让 `--surface-raised` 再亮一档（`#282420` 左右）。
+- **取舍（2026-12-24 已定，按方案 2）**：填色近背景后层次全靠边框，深色低对比下卡片边界偏弱，故把计划板块的块级描边由 `--line`（#352F27）提到 `--line-strong`（#4E4536）——`quick-card` / `.seg` / `row-card` / `lib-entry` / `mod-card` 五处同档；卡内分隔线（`.item` / `.lib-row` / `.mod-body` 顶线 / `.sheet-foot` 顶线 / 步进钮）**不动**，保持浅线避免列表看起来像网格。
 
