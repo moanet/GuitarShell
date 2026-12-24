@@ -79,6 +79,25 @@ button {
 }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
 
+/* === 3b. 按钮角色层（0.4.0 s2 U1）：尺寸角色只取 --ctl-* / --r-* / --fs-* 档位，
+   颜色角色只给色；组件层不得再写 height / border-radius / font-size（见 UI_DESIGN_SPEC §2.9）。
+   组合用法：class="btn btn-main tone-go"。 === */
+.btn-main, .btn-sub, .btn-text { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.btn-main { height: var(--ctl-h-main); min-height: var(--ctl-h-main); padding: 0 20px; border-radius: var(--r-card); font-size: var(--fs-main); font-weight: 700; }
+.btn-sub { height: var(--ctl-h-sub); min-height: var(--ctl-h-sub); padding: 0 16px; border-radius: var(--r-list); font-size: var(--fs-sub); font-weight: 700; }
+.btn-text { height: var(--ctl-h-sub); min-height: var(--ctl-h-sub); padding: 0 12px; border-radius: var(--r-list); font-size: var(--fs-sub); font-weight: 600; }
+/* 密集行内动作：视觉 36，热区用伪元素外扩补到 44（§2.6 只允许密集行用 36） */
+.btn-row { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: var(--ctl-h-row); min-height: var(--ctl-h-row); padding: 0 10px; border-radius: var(--r-chip); font-size: var(--fs-row); font-weight: 700; }
+.btn-row::after { content: ""; position: absolute; inset: -4px 0; border-radius: inherit; }
+
+.tone-solid { background: var(--primary); color: var(--on-primary); border: 0; }
+.tone-go { background: transparent; color: var(--success); border: 0; }
+.tone-danger { background: var(--danger); color: var(--on-danger); border: 0; }
+.tone-quiet { background: transparent; color: var(--txt); border: 0; }
+.tone-quiet-danger { background: transparent; color: var(--danger-text); border: 0; }
+.tone-ghost { background: var(--surface-raised); border: 1px solid var(--line-strong); color: var(--txt); }
+.tone-dashed { background: transparent; border: 1px dashed var(--line-strong); color: var(--muted); }
+
 /* === 4. 弹层壳（D4）：仅抽 4 个同名 .mask 的遮罩视觉；圆角/标题/私有壳 S5 逐组件改值 === */
 .mask {
   background: var(--mask);
