@@ -1,21 +1,26 @@
-# CURRENT_TASK（当前阶段入口）
+# CURRENT_TASK（当前阶段入口 · 空闲）
 
-> 流程：维护规则 11 / 12 / 15。本文件是当前阶段入口；开工时把阶段任务表落在这里，执行单项批次时以 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md` 为准；批次结束即归档到 `docs/archive/0.4.X/`，本文件留作下一阶段入口。
-> 状态（2026-12-26）：0.4.0 已发布；s3–s9 已归档（s4–s9 任务书在 `docs/archive/0.4.X/`）；当前阶段 = **P2 工程收口**（TASK §4.2），在办批次 s10。
+> 流程：维护规则 11 / 12 / 15。本文件是阶段入口：新阶段开工前把阶段任务表写在这里，执行单项时以 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md` 为准；批次结束立即归档到 `docs/archive/0.4.X/`，本文件回到空闲入口。
+> 状态（2026-12-26）：`0.4.0` 已发布（tag `v0.4.0` → `1051743`）；**P0 / P1 / P2 全部闭环，当前无在办批次**。
 
-## 当前阶段：P2
+## 已完成（本阶段）
 
-| 批次 | 任务书 | 目标 | 状态 |
+| 批次 | 任务书（已归档） | 内容 | 结果 |
 | --- | --- | --- | --- |
-| s9 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-version-cache-s9.md` | R3：版本号五处一键 bump + SW 缓存键改内容哈希 | 已完成、已推 dev（`1805cb0`），已归档 |
-| s10 | [CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md](CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md) | R2：17 支浏览器脚本收敛 + CI 分层（browser-full matrix） | 本地 17/17 绿，待推 dev |
+| s4 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-storage-s4.md` | R5.1 云端覆盖丢计划 | 真机验收通过 |
+| s5 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-storage-s5.md` | R5.3 恢复原子替换 | 真机验收通过 |
+| s6 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-plan-refresh-s6.md` | 恢复后计划板块刷新 | 真机验收通过 |
+| s7 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-sync-error-s7.md` | 云同步失败原因可读 | 用户网页端验收通过 |
+| s8 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-diag-logs-s8.md` | 诊断日志环 + services 单测收尾 | 用户免验收，自检通过 |
+| s9 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-version-cache-s9.md` | 版本号五处 bump + SW 缓存键内容哈希 | 已推 dev（`1805cb0`） |
+| s10 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md` | 17 支脚本收敛 + CI 分层 | 已推 dev（`c25a29f`），本地 17/17 绿 |
 
-## 本阶段边界
+## 下一批怎么开
 
-- s9 只碰 `scripts/**`、`sw.js`、`package.json` 的 scripts，不动 `js/**`、`css/**`、`android/**` 业务与原生壳。
-- s10 只碰 `tests/browser/**` 与 `.github/workflows/ci.yml`，不改本地回归口径（四抽一照旧）。
-- 不发版、不 bump 正式版本号、不打 tag、不推 main；每批完成即推 dev，批次结束归档任务书。
+1. 先在对话里定方向；写进本文件（阶段任务表）→ 新建 `CURRENT_TASK-0.4.0-dev-<主题>-s<N>.md` 再动代码（规则 11）。
+2. 发版（`0.4.1` 或其它）等用户当轮指令 + 本人真机验收（TASK §6.1），本阶段不主动 bump。
+3. 暂缓项（R7 拆组件、R8 记录级合并、R9 文档协作类、R10 CSV / aria）与待定项（R1 LICENSE）见 TASK §4.2，未排期不挂未来主版本号。
 
 ## 明确不动
 
-`js/**`、`css/**`、`gp-lite/**`、`android/**`（s9 的 bump 只按参数写 `build.gradle` 两行版本号）、`scripts/release-finalize.mjs`、`scripts/release-publish.mjs`。
+`js/**`、`css/**`、`gp-lite/**`、`android/**`、`scripts/release-finalize.mjs`、`scripts/release-publish.mjs`（新批次若有需要，先写进该批次边界）。
