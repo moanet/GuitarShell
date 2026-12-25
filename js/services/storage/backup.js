@@ -162,9 +162,16 @@ export async function parseBackupFile(file) {
 }
 
 export async function restoreBackup(payload) {
+  // 先构建：所有乐谱解码成功之后才动库，解码失败直接抛错、本机数据一行不动
   const scoreRecords = [];
-  for (const item of payload.scores) {
-    const blob = await (await fetch(item.data)).blob();
+  for (let i = 0; i < payload.scores.length; i++) {
+    const item = payload.scores[i];
+    let blob;
+    try {
+      blob = await (await fetch(item.data)).blob();
+    } catch (err) {
+      throw new Error(`第 ${i + 1} 份乐谱数据无效（${(err && err.message) || '无法解码'}）`);
+    }
     scoreRecords.push({
       name: item.name,
       fileBlob: blob,
@@ -186,8 +193,14 @@ export async function restoreBackup(payload) {
   const hasPlans = Number(payload.schema) >= 4 && Array.isArray(payload.plans);
   const plans = hasPlans ? payload.plans : [];
   const planLib = hasPlans && Array.isArray(payload.planLib) ? payload.planLib : [];
-  await dbService.clearAllData({ includePlans: hasPlans });
-  await dbService.bulkImport(scoreRecords, payload.logs || [], plans, planLib);
+  // 后替换：清空与写回同一个事务，失败整体回滚（旧实现是 clear / import 两个独立事务，中途失败就丢数据）
+  await dbService.replaceAll({
+    scores: scoreRecords,
+    logs: payload.logs || [],
+    plans,
+    planLib,
+    includePlans: hasPlans
+  });
   return {
     scores: scoreRecords.length,
     logs: (payload.logs || []).length,

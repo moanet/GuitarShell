@@ -442,5 +442,36 @@ export const dbService = {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
+  },
+
+  // 恢复专用：清空与写回放在同一个事务里。
+  // 任一环节失败（配额不足、记录非法、进程被杀）整个事务 abort，本机数据保持恢复前的样子，
+  // 不会出现「库已清空、导入没跑完」的半套状态。
+  // includePlans=false 用于 schema 3 旧备份：计划两表既不清理也不写入。
+  async replaceAll({ scores = [], logs = [], plans = [], planLib = [], includePlans = true } = {}) {
+    const db = await openDB();
+    const stores = includePlans
+      ? [STORE_NAME, LOG_STORE_NAME, ASSET_STORE_NAME, PLAN_STORE_NAME, PLAN_LIB_STORE_NAME]
+      : [STORE_NAME, LOG_STORE_NAME, ASSET_STORE_NAME];
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(stores, 'readwrite');
+      stores.forEach((name) => tx.objectStore(name).clear());
+
+      const scoreStore = tx.objectStore(STORE_NAME);
+      const logStore = tx.objectStore(LOG_STORE_NAME);
+      scores.forEach((item) => { delete item.id; scoreStore.add(item); });
+      logs.forEach((item) => { delete item.id; logStore.add(item); });
+
+      if (includePlans) {
+        const planStore = tx.objectStore(PLAN_STORE_NAME);
+        const libStore = tx.objectStore(PLAN_LIB_STORE_NAME);
+        plans.forEach((item) => { planStore.put({ ...item }); });
+        planLib.forEach((item) => { libStore.put({ ...item }); });
+      }
+
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || new Error('恢复事务已中止'));
+    });
   }
 };
