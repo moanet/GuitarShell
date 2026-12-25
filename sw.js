@@ -51,8 +51,9 @@ const APP_VERSION = '0.4.0';
 // r30：s3 V1–V6——节拍器 / 调音器 / 记录 / 书架阅读器 / 设置 / 分享两组件 + 通用弹层全部转档位 token，规则 3 全组件清零。
 // r31：修自定义调弦页点哪都退回设置主页——.icon-btn 缺 position: relative，::after 热区按最近的定位祖先铺开盖住整页；补齐定位后热区落回按钮自身。
 // r32：修音高选择弹层打开时背后设置面板「上跳 125px 再回弹」——openNotePicker 里的 scrollIntoView 会把祖先一起滚，改为只滚列表自身 scrollTop。
+// r33：修 R5.1 云端「覆盖本地」丢计划——cloud-sync 下载侧不再裁剪 schema/plans/planLib，改与本地恢复共用 backup.validateBackupPayload。
 // 0.4.0 正式版：CACHE_NAME 前缀随 APP_VERSION 升到 0.4.0；同版本内的代码改动递增 r 序号以换缓存键。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r32';
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r33';
 
 const ASSETS_TO_CACHE = [
   './',

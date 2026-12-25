@@ -1,4 +1,4 @@
-import { buildBackupPayload, restoreBackup, saveBackupFile } from '../services/storage/backup.js';
+import { buildBackupPayload, restoreBackup, saveBackupFile, validateBackupPayload } from '../services/storage/backup.js';
 import { dbService } from '../services/storage/db.js';
 import { showConfirm } from './app-dialog.js';
 import { getCloudSyncSummary } from '../services/storage/sync-state.js';
@@ -19,18 +19,10 @@ function cloudDetailText(summary) {
   return `上次同步 ${time} · 本机已是最新`;
 }
 
+// 云端下载沿用与本地恢复同一份校验（backup.validateBackupPayload），
+// 不再自己裁剪字段：早期版本只回 scores/logs，导致 plans / planLib / schema 丢失（R5.1）。
 function validatePayload(payload) {
-  if (!payload || !Array.isArray(payload.scores)) throw new Error('云端备份格式不正确');
-  if (payload.logs && !Array.isArray(payload.logs)) throw new Error('云端备份的练习记录格式不正确');
-  const badScore = payload.scores.find((item) => (
-    !item || typeof item.name !== 'string' || typeof item.data !== 'string' || !item.data.startsWith('data:')
-  ));
-  if (badScore) throw new Error('云端备份中存在无效的乐谱数据');
-  return {
-    scores: payload.scores,
-    logs: payload.logs || [],
-    exportedAt: payload.exportedAt || null
-  };
+  return validateBackupPayload(payload, 'cloud');
 }
 
 export class CloudSyncController {
@@ -410,13 +402,17 @@ export class CloudSyncController {
       const local = await this.getLocalChangeStamp();
       const syncedAt = Number(state?.at) || 0;
       const cloudLogs = payload.logs || [];
+      const cloudPlans = payload.plans || [];
+      const cloudPlanLib = payload.planLib || [];
       const backupTime = payload.exportedAt
         ? formatSyncTime(payload.exportedAt)
         : (remote?.lastModified ? formatSyncTime(remote.lastModified) : '时间未知');
 
       const localTouched = syncedAt && local.at > syncedAt;
       const neverSyncedWithData = !syncedAt && (local.scoreCount || local.logCount);
-      const danger = payload.scores.length === 0 && cloudLogs.length === 0;
+      // 纯计划备份（没有乐谱与练习）同样算有数据，不能判「空」；
+      // 但内容库 planLib 不计入——它有系统预置条目，恒非空，计进去会让「空备份」警告永久失效。
+      const danger = payload.scores.length === 0 && cloudLogs.length === 0 && cloudPlans.length === 0;
       let message = '用云端备份覆盖本机数据？';
       if (danger) {
         message = '云端备份是空的，继续会清空本机乐谱和练习记录，且无法撤销。';
@@ -434,7 +430,7 @@ export class CloudSyncController {
         message,
         details: [
           { label: '本机', value: `${local.scoreCount || 0} 份乐谱 / ${local.logCount || 0} 条练习` },
-          { label: '云端', value: `${payload.scores.length} 份乐谱 / ${cloudLogs.length} 条练习` },
+          { label: '云端', value: `${payload.scores.length} 份乐谱 / ${cloudLogs.length} 条练习 / ${cloudPlans.length} 个计划${cloudPlanLib.length ? ` / 内容库 ${cloudPlanLib.length} 条` : ''}` },
           { label: '云端备份时间', value: backupTime }
         ],
         extra: {
@@ -466,7 +462,7 @@ export class CloudSyncController {
       window.dispatchEvent(new CustomEvent('log-updated'));
       this.host.refreshStats?.();
       this.failure = null;
-      showToast(`已从云端恢复 ${result.scores} 份乐谱、${result.logs} 条练习`);
+      showToast(`已从云端恢复 ${result.scores} 份乐谱、${result.logs} 条练习、${result.plans} 个计划`);
     } catch (err) {
       if (webdavService.isCancelled()) {
         showToast('已取消');

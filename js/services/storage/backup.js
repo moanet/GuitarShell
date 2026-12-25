@@ -129,6 +129,27 @@ export async function saveBackupFile(payload) {
   };
 }
 
+/**
+ * 备份载荷校验（唯一口径）：本地「从文件恢复」与云端「覆盖本地」共用这一份。
+ * 必须保留 schema / plans / planLib——恢复链路靠 schema 判断是否动本机计划，
+ * 下载侧一旦把它们丢掉，云端备份里的计划就再也恢复不回来（R5.1）。
+ * @param {object} payload 已 JSON.parse 的备份对象
+ * @param {'file'|'cloud'} source 只影响报错文案
+ * @returns {object} 原样返回 payload（不裁剪字段）
+ */
+export function validateBackupPayload(payload, source = 'file') {
+  const where = source === 'cloud' ? '云端备份' : '备份文件';
+  if (!payload || !Array.isArray(payload.scores)) throw new Error(`${where}格式不正确`);
+  if (payload.logs && !Array.isArray(payload.logs)) throw new Error(`${where}的练习记录格式不正确`);
+  if (payload.plans && !Array.isArray(payload.plans)) throw new Error(`${where}的练习计划格式不正确`);
+  if (payload.planLib && !Array.isArray(payload.planLib)) throw new Error(`${where}的内容库格式不正确`);
+  const badScore = payload.scores.find((item) => (
+    !item || typeof item.name !== 'string' || typeof item.data !== 'string' || !item.data.startsWith('data:')
+  ));
+  if (badScore) throw new Error(`存在无效的乐谱数据（${where}）`);
+  return payload;
+}
+
 export async function parseBackupFile(file) {
   if (!file) throw new Error('没有选择备份文件');
   let payload;
@@ -137,15 +158,7 @@ export async function parseBackupFile(file) {
   } catch (err) {
     throw new Error('备份文件不是有效 JSON');
   }
-  if (!payload || !Array.isArray(payload.scores)) throw new Error('备份文件格式不正确');
-  if (payload.logs && !Array.isArray(payload.logs)) throw new Error('备份文件的练习记录格式不正确');
-  if (payload.plans && !Array.isArray(payload.plans)) throw new Error('备份文件的练习计划格式不正确');
-  if (payload.planLib && !Array.isArray(payload.planLib)) throw new Error('备份文件的内容库格式不正确');
-  const badScore = payload.scores.find((item) => (
-    !item || typeof item.name !== 'string' || typeof item.data !== 'string' || !item.data.startsWith('data:')
-  ));
-  if (badScore) throw new Error('备份中存在无效的乐谱数据');
-  return payload;
+  return validateBackupPayload(payload, 'file');
 }
 
 export async function restoreBackup(payload) {
