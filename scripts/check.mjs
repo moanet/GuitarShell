@@ -250,9 +250,9 @@ const BASE_TARGET_RE = /^(input|select|textarea|button|\[contenteditable\b)/;
    已迁移组件登记在 BTN_MIGRATED_FILES，必须 0 条（名单外只累计存量，等 V7 转硬失败）。 */
 const CONTROL_SUFFIX_RE = /-(btn|button|chip|opt|option|toggle|step|act|tab|tool|switch|seg|fld|in)$/;
 const CONTROL_EXPLICIT_CLASSES = new Set(['btn', 'chip', 'switch']);
-const BTN_MIGRATED_FILES = new Set(['plan.js']);
+const BTN_MIGRATED_FILES = new Set(['plan.js', 'metronome.js', 'tuner.js', 'practice-log.js', 'sheet-reader.js', 'settings.js', 'share-preview.js', 'share-bg-crop.js', 'app-dialog.js']); // 已迁完的组件：必须 0 条存量（V7 转硬失败）
 const PSEUDO_RE = /::?(?:hover|active|focus|focus-within|focus-visible|disabled|enabled|checked|placeholder|before|after|first-child|last-child|only-child|root|host|is|where|not)\b(?:\([^)]*\))?/g;
-const BTN_SIZE_PROP_RE = /\b(height|border-radius|font-size)\s*:\s*([^;}]+)/g;
+const BTN_SIZE_PROP_RE = /(?<![\w-])(height|border-radius|font-size)\s*:\s*([^;}]+)/g;
 const NON_LITERAL_VALUE_RE = /var\s*\(|^\s*(?:auto|inherit|initial|unset|revert|revert-layer|max-content|min-content|fit-content)\s*$|^\s*(?:50|100)%\s*$/;
 function isControlSelector(sel) {
   const clean = sel.replace(PSEUDO_RE, '').replace(/\s+/g, ' ').trim();

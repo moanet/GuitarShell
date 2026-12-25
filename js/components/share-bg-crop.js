@@ -27,7 +27,7 @@ const cropCSS = `
   .mask.show { opacity: 1; }
   .panel {
     width: min(100%, 420px); max-height: 100%; overflow-y: auto;
-    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: 18px;
+    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: var(--r-float);
     box-shadow: 0 24px 64px var(--shadow-color); padding: 14px;
     display: flex; flex-direction: column; gap: 10px;
   }
@@ -44,7 +44,7 @@ const cropCSS = `
   .close::after { content: ''; position: absolute; inset: -7px; }
   .frame {
     width: min(100%, 300px); aspect-ratio: 9 / 16; margin: 0 auto; position: relative;
-    background: #000; border-radius: 12px; overflow: hidden; touch-action: none;
+    background: #000; border-radius: var(--r-icon); overflow: hidden; touch-action: none;
     border: 1px solid rgba(var(--primary-rgb), .28);
   }
   .frame canvas {
@@ -52,19 +52,19 @@ const cropCSS = `
   }
   .frame canvas:active { cursor: grabbing; }
   .frame::after {
-    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: 12px;
+    content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: var(--r-icon);
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
     background:
       linear-gradient(to right, transparent 33.2%, rgba(255,255,255,.16) 33.3%, transparent 33.4%, transparent 66.2%, rgba(255,255,255,.16) 66.3%, transparent 66.4%),
       linear-gradient(to bottom, transparent 33.2%, rgba(255,255,255,.16) 33.3%, transparent 33.4%, transparent 66.2%, rgba(255,255,255,.16) 66.3%, transparent 66.4%);
   }
   .meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
-  .zoom { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .zoom { font-size: var(--fs-aux); color: var(--muted); font-variant-numeric: tabular-nums; }
   .reset {
     border: none; background: transparent; color: var(--primary);
-    font-size: 12px; padding: 2px 0;
+    font-size: var(--fs-row); padding: 2px 0;
   }
-  .hint { margin: 0; text-align: center; font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .hint { margin: 0; text-align: center; font-size: var(--fs-aux); color: var(--muted); line-height: 1.5; }
   .actions { display: flex; gap: 10px; }
   /* .btn 尺寸/圆角/字号/字重/焦点环由 base-sheet 基线提供（r14 / min-h44 / pad10-16 / 14 / 700，D3-2 圆角 11→14）；此处只留并排 flex 比例与颜色变体 */
   .btn.secondary { flex: 1; border: 1px solid var(--line-strong); background: transparent; color: var(--txt); }

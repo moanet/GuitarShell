@@ -44,7 +44,7 @@ const previewCSS = `
   .mask.show { opacity: 1; }
   .sheet {
     width: min(100%, 400px); max-height: 100%; overflow-y: auto;
-    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: 18px;
+    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: var(--r-float);
     box-shadow: 0 24px 64px var(--shadow-color); padding: 16px;
     display: flex; flex-direction: column; gap: 12px;
   }
@@ -53,7 +53,7 @@ const previewCSS = `
   .title { font-size: 15px; font-weight: 700; color: var(--heading); letter-spacing: .5px; }
   .close {
     position: relative;
-    width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-strong);
+    width: 32px; height: var(--ctl-h-chip); border-radius: 50%; border: 1px solid var(--line-strong);
     background: var(--surface-raised); color: var(--txt); font-size: 18px;
     display: grid; place-items: center;
   }
@@ -65,16 +65,16 @@ const previewCSS = `
     height: min(430px, calc(100vh - 300px));
     height: min(430px, calc(100dvh - 300px));
     aspect-ratio: 9 / 16;
-    border-radius: 14px; overflow: hidden; background: transparent;
+    border-radius: var(--r-list); overflow: hidden; background: transparent;
     box-shadow: 0 10px 28px rgba(var(--shadow-rgb), .16);
   }
   .preview canvas { display: block; width: 100%; height: 100%; object-fit: fill; }
   .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .switch { display: inline-flex; align-items: center; gap: 9px; font-size: 12px; color: var(--txt-soft); cursor: pointer; }
+  .switch { display: inline-flex; align-items: center; gap: 9px; font-size: var(--fs-row); color: var(--txt-soft); cursor: pointer; }
   .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
   /* base-override: 导出画布紧凑开关（D5-1 裁决保留 38×22，不随 tuner 44×26 放大） */
   .slider {
-    width: 38px; height: 22px; border-radius: 999px; background: var(--line-strong);
+    width: 38px; height: 22px; border-radius: var(--r-pill); background: var(--line-strong);
     position: relative; transition: background .18s; flex: 0 0 auto;
   }
   .slider::after {
@@ -85,7 +85,7 @@ const previewCSS = `
   .switch input:checked + .slider::after { transform: translateX(16px); }
   .switch input:disabled + .slider { opacity: .45; }
   .bg-row { display: flex; align-items: center; gap: 10px; padding-top: 2px; }
-  .bg-label { flex: 0 0 auto; font-size: 12px; color: var(--txt-soft); }
+  .bg-label { flex: 0 0 auto; font-size: var(--fs-row); color: var(--txt-soft); }
   .swatches {
     display: flex; align-items: center; gap: 8px; min-width: 0; padding: 5px 6px;
     overflow-x: auto; scrollbar-width: none;
@@ -104,27 +104,27 @@ const previewCSS = `
   .swatch.custom {
     border-radius: 9px; border: 1px dashed rgba(var(--primary-rgb), .55);
     background: rgba(var(--primary-rgb), .08) center / cover no-repeat;
-    display: grid; place-items: center; color: var(--primary); font-size: 16px; font-weight: 600;
+    display: grid; place-items: center; color: var(--primary); font-size: var(--fs-main); font-weight: 600;
   }
   .swatch.custom.has-image { border-style: solid; color: transparent; }
   .custom-tools {
     display: flex; flex-direction: column; gap: 7px;
-    padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: 10px;
+    padding: 8px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-input);
     background: rgba(var(--primary-rgb), .04);
   }
   .custom-tools[hidden] { display: none; }
   .dim-row { display: flex; align-items: center; gap: 8px; }
-  .dim-row span { flex: 0 0 auto; font-size: 11px; color: var(--txt-soft); }
+  .dim-row span { flex: 0 0 auto; font-size: var(--fs-aux); color: var(--txt-soft); }
   .dim-row .dim-value { min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
   .dim-range { flex: 1; min-width: 80px; accent-color: var(--primary); }
   .custom-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .custom-action {
     border: none; background: transparent; color: var(--primary);
-    font-size: 12px; padding: 1px 0;
+    font-size: var(--fs-row); padding: 1px 0;
   }
   .custom-action.danger { color: var(--danger, #B94A3A); }
   .custom-action:disabled { opacity: .5; cursor: wait; }
-  .hint { margin: 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .hint { margin: 0; font-size: var(--fs-aux); color: var(--muted); line-height: 1.5; }
   .footer { display: flex; gap: 10px; }
   /* .btn 尺寸/圆角/字号/字重/焦点环由 base-sheet 基线提供（r14 / min-h44 / pad10-16 / 14 / 700，D3-2 圆角 11→14）；此处只留并排 flex 比例与颜色变体 */
   .btn.primary {

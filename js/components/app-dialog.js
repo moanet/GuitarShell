@@ -19,15 +19,15 @@ const dialogCSS = `
   .mask.show { opacity: 1; }
   .box {
     width: min(92vw, 380px); max-height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch;
-    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: 18px;
+    background: var(--surface-raised); border: 1px solid var(--line-warm); border-radius: var(--r-float);
     box-shadow: 0 24px 64px var(--shadow-color); padding: 20px;
     display: flex; flex-direction: column; gap: 14px;
   }
-  h3 { margin: 0; text-align: center; color: var(--accent-text); font-size: 16px; line-height: 1.4; }
+  h3 { margin: 0; text-align: center; color: var(--accent-text); font-size: var(--fs-main); line-height: 1.4; }
   .message { margin: 0; font-size: 13px; line-height: 1.7; color: var(--txt-soft); white-space: pre-line; text-align: center; }
-  .details { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--surface-deep); border: 1px solid var(--line); }
+  .details { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: var(--r-input); background: var(--surface-deep); border: 1px solid var(--line); }
   .details[hidden], .extra[hidden], .message[hidden] { display: none !important; }
-  .detail-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; font-size: 12px; line-height: 1.5; }
+  .detail-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; font-size: var(--fs-row); line-height: 1.5; }
   .detail-row .k { color: var(--muted); flex: none; }
   .detail-row .v { color: var(--txt); text-align: right; min-width: 0; overflow-wrap: anywhere; }
   /* base-override: 全宽次级操作钮，刻意保留 13px/600/r9 描边外观，不套 .btn 主按钮基类（S0 未冻结其圆角，S2 先保持现状，真机复核） */
