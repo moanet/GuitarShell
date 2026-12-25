@@ -231,6 +231,27 @@
 
 三项**本轮顺带落地的工程侧改动**（不改会缺件或留不一致，已在 `CURRENT_TASK` 技术落点里）：`scripts/regress-ui-cdp.mjs` 的 `TABS` 加第 5 项，**并把第 190 / 249 行 `nav.length === 4` 的底栏可见性断言一并改成 5**；`sw.js` 新增 js 登记进 `ASSETS_TO_CACHE` 并把 `CACHE_NAME` 升到 `-r13`；`js/components/sheet-reader.js` 218–221 行 `.tag-chip` 三行内联 CSS 迁到方块规格（2026-12-24 你拍板并入 M4）。
 
+### 4.2 外部交接评审整改分档（2026-12-25 登记）
+
+> 来源：外部 AI 交接文档《GuitarShell 整改实施方案》（仅本机）。已逐条核对代码：**R5.1 是唯一确认的功能缺陷**，其余多为工程改进或产品决策。R1 协议未定，先空着（2026-12-25 用户明确）。任务书级文档统一放 `docs/plan/`（本地不入库），本表即索引。
+
+| 档 | 项 | 状态 | 指针 |
+| --- | --- | --- | --- |
+| P0 | R5.1 云端「覆盖本地」丢 plans / planLib（`cloud-sync.js:22-34`） | 未立项，建议排 s3 之前 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §2 |
+| P1 | R5.3 恢复改「先构建后原子写入」（现为独立两事务） | 未立项 | 同上 §3 |
+| P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | 未立项，需先定开关 | 同上 §4 |
+| P1 | R4 全局错误日志环（本机 50 条，不上传） | 未立项；UI 入口排 s3 V6 之后 | [observability-unit-tests-plan.md](docs/plan/observability-unit-tests-plan.md) §1 |
+| P1 | R6 services 层单测补强（2 → 6–8 个） | 未立项；第 2 项与 R5.1 同批写 | 同上 §2 |
+| P2 | R3 版本号五处 + SW 缓存键自动化 | 未立项；先确认 `build-www` 是否复制 `sw.js` | [version-ci-tooling-plan.md](docs/plan/version-ci-tooling-plan.md) §1 |
+| P2 | R2 CI 浏览器回归扩面（**先收敛脚本，再扩 matrix**） | 未立项，两阶段 | 同上 §2 |
+| 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 排 s3 全档收口并真机验收之后（同批文件不可并行） | [component-split-plan.md](docs/plan/component-split-plan.md) |
+| 暂缓 | R8 记录级合并同步 | 需先定 id 稳定性（DB v7）+ 任务书 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
+| 暂缓 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | 未排期；拆分需同批改规则 17 与 `.gitignore`，协作类文件对个人项目价值低 | 本表 |
+| 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 与 s3 弹层收口后并做 | 本表 |
+| 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
+
+建议顺序：**P0（R5.1）→ s3 → P1 → P2**；R7 / R10 必须等 s3 收口。具体下一批做哪件，等你放行时定。
+
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 
 > 暂时复现不出、根因未定的问题先归集在此；重启时按各条目排查档的顺序验证，不占用当前阶段批次。
