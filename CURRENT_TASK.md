@@ -1,14 +1,14 @@
 # CURRENT_TASK（当前阶段入口）
 
 > 流程：维护规则 11 / 12 / 15。本文件是当前阶段入口；开工时把阶段任务表落在这里，执行单项批次时以 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md` 为准；批次结束即归档到 `docs/archive/0.4.X/`，本文件留作下一阶段入口。
-> 状态（2026-12-26）：0.4.0 已发布；s3–s8 已归档（s4–s8 任务书于今日归档）；当前阶段 = **P2 工程收口**（TASK §4.2）。
+> 状态（2026-12-26）：0.4.0 已发布；s3–s9 已归档（s4–s9 任务书在 `docs/archive/0.4.X/`）；当前阶段 = **P2 工程收口**（TASK §4.2），在办批次 s10。
 
 ## 当前阶段：P2
 
 | 批次 | 任务书 | 目标 | 状态 |
 | --- | --- | --- | --- |
-| s9 | [CURRENT_TASK-0.4.0-dev-version-cache-s9.md](CURRENT_TASK-0.4.0-dev-version-cache-s9.md) | R3：版本号五处一键 bump + SW 缓存键改内容哈希（不再手写 rNN） | 完成中（待提交推 dev） |
-| s10 | [CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md](CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md) | R2：17 支浏览器脚本收敛 + CI 分层（browser-full matrix） | 未开工 |
+| s9 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-version-cache-s9.md` | R3：版本号五处一键 bump + SW 缓存键改内容哈希 | 已完成、已推 dev（`1805cb0`），已归档 |
+| s10 | [CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md](CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md) | R2：17 支浏览器脚本收敛 + CI 分层（browser-full matrix） | 在办 |
 
 ## 本阶段边界
 
