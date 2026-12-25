@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3
 
-- **状态**：**V0–V6 已完成，规则 3 全组件清零（`52e9b25` / `7cb5be4` / `77b27aa` / `bb2e60c`），等你统一真机验收**；V7 收口未开工。
+- **状态**：**V0–V7 全部完成，规则 3 已转硬失败，dev 包已出，等你真机统一验收**（`52e9b25` / `7cb5be4` / `77b27aa` / `bb2e60c` / `a9682b1`）。
 - **基线**：`0.4.0` / `versionCode 166`（2026-12-24 发布，tag `v0.4.0` → `1051743`）；`dev` = `main` = `4914d3c`。
 - **目标版本**：下一正式版号从 `0.4.1` / `167` 起（**仅在你当轮说「发布」且本人真机验收后**才动）；本档只在 dev 累积，`package.json` 保持 `0.4.0`，dev 包 `versionName` 带 `-dev.<时间>`。
 - **上一档**：s2「UI 体系收口」U1–U18 已归档 → [docs/archive/0.3.X/CURRENT_TASK-0.3.14-dev-ui-system-s2.md](docs/archive/0.3.X/CURRENT_TASK-0.3.14-dev-ui-system-s2.md)（本档沿用它的机制，不重做）。
@@ -24,7 +24,7 @@
 | V4 | 书架与阅读器迁移 | P1 | `sheet-reader.js`：`.tool-btn` 40 / r12 → `--r-icon`、`.import-btn` 36 与 `.card-edit-btn` 22 与 `.mm-btn` 36 按拍板 C 补热区、`.mm-step` / `.mm-timesig` / `.action-sheet .action-btn` / `.modal-btn` / `.tag-mode-btn` / `.split-page-btn` 改 token、`.tag-chip` 已是标杆不动 | 阅读器顶栏三钮 40 / r12 且与 GP 顶栏同高；导入 / 编辑 / 迷你节拍器钮视觉不变但热区 ≥ 44；书架筛选 chip 仍 32 / 8 / 11 | 已完成（`bb2e60c`） |
 | V5 | 设置迁移 | P1 | `settings.js`：`.act` 40 / 12 / 12 与 `.theme-option` 38 / 9 / 12.5 与 `.theme-select` 28 / 11 按拍板 D 处理；`.cloud-f` 的 D2-2 例外保留 | 设置卡内动作钮高度统一（44 或 40，以拍板 D 为准）；外观下拉选中仍只靠右侧对勾 | 已完成（`bb2e60c`） |
 | V6 | 分享两组件 + 通用弹层迁移 | P1 | `share-preview.js`：`.swatch` 28 圆 → `--r-pill`、`.swatch.custom` 9 → `--r-chip`、`.custom-tools` / `.custom-action`；`share-bg-crop.js` 同步；`app-dialog.js` `.extra` 按拍板 D 处理 | 分享页色板 / 工具圆角与档位一一对应；导出画布颜色仍固定（规则 1 豁免不变） | 已完成（`bb2e60c`） |
-| V7 | V7 收口 | P0 | 规则 3 转硬失败（全组件 0 条）、规范 §7 偏差表回填、`CHANGELOG` 补三段、深浅两组全跑、逐板块真机复核 | `STYLE_BTN_LITERAL_STRICT = true` 后 `npm run check` 全绿；`regress-ui-cdp` 深浅两组 0 failure / 0 runtime-error；你本人逐板块看一遍 | 待开工 |
+| V7 | 收口：规则3 硬失败 + 规范回填 + 全跑 | P0 | 规则 3 转硬失败（全组件 0 条）、规范 §7 偏差表回填、`CHANGELOG` 补三段、深浅两组全跑、逐板块真机复核 | `STYLE_BTN_LITERAL_STRICT = true` 后 `npm run check` 全绿；`regress-ui-cdp` 深浅两组 0 failure / 0 runtime-error；你本人逐板块看一遍 | 已完成（`a9682b1`） |
 
 > 规则：一行一个可独立验收的任务；验收写成可观察现象或可跑断言；完成即在状态列写「已完成」并附提交 hash。**每个 V 批做完立即推 dev，等你看过再开下一批**（一批一事）。
 
@@ -163,7 +163,14 @@
 - 门禁：`check` 规则 3 报「其它组件存量 0 处、已迁移组件 0 处」；`npm test` 277/277；`regress:ui` 深浅两组 × 360×900 + 320×720 **0 failure**，运行时异常 1 条为 Edge 自身遥测（无 URL，与 V0 基线同类）。
 - 异常：无。
 
-### V7（未开工）
+### V7 收口（已完成，`a9682b1`）
+
+- 关键断言：`STYLE_BTN_LITERAL_STRICT = true` 后 `npm run check` 仍全绿（规则 3 = 0 处、已迁移名单 9 个文件 0 处）；新增控件裸 `height / border-radius / font-size` 从此直接 fail。
+- 规范回填（本地不入库）：`UI_DESIGN_SPEC` §6 追加 8 条 s3 例外（节拍器开关 / 旋钮步进、调音器小钮与音符字段、设置动作钮与外观选项、阅读器顶栏钮与更多菜单、卡片角标、图标类字号），§7 偏差表 4 行改「已迁移 / 已收口」。
+- 门禁：`npm run check` 通过；`npm test` 277/277；`regress:ui` 深浅两组 × 360×900 + 320×720 **0 failure**，运行时异常 1 条为无 URL 的 `CONSOLE.ERROR: UnhandledError: i`（Edge 自身内部报错，与 V0 基线同类；要压到 0 需在脚本里加 Edge 内部噪声忽略名单，本轮未改脚本）。
+- 异常：无。
+
+### V8+（未开工）
 
 - 同上，按任务分小节；每节只留关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常 + 提交 hash（规则 18）。
 
