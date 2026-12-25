@@ -873,7 +873,12 @@ class GuitarTuner extends HTMLElement {
       const selected = list.querySelector('.note-option.active');
       if (selected) {
         try {
-          selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+          /* 只在列表自身内滚动到当前音高：不能用 scrollIntoView——它会把祖先（含弹层外壳）
+             一起滚/挪，导致整块设置面板往上蹦一下再回位（2026-12-25 真机反馈）。 */
+          const sr2 = selected.getBoundingClientRect();
+          const lr = list.getBoundingClientRect();
+          if (sr2.top < lr.top) list.scrollTop -= (lr.top - sr2.top);
+          else if (sr2.bottom > lr.bottom) list.scrollTop += (sr2.bottom - lr.bottom);
         } catch (err) {}
       }
     });

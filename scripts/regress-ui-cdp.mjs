@@ -72,7 +72,8 @@ async function connect() {
       errors.push(`EXCEPTION: ${d.exception?.description || d.text} @${where}`);
     } else if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'error') {
       const text = (m.params.args || []).map(a => a.value ?? a.description ?? '').join(' ');
-      if (text && !/favicon|serviceWorker|SW |Failed to register|net::ERR|Download the React/i.test(text)) {
+      // 过滤 Edge 自身遥测上报（"appType":"edgeChromium" / app error sampling），与本项目代码无关
+      if (text && !/favicon|serviceWorker|SW |Failed to register|net::ERR|Download the React|edgeChromium|app error sampling/i.test(text)) {
         errors.push('CONSOLE.ERROR: ' + text.slice(0, 300));
       }
     }
@@ -547,6 +548,16 @@ for (const theme of ['deep', 'light']) {
   const custom = await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;const ed=sr.getElementById('customEditor');const f=sr.querySelector('#customNotes .note-field-btn');const er=ed.getBoundingClientRect();const br=f.getBoundingClientRect();const hitField=sr.elementFromPoint(Math.round(br.left+br.width/2),Math.round(br.top+br.height/2));const hitBlank=sr.elementFromPoint(Math.round(er.left+er.width/2),Math.round(er.top+er.height*0.35));return {editorHidden:ed.hidden,btns:sr.getElementById('customNotes').querySelectorAll('.note-field-btn').length,hitField:!!hitField&&hitField.closest&&!!hitField.closest('.note-field-btn'),hitBlankBack:!!hitBlank&&!!hitBlank.closest&&!!hitBlank.closest('#customBack')};})()`);
   ok(custom.editorHidden === false && custom.btns === 6 && custom.hitField && !custom.hitBlankBack,
     `自定义调弦页可点（字段命中=${custom.hitField}，空白处未落到返回钮=${!custom.hitBlankBack}）`);
+  // 音高选择弹层：打开瞬间整块设置面板不得位移（曾因 scrollIntoView 把祖先一起滚，面板上跳 125px 再回弹）
+  await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;const mask=sr.getElementById('settingsMask');window.__jumpBase=Math.round(mask.getBoundingClientRect().top);window.__jumpTops=[];const t0=performance.now();
+  function tick(){window.__jumpTops.push(Math.round(mask.getBoundingClientRect().top));if(performance.now()-t0<700)requestAnimationFrame(tick);}
+  requestAnimationFrame(tick);sr.querySelector('#customNotes .note-field-btn').click();return 'ok';})()`);
+  await sleep(900);
+  const jump = await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;const uniq=[...new Set(window.__jumpTops||[])];return {base:window.__jumpBase,uniq,count:(window.__jumpTops||[]).length,pickerOpen:sr.getElementById('notePickerMask').classList.contains('show'),opts:sr.querySelectorAll('#notePickerList .note-option').length,editorHidden:sr.getElementById('customEditor').hidden};})()`);
+  ok(jump.pickerOpen && jump.opts > 0 && jump.count > 5 && jump.uniq.length === 1 && jump.uniq[0] === jump.base,
+    `音高弹层打开时设置面板无位移（base=${jump.base}px，采样 ${jump.count} 帧唯一值=${JSON.stringify(jump.uniq)}，选项 ${jump.opts} 个）`);
+  await evalJs(`(()=>{document.querySelector('guitar-tuner').shadowRoot.getElementById('closeNotePicker').click();return 'ok';})()`);
+  await sleep(400);
   await evalJs(`(()=>{document.querySelector('guitar-tuner').shadowRoot.getElementById('customBack').click();return 'ok';})()`);
   await sleep(400);
   const customBack = await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;return {mainHidden:sr.getElementById('settingsMain').hidden,editorHidden:sr.getElementById('customEditor').hidden};})()`);
