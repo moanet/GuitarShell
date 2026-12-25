@@ -240,7 +240,7 @@
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | 同上 §4 |
 | P1 | R4 全局错误日志环（本机 50 条，不上传） | 未立项；s3 已收口，无阻塞（UI 入口可随任一次设置页改动带上） | [observability-unit-tests-plan.md](docs/plan/observability-unit-tests-plan.md) §1 |
 | P1 | R6 services 层单测补强（2 → 6–8 个） | **部分完成**：`backup-payload-validate` 5 条、`restore-atomic` 4 条、`cloud-error-read` 10 条；剩余两项（`webdav.js` 上传流程「临时 → 删正式 → MOVE / 回退 PUT」、旧 schema 3 兼容）等下一批真改上传流程时一并写 | 同上 §2 |
-| P1 | 云同步失败原因不可读：401 / 断网 / 超时一律显示「连接失败，可重试」，用户无法自查（2026-12-25 由本人踩到：错填登录密码，排查了半天） | **已修复**（s7，待真机验证）：`describeCloudError()` 分 8 类 + 一句下一步提示，最近一次失败留 `gs_cloud_last_error` 并在折叠行回显 | 本表 |
+| P1 | 云同步失败原因不可读：401 / 断网 / 超时一律显示「连接失败，可重试」，用户无法自查（2026-12-25 由本人踩到：错填登录密码，排查了半天） | **已修复**（s7 `c5f78f4`，待真机验证）：`describeCloudError()` 分 8 类 + 一句下一步提示，最近一次失败留 `gs_cloud_last_error` 并在折叠行回显 | 本表 |
 | P2 | R3 版本号五处 + SW 缓存键自动化 | 未立项；先确认 `build-www` 是否复制 `sw.js` | [version-ci-tooling-plan.md](docs/plan/version-ci-tooling-plan.md) §1 |
 | P2 | R2 CI 浏览器回归扩面（**先收敛脚本，再扩 matrix**） | 未立项，两阶段 | 同上 §2 |
 | 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；s3 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |

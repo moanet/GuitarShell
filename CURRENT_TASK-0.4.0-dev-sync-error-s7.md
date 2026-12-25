@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.4.0-dev-sync-error-s7
 
-- **状态**：**已完成、已推 dev**，待真机验证
+- **状态**：**已完成、已推 dev**（`c5f78f4`），待真机验证
 - **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `726fcd1`（s4 / s5 / s6 已真机验收归档）。
 - **目标版本**：不设；本批只在 dev 累积，`package.json` 保持 `0.4.0`。
 - **上一档**：s6「恢复/清空后计划板块刷新」[CURRENT_TASK-0.4.0-dev-plan-refresh-s6.md](CURRENT_TASK-0.4.0-dev-plan-refresh-s6.md)。
