@@ -177,6 +177,16 @@
 - 修复：`.icon-btn` 补 `position: relative`，热区落回按钮自身 44px；`sw.js` 缓存键 `-r31`；`regress-ui-cdp.mjs` 调音器设置段加两条断言（弦位字段命中 / 空白处不落到返回钮）+ 返回键行为断言。
 - 门禁：`check` 通过（规则 3 = 0）；`npm test` 277/277；`regress:ui` 深浅两组全跑 0 failure / 0 runtime-error，新断言四条均 PASS（首跑因冷启动 4 条旧断言失败，重跑全绿）。
 
+### V7 补丁 2（真机反馈，已完成，`0db3278`）
+
+- 真机反馈：调音器「设置 → 调弦 → 自定义调弦 → 选音高」时，音高弹层出现的瞬间背后整块设置面板往上蹦一下（约 125px）再回弹，约 200ms，很别扭。
+- 量化定位：CDP 逐帧采样确认 `.settings-mask` 自身 rect `top` 45 → -80 → 45 回弹；host / section / `.app-main` 全程恒定 45 / 663，`transform` 恒 `none`，所有 `scrollTop` 恒 0、`docScrollH == winH`，排除滚动与 transform。
+- 根因：`openNotePicker` 在 `requestAnimationFrame` 里对 `.note-option.active` 调 `scrollIntoView`，会把祖先（含弹层外壳和设置面板）一起滚动；去掉该调用后逐帧位移立即消失（对照组实测零位移）。
+- 修复：改为只读 `getBoundingClientRect` 差值、仅调整列表自身 `scrollTop`，不触碰祖先滚动位置；`sw.js` 缓存键 `-r32`；`regress-ui-cdp.mjs` 调音器设置段新增「开弹层逐帧无位移」断言（采样 ~43 帧唯一值必须只有一档且等于基准 top）。
+- 顺带：`regress-ui-cdp.mjs` 的 `runtime-error` 过滤掉 Edge 自身遥测上报（`edgeChromium` / app error sampling），回归噪声清零。
+- 门禁：`check` 通过（规则 3 = 0）；`npm test` 277/277；`regress:ui` 深浅两组 × 360×900 + 320×720 **0 failure / 0 runtime-error**，新断言两组均 PASS（43 / 44 帧采样唯一值 `[45]`）。
+- 异常：无。
+
 ### V8+（未开工）
 
 - 同上，按任务分小节；每节只留关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常 + 提交 hash（规则 18）。
