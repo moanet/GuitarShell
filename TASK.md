@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；练习计划（M1–M9）、UI 体系收口（U1–U18）、组件档位迁移（s3）、存储与恢复安全（s4 / s5 / s6）、云同步失败原因可读（s7）、诊断日志与单测收尾（s8）、版本号与缓存键自动化（s9）、CI 浏览器回归扩面（s10）均已归档（任务书在 `docs/archive/0.4.X/`）。**P0 / P1 / P2 全部闭环，当前无在办批次**，入口 [CURRENT_TASK.md](CURRENT_TASK.md)（空闲）；暂缓项与待定项见 §4.2。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9 / U1–U18 / s3–s10 均已归档（任务书在 `docs/archive/0.4.X/`）。**当前无在办批次**，入口 [CURRENT_TASK.md](CURRENT_TASK.md)（只有「在办批次」一行位置）；未完成项见 §4.2。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -233,24 +233,18 @@
 ### 4.2 外部交接评审整改分档（2026-12-25 登记）
 
 > 来源：外部 AI 交接文档《GuitarShell 整改实施方案》（仅本机）。已逐条核对代码：**R5.1 是唯一确认的功能缺陷**，其余多为工程改进或产品决策。R1 协议未定，先空着（2026-12-25 用户明确）。任务书级文档统一放 `docs/plan/`（本地不入库），本表即索引。
+> 本表只放**未完成项**（规则 4）。已闭环 7 项的完成证据见 `CHANGELOG.md` 与 `docs/archive/0.4.X/`：R5.1（s4 `d931339` + s6 `72a57e3`，真机验收 2026-12-25）、R5.3（s5 `56c0943`，真机验收）、R4 + R6（s8 `2331a1d`）、失败原因可读（s7 `c5f78f4` + `r37`，网页端验收）、R3（s9 `1805cb0`）、R2（s10 `c25a29f`）。
 
 | 档 | 项 | 状态 | 指针 |
 | --- | --- | --- | --- |
-| P0 | R5.1 云端「覆盖本地」丢 plans / planLib（`cloud-sync.js:22-34`） | **已修复并经真机验收通过**（2026-12-25；数据链路 s4 `d931339`，板块刷新 s6 `72a57e3`，验收包 `0.4.0-dev.20261225-2349`）：覆盖后不重启即出现计划与内容库，清空数据后立即变空 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §2 |
-| P1 | R5.3 恢复改「先构建后原子写入」（现为独立两事务） | **已修复并经真机验收通过**（2026-12-25，s5 `56c0943`）：`db.replaceAll` 单事务 + 解码失败不碰库，4 条单测；坏备份正确报错、本机数据未少 | 同上 §3 |
-| P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | 同上 §4 |
-| P1 | R4 全局错误日志环（本机 50 条，不上传） | **已完成、已推 dev**（2026-12-26，s8）：`js/services/app/error-log.js` 挂 `error` / `unhandledrejection`（`main.js` 在 `initTheme()` 前初始化），环形 50 条、单条截 4 KB、键 `gs_error_log`；设置「关于」加「诊断日志」行（条数 / 查看 / 清空），5 条单测；只在浏览器端自检（抛错 → 1 条 → 刷新仍在 → 清空归零） | [observability-unit-tests-plan.md](docs/plan/observability-unit-tests-plan.md) §1 |
-| P1 | R6 services 层单测补强（2 → 6–8 个） | **已完成**（2026-12-26，s8 补齐剩余两项）：既有 `backup-payload-validate` 5 条、`restore-atomic` 4 条、`cloud-error-read` 10 条；本批新增 `webdav-upload` 5 条（首次上传顺序 / MOVE 失败回退 PUT / 401 中止不换线 / 临时文件大小不符 / 删旧失败）与 `backup-schema-compat` 5 条（schema 缺失 / 字符串 `"4"` / `plans` 为 null / schema 3 带 plans / 校验层拒绝非数组）；`npm test` 296 → 311 | 同上 §2 |
-| P1 | 云同步失败原因不可读：401 / 断网 / 超时一律显示「连接失败，可重试」，用户无法自查（2026-12-25 由本人踩到：错填登录密码，排查了半天） | **已修复并经用户网页端验收通过**（2026-12-26，s7 `c5f78f4` + `r37`）：`describeCloudError()` 分 8 类 + 一句下一步提示，最近一次失败留 `gs_cloud_last_error` 并长期回显；手机 App 下次出包顺带确认 | 本表 |
-| P2 | R3 版本号五处 + SW 缓存键自动化 | **已完成、已推 dev**（2026-12-26，s9 `1805cb0`）：`npm run bump -- <x.y.z> [--code N]` 一次改齐五处并跑 check；缓存键改为 `APP_VERSION + 内容哈希`（`hfc4a76e9` 起），`check` 自动回填、残留手写 `rNN` 直接 fail；`build-www` 确认原样复制 `sw.js`，无需构建期注入 | [version-ci-tooling-plan.md](docs/plan/version-ci-tooling-plan.md) §1 |
-| P2 | R2 CI 浏览器回归扩面（**先收敛脚本，再扩 matrix**） | **已完成、已推 dev**（2026-12-26，s10）：17 支按 360×900/deep 本地全量复跑 **17/17 绿**（修 3 处旧期望：gs_015 的 `cloud.failure` 对象化与两处文案、gs_019 卡片名去扩展名、gs_024 排序菜单 4 项）；CI 分两层——`browser-smoke` 改 PR / 手动触发只跑 3 支，新增 `browser-full`（push main/dev + 手动，17 支 matrix、`fail-fast: false`、每支独立 artifact 与截图），并加 `workflow_dispatch` | 同上 §2 |
+| P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
 | 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；s3 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
 | 暂缓 | R8 记录级合并同步 | 需先定 id 稳定性（DB v7）+ 任务书 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
 | 暂缓 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | 未排期；拆分需同批改规则 17 与 `.gitignore`，协作类文件对个人项目价值低 | 本表 |
 | 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 已解除 s3 阻塞、可与功能批次并做 | 本表 |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
-建议顺序：**P0 / P1 / P2 均已闭环**（R5.2 云端 `.prev`、R7–R10 暂缓项按上表口径挂着，R1 协议待定）。下一步等你有新的功能想法或发版意愿时再立项。
+**当前无在办批次**：P0 / P1 / P2 已闭环，剩下的是上表的搁置 / 暂缓 / 待定项。下一步等你有新的功能想法或发版意愿时再立项。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 
