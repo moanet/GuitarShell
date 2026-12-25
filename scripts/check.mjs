@@ -156,7 +156,7 @@ for (const [rel, selector] of gpLiteSolidControls) {
 // ==========================================
 const STYLE_COLORS_STRICT = true; // S4：规则1 清零 App 内色值，转硬失败（share-preview/share-bg-crop 仍按 D9 豁免）
 const STYLE_BASE_DUP_STRICT = true; // S6：规则2 基线重复阈值 0 转硬失败（S5 后剩余 0 条，base-override 豁免 4 条就位）
-const STYLE_BTN_LITERAL_STRICT = false; // 规则3：0.4.0 s2 U1 起只告警；其它组件迁移完、存量清零后再转硬失败
+const STYLE_BTN_LITERAL_STRICT = false; // 规则3：s3 V7 把全组件存量清零后再转硬失败（V0 起白名单已扩面，plan.js 单独按「必须 0 条」卡）
 const COLOR_EXEMPT_FILES = new Set(['share-preview.js', 'share-bg-crop.js']);
 
 function lineOfIndex(src, idx) {
@@ -240,11 +240,29 @@ function scanColorViolations(css) {
   return hits;
 }
 const BASE_TARGET_RE = /^(input|select|textarea|button|\[contenteditable\b)/;
-/* 规则 3（0.4.0 s2 U1）：组件层直接给按钮写尺寸即视为绕过角色层。
-   只扫以 .btn 起头的选择器块（.btn / .btn-xxx / .btn.tone）；体内出现
-   height / border-radius / font-size 记一条，min-width / max-height 不算。 */
-const BTN_SEL_RE = /^\.btn/;
-const BTN_SIZE_PROP_RE = /\b(height|border-radius|font-size)\s*:/g;
+/* 规则 3（0.4.0 s2 U1 起；s3 V0 扩面）：组件层直接给控件写尺寸即视为绕过角色层。
+   s2 只扫「以 .btn 起头」的选择器块，掩盖了其它七个组件各写一套的真实规模；V0 起改扫控件白名单：
+   选择器（去伪类后、且不含后代选择符）的任一类名以 .btn 起头，或以
+   -btn / -button / -chip / -opt / -option / -toggle / -step / -act / -tab / -tool / -switch / -seg / -fld / -in 结尾。
+   体内 height / border-radius / font-size 取值仍是字面数字（px / em / rem）才记一条；
+   已 token 化（含 var(）与几何语义值（50% / 100% / auto / inherit 等）不计。
+   选择器上方写 base-override 注释即可豁免该条（与规则 2 同一写法）。
+   已迁移组件登记在 BTN_MIGRATED_FILES，必须 0 条（名单外只累计存量，等 V7 转硬失败）。 */
+const CONTROL_SUFFIX_RE = /-(btn|button|chip|opt|option|toggle|step|act|tab|tool|switch|seg|fld|in)$/;
+const CONTROL_EXPLICIT_CLASSES = new Set(['btn', 'chip', 'switch']);
+const BTN_MIGRATED_FILES = new Set(['plan.js']);
+const PSEUDO_RE = /::?(?:hover|active|focus|focus-within|focus-visible|disabled|enabled|checked|placeholder|before|after|first-child|last-child|only-child|root|host|is|where|not)\b(?:\([^)]*\))?/g;
+const BTN_SIZE_PROP_RE = /\b(height|border-radius|font-size)\s*:\s*([^;}]+)/g;
+const NON_LITERAL_VALUE_RE = /var\s*\(|^\s*(?:auto|inherit|initial|unset|revert|revert-layer|max-content|min-content|fit-content)\s*$|^\s*(?:50|100)%\s*$/;
+function isControlSelector(sel) {
+  const clean = sel.replace(PSEUDO_RE, '').replace(/\s+/g, ' ').trim();
+  if (!clean || clean.startsWith('@')) return false;
+  // 只看最末一段复合选择器（`.fld .txt-in` 里的 `.txt-in`）；末段是裸元素（span 等）则不算
+  const last = clean.split(/[\s>+~]+/).filter(Boolean).pop() || '';
+  const classes = [...last.matchAll(/\.([A-Za-z0-9_-]+)/g)].map((x) => x[1]);
+  if (!classes.length) return false;
+  return classes.some((c) => c.startsWith('btn') || CONTROL_EXPLICIT_CLASSES.has(c) || CONTROL_SUFFIX_RE.test(c));
+}
 function scanButtonLiterals(css) {
   const hits = [];
   const re = /([^{};]+)\{([^{}]*)\}/g;
@@ -254,8 +272,13 @@ function scanButtonLiterals(css) {
     const headText = headRaw.replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/\s+/g, ' ').trim();
     if (!headText || headText.startsWith('@')) continue;
     const first = headText.split(',')[0].trim();
-    if (!BTN_SEL_RE.test(first)) continue;
-    const props = [...m[2].matchAll(BTN_SIZE_PROP_RE)].map((x) => x[1]);
+    if (!isControlSelector(first)) continue;
+    const props = [];
+    for (const x of m[2].matchAll(BTN_SIZE_PROP_RE)) {
+      const value = x[2].trim();
+      if (NON_LITERAL_VALUE_RE.test(value)) continue;
+      props.push(`${x[1]} ${value.slice(0, 40)}`);
+    }
     if (!props.length) continue;
     const headNoComments = headRaw.replace(/\/\*[\s\S]*?\*\//g, (x) => ' '.repeat(x.length));
     const idx = headNoComments.search(/[^\s]/);
@@ -267,7 +290,8 @@ function scanButtonLiterals(css) {
     });
   }
   return hits;
-}function scanBaselineDuplicates(css) {
+}
+function scanBaselineDuplicates(css) {
   const hits = [];
   const n = css.length;
   let i = 0;
@@ -315,6 +339,7 @@ let colorTotal = 0;
 let dupTotal = 0;
 let dupExemptTotal = 0;
 let btnLiteralTotal = 0;
+let btnMigratedTotal = 0;
 for (const rel of jsFiles) {
   if (!rel.startsWith('js/components/')) continue;
   const src = read(rel);
@@ -356,10 +381,12 @@ for (const rel of jsFiles) {
     }));
     if (btns.length) {
       const active = btns.filter((b) => !b.override);
+      const migrated = BTN_MIGRATED_FILES.has(fileBase);
       btnLiteralTotal += active.length;
-      btnReports.push({ rel, name: c.name, active, exempt: btns.filter((b) => b.override) });
+      if (migrated) btnMigratedTotal += active.length;
+      btnReports.push({ rel, name: c.name, active, exempt: btns.filter((b) => b.override), migrated });
       for (const b of active) {
-        if (STYLE_BTN_LITERAL_STRICT) fail(`规则3 按钮尺寸写死 ${rel}:${b.line} ${b.selector}（${b.props.join('/')}）`);
+        if (migrated || STYLE_BTN_LITERAL_STRICT) fail(`规则3 控件尺寸写死 ${rel}:${b.line} ${b.selector}（${b.props.join('/')}）`);
       }
     }
   }
@@ -385,13 +412,17 @@ if (dupReports.length) {
 } else {
   console.log('规则2 基线重复：0 条');
 }
+const btnStockTotal = btnLiteralTotal - btnMigratedTotal;
 if (btnLiteralTotal) {
-  console.log(`规则3 按钮尺寸写死：${btnLiteralTotal} 处（${STYLE_BTN_LITERAL_STRICT ? '硬失败' : '告警'}；迁移期登记存量）`);
+  console.log(`规则3 控件尺寸写死：其它组件存量 ${btnStockTotal} 处（告警；按文件列出），已迁移组件 ${btnMigratedTotal} 处（名单内必须 0，硬失败）`);
   for (const r of btnReports) {
-    for (const b of r.active) console.log(`    ${r.rel}:${b.line}  ${b.selector}（${b.props.join('/')}）`);
+    if (!r.active.length) continue;
+    console.log(`  ${r.rel} [${r.name}] ${r.active.length} 处${r.migrated ? '（已迁移·必须清零）' : ''}${r.exempt.length ? `，豁免 ${r.exempt.length} 处` : ''}：`);
+    for (const b of r.active) console.log(`    L${b.line}  ${b.selector}（${b.props.join('/')}）`);
+    for (const b of r.exempt) console.log(`    L${b.line}  [base-override 豁免] ${b.selector}`);
   }
 } else {
-  console.log('规则3 按钮尺寸写死：0 处');
+  console.log('规则3 控件尺寸写死：0 处');
 }
 
 if (failures.length) {
@@ -401,4 +432,4 @@ if (failures.length) {
 }
 
 console.log(`检查通过：v${displayVersion}，${jsFiles.length} 个 JS 文件，SW 缓存与版本一致。`);
-console.log(`样式门禁：规则1 硬编码色值 ${colorTotal} 处（${STYLE_COLORS_STRICT ? '硬失败' : '告警'}）；规则2 剩余基线 ${dupTotal} 条、base-override 豁免 ${dupExemptTotal} 条（${STYLE_BASE_DUP_STRICT ? '硬失败' : '告警'}）；规则3 按钮尺寸写死 ${btnLiteralTotal} 处（${STYLE_BTN_LITERAL_STRICT ? '硬失败' : '告警'}）。`);
+console.log(`样式门禁：规则1 硬编码色值 ${colorTotal} 处（${STYLE_COLORS_STRICT ? '硬失败' : '告警'}）；规则2 剩余基线 ${dupTotal} 条、base-override 豁免 ${dupExemptTotal} 条（${STYLE_BASE_DUP_STRICT ? '硬失败' : '告警'}）；规则3 控件尺寸写死 ${btnLiteralTotal} 处（其它组件存量 ${btnStockTotal} 处告警，已迁移组件 ${btnMigratedTotal} 处必须 0）。`);
