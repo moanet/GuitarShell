@@ -156,7 +156,7 @@ for (const [rel, selector] of gpLiteSolidControls) {
 // ==========================================
 const STYLE_COLORS_STRICT = true; // S4：规则1 清零 App 内色值，转硬失败（share-preview/share-bg-crop 仍按 D9 豁免）
 const STYLE_BASE_DUP_STRICT = true; // S6：规则2 基线重复阈值 0 转硬失败（S5 后剩余 0 条，base-override 豁免 4 条就位）
-const STYLE_BTN_LITERAL_STRICT = false; // 规则3：s3 V7 把全组件存量清零后再转硬失败（V0 起白名单已扩面，plan.js 单独按「必须 0 条」卡）
+const STYLE_BTN_LITERAL_STRICT = true; // 规则3：s3 V7 全组件存量清零后转硬失败（2026-12-25 实测 0 处）；新增裸尺寸一律 fail
 const COLOR_EXEMPT_FILES = new Set(['share-preview.js', 'share-bg-crop.js']);
 
 function lineOfIndex(src, idx) {
