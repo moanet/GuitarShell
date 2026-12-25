@@ -25,6 +25,7 @@
 
 **变更**
 
+- 版本号与 SW 缓存键不再靠手工维护（R3）：新增 `npm run bump -- <x.y.z> [--code N]`，一次改齐 `package.json` / `version.js` / `sw.js` / `build.gradle`（名称 + code）/ README 徽标并跑 `check`；缓存键改由 `scripts/cache-hash.mjs` 按 `ASSETS_TO_CACHE` 实算成 `-hXXXXXXXX`，`check` 每次自动回填并对残留的 `rNN` 后缀判失败，`sw.js` 删掉 30 余行手写注释链。
 - 控件档位补齐四档（只加档位、既有值不变）：`--r-pill: 999px`（胶囊 / 圆形钮）、`--r-float: 18px`（浮层 / 抽屉 / 仪表）、`--r-icon: 12px`（图标钮）、`--ctl-h-chip: 32px`（密集小格）。
 - 样式门禁规则 3 从「只认 `.btn*` 起头」扩到控件白名单（`-btn / -chip / -opt / -toggle / -step / -act / -tab / -tool / -switch / -seg / -fld / -in` 及 `btn / chip / switch` 裸类），取值已 token 化（含 `var()`）与 `50% / auto / inherit` 等几何值不再计数；已迁移组件单独成名单、必须 0 条。扩面后实测其它组件存量 64 处（书架 22 / 调音器 19 / 节拍器 14 / 记录 7 / 设置 1 / 分享预览 1）。
 - 练习计划板块残留裸值转档位：圆角 13 处、字号 27 处、高度 4 处改为引用 `--r-* / --fs-* / --ctl-*`，显示值一律不变；「必做 / 选做」18 高状态标按观感登记 `base-override` 例外。

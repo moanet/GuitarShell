@@ -6,6 +6,7 @@
   "scripts": {
     "check": "node scripts/check-workspace.mjs && node scripts/check.mjs",
     "check:workspace": "node scripts/check-workspace.mjs",
+    "bump": "node scripts/bump-version.mjs",
     "test": "node --test \"gp-lite/engine/tests/*.test.mjs\" \"tests/*.test.mjs\"",
     "build:gp-lite": "node gp-lite/engine/proto/build-player.mjs && node gp-lite/engine/proto/build-editor.mjs",
     "www": "node scripts/build-www.mjs",

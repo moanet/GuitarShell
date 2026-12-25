@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；练习计划（M1–M9）、UI 体系收口（U1–U18）、组件档位迁移（s3）、存储与恢复安全（s4 / s5 / s6）、云同步失败原因可读（s7）均已归档。**当前批次 = s8「诊断日志 + services 单测剩余」已完成、已推 dev、待用户浏览器端确认**，任务书 `CURRENT_TASK-0.4.0-dev-diag-logs-s8.md`；未立项项与排期见 §4.2。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；练习计划（M1–M9）、UI 体系收口（U1–U18）、组件档位迁移（s3）、存储与恢复安全（s4 / s5 / s6）、云同步失败原因可读（s7）、诊断日志与单测收尾（s8）均已归档（任务书在 `docs/archive/0.4.X/`）。**当前阶段 = P2 工程收口**：s9 版本号与 SW 缓存键自动化、s10 CI 浏览器回归扩面，入口 [CURRENT_TASK.md](CURRENT_TASK.md)；未立项项与排期见 §4.2。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -198,6 +198,7 @@
 ### 阶段批次与排期（2026-12-26 更新：0.4.0 已发布；s3–s7 已归档；当前 s8 已完成、已推 dev）
 
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 / v0.3.11 / v0.4.0 三次实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11、v0.3.12、v0.4.0 实战（v0.4.0 机械数据零手抄、asset 上传一次成功、远端 digest 与本地一致）。**0.4.0 实战暴露的 5 个待优化点（TLS 需 `--use-system-ca` 未提示、归档名误取「待立项」占位 H1、首块仍全占位、main 已同步时 no-op 输出不显眼、dry-run 在 dev 不阻断）已记进 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md) §7.5**（本地不入库）；`--apply` 仍未做、暂不做。不碰 App / 不发版 / 无真机。
+* **版本号与缓存键（R3，2026-12-26 起）**：`npm run bump -- 0.4.1 --code 167` 一次改齐 `package.json` / `js/services/app/version.js` / `sw.js` / `android/app/build.gradle`（名称 + code）/ README 徽标，回填缓存键后自动跑 `check`；SW 缓存键改为 `APP_VERSION + 内容哈希`（`scripts/cache-hash.mjs` 按 `ASSETS_TO_CACHE` 实算 `hXXXXXXXX`，`check` 每次自动回填、并对残留手写 `rNN` 判失败），不再靠记性升后缀。
 
 * **横屏双轨适配残留（暂缓，未立项）**：宽屏容器适配与 P4 宽度根治已消化「谱面过挤 / 列距不均 / 连音线消失 / 悬浮条占流」；残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.0 立项时再评估。已决策**不做**：fit-height 等比把整对缩塞进可视高（改横屏引导竖屏提示）、双轨左右分栏（远期可选，本轮不做）。规划原件与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
 

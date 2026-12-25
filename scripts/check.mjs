@@ -8,6 +8,8 @@ import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
+import { syncCacheHash } from './cache-hash.mjs';
+
 const root = fileURLToPath(new URL('..', import.meta.url));
 const failures = [];
 const fail = (msg) => failures.push(msg);
@@ -50,6 +52,22 @@ const readme = read('README.md');
 if (!readme.includes(`version-${displayVersion}-`)) fail(`README 版本徽标不是 ${displayVersion}`);
 
 const sw = read('sw.js');
+
+// R3：SW 缓存键改为「APP_VERSION + 内容哈希」，值在这里按缓存清单实算回填。
+// 忘了升键曾经让整批改动继续吃旧缓存（r35–r37 三批都漏了），所以改成自动，不再靠记性。
+let cacheInfo = null;
+try {
+  cacheInfo = syncCacheHash(root);
+  if (cacheInfo.changed) {
+    console.log(`SW 缓存键已自动回填：${cacheInfo.previous} → ${cacheInfo.actual}（${cacheInfo.files} 个缓存文件）`);
+  }
+} catch (err) {
+  fail(`SW 缓存键：${err.message}`);
+}
+if (/const CACHE_NAME\s*=\s*[^;]*['"]-r\d+['"]/.test(sw)) {
+  fail('sw.js 的 CACHE_NAME 仍在用手写 rNN 后缀，应改为 APP_VERSION + CACHE_HASH');
+}
+
 const jsFiles = walkJs('js');
 for (const rel of jsFiles) {
   const src = read(rel);
