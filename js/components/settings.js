@@ -5,6 +5,7 @@
 // ==========================================
 
 import { APP_VERSION, BUILD_STAMP } from '../services/app/version.js';
+import { clearErrorLog, formatErrorTime, getErrorLog } from '../services/app/error-log.js';
 import { showToast } from '../services/ui/toast.js';
 import { dbService } from '../services/storage/db.js';
 import { clearBuiltinSamplesSeed } from '../services/storage/builtin-samples.js';
@@ -183,6 +184,20 @@ const settingsCSS = `
   .cloud-links button[hidden] { display: none; }
   .cloud-links button:disabled { opacity: .5; cursor: default; }
   .cloud-actions { margin-top: 8px; }
+
+  /* 关于：诊断日志行（本机错误日志环，只记不传） */
+  .about-diag {
+    display: flex; align-items: center; gap: 10px; margin-top: 10px; padding-top: 10px;
+    border-top: 1px solid var(--line); font-size: var(--fs-aux); color: var(--muted);
+  }
+  .about-diag .diag-count { margin-left: auto; color: var(--txt-soft); font-variant-numeric: tabular-nums; }
+  .about-diag button {
+    padding: 2px 0; border: 0; background: transparent; font: inherit;
+    font-size: var(--fs-aux); font-weight: 600; color: var(--accent-text); cursor: pointer;
+  }
+  .about-diag button[hidden] { display: none; }
+  .about-diag button:disabled { opacity: .5; cursor: default; }
+  .about-diag button.danger { color: var(--danger-text); }
 
   /* 数据与备份：摘要行 + 展开动作 */
   .danger-link {
@@ -403,6 +418,12 @@ const settingsHTML = `
           <p class="about-privacy" aria-label="无账号，本地优先，默认不上传">
             <span>无账号</span><i aria-hidden="true"></i><span>本地优先</span><i aria-hidden="true"></i><span>默认不上传</span>
           </p>
+          <div class="about-diag">
+            <span>诊断日志</span>
+            <span class="diag-count" id="diagCount">—</span>
+            <button id="btnDiagView" type="button">查看</button>
+            <button class="danger" id="btnDiagClear" type="button" hidden>清空</button>
+          </div>
         </section>
       </div>
     </aside>
@@ -527,7 +548,58 @@ class GuitarSettings extends HTMLElement {
       this.$(fold.btn).onclick = () => this.setFoldOpen(name, this.$(fold.body).hidden);
     });
     this.cloud = new CloudSyncController(this);
+    this.bindDiag();
     this._swipeOff = this.bindSwipe();
+  }
+
+  bindDiag() {
+    this.$('btnDiagView').onclick = () => this.showDiagLog();
+    this.$('btnDiagClear').onclick = () => this.clearDiagLog();
+    this.refreshDiag();
+  }
+
+  refreshDiag() {
+    const list = getErrorLog();
+    const count = this.$('diagCount');
+    if (count) count.textContent = list.length ? `${list.length} 条` : '无';
+    const clear = this.$('btnDiagClear');
+    if (clear) clear.hidden = list.length === 0;
+    const view = this.$('btnDiagView');
+    if (view) view.disabled = list.length === 0;
+  }
+
+  async showDiagLog() {
+    const list = getErrorLog();
+    if (!list.length) {
+      showToast('还没有记录到错误');
+      return;
+    }
+    const shown = list.slice(-5).reverse();
+    await showConfirm({
+      title: '诊断日志',
+      message: list.length > shown.length
+        ? `共 ${list.length} 条，下面是最近 ${shown.length} 条。只存在本机，不会上传。`
+        : `共 ${list.length} 条。只存在本机，不会上传。`,
+      details: shown.map((item) => ({
+        label: formatErrorTime(item.at),
+        value: `${item.message}${item.source ? `（${item.source}）` : ''}`
+      })),
+      cancelText: null,
+      confirmText: '知道了'
+    });
+  }
+
+  async clearDiagLog() {
+    const ok = await showConfirm({
+      title: '清空诊断日志',
+      message: '只清本机这几十条错误记录，不影响乐谱、练习记录与计划。',
+      confirmText: '清空',
+      danger: true
+    });
+    if (!ok) return;
+    clearErrorLog();
+    this.refreshDiag();
+    showToast('诊断日志已清空');
   }
 
   setFoldOpen(name, open) {
@@ -739,6 +811,7 @@ class GuitarSettings extends HTMLElement {
     }
     this.refreshStats();
     this.refreshStorage();
+    this.refreshDiag();
     this.cloud?.refreshStatus();
   }
 

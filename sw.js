@@ -56,8 +56,9 @@ const APP_VERSION = '0.4.0';
 // r35：修恢复/清空后计划板块不刷新——plan.js 只听 app-tab-changed，boot() 的 _loaded 旗标让页面攥着替换前的数组；补 gs-data-changed 监听重读。
 // r36：修云同步失败原因不可读——webdav 错误统一带 status/code，cloud-sync 分档显示（凭据/权限/路径/服务端/超时/网络）并留最近一次失败。
 // r37：修「上次失败」记录在成功后就被抹掉——上传/下载成功不再清记录，只由下一次失败覆盖。
+// r38：新增本机错误日志环（R4）——全局兜底 error / unhandledrejection，设置「关于」可查看与清空。
 // 0.4.0 正式版：CACHE_NAME 前缀随 APP_VERSION 升到 0.4.0；同版本内的代码改动递增 r 序号以换缓存键。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r34';
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r38';
 
 const ASSETS_TO_CACHE = [
   './',
@@ -70,6 +71,7 @@ const ASSETS_TO_CACHE = [
   './js/services/storage/cloud-error.js',
   './js/services/storage/practice-record-queue.js',
   './js/services/app/version.js',
+  './js/services/app/error-log.js',
   './js/services/storage/vault.js',
   './js/services/audio/audio.js',
   './js/services/audio/audio-analysis.js',
