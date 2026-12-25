@@ -24,7 +24,7 @@
 
 | ID | 任务 | 优先级 | 目标（落点 / 改法） | 验收（可观察） | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1–0.3 历史段按大版本拆成入库的 `changelog/CHANGELOG-0.1~0.3.md`，主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在拆分文件里能查到，拆分前后条目总数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 未开工 |
+| `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1 及更早 / 0.2 / 0.3 拆成入库的三卷 `changelog/CHANGELOG-0.1.md`、`-0.2.md`、`-0.3.md`（`0.0.x` 与「历史专题」并入 0.1 卷），主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在分卷里能查到，拆分前后段数与条目数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 未开工 |
 | `R10` | 练习记录 / 计划 / 内容库导出 + 弹层 aria | P2 | 落点：`js/components/practice-log.js`（734 行）、通用弹层。改法：记录页加「导出」入口，一次导出 `logs` / `plans` / `planLib` 三类数据，UTF-8 BOM，Excel 直开不乱码；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 三类各自的行数 = 库内条数、表头字段对得上；Excel 双击打开无乱码、无空行错列；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 未开工 |
 | `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 未开工 |
 | `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 未开工 |
@@ -36,6 +36,7 @@
 1. **R8 删除语义取 ①「不做删除合并（只增改）」**。合并模式只把两边并集合并进来、同 `uid` 取 `updatedAt` 较大者；**删除不在合并里传播**——本机删掉的记录，若另一台还留着，下次合并会再次出现。要彻底删掉就走「云端备份覆盖本机」这条路。执行到 R8 时按此实现，不再另议。
 2. **R10 导出范围覆盖三类**：练习记录（`logs`）、计划（`plans`）、内容库（`planLib`）。不限定先只做 logs，三类同批交付；导出结果要能 Excel 直接打开。
 3. **R7 拆分粒度按 `< 1500 行`**（规划建议值）；确实拆不动的文件可放宽到 **< 2000 行**，但必须在当批执行记录里写明哪个文件、为什么放宽，不许默默超标。
+4. **R9 拆三卷，不是四卷**：`changelog/CHANGELOG-0.1.md`（标题写「0.1 及更早」，**`0.0.x` 全部并入**，含 `0.0.5.6`–`0.0.8.10` 与结尾的「历史专题：阅读进度双轨制」）、`-0.2.md`、`-0.3.md`。文中的历史 `[Unreleased]` 段（第 669 / 700 / 745 / 768 / 801 / 842 / 881 行等 8 处）当作当时未归类条目的快照，**原样保留在所属分卷，不删不并**——它们是「当时没更新文档 / 跳版本发布」留下的痕迹。
 
 ## 本档口径（执行顺序与理由）
 
@@ -50,7 +51,7 @@
 | --- | --- | --- |
 | `CHANGELOG.md` | 2505 行单文件 | R9 拆分、R10 / R7 / R8 追加条目 |
 | `.github/ISSUE_TEMPLATE/`、`CONTRIBUTING.md` | 不存在 | R9 新建 |
-| `changelog/CHANGELOG-0.1.md` ~ `-0.3.md` | 不存在 | R9 新建（入库，不放 `docs/`） |
+| `changelog/CHANGELOG-0.1.md`（0.1 及更早）、`-0.2.md`、`-0.3.md` | 不存在 | R9 新建（入库，不放 `docs/`） |
 | `js/components/practice-log.js` | 734 行 | R10 导出入口 |
 | 通用弹层（`js/components/` 内 dialog 实现） | 缺 aria 属性 | R10 |
 | `js/components/sheet-reader.js` | 4062 行 | R7 主目标 |
