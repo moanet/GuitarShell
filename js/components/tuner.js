@@ -178,7 +178,7 @@ const tunerCSS = `
   /* base-override: 标题为非交互焦点容器，刻意无焦点环（D6）；ID 特异性压过基线 :focus-visible */
   #settingsTitle:focus, #settingsTitle:focus-visible { outline: none; }
   /* base-override: 关闭钮视觉 32（::after 补热区到 44），档位无 32 圆形图标钮 */
-  .icon-btn { width: 32px; height: var(--ctl-h-chip); flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-hover); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+  .icon-btn { position: relative; width: 32px; height: var(--ctl-h-chip); flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-hover); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
   .settings-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   .settings-footer { flex: 0 0 auto; padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); background: var(--surface-deep); }
   .settings-done { width: 100%; height: var(--ctl-h-main); border-radius: var(--r-list); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--heading); font-size: var(--fs-sub); font-weight: 700; cursor: pointer; letter-spacing: 0.5px; }

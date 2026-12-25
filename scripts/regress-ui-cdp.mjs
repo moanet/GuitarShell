@@ -541,6 +541,17 @@ for (const theme of ['deep', 'light']) {
   ok(tun.found && tun.hidden === false && tun.show && tun.vis, `调音器设置弹层打开（hidden=${tun.hidden}, show=${tun.show}, vis=${tun.vis}）`);
   const a4Ok = !!tun.a4Line && /^\d{3}$/.test(tun.a4Val || '') && (tun.sections || []).some(s => s.includes('A4') && s.includes('校准'));
   ok(a4Ok, `调音器设置含 A4 校准卡片（.a4-line，#a4SheetVal=${tun.a4Val}；sections：${(tun.sections || []).join(' / ')}）`);
+  // 自定义调弦页：`.icon-btn::after` 热区必须落在按钮自身，不能盖住整页（曾因缺 position:relative 点哪都退回设置主页）
+  await evalJs(`(()=>{document.querySelector('guitar-tuner').shadowRoot.getElementById('customEntry').click();return 'ok';})()`);
+  await sleep(500);
+  const custom = await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;const ed=sr.getElementById('customEditor');const f=sr.querySelector('#customNotes .note-field-btn');const er=ed.getBoundingClientRect();const br=f.getBoundingClientRect();const hitField=sr.elementFromPoint(Math.round(br.left+br.width/2),Math.round(br.top+br.height/2));const hitBlank=sr.elementFromPoint(Math.round(er.left+er.width/2),Math.round(er.top+er.height*0.35));return {editorHidden:ed.hidden,btns:sr.getElementById('customNotes').querySelectorAll('.note-field-btn').length,hitField:!!hitField&&hitField.closest&&!!hitField.closest('.note-field-btn'),hitBlankBack:!!hitBlank&&!!hitBlank.closest&&!!hitBlank.closest('#customBack')};})()`);
+  ok(custom.editorHidden === false && custom.btns === 6 && custom.hitField && !custom.hitBlankBack,
+    `自定义调弦页可点（字段命中=${custom.hitField}，空白处未落到返回钮=${!custom.hitBlankBack}）`);
+  await evalJs(`(()=>{document.querySelector('guitar-tuner').shadowRoot.getElementById('customBack').click();return 'ok';})()`);
+  await sleep(400);
+  const customBack = await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;return {mainHidden:sr.getElementById('settingsMain').hidden,editorHidden:sr.getElementById('customEditor').hidden};})()`);
+  ok(customBack.mainHidden === false && customBack.editorHidden === true, `返回键从自定义调弦退回设置主页（${JSON.stringify(customBack)}）`);
+
   await evalJs(`(()=>{document.querySelector('guitar-tuner').shadowRoot.getElementById('settingsDone').click();return 'ok';})()`);
   await sleep(650); // closeSettings 退场 220ms 后才把 hidden 置回 true
   const tunClosed = await evalJs(`(()=>{const sr=document.querySelector('guitar-tuner').shadowRoot;const m=sr.getElementById('settingsMask');return m?{hidden:m.hidden,show:m.classList.contains('show')}:null;})()`);

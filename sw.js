@@ -49,8 +49,9 @@ const APP_VERSION = '0.4.0';
 // r28：0.4.0 收尾——阅读器「更多」菜单右缘对齐 12px 顶栏内边距。
 // r29：s3 V0——档位补四档（--r-pill / --r-float / --r-icon / --ctl-h-chip）、规则 3 扩到控件白名单、plan.js 裸值转 token（显示值不变）。
 // r30：s3 V1–V6——节拍器 / 调音器 / 记录 / 书架阅读器 / 设置 / 分享两组件 + 通用弹层全部转档位 token，规则 3 全组件清零。
+// r31：修自定义调弦页点哪都退回设置主页——.icon-btn 缺 position: relative，::after 热区按最近的定位祖先铺开盖住整页；补齐定位后热区落回按钮自身。
 // 0.4.0 正式版：CACHE_NAME 前缀随 APP_VERSION 升到 0.4.0；同版本内的代码改动递增 r 序号以换缓存键。
-const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r30';
+const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r31';
 
 const ASSETS_TO_CACHE = [
   './',
