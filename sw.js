@@ -53,6 +53,7 @@ const APP_VERSION = '0.4.0';
 // r32：修音高选择弹层打开时背后设置面板「上跳 125px 再回弹」——openNotePicker 里的 scrollIntoView 会把祖先一起滚，改为只滚列表自身 scrollTop。
 // r33：修 R5.1 云端「覆盖本地」丢计划——cloud-sync 下载侧不再裁剪 schema/plans/planLib，改与本地恢复共用 backup.validateBackupPayload。
 // r34：修 R5.3 恢复「先清空后导入」两段事务——db 新增 replaceAll，清空与写回同一事务，失败整体回滚。
+// r35：修恢复/清空后计划板块不刷新——plan.js 只听 app-tab-changed，boot() 的 _loaded 旗标让页面攥着替换前的数组；补 gs-data-changed 监听重读。
 // 0.4.0 正式版：CACHE_NAME 前缀随 APP_VERSION 升到 0.4.0；同版本内的代码改动递增 r 序号以换缓存键。
 const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-r34';
 

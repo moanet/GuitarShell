@@ -445,12 +445,17 @@ class GuitarPlan extends HTMLElement {
       if (e.detail && e.detail.target === 'view-plan') this.boot();
     };
     window.addEventListener('app-tab-changed', this._onTab);
+    // 整库被替换（云同步「覆盖本机」/ 设置「清空数据」）时重新读库；
+    // 缺这一条的话 boot() 的 _loaded 旗标会让计划页一直攥着替换前那份数组。
+    this._onDataChanged = () => this.onDataChanged();
+    window.addEventListener('gs-data-changed', this._onDataChanged);
     if (this.sectionActive()) this.boot();
     else this.render();
   }
 
   disconnectedCallback() {
     window.removeEventListener('app-tab-changed', this._onTab);
+    window.removeEventListener('gs-data-changed', this._onDataChanged);
     this.stopTimer();
     this.dropViewLayer();
     this.dropOverlay();
@@ -459,6 +464,25 @@ class GuitarPlan extends HTMLElement {
   sectionActive() {
     const host = this.closest('.view-section');
     return !!(host && host.classList.contains('active'));
+  }
+
+  // 数据被整批替换：手上的详情 / 草稿 / 抽屉都可能指向已不存在的数据，统一回计划首页再重读。
+  // 不在计划 tab 时只清需重读的旗标，切回来时由 app-tab-changed 触发 boot。
+  onDataChanged() {
+    this._loaded = false;
+    if (!this.sectionActive()) return;
+    this.stopTimer();
+    Object.assign(this.state, {
+      view: 'home',
+      detail: null,
+      draft: null,
+      dirty: false,
+      dialog: null,
+      sheet: null,
+      quick: { running: false, base: 0, startedAt: 0 },
+      run: null
+    });
+    this.boot();
   }
 
   async boot() {

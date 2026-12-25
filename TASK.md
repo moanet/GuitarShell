@@ -235,7 +235,7 @@
 
 | 档 | 项 | 状态 | 指针 |
 | --- | --- | --- | --- |
-| P0 | R5.1 云端「覆盖本地」丢 plans / planLib（`cloud-sync.js:22-34`） | **已修复**（s4，`d931339`），**待真机验证**（2026-12-25 网页那次云端备份本身不含计划项，未作数） | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §2 |
+| P0 | R5.1 云端「覆盖本地」丢 plans / planLib（`cloud-sync.js:22-34`） | **已修复**（s4 `d931339` 数据链路 + s6 `plan-refresh` 板块刷新），**待新包真机复测**；2026-12-25 真机已证：数据确实写库，只是计划页未重读 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §2 |
 | P1 | R5.3 恢复改「先构建后原子写入」（现为独立两事务） | **已修复**（s5，`56c0943`）：`db.replaceAll` 单事务 + 解码失败不碰库，4 条单测 | 同上 §3 |
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | 未立项，需先定开关 | 同上 §4 |
 | P1 | R4 全局错误日志环（本机 50 条，不上传） | 未立项；UI 入口排 s3 V6 之后 | [observability-unit-tests-plan.md](docs/plan/observability-unit-tests-plan.md) §1 |
