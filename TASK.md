@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9 / U1–U18 / s3–s10 均已归档（任务书在 `docs/archive/0.4.X/`）。**当前无在办批次**，入口 [CURRENT_TASK.md](CURRENT_TASK.md)（只有「在办批次」一行位置）；未完成项见 §4.2。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（`U-slot`、`R5.1`×2、`R5.3`、`R4+R6`、`R3`、`R2`、`P1-sync-error-readable`，一项一批）均已归档到 `docs/archive/0.4.X/`。**当前无在办批次**，入口 [CURRENT_TASK.md](CURRENT_TASK.md)（只有「在办批次」一行位置）；未完成项见 §4.2。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -50,7 +50,7 @@
 
 11. **dev 批次先写任务书**。任何 dev 批次，不论是否立项版本，动代码前先把阶段任务表、目标、边界、代码落点与验收标准写进 [CURRENT\_TASK.md](CURRENT_TASK.md)；执行单项时把它改名为 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`，提交前核对状态与真实进度。
 
-12. **任务书按起始版本命名**。单项任务书与归档文件都用 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；目标版本不写进文件名，发布信息放文档头。`CURRENT_TASK.md` 只是阶段讨论 / 空闲入口，不是开发期间的固定文件名。未启动的预制任务书与专项规划统一放 `docs/plan/`（本地不入库），立项时复制为根 `CURRENT_TASK.md` 按规则 11/12 启用；已在 `docs/dev/` 的早期预制档保持原位、不回溯移动。
+12. **任务书按起始版本命名**。单项任务书与归档文件都用 `CURRENT_TASK-<起始稳定版本>-dev-<主题>.md`；目标版本不写进文件名，发布信息放文档头。批次标识用项目自己的项号，不自编流水号：整改类用 `R` 项号（`-R5.1-cloud-overwrite`），一档多项并做时并列（`-R4-R6-diag-logs`），无项号的用 `-P1-<主题>` 或纯主题；UI 体系用 `U`（`-U-slot-migration`），练习计划用 `M`。`CURRENT_TASK.md` 只是阶段讨论 / 空闲入口，不是开发期间的固定文件名。未启动的预制任务书与专项规划统一放 `docs/plan/`（本地不入库），立项时按规则 11 启用；已在 `docs/dev/` 的早期预制档保持原位、不回溯移动。
 
 13. **改动同批写 CHANGELOG**。任何用户可见代码改动，在同批提交前写入 `CHANGELOG.md` 的 `[Unreleased]`；任务书验收和收尾都必须核对，不等到发版前补账。
 
@@ -195,14 +195,13 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-26 更新：0.4.0 已发布；s3–s7 已归档；当前 s8 已完成、已推 dev）
+### 阶段未完成项（2026-12-26）
 
-* **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 / v0.3.11 / v0.4.0 三次实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11、v0.3.12、v0.4.0 实战（v0.4.0 机械数据零手抄、asset 上传一次成功、远端 digest 与本地一致）。**0.4.0 实战暴露的 5 个待优化点（TLS 需 `--use-system-ca` 未提示、归档名误取「待立项」占位 H1、首块仍全占位、main 已同步时 no-op 输出不显眼、dry-run 在 dev 不阻断）已记进 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md) §7.5**（本地不入库）；`--apply` 仍未做、暂不做。不碰 App / 不发版 / 无真机。
-* **版本号与缓存键（R3，2026-12-26 起）**：`npm run bump -- 0.4.1 --code 167` 一次改齐 `package.json` / `js/services/app/version.js` / `sw.js` / `android/app/build.gradle`（名称 + code）/ README 徽标，回填缓存键后自动跑 `check`；SW 缓存键改为 `APP_VERSION + 内容哈希`（`scripts/cache-hash.mjs` 按 `ASSETS_TO_CACHE` 实算 `hXXXXXXXX`，`check` 每次自动回填、并对残留手写 `rNN` 判失败），不再靠记性升后缀。
+> 0.4.0 之后已做完的批次一律移出本节（证据在 `CHANGELOG.md` 与 `docs/archive/0.4.X/`）；这里只留仍要做的事。批次任务书命名见维护规则 12。
 
-* **横屏双轨适配残留（暂缓，未立项）**：宽屏容器适配与 P4 宽度根治已消化「谱面过挤 / 列距不均 / 连音线消失 / 悬浮条占流」；残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.0 立项时再评估。已决策**不做**：fit-height 等比把整对缩塞进可视高（改横屏引导竖屏提示）、双轨左右分栏（远期可选，本轮不做）。规划原件与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
+* **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 / v0.3.11 / v0.4.0 三次实战；`scripts/release-publish.mjs` 已在 v0.3.11 / v0.3.12 / v0.4.0 实战。**0.4.0 暴露的 5 个待优化点已记进 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md) §7.5**（本地不入库）；`--apply` 仍未做、暂不做。不碰 App / 不发版 / 无真机。
 
-* **UI 收敛专项（T-01～T-07，已并入 0.4.0；残留并入 UI 体系收口）**：配色色相不动，只收紧主色面积、统一次级控件语言、修工艺瑕疵。T-01～T-07 条目结论已拍板（T-01 零柱留空，T-02～07 按建议态）；H-1～H-5 不纳入本轮（H-5 再议）。规划原件 [docs/plan/ui-tightening-plan.md](docs/plan/ui-tightening-plan.md)（本地不入库），对比板 `lab/ui-tightening-board/`。**已并入 0.4.0 M4**（2026-12-24 用户拍板顺手改）：书架筛选 `.tag-chip` 现为 32 高胶囊 13px/500 + 半透明选中底，`UI_DESIGN_SPEC` §3.2 已改为**方块 32 / 圆角 8 / 字号 11 / 选中实心**；实现只动 `js/components/sheet-reader.js` 218–221 行内联 CSS 三行，落点与验收见 `CURRENT_TASK.md` M4。
+* **横屏双轨适配残留（暂缓，未立项）**：残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.1+ 立项时再评估。已决策**不做**：fit-height 等比缩塞、双轨左右分栏。规划原件 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
 
 ### 4.1 暂缓功能与预留锚点（练习计划 0.4.0，2026-12-24 登记）
 
@@ -228,20 +227,19 @@
 | 16 | 计划导入 / 导出 / 批量管理 / 复制（v3 §3、§6.1 的 `⋯` 收纳位） | 暂缓，产品顶栏没有 `⋯` 位 | `plan.js` home 分节底部注释（将来与内容库条同排） | 需要换机 / 备份单份计划时 |
 | 17 | 预设计划模板 C《热身与节奏》条目内容 | 暂缓，2026-12-24 拍板本轮不补；只留 A、B 两条 | `js/services/plan/templates.js` 末尾注释「条目待给」 | 用户提供 C 条目清单时 |
 
-三项**本轮顺带落地的工程侧改动**（不改会缺件或留不一致，已在 `CURRENT_TASK` 技术落点里）：`scripts/regress-ui-cdp.mjs` 的 `TABS` 加第 5 项，**并把第 190 / 249 行 `nav.length === 4` 的底栏可见性断言一并改成 5**；`sw.js` 新增 js 登记进 `ASSETS_TO_CACHE` 并把 `CACHE_NAME` 升到 `-r13`；`js/components/sheet-reader.js` 218–221 行 `.tag-chip` 三行内联 CSS 迁到方块规格（2026-12-24 你拍板并入 M4）。
 
 ### 4.2 外部交接评审整改分档（2026-12-25 登记）
 
 > 来源：外部 AI 交接文档《GuitarShell 整改实施方案》（仅本机）。已逐条核对代码：**R5.1 是唯一确认的功能缺陷**，其余多为工程改进或产品决策。R1 协议未定，先空着（2026-12-25 用户明确）。任务书级文档统一放 `docs/plan/`（本地不入库），本表即索引。
-> 本表只放**未完成项**（规则 4）。已闭环 7 项的完成证据见 `CHANGELOG.md` 与 `docs/archive/0.4.X/`：R5.1（s4 `d931339` + s6 `72a57e3`，真机验收 2026-12-25）、R5.3（s5 `56c0943`，真机验收）、R4 + R6（s8 `2331a1d`）、失败原因可读（s7 `c5f78f4` + `r37`，网页端验收）、R3（s9 `1805cb0`）、R2（s10 `c25a29f`）。
+> 本表只放**未完成项**（规则 4）。已闭环 7 项证据：R5.1（`d931339` 数据链路 + `72a57e3` 板块刷新，真机验收 2026-12-25）、R5.3（`56c0943`，真机验收）、R4 + R6（`2331a1d`）、云同步失败原因可读（`c5f78f4` + `r37`，网页端验收）、R3（`1805cb0`）、R2（`c25a29f`）；任务书按项号归档在 `docs/archive/0.4.X/`，改动记录在 `CHANGELOG.md`。
 
 | 档 | 项 | 状态 | 指针 |
 | --- | --- | --- | --- |
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
-| 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；s3 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
+| 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；`U-slot` 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
 | 暂缓 | R8 记录级合并同步 | 需先定 id 稳定性（DB v7）+ 任务书 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
 | 暂缓 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | 未排期；拆分需同批改规则 17 与 `.gitignore`，协作类文件对个人项目价值低 | 本表 |
-| 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 已解除 s3 阻塞、可与功能批次并做 | 本表 |
+| 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 已解除 `U-slot` 阻塞、可与功能批次并做 | 本表 |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
 **当前无在办批次**：P0 / P1 / P2 已闭环，剩下的是上表的搁置 / 暂缓 / 待定项。下一步等你有新的功能想法或发版意愿时再立项。
