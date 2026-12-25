@@ -245,9 +245,9 @@
 | --- | --- | --- | --- |
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
 | P2 | R7 拆分 `sheet-reader.js` / `metronome.js` | **已立项**（2026-12-26 写入 [CURRENT_TASK.md](CURRENT_TASK.md) 阶段任务表，阶段内第 3 批）：`U-slot` 已于 2026-12-25 收口，同批文件互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
-| P2 | R8 记录级合并同步 | **已立项**（2026-12-26 写入阶段任务表，阶段内第 4 批）：需先定 id 稳定性（DB v7）；删除语义待拍板 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
+| P2 | R8 记录级合并同步 | **已立项**（2026-12-26 写入阶段任务表，阶段内第 4 批）：先定 id 稳定性（DB v7）；删除语义已拍板取 ①「只增改、不传播删除」，删除靠整包覆盖 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
 | P2 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | **已立项**（2026-12-26 写入阶段任务表，阶段内第 1 批）：拆分文件放入库的 `changelog/`，历史段只搬不删；协作类文件取最小模板 | 本表 |
-| P2 | R10 练习记录导出 CSV / 弹层 aria | **已立项**（2026-12-26 写入阶段任务表，阶段内第 2 批）：先只导 logs，UTF-8 BOM；aria 与导出同批 | 本表 |
+| P2 | R10 练习记录导出 CSV / 弹层 aria | **已立项**（2026-12-26 写入阶段任务表，阶段内第 2 批）：导出覆盖 logs / plans / planLib 三类，UTF-8 BOM；aria 与导出同批 | 本表 |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
 **当前无在办批次**：P0 / P1 / P2 已闭环，剩下的是上表的搁置 / 暂缓 / 待定项。下一步等你有新的功能想法或发版意愿时再立项。

@@ -1,12 +1,12 @@
 # CURRENT_TASK（阶段：整改剩余 R7–R10）
 
-- **状态**：**阶段任务表已落盘，未开工**（2026-12-26）；你确认后按 R9 → R10 → R7 → R8 逐批执行，每批完成即推 dev。
-- **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `a14829c`（R2 已完成收口，`npm test` 311、`check` 0 违规）。
+- **状态**：**拍板已定、阶段任务表已落盘，未开工**（2026-12-26）。按 R9 → R10 → R7 → R8 逐批执行，每批完成即推 dev，做完一批停下汇报。
+- **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `098e6fb`（维护规则 19–22 已落）；`npm test` 311、`npm run check` 0 违规。
 - **目标版本**：不设；四批只在 dev 累积，`package.json` 保持 `0.4.0`。发版直到你说「发布」并本人真机验收（TASK §6.1）再由你定。
 - **上一档**：R2「CI 浏览器回归扩面」已完成推 dev（`c25a29f`），归档在 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-ci-browser-full-R2.md`。
-- **依据**：TASK §4.2 的 `R7` / `R8` / `R9` / `R10` 行；方案原件 `docs/plan/component-split-plan.md`（R7）、`docs/plan/merge-sync-plan.md`（R8）（本地不入库）；R9 / R10 没有独立原件，本文件即方案。
+- **依据**：TASK §4.2 的 `R7` / `R8` / `R9` / `R10` 行（四批均 P2 档）；方案原件 `docs/plan/component-split-plan.md`（R7）、`docs/plan/merge-sync-plan.md`（R8）（本地不入库）；R9 / R10 没有独立原件，本文件即方案。
 - **本档由来**：外部评审整改的 P0–P2 已全部闭环，只剩 `R7`–`R10` 四项未做。为避免大改混批，四项拆成四个批次、一次只做一件；`R1`（协议待定）与 `R5.2`（已搁置，口径 <10 MB 才留 `.prev`）不在本档。
-- **流程**：维护规则 11 / 12 / 15。本文件是阶段入口，也是唯一的任务书文件（根目录不出现第二个 `CURRENT_TASK-*`），**执行期间不改名、不复制副本**。四批一次只做一件；每批完成把该批任务表行 + 执行记录整理成 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-<主题>-<项号>.md`，本文件该行标完成、继续持有未做的批次；四批全完再重建空闲入口。
+- **流程**：维护规则 11 / 12 / 15 / 22。本文件是阶段入口，也是唯一的任务书文件（根目录不出现第二个 `CURRENT_TASK-*`），**执行期间不改名、不复制副本**。每批完成把该批任务表行 + 执行记录整理成 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-<主题>-<项号>.md`，本文件该行标完成、继续持有未做的批次；四批全完再重建空闲入口。
 - **角色**（TASK §10.1）：本文件唯一负责当前阶段任务表、迭代目标、边界、代码落点、验收标准、执行记录；本阶段收口后转成**收尾档**（阶段结论 + 归档索引 + 下一版入口），不清空、不删。
 
 ## 本阶段目标（迭代目标）
@@ -14,41 +14,51 @@
 把外部评审整改中除 `R1` / `R5.2` 之外的**剩余四项全部收口**，让 `0.4.x` 不再挂整改遗留项。可衡量的结果：
 
 1. **文档治理**：`CHANGELOG.md` 不再是单文件 2505 行，历史按大版本可分卷查阅，且协作类入口（Issue 模板 / CONTRIBUTING）就位。
-2. **可交付与可访问**：练习记录能导出成 Excel 直开的 CSV；弹层有正确的 `role` / `aria-modal` / 焦点闭环。
+2. **可交付与可访问**：练习记录、计划、内容库能一次导出成 Excel 直开的 CSV；弹层有正确的 `role` / `aria-modal` / 焦点闭环。
 3. **可维护性**：`sheet-reader.js`（4062 行）与 `metronome.js`（2589 行）拆到可持续维护的粒度，**行为零变化**。
-4. **多设备可用**：云同步从"整包覆盖"扩展出"记录级合并"模式，两台设备都新增数据时不再二选一。
+4. **多设备可用**：云同步从「整包覆盖」扩展出「记录级合并」模式，两台设备都新增数据时不再二选一。
 
-**完成标志**：四批各自归档 + dev 上 `check` / `test` / `regress:ui` 全绿 + 本文件转收尾档。不进本阶段的：`R1`（协议未定）、`R5.2`（搁置口径已定）、§4 的发布工具链待优化与横屏双轨残留（另属专项）。
+**完成标志**：四批各自归档 + dev 上 `check` / `test` / `regress:ui` 全绿 + 本文件转收尾档。不进本阶段：`R1`（协议未定）、`R5.2`（搁置口径已定）、§4 的发布工具链待优化与横屏双轨残留（另属专项）。
 
 ## 阶段任务表
 
-| 批次 | 任务 | 代码落点（实测行数 / 现状） | 改法 | 验收（可观察） | 状态 |
+| ID | 任务 | 优先级 | 目标（落点 / 改法） | 验收（可观察） | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | `CHANGELOG.md`（2505 行）；`.github/`；根目录 | 0.1–0.3 的历史段按大版本拆成入库的 `changelog/CHANGELOG-0.1~0.3.md`，主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在拆分文件里能查到；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 未开工 |
-| `R10` | 练习记录导出 CSV + 弹层 aria | `js/components/practice-log.js`（734 行）；通用弹层 | 记录页加「导出 CSV」入口，UTF-8 BOM（Excel 直开不乱码），字段按现有记录模型；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 导出的行数 = 页面记录条数、表头字段对得上；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 未开工 |
-| `R7` | 拆分超大组件 | `js/components/sheet-reader.js`（4062 行）、`metronome.js`（2589 行） | 三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 行数显著下降（目标 < 1500，按 `docs/plan/component-split-plan.md`）；无循环引用 | 未开工 |
-| `R8` | 记录级合并同步 | `js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js` | 先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；重复合并结果不变；冲突条目按时间取值可解释 | 未开工 |
+| `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1–0.3 历史段按大版本拆成入库的 `changelog/CHANGELOG-0.1~0.3.md`，主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在拆分文件里能查到，拆分前后条目总数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 未开工 |
+| `R10` | 练习记录 / 计划 / 内容库导出 + 弹层 aria | P2 | 落点：`js/components/practice-log.js`（734 行）、通用弹层。改法：记录页加「导出」入口，一次导出 `logs` / `plans` / `planLib` 三类数据，UTF-8 BOM，Excel 直开不乱码；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 三类各自的行数 = 库内条数、表头字段对得上；Excel 双击打开无乱码、无空行错列；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 未开工 |
+| `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 未开工 |
+| `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 未开工 |
 
-## 执行顺序与理由
+## 拍板记录（2026-12-26）
+
+开工前三条待定事项已当轮定下，后续按此执行，不再反复问：
+
+1. **R8 删除语义取 ①「不做删除合并（只增改）」**。合并模式只把两边并集合并进来、同 `uid` 取 `updatedAt` 较大者；**删除不在合并里传播**——本机删掉的记录，若另一台还留着，下次合并会再次出现。要彻底删掉就走「云端备份覆盖本机」这条路。执行到 R8 时按此实现，不再另议。
+2. **R10 导出范围覆盖三类**：练习记录（`logs`）、计划（`plans`）、内容库（`planLib`）。不限定先只做 logs，三类同批交付；导出结果要能 Excel 直接打开。
+3. **R7 拆分粒度按 `< 1500 行`**（规划建议值）；确实拆不动的文件可放宽到 **< 2000 行**，但必须在当批执行记录里写明哪个文件、为什么放宽，不许默默超标。
+
+## 本档口径（执行顺序与理由）
 
 1. **R9 先做**：纯文档、零代码风险；顺手把 2505 行的 CHANGELOG 收口，后面三批写条目也轻松。
 2. **R10 第二**：改动面小、验收现象清楚；同时修掉弹层 aria，避免 R7 拆组件时再碰同一批代码。
 3. **R7 第三**：纯重构、零行为变化，但搬移量最大（4062 + 2589 行），单独一批跑全量回归再确认。
 4. **R8 最后**：唯一要动 DB 版本和同步语义，风险最高，前三批收口后再单独做，出问题好回滚。
 
-## 开工前要你拍板的点（到对应批次再问，不提前动手）
+## 技术落点（本档会动的文件）
 
-- **R8 删除语义**：合并时本机删掉的记录、云端还在，合并后会不会"复活"？①不做删除合并（只增改）②记墓碑 ③删除也靠整包覆盖、合并只做加法。我倾向 ①，执行到 R8 时确认。
-- **R10 导出范围**：先只做练习记录（logs）；内容库、计划要不要一起导出，等 CSV 跑通再说。
-- **R7 拆分粒度**：`< 1500 行` 是规划里的建议值，要更细（如 `< 1000`）请提前说。
+| 文件 | 现状 | 涉及批次 |
+| --- | --- | --- |
+| `CHANGELOG.md` | 2505 行单文件 | R9 拆分、R10 / R7 / R8 追加条目 |
+| `.github/ISSUE_TEMPLATE/`、`CONTRIBUTING.md` | 不存在 | R9 新建 |
+| `changelog/CHANGELOG-0.1.md` ~ `-0.3.md` | 不存在 | R9 新建（入库，不放 `docs/`） |
+| `js/components/practice-log.js` | 734 行 | R10 导出入口 |
+| 通用弹层（`js/components/` 内 dialog 实现） | 缺 aria 属性 | R10 |
+| `js/components/sheet-reader.js` | 4062 行 | R7 主目标 |
+| `js/components/metronome.js` | 2589 行 | R7 第 ③ 步 |
+| `js/services/storage/db.js` | `DB_VERSION = 6` | R8 v7 迁移 |
+| `js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js` | 整包覆盖 | R8 合并模式 |
 
-## 回归与发布口径（本阶段统一）
-
-- 每批顺序：`npm run check` → `npm test` → `npm run regress:ui`（深浅两组 × 360×900 + 320×720，不允许四抽一）。
-- R7、R8 触及共享底座 / DB 版本，按"大改"口径跑全量；R9 无代码只跑 `check`；R10 跑全量并手测导出。
-- 不 bump 正式版本号、不推 `main`、不打 tag、不出 APK；`package.json` 保持 `0.4.0`，直到你说「发布」并本人真机验收（TASK §6.1）。
-
-## 各批边界
+## 边界
 
 - **R9**：只动 `CHANGELOG.md`、新建 `changelog/` 与 `.github/ISSUE_TEMPLATE/`、`CONTRIBUTING.md`；不删任何历史内容（搬移不删除），不改 CI。
 - **R10**：只动 `practice-log.js` 与通用弹层；导出失败要有一句可读提示；不改记录数据结构、不改分享卡。
@@ -57,11 +67,30 @@
 
 ## 明确不动
 
-`gp-lite/**`、`android/**`、`scripts/release-finalize.mjs`、`scripts/release-publish.mjs`、`docs/**`（只读；R9 拆出的历史段放入库的 `changelog/`，放 `docs/` 会丢）。不改色值、不动跳转逻辑。
+- `gp-lite/**`（引擎与夹具，一行不改）
+- `android/**`（不改原生壳与版本号）
+- `scripts/release-finalize.mjs`、`scripts/release-publish.mjs`（发布工具链另属专项）
+- `docs/**`（只读；R9 的历史段放入库的 `changelog/`，放 `docs/` 会丢）
+- `lab/**`（`audio-lab`、`plan-v4-lab` 等试验台，长期保留）
+- `css/layout.css` 的 `:root` 色值与 token（R7 不许顺手改色）
+- `index.html` 的 section 结构与页面跳转逻辑
+
+## 回归与发布口径
+
+- 每批顺序：`npm run check` → `npm test` → `npm run regress:ui`（深浅两组 × 360×900 + 320×720，不允许四抽一）。
+- R7、R8 触及共享底座 / DB 版本，按「大改」口径跑全量；R9 无代码只跑 `check`；R10 跑全量并手测导出（Excel 打开看乱码与列对齐）。
+- 不 bump 正式版本号、不推 `main`、不打 tag、不出 APK；`package.json` 保持 `0.4.0`，直到你说「发布」并本人真机验收（TASK §6.1）。
 
 ## 执行记录
 
 （每批完成后回填：提交 hash、门禁与回归结果、实际改动与计划偏差、归档文件名。）
+
+## 风险与回退
+
+- **R9**：纯搬移，单个提交，出问题整体 `git revert` 即可；拆分文件与主文件同批复核条目数，防止搬漏。
+- **R10**：导出入口与 aria 各自独立提交；导出异常只影响该入口，不阻断记录页其它操作。
+- **R7**：三步各自提交，**每步 `check` / `test` / 四组回归全绿才进下一步**；一旦出现行为差异，`git revert` 该步提交回退，不做就地修补。
+- **R8**：动库前你先导出一份本机备份；迁移写成幂等、旧库可读，迁移失败即中断、不写库；若上线后发现数据异常，回退到 v6 代码并保留旧库不动，由你本机数据自证。
 
 ## 收尾档（本阶段四批收口后按此形态改写）
 
