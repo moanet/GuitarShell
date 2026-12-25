@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`），练习计划板块与 UI 体系收口两档任务档已归档（`docs/archive/0.3.X/CURRENT_TASK-0.3.14-dev-plan-s1.md`、`-dev-ui-system-s2.md`）。**当前批次 = s3「其它组件档位迁移」已立项、代码未动**，任务书 `CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3.md`（V0–V7 + 待拍板 A–E），等你拍板放行；候选与暂缓项见 §4、§4.1。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；练习计划（M1–M9）、UI 体系收口（U1–U18）、组件档位迁移（s3）、存储与恢复安全（s4 / s5 / s6）均已归档。**当前批次 = s7「云同步失败原因可读」已完成、已推 dev、待真机验证**，任务书 `CURRENT_TASK-0.4.0-dev-sync-error-s7.md`；未立项项与排期见 §4.2。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -195,7 +195,7 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-25 更新：0.4.0 已发布；s3 已收口归档；下一批 P0 R5.1 待立项）
+### 阶段批次与排期（2026-12-26 更新：0.4.0 已发布；s3–s6 已归档；当前 s7 待真机验证）
 
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 / v0.3.11 / v0.4.0 三次实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11、v0.3.12、v0.4.0 实战（v0.4.0 机械数据零手抄、asset 上传一次成功、远端 digest 与本地一致）。**0.4.0 实战暴露的 5 个待优化点（TLS 需 `--use-system-ca` 未提示、归档名误取「待立项」占位 H1、首块仍全占位、main 已同步时 no-op 输出不显眼、dry-run 在 dev 不阻断）已记进 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md) §7.5**（本地不入库）；`--apply` 仍未做、暂不做。不碰 App / 不发版 / 无真机。
 
@@ -237,10 +237,10 @@
 | --- | --- | --- | --- |
 | P0 | R5.1 云端「覆盖本地」丢 plans / planLib（`cloud-sync.js:22-34`） | **已修复并经真机验收通过**（2026-12-25；数据链路 s4 `d931339`，板块刷新 s6 `72a57e3`，验收包 `0.4.0-dev.20261225-2349`）：覆盖后不重启即出现计划与内容库，清空数据后立即变空 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §2 |
 | P1 | R5.3 恢复改「先构建后原子写入」（现为独立两事务） | **已修复并经真机验收通过**（2026-12-25，s5 `56c0943`）：`db.replaceAll` 单事务 + 解码失败不碰库，4 条单测；坏备份正确报错、本机数据未少 | 同上 §3 |
-| P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | 未立项，需先定开关 | 同上 §4 |
-| P1 | R4 全局错误日志环（本机 50 条，不上传） | 未立项；UI 入口排 s3 V6 之后 | [observability-unit-tests-plan.md](docs/plan/observability-unit-tests-plan.md) §1 |
-| P1 | R6 services 层单测补强（2 → 6–8 个） | 未立项；第 2 项与 R5.1 同批写 | 同上 §2 |
-| P1 | 云同步失败原因不可读：401 / 断网 / 超时一律显示「连接失败，可重试」，用户无法自查（2026-12-25 由本人踩到：错填登录密码，排查了半天） | 未立项；一行级改动，`cloud-sync.js` 的 `fail()` 透传 `err.message` 即可 | 本表 |
+| P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | 同上 §4 |
+| P1 | R4 全局错误日志环（本机 50 条，不上传） | 未立项；s3 已收口，无阻塞（UI 入口可随任一次设置页改动带上） | [observability-unit-tests-plan.md](docs/plan/observability-unit-tests-plan.md) §1 |
+| P1 | R6 services 层单测补强（2 → 6–8 个） | **部分完成**：`backup-payload-validate` 5 条、`restore-atomic` 4 条、`cloud-error-read` 10 条；剩余两项（`webdav.js` 上传流程「临时 → 删正式 → MOVE / 回退 PUT」、旧 schema 3 兼容）等下一批真改上传流程时一并写 | 同上 §2 |
+| P1 | 云同步失败原因不可读：401 / 断网 / 超时一律显示「连接失败，可重试」，用户无法自查（2026-12-25 由本人踩到：错填登录密码，排查了半天） | **已修复**（s7，待真机验证）：`describeCloudError()` 分 8 类 + 一句下一步提示，最近一次失败留 `gs_cloud_last_error` 并在折叠行回显 | 本表 |
 | P2 | R3 版本号五处 + SW 缓存键自动化 | 未立项；先确认 `build-www` 是否复制 `sw.js` | [version-ci-tooling-plan.md](docs/plan/version-ci-tooling-plan.md) §1 |
 | P2 | R2 CI 浏览器回归扩面（**先收敛脚本，再扩 matrix**） | 未立项，两阶段 | 同上 §2 |
 | 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；s3 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
@@ -249,7 +249,7 @@
 | 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 已解除 s3 阻塞、可与功能批次并做 | 本表 |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
-建议顺序：**P0（R5.1）→ P1 → P2**；s3 已于 2026-12-25 收口归档，R7 / R10 不再受其阻塞。具体下一批做哪件，等你放行时定。
+建议顺序：**P0 已完成 → P1 剩余 → P2**。P1 中 R5.3 与「失败原因可读」已修复，R5.2 按上方口径搁置，R4 / R6 剩余项未立项。具体下一批做哪件，等你放行时定。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 

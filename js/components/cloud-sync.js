@@ -5,6 +5,7 @@ import { getCloudSyncSummary } from '../services/storage/sync-state.js';
 import { describeCloudSync, formatSyncTime, readSyncState, writeSyncState } from '../services/storage/sync-state.js';
 import { showToast } from '../services/ui/toast.js';
 import { vaultService } from '../services/storage/vault.js';
+import { clearCloudFailure, describeCloudError, readCloudFailure, recordCloudFailure } from '../services/storage/cloud-error.js';
 import { webdavService } from '../services/storage/webdav.js';
 
 const REMEMBER_KEY = 'gs_cloud_remember';
@@ -178,22 +179,39 @@ export class CloudSyncController {
     this.refreshStatus();
   }
 
-  fail(kind, text, retry) {
+  // 失败不再一律「连接失败，可重试」：底层原因分档后显示出来（401 凭据 / 403 权限 / 超时 / 网络…），
+  // 并留一条最近失败记录，下次打开设置页也看得见。
+  fail(kind, title, err, retry) {
+    const info = describeCloudError(err);
     this.busy = false;
     this.taskKind = '';
     this.taskText = '';
-    this.failure = { kind, text };
+    this.failure = { kind, title, reason: info.reason, hint: info.hint };
     this.retry = retry;
     webdavService.endTask();
+    recordCloudFailure(info.kind, info, webdavService.getEndpointLabel(), kind);
     this.publishTask();
     this.renderState();
     this.refreshStatus();
-    showToast(`${text}，可点重试`);
+    showToast(info.reason ? `${title}：${info.reason}` : `${title}，可点重试`);
+  }
+
+  // 折叠头下的那行说明：当前失败优先，其次正常同步状态，末尾带上「上次失败」。
+  failureNote() {
+    if (!this.failure) return '';
+    const { reason, hint } = this.failure;
+    return hint ? `${reason}。${hint}` : reason;
+  }
+
+  lastFailureSuffix() {
+    const last = readCloudFailure();
+    if (!last) return '';
+    return ` · 上次失败 ${formatSyncTime(last.at)}：${last.reason}`;
   }
 
   publishTask() {
     window.dispatchEvent(new CustomEvent('gs-cloud-task', {
-      detail: { busy: this.busy, text: this.busy ? this.taskText : (this.failure?.text || '') }
+      detail: { busy: this.busy, text: this.busy ? this.taskText : (this.failure?.title || '') }
     }));
   }
 
@@ -240,8 +258,8 @@ export class CloudSyncController {
       this.paintStatus('pending', this.taskLabel(), this.taskText || '请稍候');
       this.setText('cloudSyncState', this.taskText || this.taskLabel());
     } else if (this.failure) {
-      this.paintStatus('unknown', this.failure.text, '可以重试，或先导出本地备份');
-      this.setText('cloudSyncState', this.failure.text);
+      this.paintStatus('unknown', this.failure.title, this.failureNote());
+      this.setText('cloudSyncState', this.failure.title);
     }
   }
 
@@ -271,7 +289,7 @@ export class CloudSyncController {
       return;
     }
     if (this.failure) {
-      this.paintStatus('unknown', this.failure.text, '可以重试，或先导出本地备份');
+      this.paintStatus('unknown', this.failure.title, this.failureNote());
       return;
     }
     const path = this.$('cloudPath')?.value.trim() || localStorage.getItem('gs_cloud_path') || 'GuitarShell/backup.json';
@@ -280,7 +298,7 @@ export class CloudSyncController {
       const text = summary?.status === 'unknown'
         ? '状态读取失败'
         : describeCloudSync(summary, { compact: true });
-      this.paintStatus(summary?.status || 'unknown', text, cloudDetailText(summary));
+      this.paintStatus(summary?.status || 'unknown', text, cloudDetailText(summary) + this.lastFailureSuffix());
       this.setText('cloudSyncState', cloudDetailText(summary));
     } catch (err) {
       this.paintStatus('unknown', '状态读取失败', '仍可手动上传 / 下载');
@@ -309,7 +327,7 @@ export class CloudSyncController {
         showToast('已取消');
         return;
       }
-      this.fail('test', '连接失败', () => this.test());
+      this.fail('test', '连接失败', err, () => this.test());
       return;
     } finally {
       this.finishBusy();
@@ -366,6 +384,7 @@ export class CloudSyncController {
       const next = await webdavService.stat(form.user, form.pass, form.path).catch(() => null);
       await writeSyncState(form.path, { at: now, etag: next?.etag || null });
       this.failure = null;
+      clearCloudFailure();
       this.setText('cloudSyncState', '上传完成，本机已同步');
       showToast('已上传到云端');
     } catch (err) {
@@ -374,7 +393,7 @@ export class CloudSyncController {
         return;
       }
       console.error('[cloud] 上传失败', err);
-      this.fail('upload', '上传失败', () => this.upload());
+      this.fail('upload', '上传失败', err, () => this.upload());
       return;
     } finally {
       this.finishBusy();
@@ -462,6 +481,7 @@ export class CloudSyncController {
       window.dispatchEvent(new CustomEvent('log-updated'));
       this.host.refreshStats?.();
       this.failure = null;
+      clearCloudFailure();
       showToast(`已从云端恢复 ${result.scores} 份乐谱、${result.logs} 条练习、${result.plans} 个计划`);
     } catch (err) {
       if (webdavService.isCancelled()) {
@@ -469,7 +489,7 @@ export class CloudSyncController {
         return;
       }
       console.error('[cloud] 下载失败', err);
-      this.fail('download', '下载失败', () => this.download());
+      this.fail('download', '下载失败', err, () => this.download());
       return;
     } finally {
       this.finishBusy();

@@ -22,6 +22,8 @@
 //   并在正式文件损坏时改用临时文件。
 // ==========================================
 
+import { cloudError } from './cloud-error.js';
+
 const ENDPOINTS = {
   // 自建域名（Worker 绑定的自定义域名），排在 workers.dev 之前
   domain: { label: '自建域名', base: 'https://dav.noamet.ccwu.cc/dav/' },
@@ -121,7 +123,7 @@ async function fetchWithTimeout(url, init, timeoutMs, label, taskSignal) {
     return await fetch(url, { ...init, signal: controller.signal });
   } catch (err) {
     if (taskSignal && taskSignal.aborted) throw cancelledError();
-    if (timedOut) throw new Error(`${label} 响应超时（${Math.round(timeoutMs / 1000)} 秒）`);
+    if (timedOut) throw cloudError(`${label} 响应超时（${Math.round(timeoutMs / 1000)} 秒）`, { code: 'TIMEOUT' });
     // TypeError: Failed to fetch —— 断网 / DNS / CORS / 混合内容都会落到这里
     const netErr = new Error(`${label} 网络不可达`);
     netErr.code = 'NETWORK';
@@ -156,7 +158,7 @@ async function requestWithEndpoint(remotePath, init, { timeoutMs = TIMEOUT.meta 
     try {
       const res = await requestAt(ep, remotePath, init, timeoutMs);
       if (res.status >= 500 && i < list.length - 1) {
-        lastErr = new Error(`${ep.label} 服务异常（HTTP ${res.status}）`);
+        lastErr = cloudError(`${ep.label} 服务异常（HTTP ${res.status}）`, { status: res.status });
         console.warn('[WebDAV]', lastErr.message, '→ 换下一个端点');
         continue;
       }
@@ -169,7 +171,11 @@ async function requestWithEndpoint(remotePath, init, { timeoutMs = TIMEOUT.meta 
   }
 
   const tried = list.map(ep => ep.label).join(' / ');
-  throw new Error(`${lastErr ? lastErr.message : '网络不可达'}（已尝试：${tried}）`);
+  // 把最后一条错误的状态码 / 类型一起带上去，UI 才能分档说清是「凭据错」「超时」还是「服务异常」
+  throw cloudError(`${lastErr ? lastErr.message : '网络不可达'}（已尝试：${tried}）`, {
+    status: lastErr?.status || 0,
+    code: lastErr?.code || ''
+  });
 }
 
 async function request(remotePath, init, opts) {
@@ -189,8 +195,8 @@ async function ensureFolder(username, password, remotePath, endpoint = null) {
     const res = endpoint
       ? await requestAt(endpoint, path, init, TIMEOUT.meta)
       : await request(path, init, { timeoutMs: TIMEOUT.meta });
-    if (res.status === 401) throw new Error('账号或应用密码错误');
-    if (res.status === 403) throw new Error('云端目录不可写');
+    if (res.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
+    if (res.status === 403) throw cloudError('云端目录不可写', { status: 403 });
     // 201 新建成功；405 已存在；其余留给随后的上传报错
     if (res.ok || res.status === 405) created = true;
   }
@@ -198,13 +204,13 @@ async function ensureFolder(username, password, remotePath, endpoint = null) {
 }
 
 async function parseStatResponse(res) {
-  if (res.status === 401) throw new Error('账号或应用密码错误');
+  if (res.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
   if (res.status === 404) return { exists: false, lastModified: 0, etag: '', size: 0 };
   // 端点不放开 PROPFIND 时无法判断新旧，交给上层按「未知」处理
   if (res.status === 405 || res.status === 501) {
     return { exists: null, lastModified: 0, etag: '', size: 0 };
   }
-  if (!res.ok && res.status !== 207) throw new Error(`读取云端状态失败: HTTP ${res.status}`);
+  if (!res.ok && res.status !== 207) throw cloudError(`读取云端状态失败: HTTP ${res.status}`, { status: res.status });
 
   const text = await res.text();
   // 坚果云返回的 XML 前缀大小写不定（D: / d: / 无前缀），用标签名抓取最稳
@@ -291,7 +297,7 @@ export const webdavService = {
     let endpoint = first.endpoint;
     let res = first.res;
 
-    if (res.status === 401) throw new Error('账号或应用密码错误');
+    if (res.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
 
     if (res.status === 409 || res.status === 404) {
       // 云端目录不存在 → 补建后在同一端点重试
@@ -301,11 +307,11 @@ export const webdavService = {
         console.warn('[WebDAV] 自动建目录失败:', err.message);
       }
       res = await requestAt(endpoint, tempPath, { method: 'PUT', headers, body: dataStr }, TIMEOUT.upload);
-      if (res.status === 401) throw new Error('账号或应用密码错误');
+      if (res.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
     }
 
     if (!res.ok) {
-      throw new Error(`上传失败：云端目录不可写（HTTP ${res.status}），请先在坚果云里建好文件夹`);
+      throw cloudError(`上传失败：云端目录不可写（HTTP ${res.status}），请先在坚果云里建好文件夹`, { status: res.status });
     }
 
     // 校验临时文件大小；PROPFIND 被代理禁用时返回 exists:null，跳过校验。
@@ -325,9 +331,9 @@ export const webdavService = {
 
     // 正式文件此时可能不存在（首次上传），DELETE 404 视为正常。
     const del = await deleteAt(endpoint, remotePath, auth);
-    if (del.status === 401) throw new Error('账号或应用密码错误');
+    if (del.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
     if (!del.ok && del.status !== 404) {
-      throw new Error(`替换失败：无法删除旧备份（HTTP ${del.status}），临时文件已保留`);
+      throw cloudError(`替换失败：无法删除旧备份（HTTP ${del.status}），临时文件已保留`, { status: del.status });
     }
 
     // 正式文件已删除，普通 MOVE 不会触发坚果云的覆盖 409。
@@ -349,7 +355,7 @@ export const webdavService = {
       moveErr = err;
     }
 
-    if (move && move.status === 401) throw new Error('账号或应用密码错误');
+    if (move && move.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
     if (move && move.ok) return endpoint.label;
 
     console.warn(
@@ -364,9 +370,9 @@ export const webdavService = {
       headers,
       body: dataStr
     }, TIMEOUT.upload);
-    if (putFinal.status === 401) throw new Error('账号或应用密码错误');
+    if (putFinal.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
     if (!putFinal.ok) {
-      throw new Error(`替换失败：正式文件写入失败（HTTP ${putFinal.status}），临时文件已保留`);
+      throw cloudError(`替换失败：正式文件写入失败（HTTP ${putFinal.status}），临时文件已保留`, { status: putFinal.status });
     }
 
     let finalStat = null;
@@ -396,13 +402,13 @@ export const webdavService = {
     if (res.status === 404) {
       const tempRes = await request(tempPathFor(remotePath), { method: 'GET', headers: auth }, { timeoutMs: TIMEOUT.download });
       if (tempRes.ok) return await tempRes.text();
-      if (tempRes.status === 401) throw new Error('账号或应用密码错误');
-      throw new Error('云端没有找到备份文件');
+      if (tempRes.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
+      throw cloudError('云端没有找到备份文件', { status: 404 });
     }
 
     if (!res.ok) {
-      if (res.status === 401) throw new Error('账号或应用密码错误');
-      throw new Error(`下载失败: HTTP ${res.status}`);
+      if (res.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
+      throw cloudError(`下载失败: HTTP ${res.status}`, { status: res.status });
     }
 
     const text = await res.text();
@@ -417,7 +423,7 @@ export const webdavService = {
         return tempText;
       }
     }
-    if (tempRes.status === 401) throw new Error('账号或应用密码错误');
+    if (tempRes.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
 
     // 临时文件也不可用时返回正式文件原文，由上层给出格式错误。
     return text;
@@ -431,7 +437,7 @@ export const webdavService = {
       headers: { ...basicAuth(username, password), 'Depth': '0' }
     }, { timeoutMs: TIMEOUT.meta });
 
-    if (res.status === 401) throw new Error('账号或应用密码错误');
+    if (res.status === 401) throw cloudError('账号或应用密码错误', { status: 401 });
     // 405 / 501：端点通了，只是代理没放开 PROPFIND —— 也算连通
     if (res.status === 405 || res.status === 501) return { endpoint: lastEndpoint.label, exists: null };
 
