@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（`U-slot`、`R5.1`×2、`R5.3`、`R4+R6`、`R3`、`R2`、`P1-sync-error-readable`，一项一批）均已归档到 `docs/archive/0.4.X/`。**当前无在办批次**，入口 [CURRENT_TASK.md](CURRENT_TASK.md)（只有「在办批次」一行位置）；未完成项见 §4.2。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（一项一批：`ui-comp-slot`、`cloud-overwrite` + `plan-refresh`（R5.1 两批）、`restore-atomic`（R5.3）、`diag-logs`（R4+R6）、`version-cache`（R3）、`ci-browser-full`（R2）、`sync-error-readable`（P1））均已归档到 `docs/archive/0.4.X/`。**当前无在办批次**，入口 [CURRENT_TASK.md](CURRENT_TASK.md)（只有「在办批次」一行位置）；未完成项见 §4.2。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -50,7 +50,7 @@
 
 11. **dev 批次先写任务书，根目录只许一个任务书**。任何 dev 批次，不论是否立项版本，动代码前先把阶段任务表、目标、边界、代码落点与验收标准写进 [CURRENT_TASK.md](CURRENT_TASK.md)；**执行期间文件名不改、不复制副本**，根目录永远只有 `CURRENT_TASK.md` 这一个任务书文件，禁止把 `CURRENT_TASK-*.md` 并排堆在根目录；提交前核对状态与真实进度。
 
-12. **归档文件按项号命名**。归档统一写 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-<项号>-<主题>.md`（例 `CURRENT_TASK-0.4.0-R5.1-cloud-overwrite.md`）；目标版本不写进文件名，发布信息放文档头。项号用项目自己的编号，不自编流水号：整改 `R<n>`、UI `U-<主题>`、计划 `M<n>`；一批多项并做时并列（`-R4-R6-diag-logs`），无项号用 `-P1-<主题>` 或纯主题。未启动的预制任务书与专项规划统一放 `docs/plan/`（本地不入库）；已在 `docs/dev/` 的早期预制档保持原位、不回溯移动。
+12. **归档文件沿用历史命名**。归档统一写 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>-<项号>.md`（例 `CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md`、`CURRENT_TASK-0.4.0-dev-cloud-overwrite-R5.1.md`）：**`dev` 必须在、主题在中间、项号在末尾**。项号用项目自己的编号（整改 `R<n>`、UI `U<n>`、计划 `M<n>`），一批多项并做时并列（`-R4-R6`），无项号就只写到主题；`sN` 后缀只用于**同一专项内部**的连续批次（如 `-audio-s2`、`-audio-s3`），换专项必须换主题，不得续号。目标版本不写进文件名，发布信息放文档头。未启动的预制任务书与专项规划统一放 `docs/plan/`（本地不入库）；已在 `docs/dev/` 的早期预制档保持原位、不回溯移动。
 
 13. **改动同批写 CHANGELOG**。任何用户可见代码改动，在同批提交前写入 `CHANGELOG.md` 的 `[Unreleased]`；任务书验收和收尾都必须核对，不等到发版前补账。
 
