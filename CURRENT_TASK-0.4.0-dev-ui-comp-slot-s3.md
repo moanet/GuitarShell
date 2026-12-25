@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3
 
-- **状态**：**任务书已落，代码一行未动，等你放行**（V0 开工前请先看「待拍板」A–E）。
+- **状态**：**V0 已完成（`52e9b25`，待你复核）**；V1–V7 未开工。
 - **基线**：`0.4.0` / `versionCode 166`（2026-12-24 发布，tag `v0.4.0` → `1051743`）；`dev` = `main` = `4914d3c`。
 - **目标版本**：下一正式版号从 `0.4.1` / `167` 起（**仅在你当轮说「发布」且本人真机验收后**才动）；本档只在 dev 累积，`package.json` 保持 `0.4.0`，dev 包 `versionName` 带 `-dev.<时间>`。
 - **上一档**：s2「UI 体系收口」U1–U18 已归档 → [docs/archive/0.3.X/CURRENT_TASK-0.3.14-dev-ui-system-s2.md](docs/archive/0.3.X/CURRENT_TASK-0.3.14-dev-ui-system-s2.md)（本档沿用它的机制，不重做）。
@@ -17,7 +17,7 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| V0 | 档位补齐 + 规则扩面 + `plan.js` 收尾 | P0 | `layout.css` 补 §2.4/§2.6 里**已有但还没 token 化**的四档：`--r-pill: 999px` / `--r-float: 18px` / `--r-icon: 12px` / `--ctl-h-chip: 32px`（不改任何既有值）；`check.mjs` 规则 3 从「只认 `.btn*` 起头」扩到**控件白名单**并按文件白名单计存量；`plan.js` 残留裸值转 token | `npm run check` 规则 3 报出「其它组件存量 N 条（按文件列出）、`plan.js` 0 条」；`plan.js` 内 `border-radius` 与 `font-size` 裸 px 0 处；规则 1 / 2 仍 0 命中 | 待开工 |
+| V0 | 档位补齐 + 规则扩面 + `plan.js` 收尾 | P0 | `layout.css` 补 §2.4/§2.6 里**已有但还没 token 化**的四档：`--r-pill: 999px` / `--r-float: 18px` / `--r-icon: 12px` / `--ctl-h-chip: 32px`（不改任何既有值）；`check.mjs` 规则 3 从「只认 `.btn*` 起头」扩到**控件白名单**并按文件白名单计存量；`plan.js` 残留裸值转 token | `npm run check` 规则 3 报出「其它组件存量 N 条（按文件列出）、`plan.js` 0 条」；`plan.js` 内 `border-radius` 与 `font-size` 裸 px 0 处；规则 1 / 2 仍 0 命中 | 已完成（`52e9b25`） |
 | V1 | 节拍器迁移 | P0 | `metronome.js` 12 处自造控件改引角色类 / token（`.play-in-knob` / `.tap-btn` / `.bottom-settings` / `.ts-btn` / `.sub-btn` / `.timbre-btn` / `.pattern-chip` / `.follow-btn` / `.timer-chip` / `.accent-btn` / `.knob-step` / `.switch`）；`input.knob-num` 与 `input.pattern-name` 两条 `base-override` 保留 | 节拍器页按钮 `height` 集合 ⊆ {46, 44, 36}，`border-radius` 集合 ⊆ {16, 14, 10, 8, 999, 50%}；与计划板块同名角色 `height`/`borderRadius`/`fontSize` 三值全等；预备拍选项按拍板 E 取值 | 待开工 |
 | V2 | 调音器迁移 | P0 | `tuner.js`：`.btn-toggle` → `btn-main`、`.settings-btn` / `.string-btn` → `btn-sub`、`.step-btn` / `.icon-btn` / `.mini-chip` / `.preset-option` / `.note-field-btn` 改 token；仪表 18 / 频差条 12 登记 §6 例外；`.editor-actions` 与 `input.custom-name` 保留 `base-override` | 主操作 46 / 16 / 16；设置键 44 / 14 / 14；仪表圆角 18；弦位行 ≥ 44；`editor-actions` 仍 9 / 13（例外不变） | 待开工 |
 | V3 | 记录迁移 | P1 | `practice-log.js`：`.btn-submit` → `btn-main`、`.btn-del` → `btn-text` + danger、`.log-filter-option` 10 → 14、`.seg-btn` 30 / `.day-chip` 30 / `.share-btn` 32 按拍板 B 处理 | 记录页常规按钮 44 / 14；趋势行 30 / 32 观感不变或统一到档位 token（以拍板 B 为准）；分段外框仍 10 | 待开工 |
@@ -115,11 +115,16 @@
 
 ## 执行记录
 
-### V0（待开工）
+### V0（已完成，2026-12-25）
 
-- 关键断言：待填（规则 3 存量条数 / `plan.js` 裸值 0 处 / 规则 1、2 = 0）
-- 异常：待填
-- 提交：待填
+- 关键断言：
+  - 规则 3 扩面后实测**其它组件存量 64 处**（`sheet-reader` 22 / `tuner` 19 / `metronome` 14 / `practice-log` 7 / `settings` 1 / `share-preview` 1），**`plan.js` 0 处**（已迁移名单内，命中即硬失败）。
+  - 规则 1 硬编码色值 0 处、规则 2 剩余基线 0 条 / `base-override` 豁免 4 条；`npm run check` 通过。
+  - `plan.js` 转档位：圆角 13 处（16→`--r-card` / 14→`--r-list` / 10→`--r-input` / 8→`--r-chip` / 999→`--r-pill` / 18→`--r-float`）、字号 27 处（16/14/11/10）、高度 4 处（36→`--ctl-h-row` / 44→`--ctl-h-sub` ×2 / 32→`--ctl-h-chip`）；显示值一律不变，`72 / 34 / 20` 三处展示型大字与 `.step-col` `0 9px 9px 0` 无对应档位，保持原值。
+  - `npm test` 277/277 通过。
+  - `npm run regress:ui` 深浅两组 × 360×900 + 320×720 全跑：**0 failure**（连跑两次均为 0）；运行时异常 1–2 条为无 URL 的 `CONSOLE.ERROR`，为 Edge 自身遥测（对照：改动前基线同样 3 条同类），非 App 抛错。
+- 异常：新规则首版把「含后代选择符一律跳过」，漏掉 `.fld .txt-in` / `.sub-top .name-in` 两处，改为「只看末段复合选择器」后补上；`.it-opt` 18 高无档位，按观感登记 `base-override`。
+- 提交：`52e9b25`
 
 ### V1–V7
 
