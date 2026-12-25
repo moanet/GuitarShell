@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（一项一批：`ui-comp-slot`、`cloud-overwrite` + `plan-refresh`（R5.1 两批）、`restore-atomic`（R5.3）、`diag-logs`（R4+R6）、`version-cache`（R3）、`ci-browser-full`（R2）、`sync-error-readable`（P1））均已归档到 `docs/archive/0.4.X/`。**当前无在办批次**，入口 [CURRENT_TASK.md](CURRENT_TASK.md)（只有「在办批次」一行位置）；未完成项见 §4.2。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（一项一批：`ui-comp-slot`、`cloud-overwrite` + `plan-refresh`（R5.1 两批）、`restore-atomic`（R5.3）、`diag-logs`（R4+R6）、`version-cache`（R3）、`ci-browser-full`（R2）、`sync-error-readable`（P1））均已归档到 `docs/archive/0.4.X/`。**当前在办：整改剩余 `R7`–`R10`**（阶段任务表已落进 [CURRENT_TASK.md](CURRENT_TASK.md)，未开工）；其余未完成只有 R5.2（搁置）与 R1（待定）。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -56,7 +56,7 @@
 
 14. **发布只认本轮指令与本人验收**。用户当轮明确说 “发布” 且本人真机确认通过，才可改正式版本号、推 `main`、打 tag、建 Release；助手 ADB / 截图 / 自动化不算验收，历史偏好不算授权。
 
-15. **任务书不跨阶段滞留**。当前批次发布后，或 dev 批次明确结束 / 转入下一版时，必须立即把 [CURRENT\_TASK.md](CURRENT_TASK.md) **整份移入** `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-<项号>-<主题>.md`，并在根目录重建 `CURRENT_TASK.md` 为空闲入口（只写状态一行与流程口径）；不得改名留在根目录，不得让已完成批次继续占用入口。
+15. **任务书不跨阶段滞留**。当前批次发布后，或 dev 批次明确结束 / 转入下一版时，必须立即把 [CURRENT\_TASK.md](CURRENT_TASK.md) 的内容移入 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>-<项号>.md`，并在根目录重建 `CURRENT_TASK.md` 为空闲入口；不得改名留在根目录，不得让已完成批次继续占用入口。**一个文件承载多批阶段任务表时**：每批完成把该批的任务表行 + 执行记录整理成该批项号的归档文件，本文件该行标完成并继续持有未做的批次；全部批次收口后再重建空闲入口。
 
 16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG 一律放 `%TEMP%\guitarshell\<任务名>\`，任务结束整目录删除，不丢回收站；测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
 
@@ -236,10 +236,10 @@
 | 档 | 项 | 状态 | 指针 |
 | --- | --- | --- | --- |
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
-| 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；`U-slot` 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
-| 暂缓 | R8 记录级合并同步 | 需先定 id 稳定性（DB v7）+ 任务书 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
-| 暂缓 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | 未排期；拆分需同批改规则 17 与 `.gitignore`，协作类文件对个人项目价值低 | 本表 |
-| 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 已解除 `U-slot` 阻塞、可与功能批次并做 | 本表 |
+| P2 | R7 拆分 `sheet-reader.js` / `metronome.js` | **已立项**（2026-12-26 写入 [CURRENT_TASK.md](CURRENT_TASK.md) 阶段任务表，阶段内第 3 批）：`U-slot` 已于 2026-12-25 收口，同批文件互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
+| P2 | R8 记录级合并同步 | **已立项**（2026-12-26 写入阶段任务表，阶段内第 4 批）：需先定 id 稳定性（DB v7）；删除语义待拍板 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
+| P2 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | **已立项**（2026-12-26 写入阶段任务表，阶段内第 1 批）：拆分文件放入库的 `changelog/`，历史段只搬不删；协作类文件取最小模板 | 本表 |
+| P2 | R10 练习记录导出 CSV / 弹层 aria | **已立项**（2026-12-26 写入阶段任务表，阶段内第 2 批）：先只导 logs，UTF-8 BOM；aria 与导出同批 | 本表 |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
 **当前无在办批次**：P0 / P1 / P2 已闭环，剩下的是上表的搁置 / 暂缓 / 待定项。下一步等你有新的功能想法或发版意愿时再立项。

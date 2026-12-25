@@ -5,7 +5,7 @@
 ## 一、每次对话开始先做这几步
 
 1. 读 TASK.md §9 用户协作约定、§6.1 发布授权硬门禁、§8 避坑指南、§1 长期边界。
-2. 读当前阶段入口 `CURRENT_TASK.md`：**根目录只有这一个任务书文件，执行期间不改名**；当前无在办批次，已完结批次在 `docs/archive/0.4.X/`（命名沿用历史惯例 `CURRENT_TASK-0.4.0-dev-<主题>-<项号>.md`，如 `…-cloud-overwrite-R5.1`、`…-version-cache-R3`）。
+2. 读当前阶段入口 `CURRENT_TASK.md`：**根目录只有这一个任务书文件，执行期间不改名**；当前在办 = 整改剩余 `R7`–`R10`（阶段任务表已落、未开工，顺序 R9 → R10 → R7 → R8）；已完结批次在 `docs/archive/0.4.X/`（命名沿用 `CURRENT_TASK-0.4.0-dev-<主题>-<项号>.md`）。
 3. 按固定三句模板复述（每句对应一份文档，冲突以文档为准）：
    - 本批目标 → 当前任务书阶段任务表；
    - 本批不能碰的文件 → 当前任务书「边界」与「明确不动」；
@@ -34,5 +34,5 @@
 ## 四、当前状态
 
 - `0.4.0` 已发布（tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（`ui-comp-slot`、`cloud-overwrite-R5.1`、`plan-refresh-R5.1`、`restore-atomic-R5.3`、`diag-logs-R4-R6`、`version-cache-R3`、`ci-browser-full-R2`、`sync-error-readable-P1`）全部归档（`docs/archive/0.4.X/`）；`npm test` 311、门禁 0 违规。
-- **当前无在办批次**；未完成项只有 TASK.md §4.2 上的搁置 / 暂缓 / 待定（R5.2、R7–R10、R1），不在本文件复述。
+- **当前在办：整改剩余 `R7`–`R10`**（阶段任务表在 `CURRENT_TASK.md`，未开工）；其余未完成只有 R5.2（搁置，<10 MB 才留 `.prev`）与 R1（协议待定），不在本文件复述细节。
 - 下一个正式版号从 `0.4.1` / `167` 起；任何正式版号 / versionCode / main / tag / Release 仍等你说「发布」才动。
