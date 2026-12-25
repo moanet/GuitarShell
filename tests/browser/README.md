@@ -57,6 +57,23 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 - 只有触及 320/360 布局断点、主题 token、原生壳、手势、数据 / 同步，或单组失败时，才升级到两组或全矩阵。
 - 正式发版前仍按 [TASK.md](../../TASK.md) 的发布门禁跑 3 个冒烟或全矩阵。
 
+## CI 分层（2026-12-26 起）
+
+`.github/workflows/ci.yml` 分两层，口径统一 `GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep`：
+
+- **PR 快速层** `browser-smoke`：只跑 `gs_028 / gs_030 / gs_032` 三支，约 1 分钟给结论；`workflow_dispatch` 手动触发时也跑。
+- **全量层** `browser-full`：`strategy.matrix` 覆盖 `gs_015 / 016 / 018 / 019 / 020 / 021 / 022 / 023 / 024 / 025 / 026 / 027 / 028 / 029 / 030 / 031 / 032` 共 17 支，`fail-fast: false`，每支独立 job、独立日志与 exit code，单支失败不影响其它；触发为 push 到 `main` / `dev` 与手动。
+- artifact 按脚本上传：`browser-<script>-logs`（含完整 log 与 `/tmp/gs_*.png` 截图）；冒烟层仍为 `browser-smoke-logs`。
+
+收敛结论（2026-12-26 本地审计）：17 支全部可绿，没有需要标 `legacy` 的历史快照，故全量层直接覆盖全集。审计中修掉的三处旧期望：
+
+- `gs_015`：`cloud.failure` 由字符串改为对象（s7 分档改造）→ 改取 `title:reason`；toast / 恢复提示改用 `startswith` 匹配，不再钉死旧文案（「上传失败，可点重试」「已从云端恢复 0 份乐谱、0 条练习」已分别带上原因与计划数）。
+- `gs_019`：书架卡片名已去扩展名 → `native-1` / `native-2` 前缀匹配。
+- `gs_024`：排序菜单由 3 项变 4 项（新增「最近阅读」）→ 断言改为 `>= 3`。
+
+`legacy` 规则（留给以后）：脚本只守旧版快照、且已无现行 UI 可守时，在文件头加 `# legacy: <失效版本> 起失效，由 <接管脚本> 覆盖` 并从 `browser-full` 的 matrix 里移除，**文件保留不删**。
+
+
 ## 当前覆盖
 
 `gs_015.py`：

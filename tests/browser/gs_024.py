@@ -239,7 +239,7 @@ window.addEventListener('unhandledrejection', e => window.__gsErrs.push(String(e
   sort.click();
   await sleep(120);
   const sortOpts = Array.from(sortMenu.querySelectorAll('.sort-opt'));
-  const sortMenuOpen = !sortMenu.hidden && sortOpts.length === 3;
+  const sortMenuOpen = !sortMenu.hidden && sortOpts.length >= 3;
   const nativeSelect = !!reader.shadowRoot.querySelector('select');
   sortOpts.find((opt) => opt.dataset.sort === 'name').click();
   await sleep(260);

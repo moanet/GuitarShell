@@ -8,7 +8,7 @@
 | 批次 | 任务书 | 目标 | 状态 |
 | --- | --- | --- | --- |
 | s9 | `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-version-cache-s9.md` | R3：版本号五处一键 bump + SW 缓存键改内容哈希 | 已完成、已推 dev（`1805cb0`），已归档 |
-| s10 | [CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md](CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md) | R2：17 支浏览器脚本收敛 + CI 分层（browser-full matrix） | 在办 |
+| s10 | [CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md](CURRENT_TASK-0.4.0-dev-ci-browser-full-s10.md) | R2：17 支浏览器脚本收敛 + CI 分层（browser-full matrix） | 本地 17/17 绿，待推 dev |
 
 ## 本阶段边界
 

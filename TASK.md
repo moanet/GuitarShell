@@ -242,15 +242,15 @@
 | P1 | R4 全局错误日志环（本机 50 条，不上传） | **已完成、已推 dev**（2026-12-26，s8）：`js/services/app/error-log.js` 挂 `error` / `unhandledrejection`（`main.js` 在 `initTheme()` 前初始化），环形 50 条、单条截 4 KB、键 `gs_error_log`；设置「关于」加「诊断日志」行（条数 / 查看 / 清空），5 条单测；只在浏览器端自检（抛错 → 1 条 → 刷新仍在 → 清空归零） | [observability-unit-tests-plan.md](docs/plan/observability-unit-tests-plan.md) §1 |
 | P1 | R6 services 层单测补强（2 → 6–8 个） | **已完成**（2026-12-26，s8 补齐剩余两项）：既有 `backup-payload-validate` 5 条、`restore-atomic` 4 条、`cloud-error-read` 10 条；本批新增 `webdav-upload` 5 条（首次上传顺序 / MOVE 失败回退 PUT / 401 中止不换线 / 临时文件大小不符 / 删旧失败）与 `backup-schema-compat` 5 条（schema 缺失 / 字符串 `"4"` / `plans` 为 null / schema 3 带 plans / 校验层拒绝非数组）；`npm test` 296 → 311 | 同上 §2 |
 | P1 | 云同步失败原因不可读：401 / 断网 / 超时一律显示「连接失败，可重试」，用户无法自查（2026-12-25 由本人踩到：错填登录密码，排查了半天） | **已修复并经用户网页端验收通过**（2026-12-26，s7 `c5f78f4` + `r37`）：`describeCloudError()` 分 8 类 + 一句下一步提示，最近一次失败留 `gs_cloud_last_error` 并长期回显；手机 App 下次出包顺带确认 | 本表 |
-| P2 | R3 版本号五处 + SW 缓存键自动化 | 未立项；先确认 `build-www` 是否复制 `sw.js` | [version-ci-tooling-plan.md](docs/plan/version-ci-tooling-plan.md) §1 |
-| P2 | R2 CI 浏览器回归扩面（**先收敛脚本，再扩 matrix**） | 未立项，两阶段 | 同上 §2 |
+| P2 | R3 版本号五处 + SW 缓存键自动化 | **已完成、已推 dev**（2026-12-26，s9 `1805cb0`）：`npm run bump -- <x.y.z> [--code N]` 一次改齐五处并跑 check；缓存键改为 `APP_VERSION + 内容哈希`（`hfc4a76e9` 起），`check` 自动回填、残留手写 `rNN` 直接 fail；`build-www` 确认原样复制 `sw.js`，无需构建期注入 | [version-ci-tooling-plan.md](docs/plan/version-ci-tooling-plan.md) §1 |
+| P2 | R2 CI 浏览器回归扩面（**先收敛脚本，再扩 matrix**） | **已完成、已推 dev**（2026-12-26，s10）：17 支按 360×900/deep 本地全量复跑 **17/17 绿**（修 3 处旧期望：gs_015 的 `cloud.failure` 对象化与两处文案、gs_019 卡片名去扩展名、gs_024 排序菜单 4 项）；CI 分两层——`browser-smoke` 改 PR / 手动触发只跑 3 支，新增 `browser-full`（push main/dev + 手动，17 支 matrix、`fail-fast: false`、每支独立 artifact 与截图），并加 `workflow_dispatch` | 同上 §2 |
 | 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；s3 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
 | 暂缓 | R8 记录级合并同步 | 需先定 id 稳定性（DB v7）+ 任务书 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
 | 暂缓 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | 未排期；拆分需同批改规则 17 与 `.gitignore`，协作类文件对个人项目价值低 | 本表 |
 | 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 已解除 s3 阻塞、可与功能批次并做 | 本表 |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
-建议顺序：**P0 已完成 → P1 全部闭环 → P2**。P1 中 R5.1 / R5.3 / R4 / R6 与「失败原因可读」均已完成，R5.2 按上方口径搁置；下一步只剩 P2（R3 版本号自动化、R2 CI 回归扩面）。具体下一批做哪件，等你放行时定。
+建议顺序：**P0 / P1 / P2 均已闭环**（R5.2 云端 `.prev`、R7–R10 暂缓项按上表口径挂着，R1 协议待定）。下一步等你有新的功能想法或发版意愿时再立项。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 

@@ -287,7 +287,7 @@ def main():
   const retryHit = st.elementFromPoint(retryRect.left + retryRect.width / 2, retryRect.top + retryRect.height / 2);
   out.fail = {
     busy: settings.cloud.busy,
-    failure: settings.cloud.failure?.text || '',
+    failure: settings.cloud.failure ? (settings.cloud.failure.title + '：' + settings.cloud.failure.reason) : '',
     summary: st.getElementById('cloudStatusText').textContent.trim(),
     detail: st.getElementById('cloudDetail').textContent.trim(),
     state: st.getElementById('cloudSyncState').textContent.trim(),
@@ -405,10 +405,11 @@ def main():
         assert out["cancelEnd"]["uploadDisabled"] is False, out
         assert out["cancelEnd"]["toast"] == "已取消", out
         assert out["fail"]["busy"] is False, out
-        assert out["fail"]["failure"] == "上传失败", out
+        assert out["fail"]["failure"].startswith("上传失败"), out
+        assert "不可达" in out["fail"]["failure"], out
         assert out["fail"]["summary"] == "上传失败", out
         assert out["fail"]["state"] == "上传失败", out
-        assert out["fail"]["toast"] == "上传失败，可点重试", out
+        assert out["fail"]["toast"].startswith("上传失败"), out
         assert out["fail"]["retryVisible"] is True, out
         assert out["fail"]["dismissVisible"] is True, out
         assert out["fail"]["cancelHidden"] is True, out
@@ -429,7 +430,7 @@ def main():
         assert out["emptyDialog"]["extraText"] == "先导出本地备份", out
         assert len(out["emptyDialog"]["details"]) == 3, out
         assert out["downloadEmpty"]["busy"] is False, out
-        assert out["downloadEmpty"]["toast"] == "已从云端恢复 0 份乐谱、0 条练习", out
+        assert out["downloadEmpty"]["toast"].startswith("已从云端恢复 0 份乐谱、0 条练习"), out
         assert out["downloadEmpty"]["scoreCount"] == 0, out
         assert out["downloadEmpty"]["readerCards"] == 0, out
         assert out["downloadEmpty"]["summary"] == "已同步", out

@@ -25,6 +25,7 @@
 
 **变更**
 
+- 浏览器回归脚本收敛并接入 CI 分层（R2）：17 支脚本按 360×900/deep 全量复跑 **17/17 绿**（修三处落后一版的旧期望：`gs_015` 的 `cloud.failure` 对象化与两处文案、`gs_019` 卡片名去扩展名、`gs_024` 排序菜单多出「最近阅读」）；CI 改为 PR 只跑 3 支冒烟、push `main`/`dev` 与手动触发跑 17 支 matrix（`fail-fast: false`，每支独立日志与截图 artifact）。
 - 版本号与 SW 缓存键不再靠手工维护（R3）：新增 `npm run bump -- <x.y.z> [--code N]`，一次改齐 `package.json` / `version.js` / `sw.js` / `build.gradle`（名称 + code）/ README 徽标并跑 `check`；缓存键改由 `scripts/cache-hash.mjs` 按 `ASSETS_TO_CACHE` 实算成 `-hXXXXXXXX`，`check` 每次自动回填并对残留的 `rNN` 后缀判失败，`sw.js` 删掉 30 余行手写注释链。
 - 控件档位补齐四档（只加档位、既有值不变）：`--r-pill: 999px`（胶囊 / 圆形钮）、`--r-float: 18px`（浮层 / 抽屉 / 仪表）、`--r-icon: 12px`（图标钮）、`--ctl-h-chip: 32px`（密集小格）。
 - 样式门禁规则 3 从「只认 `.btn*` 起头」扩到控件白名单（`-btn / -chip / -opt / -toggle / -step / -act / -tab / -tool / -switch / -seg / -fld / -in` 及 `btn / chip / switch` 裸类），取值已 token 化（含 `var()`）与 `50% / auto / inherit` 等几何值不再计数；已迁移组件单独成名单、必须 0 条。扩面后实测其它组件存量 64 处（书架 22 / 调音器 19 / 节拍器 14 / 记录 7 / 设置 1 / 分享预览 1）。

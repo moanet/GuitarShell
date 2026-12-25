@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.4.0-dev-ci-browser-full-s10
 
-- **状态**：未开工（任务书已落，开始审计后回填执行记录）
+- **状态**：进行中（本地验证完成 17/17，待提交推 dev）
 - **基线**：`0.4.0` / `versionCode 166`；dev 头 = s9 提交（`CURRENT_TASK-0.4.0-dev-version-cache-s9.md`）。
 - **目标版本**：不动。
 - **上一档**：s9「版本号与 SW 缓存键自动化」。
@@ -26,10 +26,10 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| S10-1 | 17 支全量审计 | P2 | 逐支跑一遍并记录 exit code / 首个失败点 | 每支都有一行结论（绿 / 红在哪步） | 未开工 |
-| S10-2 | 分类与修绿 | P2 | 现行 UI 相关修到绿；历史快照标 `legacy` 头注释并退出 CI 候选 | 有效集全绿；legacy 脚本头有失效版本与接管脚本 | 未开工 |
-| S10-3 | CI 分层 | P2 | `ci.yml` 加 `browser-full` matrix + artifact + 汇总，快速层保留 | 本地按 job 步骤模拟全跑通过；YAML 可解析 | 未开工 |
-| S10-4 | 文档 | P2 | `tests/browser/README.md` 更新覆盖表与 legacy 规则；`CURRENT_TASK.md` 记有效集 | 文档与实际脚本一致 | 未开工 |
+| S10-1 | 17 支全量审计 | P2 | 逐支跑一遍并记录 exit code / 首个失败点 | 每支都有一行结论（绿 / 红在哪步） | 已完成：3 红，14 绿 |
+| S10-2 | 分类与修绿 | P2 | 现行 UI 相关修到绿；历史快照标 `legacy` 头注释并退出 CI 候选 | 有效集全绿；legacy 脚本头有失效版本与接管脚本 | 已完成：3 支修绿，无 legacy；全量复跑 17/17 |
+| S10-3 | CI 分层 | P2 | `ci.yml` 加 `browser-full` matrix + artifact + 汇总，快速层保留 | 本地按 job 步骤模拟全跑通过；YAML 可解析 | 已完成：PyYAML 解析 3 jobs / 17 scripts |
+| S10-4 | 文档 | P2 | `tests/browser/README.md` 更新覆盖表与 legacy 规则；`CURRENT_TASK.md` 记有效集 | 文档与实际脚本一致 | 已完成 |
 
 ## 技术落点
 
@@ -55,4 +55,32 @@
 
 ## 执行记录
 
-（待审计后回填）
+**2026-12-26 审计（360×900 deep，本地 Edge）**
+
+首轮 17 支：14 绿 / 3 红，单支耗时 2–20 秒。
+
+| 脚本 | 首轮失败点 | 判定 | 修法 |
+| --- | --- | --- | --- |
+| gs_015 | `cloud.failure` 取 `.text` 得空，断言 `== "上传失败"` | 现行 UI，期望旧 | s7 把 `failure` 改成对象 → 取 `title：reason`；toast 与「已从云端恢复…」改用 `startswith`（实际已带原因与计划数） |
+| gs_019 | `hasNative1` 找 `native-1.jpg` | 现行 UI，期望旧 | 卡片名已去扩展名 → 改找 `native-1` / `native-2` |
+| gs_024 | 「排序为应用内下拉」`sortOpts.length === 3` | 现行 UI，期望旧 | 排序菜单已加「最近阅读」共 4 项 → 断言 `>= 3` |
+
+判定：三支都在守现行 UI，只是期望落后一个版本，**没有需要标 `legacy` 的脚本**，因此全量层直接覆盖 17 支全集。
+
+**收敛验证**
+
+- 三支单独重跑：绿（gs_015 连修三处文案断言后转绿）。
+- 全量复跑：**17/17 exit=0**（日志在 `%TEMP%\guitarshell\ci-audit\final-*.log`）。
+
+**CI 分层**
+
+- `ci.yml`：`on` 加 `workflow_dispatch`；`browser-smoke` 加 `if: pull_request || workflow_dispatch`，保留 3 支；新增 `browser-full`（`if: event != pull_request`）：17 支 matrix、`fail-fast: false`、每支 `Run <script>` 步骤写独立 log + exit 码 + `/tmp/gs_*.png` 截图、`Upload <script> artifacts`（`if: always()`）。
+- `PyYAML` 解析：jobs = `static-checks / browser-smoke / browser-full`，matrix 17 项。
+- `tests/browser/README.md` 新增「CI 分层」小节与本轮三处旧期望说明、`legacy` 规则。
+
+**未验证 / 风险**
+
+- 无 `GS_GH_TOKEN` 与 `gh` CLI，GitHub Actions 的真实运行结果我这边看不到；推 dev 后由 Actions 页面给出结论。本地按 job 步骤逐条对齐（Python 3.12 / websocket-client / Noto CJK / `GS_BROWSER` 探测 / 360×900 deep）已验证绿；Linux 与 Windows 的差异点主要是字体与路径，脚本本身用 `/tmp` 与相对 fixtures，已有 3 支在 CI 长期跑绿的先例。
+- 副作用：为校验 YAML，本机 `pip install pyyaml`（仅本地工具，不进仓库、不进 package.json）。
+- 临时目录 `%TEMP%\guitarshell\ci-audit\` 收尾删除。
+

@@ -270,8 +270,8 @@ def main():
     limit: successLimit,
     cardsBefore: beforeCancel,
     cardsAfter: cardCount(),
-    hasNative1: nativeNames.includes('native-1.jpg'),
-    hasNative2: nativeNames.includes('native-2.jpg'),
+    hasNative1: nativeNames.includes('native-1'),
+    hasNative2: nativeNames.includes('native-2'),
     sheetClosed: !$('actionSheetMask').classList.contains('show')
   };
   window.fetch = realFetch;
