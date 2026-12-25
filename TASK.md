@@ -195,11 +195,9 @@
 
 > 本节只放**未完成项**与必要指针；已完成批次同次移出，证据归 [CHANGELOG.md](CHANGELOG.md) 与 `docs/archive/`。新批次先写 `CURRENT_TASK.md` 任务书（流程见维护规则 11/12/15），发版按 [VERSIONING.md](docs/Standard/VERSIONING.md) 与 §9 协作约定。
 
-### 阶段批次与排期（2026-12-25 更新：0.4.0 已发布；**s3「其它组件档位迁移」已立项、任务书待你拍板 A–E**）
+### 阶段批次与排期（2026-12-25 更新：0.4.0 已发布；s3 已收口归档；下一批 P0 R5.1 待立项）
 
 * **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 / v0.3.11 / v0.4.0 三次实战；参数化发布执行脚本 `scripts/release-publish.mjs` 已在 v0.3.11、v0.3.12、v0.4.0 实战（v0.4.0 机械数据零手抄、asset 上传一次成功、远端 digest 与本地一致）。**0.4.0 实战暴露的 5 个待优化点（TLS 需 `--use-system-ca` 未提示、归档名误取「待立项」占位 H1、首块仍全占位、main 已同步时 no-op 输出不显眼、dry-run 在 dev 不阻断）已记进 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md) §7.5**（本地不入库）；`--apply` 仍未做、暂不做。不碰 App / 不发版 / 无真机。
-
-* **其它组件的档位迁移（已立项 = s3）**：任务书 [CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3.md](CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3.md)，V0–V7 八批（档位补齐+规则扩面 → 节拍器 → 调音器 → 记录 → 书架 → 设置 → 分享两组件+通用弹层 → 收口），一批一组件、独立真机验收。**开工前等你拍板 A–E**（批次粒度 / 已验收例外 / P0 热区 / 紧凑弹层写法 / 预备拍选项高度）。机制沿用 s2：`--ctl-*` / `--r-*` / `--fs-*` 档位 token + `base-sheet.js` 角色类，组件只引档位、不写数值；规则 3 从「只认 `.btn*`」扩到控件白名单、逐组件清零后转硬失败。同批带上 `plan.js` 里 13–14 处 `border-radius` 与 11 处字号裸值 token 化（2026-12-24 你确认「可以，把这条记好了」）。原生 checkbox 与步进控件重建仍单列后续批次。
 
 * **横屏双轨适配残留（暂缓，未立项）**：宽屏容器适配与 P4 宽度根治已消化「谱面过挤 / 列距不均 / 连音线消失 / 悬浮条占流」；残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.0 立项时再评估。已决策**不做**：fit-height 等比把整对缩塞进可视高（改横屏引导竖屏提示）、双轨左右分栏（远期可选，本轮不做）。规划原件与代码落点见 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
 
@@ -244,13 +242,13 @@
 | P1 | R6 services 层单测补强（2 → 6–8 个） | 未立项；第 2 项与 R5.1 同批写 | 同上 §2 |
 | P2 | R3 版本号五处 + SW 缓存键自动化 | 未立项；先确认 `build-www` 是否复制 `sw.js` | [version-ci-tooling-plan.md](docs/plan/version-ci-tooling-plan.md) §1 |
 | P2 | R2 CI 浏览器回归扩面（**先收敛脚本，再扩 matrix**） | 未立项，两阶段 | 同上 §2 |
-| 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 排 s3 全档收口并真机验收之后（同批文件不可并行） | [component-split-plan.md](docs/plan/component-split-plan.md) |
+| 暂缓 | R7 拆分 `sheet-reader.js` / `metronome.js` | 未排期；s3 已于 2026-12-25 收口，与其同批文件的互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
 | 暂缓 | R8 记录级合并同步 | 需先定 id 稳定性（DB v7）+ 任务书 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
 | 暂缓 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | 未排期；拆分需同批改规则 17 与 `.gitignore`，协作类文件对个人项目价值低 | 本表 |
-| 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 与 s3 弹层收口后并做 | 本表 |
+| 暂缓 | R10 练习记录导出 CSV / 弹层 aria | 未排期；导出按功能批次立项，aria 已解除 s3 阻塞、可与功能批次并做 | 本表 |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
-建议顺序：**P0（R5.1）→ s3 → P1 → P2**；R7 / R10 必须等 s3 收口。具体下一批做哪件，等你放行时定。
+建议顺序：**P0（R5.1）→ P1 → P2**；s3 已于 2026-12-25 收口归档，R7 / R10 不再受其阻塞。具体下一批做哪件，等你放行时定。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 
