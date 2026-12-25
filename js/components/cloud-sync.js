@@ -5,7 +5,7 @@ import { getCloudSyncSummary } from '../services/storage/sync-state.js';
 import { describeCloudSync, formatSyncTime, readSyncState, writeSyncState } from '../services/storage/sync-state.js';
 import { showToast } from '../services/ui/toast.js';
 import { vaultService } from '../services/storage/vault.js';
-import { clearCloudFailure, describeCloudError, readCloudFailure, recordCloudFailure } from '../services/storage/cloud-error.js';
+import { describeCloudError, readCloudFailure, recordCloudFailure } from '../services/storage/cloud-error.js';
 import { webdavService } from '../services/storage/webdav.js';
 
 const REMEMBER_KEY = 'gs_cloud_remember';
@@ -301,7 +301,7 @@ export class CloudSyncController {
       this.paintStatus(summary?.status || 'unknown', text, cloudDetailText(summary) + this.lastFailureSuffix());
       this.setText('cloudSyncState', cloudDetailText(summary));
     } catch (err) {
-      this.paintStatus('unknown', '状态读取失败', '仍可手动上传 / 下载');
+      this.paintStatus('unknown', '状态读取失败', `仍可手动上传 / 下载${this.lastFailureSuffix()}`);
       this.setText('cloudSyncState', '状态读取失败，仍可手动上传 / 下载');
     }
   }
@@ -384,7 +384,6 @@ export class CloudSyncController {
       const next = await webdavService.stat(form.user, form.pass, form.path).catch(() => null);
       await writeSyncState(form.path, { at: now, etag: next?.etag || null });
       this.failure = null;
-      clearCloudFailure();
       this.setText('cloudSyncState', '上传完成，本机已同步');
       showToast('已上传到云端');
     } catch (err) {
@@ -481,7 +480,6 @@ export class CloudSyncController {
       window.dispatchEvent(new CustomEvent('log-updated'));
       this.host.refreshStats?.();
       this.failure = null;
-      clearCloudFailure();
       showToast(`已从云端恢复 ${result.scores} 份乐谱、${result.logs} 条练习、${result.plans} 个计划`);
     } catch (err) {
       if (webdavService.isCancelled()) {
