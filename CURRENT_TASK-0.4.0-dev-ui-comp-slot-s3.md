@@ -1,6 +1,6 @@
 # CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3
 
-- **状态**：**V0 已完成（`52e9b25`，待你复核）**；V1–V7 未开工。
+- **状态**：**V0–V6 已完成，规则 3 全组件清零（`52e9b25` / `7cb5be4` / `77b27aa` / `bb2e60c`），等你统一真机验收**；V7 收口未开工。
 - **基线**：`0.4.0` / `versionCode 166`（2026-12-24 发布，tag `v0.4.0` → `1051743`）；`dev` = `main` = `4914d3c`。
 - **目标版本**：下一正式版号从 `0.4.1` / `167` 起（**仅在你当轮说「发布」且本人真机验收后**才动）；本档只在 dev 累积，`package.json` 保持 `0.4.0`，dev 包 `versionName` 带 `-dev.<时间>`。
 - **上一档**：s2「UI 体系收口」U1–U18 已归档 → [docs/archive/0.3.X/CURRENT_TASK-0.3.14-dev-ui-system-s2.md](docs/archive/0.3.X/CURRENT_TASK-0.3.14-dev-ui-system-s2.md)（本档沿用它的机制，不重做）。
@@ -18,12 +18,12 @@
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
 | V0 | 档位补齐 + 规则扩面 + `plan.js` 收尾 | P0 | `layout.css` 补 §2.4/§2.6 里**已有但还没 token 化**的四档：`--r-pill: 999px` / `--r-float: 18px` / `--r-icon: 12px` / `--ctl-h-chip: 32px`（不改任何既有值）；`check.mjs` 规则 3 从「只认 `.btn*` 起头」扩到**控件白名单**并按文件白名单计存量；`plan.js` 残留裸值转 token | `npm run check` 规则 3 报出「其它组件存量 N 条（按文件列出）、`plan.js` 0 条」；`plan.js` 内 `border-radius` 与 `font-size` 裸 px 0 处；规则 1 / 2 仍 0 命中 | 已完成（`52e9b25`） |
-| V1 | 节拍器迁移 | P0 | `metronome.js` 12 处自造控件改引角色类 / token（`.play-in-knob` / `.tap-btn` / `.bottom-settings` / `.ts-btn` / `.sub-btn` / `.timbre-btn` / `.pattern-chip` / `.follow-btn` / `.timer-chip` / `.accent-btn` / `.knob-step` / `.switch`）；`input.knob-num` 与 `input.pattern-name` 两条 `base-override` 保留 | 节拍器页按钮 `height` 集合 ⊆ {46, 44, 36}，`border-radius` 集合 ⊆ {16, 14, 10, 8, 999, 50%}；与计划板块同名角色 `height`/`borderRadius`/`fontSize` 三值全等；预备拍选项按拍板 E 取值 | 待开工 |
-| V2 | 调音器迁移 | P0 | `tuner.js`：`.btn-toggle` → `btn-main`、`.settings-btn` / `.string-btn` → `btn-sub`、`.step-btn` / `.icon-btn` / `.mini-chip` / `.preset-option` / `.note-field-btn` 改 token；仪表 18 / 频差条 12 登记 §6 例外；`.editor-actions` 与 `input.custom-name` 保留 `base-override` | 主操作 46 / 16 / 16；设置键 44 / 14 / 14；仪表圆角 18；弦位行 ≥ 44；`editor-actions` 仍 9 / 13（例外不变） | 待开工 |
-| V3 | 记录迁移 | P1 | `practice-log.js`：`.btn-submit` → `btn-main`、`.btn-del` → `btn-text` + danger、`.log-filter-option` 10 → 14、`.seg-btn` 30 / `.day-chip` 30 / `.share-btn` 32 按拍板 B 处理 | 记录页常规按钮 44 / 14；趋势行 30 / 32 观感不变或统一到档位 token（以拍板 B 为准）；分段外框仍 10 | 待开工 |
-| V4 | 书架与阅读器迁移 | P1 | `sheet-reader.js`：`.tool-btn` 40 / r12 → `--r-icon`、`.import-btn` 36 与 `.card-edit-btn` 22 与 `.mm-btn` 36 按拍板 C 补热区、`.mm-step` / `.mm-timesig` / `.action-sheet .action-btn` / `.modal-btn` / `.tag-mode-btn` / `.split-page-btn` 改 token、`.tag-chip` 已是标杆不动 | 阅读器顶栏三钮 40 / r12 且与 GP 顶栏同高；导入 / 编辑 / 迷你节拍器钮视觉不变但热区 ≥ 44；书架筛选 chip 仍 32 / 8 / 11 | 待开工 |
-| V5 | 设置迁移 | P1 | `settings.js`：`.act` 40 / 12 / 12 与 `.theme-option` 38 / 9 / 12.5 与 `.theme-select` 28 / 11 按拍板 D 处理；`.cloud-f` 的 D2-2 例外保留 | 设置卡内动作钮高度统一（44 或 40，以拍板 D 为准）；外观下拉选中仍只靠右侧对勾 | 待开工 |
-| V6 | 分享两组件 + 通用弹层迁移 | P1 | `share-preview.js`：`.swatch` 28 圆 → `--r-pill`、`.swatch.custom` 9 → `--r-chip`、`.custom-tools` / `.custom-action`；`share-bg-crop.js` 同步；`app-dialog.js` `.extra` 按拍板 D 处理 | 分享页色板 / 工具圆角与档位一一对应；导出画布颜色仍固定（规则 1 豁免不变） | 待开工 |
+| V1 | 节拍器迁移 | P0 | `metronome.js` 12 处自造控件改引角色类 / token（`.play-in-knob` / `.tap-btn` / `.bottom-settings` / `.ts-btn` / `.sub-btn` / `.timbre-btn` / `.pattern-chip` / `.follow-btn` / `.timer-chip` / `.accent-btn` / `.knob-step` / `.switch`）；`input.knob-num` 与 `input.pattern-name` 两条 `base-override` 保留 | 节拍器页按钮 `height` 集合 ⊆ {46, 44, 36}，`border-radius` 集合 ⊆ {16, 14, 10, 8, 999, 50%}；与计划板块同名角色 `height`/`borderRadius`/`fontSize` 三值全等；预备拍选项按拍板 E 取值 | 已完成（`7cb5be4`） |
+| V2 | 调音器迁移 | P0 | `tuner.js`：`.btn-toggle` → `btn-main`、`.settings-btn` / `.string-btn` → `btn-sub`、`.step-btn` / `.icon-btn` / `.mini-chip` / `.preset-option` / `.note-field-btn` 改 token；仪表 18 / 频差条 12 登记 §6 例外；`.editor-actions` 与 `input.custom-name` 保留 `base-override` | 主操作 46 / 16 / 16；设置键 44 / 14 / 14；仪表圆角 18；弦位行 ≥ 44；`editor-actions` 仍 9 / 13（例外不变） | 已完成（`77b27aa`） |
+| V3 | 记录迁移 | P1 | `practice-log.js`：`.btn-submit` → `btn-main`、`.btn-del` → `btn-text` + danger、`.log-filter-option` 10 → 14、`.seg-btn` 30 / `.day-chip` 30 / `.share-btn` 32 按拍板 B 处理 | 记录页常规按钮 44 / 14；趋势行 30 / 32 观感不变或统一到档位 token（以拍板 B 为准）；分段外框仍 10 | 已完成（`bb2e60c`） |
+| V4 | 书架与阅读器迁移 | P1 | `sheet-reader.js`：`.tool-btn` 40 / r12 → `--r-icon`、`.import-btn` 36 与 `.card-edit-btn` 22 与 `.mm-btn` 36 按拍板 C 补热区、`.mm-step` / `.mm-timesig` / `.action-sheet .action-btn` / `.modal-btn` / `.tag-mode-btn` / `.split-page-btn` 改 token、`.tag-chip` 已是标杆不动 | 阅读器顶栏三钮 40 / r12 且与 GP 顶栏同高；导入 / 编辑 / 迷你节拍器钮视觉不变但热区 ≥ 44；书架筛选 chip 仍 32 / 8 / 11 | 已完成（`bb2e60c`） |
+| V5 | 设置迁移 | P1 | `settings.js`：`.act` 40 / 12 / 12 与 `.theme-option` 38 / 9 / 12.5 与 `.theme-select` 28 / 11 按拍板 D 处理；`.cloud-f` 的 D2-2 例外保留 | 设置卡内动作钮高度统一（44 或 40，以拍板 D 为准）；外观下拉选中仍只靠右侧对勾 | 已完成（`bb2e60c`） |
+| V6 | 分享两组件 + 通用弹层迁移 | P1 | `share-preview.js`：`.swatch` 28 圆 → `--r-pill`、`.swatch.custom` 9 → `--r-chip`、`.custom-tools` / `.custom-action`；`share-bg-crop.js` 同步；`app-dialog.js` `.extra` 按拍板 D 处理 | 分享页色板 / 工具圆角与档位一一对应；导出画布颜色仍固定（规则 1 豁免不变） | 已完成（`bb2e60c`） |
 | V7 | V7 收口 | P0 | 规则 3 转硬失败（全组件 0 条）、规范 §7 偏差表回填、`CHANGELOG` 补三段、深浅两组全跑、逐板块真机复核 | `STYLE_BTN_LITERAL_STRICT = true` 后 `npm run check` 全绿；`regress-ui-cdp` 深浅两组 0 failure / 0 runtime-error；你本人逐板块看一遍 | 待开工 |
 
 > 规则：一行一个可独立验收的任务；验收写成可观察现象或可跑断言；完成即在状态列写「已完成」并附提交 hash。**每个 V 批做完立即推 dev，等你看过再开下一批**（一批一事）。
@@ -126,6 +126,44 @@
 - 异常：新规则首版把「含后代选择符一律跳过」，漏掉 `.fld .txt-in` / `.sub-top .name-in` 两处，改为「只看末段复合选择器」后补上；`.it-opt` 18 高无档位，按观感登记 `base-override`。
 - 提交：`52e9b25`
 
-### V1–V7
+### V1 节拍器（已完成，`7cb5be4`）
+
+- 关键断言：规则 3 存量 14 → **0 处**；预拍选项 `min-height` 40 与练习 HUD `42` 按拍板 E 收 `--ctl-h-sub`（44）；其余 `height` / 圆角 / 字号一律同值换 token，显示值零变化。
+- 例外（`base-override`）：`.knob-step` 28（已有 `::before inset:-8px` 热区）、`.switch` 44×26 与 `.switch::after` 20（§6 已验收例外）。
+- 异常：无。
+
+### V2 调音器（已完成，`77b27aa`）
+
+- 关键断言：规则 3 存量 19 → **0 处**；`.icon-btn` 32 引 `--ctl-h-chip` 并新增 `::after inset:-6px` 把热区补到 44。
+- 例外（`base-override`）：`.step-btn`（28 / 15px）、`.ref-btn`（13px）、`.feedback-btn`（13px）、`.a4-line .step-btn`（26 及 320 媒体查询内 24）、`.note-field-btn`（r9 / min-h 40）、`.note-option`（r9 / 40 / 13px）、`.editor-actions button`（原有 D3-3 例外）。
+- 异常：映射脚本一次误把 `.note-field-btn:active` 写成 `.note-field-btn.bg-anchor`，已按 `git diff` 原文修回。
+
+### V3 记录（已完成，`bb2e60c`）
+
+- 关键断言：规则 3 存量 7 → **0 处**；`.btn-submit` / `.btn-del` / `.log-filter-option` 已引角色类或档位，观感不变。
+- 例外（`base-override`）：`.day-chip` 30 高（趋势日期胶囊，B① 原值不动）、`.seg-btn` 30 高 / r6（范围分段内段）。
+- 异常：补丁脚本首版用 `\n` 锚点，因文件是 CRLF 匹配 0 处；改为双份锚点（LF/CRLF）后成功。写入后把 4 个文件的散行统一回 CRLF，避免行尾噪音。
+
+### V4 书架与阅读器（已完成，`bb2e60c`）
+
+- 关键断言：规则 3 存量 22 → **0 处**；`.card-edit-btn` 22 新增 `::after inset:-11px`，热区补到 44（与卡片点击区存在重叠，等你真机确认）。
+- 例外（`base-override`）：`.tool-btn` 40 与 `.tool-btn.icon-only` 40（`::after inset:-2px 0` 已把热区补到 44）、`.reader-more .tool-btn` 42 / r9、`.zoom-btn` / `.zoom-btn.lock-btn` / `.mm-step` / `.tag-mode-btn` 的图标类字号（24 / 18 / 20 / 13px）。
+- 异常：`.zoom-btn` 主块与 `.lock-btn` 分开命中，首轮漏令牌块，单独补一条注释后清零。
+
+### V5 设置（已完成，`bb2e60c`）
+
+- 关键断言：规则 3 存量 1 → **0 处**；`.act` 40 / 12 与 `.theme-option` 38 / r9 按 D① 保留观感，只引 `--r-chip` / `--fs-row`。
+- 例外（`base-override`）：`.theme-option` 一处；`.cloud-f` 的 D2-2 例外沿用不动。
+- 异常：无。
+
+### V6 分享两组件 + 通用弹层（已完成，`bb2e60c`）
+
+- 关键断言：规则 3 存量 1 → **0 处**（`share-preview` 的 `.custom-action` 转档位）；`share-bg-crop.js` / `app-dialog.js` 扫描未产生命中，为纯同值换 token。
+- 同步动作：`check.mjs` 的 `BTN_MIGRATED_FILES` 追加 6 个文件（practice-log / sheet-reader / settings / share-preview / share-bg-crop / app-dialog）；`sw.js` 缓存键 `-r29` → `-r30`。
+- 门禁：`check` 规则 3 报「其它组件存量 0 处、已迁移组件 0 处」；`npm test` 277/277；`regress:ui` 深浅两组 × 360×900 + 320×720 **0 failure**，运行时异常 1 条为 Edge 自身遥测（无 URL，与 V0 基线同类）。
+- 异常：无。
+
+### V7（未开工）
 
 - 同上，按任务分小节；每节只留关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常 + 提交 hash（规则 18）。
+
