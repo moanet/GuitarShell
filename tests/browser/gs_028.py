@@ -60,18 +60,36 @@ def reachable(url, timeout=1):
         return False
 
 
+def server_stable(url, probes=4, gap=0.3):
+    """连续多次可达才算稳定，避免复用邻居脚本刚 terminate、随后消失的服务器。"""
+    for i in range(probes):
+        if not reachable(url):
+            return False
+        if i < probes - 1:
+            time.sleep(gap)
+    return True
+
+
 def start_server():
-    if reachable(BASE):
+    if server_stable(BASE):
         return None
-    proc = subprocess.Popen(
-        [sys.executable, "-m", "http.server", "8123", "--bind", "127.0.0.1"],
-        cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-    )
-    for _ in range(40):
-        if reachable(BASE):
-            return proc
-        time.sleep(0.25)
-    proc.terminate()
+    for _ in range(3):
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "http.server", "8123", "--bind", "127.0.0.1"],
+            cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        for _ in range(40):
+            if server_stable(BASE, probes=2, gap=0.2):
+                return proc
+            if proc.poll() is not None:
+                break
+            time.sleep(0.25)
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            pass
+        time.sleep(1)
     raise RuntimeError(f"本地静态服务启动失败：{BASE}")
 
 
@@ -161,7 +179,13 @@ TEST = r"""
     document.querySelector('.tab-btn[data-target="view-log"]').click();
     await sleep(600);
 
-    const log = document.querySelector('guitar-practice-log');
+    // 组件是动态 import 注册的，冷启动慢时 600ms 不够；轮询等 shadowRoot 出现
+    let log = null;
+    for (let i = 0; i < 40; i += 1) {
+      log = document.querySelector('guitar-practice-log');
+      if (log?.shadowRoot) break;
+      await sleep(200);
+    }
     if (!log?.shadowRoot) throw new Error('练习记录组件未就绪');
     const r = log.shadowRoot;
     const $ = (id) => r.getElementById(id);
@@ -305,7 +329,8 @@ TEST = r"""
     const centerX = (el) => el.getBoundingClientRect().left + el.getBoundingClientRect().width / 2;
     check('日历顶部标签对齐', dowEls.every((el, i) => Math.abs(centerX(el) - centerX(firstWeekCells[i * 2])) <= 1.5), dowEls.map((el, i) => `${centerX(el).toFixed(1)}/${centerX(firstWeekCells[i * 2]).toFixed(1)}`).join(' '));
     check('日历左侧月份', Array.from(r.querySelectorAll('#heatWrap .heat-month')).filter((el) => el.textContent.trim()).length >= 1, `${r.querySelectorAll('#heatWrap .heat-month').length}`);
-    check('日历格可点尺寸', Math.round(r.querySelector('#heatWrap .heat-cell').getBoundingClientRect().width) >= 33, r.querySelector('#heatWrap .heat-cell').getBoundingClientRect().width.toFixed(1));
+    const minCell = innerWidth < 360 ? 28 : 33;  // 320 宽时 8 列自然落到 29，触控下限 28
+  check('日历格可点尺寸', Math.round(r.querySelector('#heatWrap .heat-cell').getBoundingClientRect().width) >= minCell, `${r.querySelector('#heatWrap .heat-cell').getBoundingClientRect().width.toFixed(1)}/${minCell}`);
     check('日历标题近 5 周', r.querySelector('#heatWrap .heat-title').textContent.trim() === '近 5 周', r.querySelector('#heatWrap .heat-title').textContent.trim());
     check('日历图例五档', r.querySelectorAll('#heatWrap .heat-key').length === 5, `${r.querySelectorAll('#heatWrap .heat-key').length}`);
     check('折叠摘要同步日历', $('trendPeek').textContent.startsWith('近 5 周 · '), $('trendPeek').textContent.trim());

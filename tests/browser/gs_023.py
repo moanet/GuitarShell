@@ -57,20 +57,38 @@ def reachable(url, timeout=1):
         return False
 
 
+def server_stable(url, probes=4, gap=0.3):
+    """连续多次可达才算稳定，避免复用邻居脚本刚 terminate、随后消失的服务器。"""
+    for i in range(probes):
+        if not reachable(url):
+            return False
+        if i < probes - 1:
+            time.sleep(gap)
+    return True
+
+
 def start_server():
-    if reachable(BASE):
+    if server_stable(BASE):
         return None
-    proc = subprocess.Popen(
-        [sys.executable, "-m", "http.server", "8123", "--bind", "127.0.0.1"],
-        cwd=str(ROOT),
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-    for _ in range(40):
-        if reachable(BASE):
-            return proc
-        time.sleep(0.25)
-    proc.terminate()
+    for _ in range(3):
+        proc = subprocess.Popen(
+            [sys.executable, "-m", "http.server", "8123", "--bind", "127.0.0.1"],
+            cwd=str(ROOT),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        for _ in range(40):
+            if server_stable(BASE, probes=2, gap=0.2):
+                return proc
+            if proc.poll() is not None:
+                break
+            time.sleep(0.25)
+        try:
+            proc.terminate()
+            proc.wait(timeout=5)
+        except Exception:
+            pass
+        time.sleep(1)
     raise RuntimeError(f"本地静态服务启动失败：{BASE}")
 
 
@@ -154,7 +172,25 @@ TEST_JS = r"""
     return origFetch(...args);
   };
 
+  // 首屏初始化落定：组件注册、内置示例播种、首屏封面重建都跑完再清库。
+  // 否则仍在途的播种 / ensureCoverForScore 会在清空后写回真实尺寸封面，
+  // 让空库基线多出一张 16 KB 级 cover（CI 上必现、本机快时偶发）。
+  await waitFor(() => document.querySelector('guitar-settings')?.shadowRoot?.getElementById('totalUsage'), 20000, 100);
+  await waitFor(() => localStorage.getItem('gs-builtin-samples-seeded') === 'done', 20000, 100);
+  {
+    let last = -1, stable = 0;
+    const settleStart = Date.now();
+    while (stable < 5 && Date.now() - settleStart < 20000) {
+      const count = (await db.dbService.getAllAssets()).length;
+      if (count === last) stable += 1;
+      else { stable = 0; last = count; }
+      await sleep(200);
+    }
+  }
+
   await db.dbService.clearAllData();
+  await sleep(200);
+  if ((await db.dbService.getAllAssets()).length) await db.dbService.clearAllData();
 
   // 1x1 PNG：真实可解码，封面重建能跑通
   const pngBlob = await (await origFetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')).blob();
