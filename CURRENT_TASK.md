@@ -123,6 +123,20 @@
 - **验证**：`npm run check` 通过——58 个 JS 文件（56 → 58）、规则 1 色值 0 处、规则 2 剩余基线 0 + 豁免 4 条（含新文件 `input.modal-inp` 1 条随 CSS 一起搬）、规则 3 控件尺寸写死 0 处；`npm test` **321/321**；`npm run regress:ui` 同 profile 连跑两次 `0 failure / 0 runtime-error`（干净 profile 首次那 1 条 `Uncaught (in promise) @:9:58` 无 url、首帧落在脚本注入的清理表达式，属 CLEAN_FN 新环境一次性噪声，与页面代码无关，重启后不复现）。
 - **未做**：Step 2（`reader-gestures / reader-split / reader-bookmarks` 拆分到 < 1500 行）与 Step 3（`metronome.js` 样式 + 调度）未开工，按「每步全绿才进下一步」停在本步。
 
+### R7 Step 2a · 页级书签与拆分建卡外提（2026-12-27）
+
+- **做了什么**：`initLogic()` 里两段整体搬到独立模块——`js/components/reader-bookmarks.js`（`createReaderBookmarks`：徽标 / 持久化 / 列表渲染 / 收藏 / 关闭，含 `btnBookmarks` 打开与 `bindBackdrop` 绑定）与 `js/components/reader-split.js`（`createReaderSplit`：页码输入纠正 / 页码选择器 / 缩略图预览 / 建卡事务与书架刷新）。`sheet-reader.js` **3403 → 2990 行**。
+- **手法**：模块入口收 `{ reader: R, showToast, untrackLayer, trackLayer, getReadingPosition, formChanged, confirmDiscard }`；模块内 `this.` 全部改 `R.`，元素仍用 `$()` 现场查询，事件绑定随代码一起搬，模块创建点留在原位置，注册顺序与原来一致。
+- **外部引用核对**：`btnBookmarks` / `btnSplit` / `splitModalMask` / `bookmarkMask` 在组件别处一律是 `$('id')` 现查或纯字符串，不依赖被搬走的 `const`；只有 `updateBookmarkBadge` 由模块返回给组件（打开乐谱时清空徽标）。
+- **联动**：`sw.js` 缓存清单 +2（实算 80 个文件，键 `h17d2da7c → h6a283492`）；`check.mjs` 无需改（新模块不含 CSS 块、按钮选择器仍归 sheet-reader-styles.js）。
+- **验证**：`npm run check` 通过（60 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 连跑两次 `0 failure / 0 runtime-error`；CDP 手测 PDF 示例（`PDF 示例-两页和弦图`）：书签面板打开 → `bmAdd` → 徽标 `1` → `.bm-del` → 徽标 `0` 且隐藏 → 面板关闭；拆分弹窗打开、提示「原谱共 2 页 · 将抽取第 1–1 页，共 1 页」、取消正常关闭；缩放 `100% → 125% → 100%`。
+- **未做**：`reader-gestures.js`（zen 沉浸 / 双指缩放 / 拖拽）未搬——该块与 `setReaderFullscreen`、键盘处理双向耦合，且搬完仍达不到 < 1500（测算见下）。
+
+### R7 Step 2 · 目标行数测算（供拍板）
+
+- 方案原文三文件（gestures / split / bookmarks）合计只能搬约 **620 行**：bookmarks 85 + split 339 已搬（424），gestures（zen 组 108 + 缩放/拖拽组约 90）约 **200 行**，全部搬完 `sheet-reader.js` 约 **2790 行**。
+- 因此 **< 1500 与放宽后的 < 2000 都达不到**。要继续降，只能追加方案原文之外的外移对象（按行数估）：PDF 懒渲染窗口 `renderPdfPage / updatePdfWindow / renderPDFLazy`（约 **900 行**）、封面上传与 `hydrateCovers`（约 **400 行**）、GP-lite 记录与 `closeReader`（约 **300 行**）、日志弹窗 + 导入流程（约 **500 行**）。任选前两项即到约 **1900**，前三项约 **1600**。
+
 ## 风险与回退
 
 - **R9**：纯搬移，单个提交，出问题整体 `git revert` 即可；拆分文件与主文件同批复核条目数，防止搬漏。
