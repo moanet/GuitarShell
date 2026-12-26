@@ -1,7 +1,7 @@
 # CURRENT_TASK（阶段：整改剩余 R7–R10）
 
-- **状态**：**拍板已定、阶段任务表已落盘，未开工**（2026-12-26）。按 R9 → R10 → R7 → R8 逐批执行，每批完成即推 dev，做完一批停下汇报。
-- **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `098e6fb`（维护规则 19–22 已落）；`npm test` 311、`npm run check` 0 违规。
+- **状态**：**第 1 批 R2（CI 截图路径）已完成（`ecfe418`）、第 2 批 R9（CHANGELOG 分卷 + 协作入口）已完成（`be9c32f`）；第 3 批 R10 未开工**（2026-12-26）。按 R2 → R9 → R10 → R7 → R8 逐批执行，每批完成即推 dev，做完一批停下汇报。
+- **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `be9c32f`（R9 收口）；`npm test` 311、`npm run check` 0 违规。
 - **目标版本**：不设；四批只在 dev 累积，`package.json` 保持 `0.4.0`。发版直到你说「发布」并本人真机验收（TASK §6.1）再由你定。
 - **上一档**：R2「CI 浏览器回归扩面」已完成推 dev（`c25a29f`），归档在 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-ci-browser-full-R2.md`。
 - **依据**：TASK §4.2 的 `R7` / `R8` / `R9` / `R10` 行（四批均 P2 档）；方案原件 `docs/plan/component-split-plan.md`（R7）、`docs/plan/merge-sync-plan.md`（R8）（本地不入库）；R9 / R10 没有独立原件，本文件即方案。
@@ -24,8 +24,8 @@
 
 | ID | 任务 | 优先级 | 目标（落点 / 改法） | 验收（可观察） | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `R2` | CI 截图路径跨平台（`gs_016` 遗留） | P2 | 落点：`tests/browser/gs_016.py` 第 355 / 367 行。改法：`os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")` → `tempfile.gettempdir()`，与 `gs_026/028/029/030` 写法一致 | Linux runner 上 `browser-full` 的 `gs_016` exit=0、不再出现 `FileNotFoundError`；本地 Windows 仍能生成 `gs_016_360_split.png` / `_picker.png` 两张截图 | 在办 |
-| `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1 及更早 / 0.2 / 0.3 拆成入库的三卷 `changelog/CHANGELOG-0.1.md`、`-0.2.md`、`-0.3.md`（`0.0.x` 与「历史专题」并入 0.1 卷），主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在分卷里能查到，拆分前后段数与条目数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 未开工 |
+| `R2` | CI 截图路径跨平台（`gs_016` 遗留） | P2 | 落点：`tests/browser/gs_016.py` 第 355 / 367 行。改法：`os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")` → `tempfile.gettempdir()`，与 `gs_026/028/029/030` 写法一致 | Linux runner 上 `browser-full` 的 `gs_016` exit=0、不再出现 `FileNotFoundError`；本地 Windows 仍能生成 `gs_016_360_split.png` / `_picker.png` 两张截图 | 已完成（`ecfe418`） |
+| `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1 及更早 / 0.2 / 0.3 拆成入库的三卷 `changelog/CHANGELOG-0.1.md`、`-0.2.md`、`-0.3.md`（`0.0.x` 与「历史专题」并入 0.1 卷），主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在分卷里能查到，拆分前后段数与条目数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 已完成（`be9c32f`） |
 | `R10` | 练习记录 / 计划 / 内容库导出 + 弹层 aria | P2 | 落点：`js/components/practice-log.js`（734 行）、通用弹层。改法：记录页加「导出」入口，一次导出 `logs` / `plans` / `planLib` 三类数据，UTF-8 BOM，Excel 直开不乱码；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 三类各自的行数 = 库内条数、表头字段对得上；Excel 双击打开无乱码、无空行错列；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 未开工 |
 | `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 未开工 |
 | `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 未开工 |
@@ -86,7 +86,17 @@
 
 ## 执行记录
 
-（每批完成后回填：提交 hash、门禁与回归结果、实际改动与计划偏差、归档文件名。）
+### R2 · CI 截图路径跨平台（2026-12-26）
+
+- **关键断言**：`gs_016` 本地 `58/58 通过`、两张截图正常生成；CI run `51962719136`（`ecfe418`）里 `static-checks` success、17 支 `browser-full` 全 success（`browser-smoke` skipped，push 触发不跑冒烟）；dev 分支 shields 徽章 `build: passing`。
+- **异常**：匿名 GitHub API 查询约 60 次后被限流（403），末次结论改用 job 明细 + shields 徽章佐证；无功能异常。
+- **提交**：`ecfe418`。
+
+### R9 · CHANGELOG 分卷 + 协作入口（2026-12-26）
+
+- **关键断言**：拆前 `## ` 段 99、`- ` 条目 1287；拆后 0.3 卷 15 段/148 条、0.2 卷 13 段/172 条、0.1 卷 69 段/937 条，与主文件保留（`[Unreleased]` + `0.4.0`）2 段/30 条合计 **99 / 1287**，守恒；主文件 2506 → 74 行（含版本索引表）；`0.3.0` / `0.2.3` / `0.1.4` / `0.0.8.10` / 「历史专题」抽检均在对应卷内，0.1 卷含 0.1.x 34 段、0.0.x 26 段；`npm run check` 通过、`npm test` 311/311；两个 Issue 模板 `yaml.safe_load` 通过；卷内 6 处相对链接已加 `../`。
+- **异常**：先用 PowerShell 内联切片，报 `Format-List: An empty string value is not allowed` 且未落盘（无半成品），改用 Node 脚本一次完成切片与统计；`.github` 两个 yml 与 `CONTRIBUTING.md` 入库时 git 提示 LF→CRLF，已在本文件回填批一并统一行尾。
+- **提交**：`be9c32f`。
 
 ## 风险与回退
 
