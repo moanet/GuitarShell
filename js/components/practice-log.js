@@ -2,6 +2,7 @@ import { dbService } from '../services/storage/db.js';
 import { showConfirm } from './app-dialog.js';
 import { getTodayPracticeSummary } from '../services/share/share-card.js';
 import { icon } from '../services/ui/icons.js';
+import { buildExportFiles, buildZip, exportFileStamp, readmeText } from '../services/export/csv-export.js';
 import { adoptBase } from '../ui/base-sheet.js';
 
 // 练习内容名称可能来自备份恢复（他人数据），进 innerHTML 前必须转义
@@ -39,6 +40,18 @@ const logCSS = `
   .list-head-label svg { display: block; color: currentColor; flex: none; }
   .list-count { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); white-space: nowrap; }
   .log-filter-wrap { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; }
+  .list-head-right { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; min-width: 0; }
+  /* base-override: 与 .log-filter 同高 30px（§6 已验收例外同款），圆角/色值走档位 */
+  .log-export {
+    position: relative; box-sizing: border-box; width: 30px; height: 30px; flex: none;
+    padding: 0; border: 1px solid var(--line); border-radius: var(--r-chip);
+    background: var(--surface-raised); color: var(--muted); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .log-export::after { content: ''; position: absolute; inset: -7px -2px; }
+  .log-export svg { display: block; }
+  .log-export:hover, .log-export:active { border-color: var(--primary); color: var(--primary); }
+  .log-export:disabled { opacity: .55; cursor: wait; }
   .log-filter {
     position: relative; box-sizing: border-box; height: 30px; min-height: 30px; max-width: 96px;
     padding: 0 22px 0 9px; border: 1px solid var(--line); border-radius: var(--r-chip);
@@ -228,21 +241,24 @@ const logHTML = `
         <span id="dayChipLabel"></span>${icon('close', 12)}
       </button>
     </span>
-    <div class="log-filter-wrap" id="logFilterWrap">
-      <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
-        <span class="log-filter-label" id="logFilterLabel">全部</span>
-        <span class="log-filter-chevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
-      </button>
-      <div class="log-filter-menu" id="logFilterMenu" role="listbox" aria-label="时间范围">
-        <button class="log-filter-option" type="button" role="option" data-value="all" aria-selected="true">
-          <span>全部</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
+    <div class="list-head-right">
+      <button class="log-export" id="btnExport" type="button" aria-label="导出练习记录、计划与内容库" title="导出练习记录、计划与内容库（CSV）">${icon('download', 13)}</button>
+      <div class="log-filter-wrap" id="logFilterWrap">
+        <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
+          <span class="log-filter-label" id="logFilterLabel">全部</span>
+          <span class="log-filter-chevron" aria-hidden="true">${icon('chevronRight', 14)}</span>
         </button>
-        <button class="log-filter-option" type="button" role="option" data-value="7" aria-selected="false">
-          <span>近7天</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
-        </button>
-        <button class="log-filter-option" type="button" role="option" data-value="30" aria-selected="false">
-          <span>近30天</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
-        </button>
+        <div class="log-filter-menu" id="logFilterMenu" role="listbox" aria-label="时间范围">
+          <button class="log-filter-option" type="button" role="option" data-value="all" aria-selected="true">
+            <span>全部</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
+          </button>
+          <button class="log-filter-option" type="button" role="option" data-value="7" aria-selected="false">
+            <span>近7天</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
+          </button>
+          <button class="log-filter-option" type="button" role="option" data-value="30" aria-selected="false">
+            <span>近30天</span><span class="log-filter-check" aria-hidden="true">${icon('check', 14)}</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -294,6 +310,7 @@ class GuitarPracticeLog extends HTMLElement {
     const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle');
     const viewSeg = $('viewSeg');
     const btnShare = $('btnShare');
+    const btnExport = $('btnExport');
 
     // ==================== 练习趋势（手写 SVG，不引库） ====================
     const DAY = 86400000;
@@ -725,6 +742,77 @@ class GuitarPracticeLog extends HTMLElement {
       } catch (err) {
         console.error('[分享卡] 打开失败:', err);
         showToast('练习卡片加载失败');
+      }
+    };
+
+    // ==================== 导出（记录 + 计划 + 内容库，R10） ====================
+    // Android WebView 不认 <a download> + blob（同备份导出坑），
+    // 壳内逐个走原生 SaveBackup 写 Download/GuitarShell；网页端打成一个 zip 下载。
+    const getNativeSave = () => {
+      try {
+        const cap = window.Capacitor;
+        if (!cap) return null;
+        if (typeof cap.isNativePlatform === 'function' && !cap.isNativePlatform()) return null;
+        if (cap.Plugins && cap.Plugins.SaveBackup) return cap.Plugins.SaveBackup;
+        if (typeof cap.nativePromise === 'function') {
+          return { save: (opts) => cap.nativePromise('SaveBackup', 'save', opts) };
+        }
+      } catch (err) {}
+      return null;
+    };
+
+    const saveFilesNative = async (files, stamp) => {
+      const plugin = getNativeSave();
+      if (!plugin) return false;
+      for (const f of files) {
+        const dot = f.name.lastIndexOf('.');
+        const base = dot > 0 ? f.name.slice(0, dot) : f.name;
+        const ext = dot > 0 ? f.name.slice(dot) : '';
+        await plugin.save({ fileName: `guitarshell-export-${stamp}-${base}${ext}`, data: f.text });
+      }
+      return true;
+    };
+
+    btnExport.onclick = async () => {
+      if (btnExport.disabled) return;
+      btnExport.disabled = true;
+      try {
+        const [logs, plans, planLib] = await Promise.all([
+          dbService.getAllLogs(),
+          dbService.getAllPlans(),
+          dbService.getAllPlanLib()
+        ]);
+        const planItems = plans.reduce(
+          (acc, p) => acc + (p.modules || []).reduce((n, m) => n + (m.items || []).length, 0),
+          0
+        );
+        const files = buildExportFiles({ logs, plans, planLib });
+        files.push({
+          name: 'README.txt',
+          text: readmeText({ logs: logs.length, planItems, planLib: planLib.length })
+        });
+        const stamp = exportFileStamp();
+
+        if (await saveFilesNative(files, stamp)) {
+          showToast(`已保存 ${files.length} 个文件到 Download/GuitarShell`);
+        } else {
+          const zip = buildZip(files);
+          const blob = new Blob([zip], { type: 'application/zip' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `guitarshell-export-${stamp}.zip`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast(`已导出：记录 ${logs.length} 条 / 计划条目 ${planItems} 条 / 内容库 ${planLib.length} 条`);
+        }
+      } catch (err) {
+        console.error('[导出] 失败:', err);
+        showToast('导出失败，请重试');
+      } finally {
+        btnExport.disabled = false;
       }
     };
 

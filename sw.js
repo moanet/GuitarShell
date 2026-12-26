@@ -3,7 +3,7 @@ const APP_VERSION = '0.4.0';
 
 // 缓存键 = 版本 + 内容哈希：同版本内任何进缓存清单的文件改动都会自动换键，不再手写 rNN。
 // CACHE_HASH 由 scripts/check.mjs 按 ASSETS_TO_CACHE 实算回填（scripts/cache-hash.mjs），勿手改。
-const CACHE_HASH = 'hfc4a76e9';
+const CACHE_HASH = 'h86f911b0';
 const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-' + CACHE_HASH;
 
 const ASSETS_TO_CACHE = [
@@ -53,6 +53,7 @@ const ASSETS_TO_CACHE = [
   './js/services/plan/library.js',
   './js/services/plan/store.js',
   './js/services/plan/run.js',
+  './js/services/export/csv-export.js',
   './js/components/plan.js',
   './js/components/app-dialog.js',
   './js/components/metronome.js',

@@ -30,6 +30,7 @@ python tests/browser/gs_029.py
 python tests/browser/gs_030.py
 python tests/browser/gs_031.py
 python tests/browser/gs_032.py
+python tests/browser/gs_033.py
 ```
 
 脚本会：
@@ -42,9 +43,9 @@ python tests/browser/gs_032.py
 
 - `GS_BROWSER`：浏览器可执行文件路径。
 - `GS_BASE_URL`：默认 `http://127.0.0.1:8123/`。
-- `GS_CDP_PORT`：`gs_015.py` 默认 `9351`，`gs_016.py` 默认 `9352`，`gs_018.py` 默认 `9353`，`gs_019.py` 默认 `9354`，`gs_020.py` 默认 `9355`，`gs_021.py` 默认 `9356`，`gs_022.py` 默认 `9357`，`gs_023.py` 默认 `9395`，`gs_024.py` 默认 `9367`，`gs_025.py` 默认 `9368`，`gs_026.py` 默认 `9369`，`gs_027.py` 默认 `9371`，`gs_028.py` 默认 `9372`，`gs_029.py` 默认 `9398`，`gs_030.py` 默认 `9410`，`gs_031.py` 默认 `9411`，`gs_032.py` 默认 `9412`。
-- `GS_WIDTH`：`gs_016.py` / `gs_018.py` / `gs_019.py` / `gs_020.py` / `gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` / `gs_032.py` 视口宽度；`gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` / `gs_032.py` 默认 `360`，其余（`gs_016` / `gs_018` / `gs_019` / `gs_020`）默认 `320`；可复跑另一宽度。
-- `GS_THEME`：`gs_020.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_028.py` / `gs_029.py` / `gs_030.py`，`deep`（默认）或 `light`，用于检查两套主题下的设置卡片 / 书架 / BPM 圆盘 / 调音设置 / 练习记录 / 阅读器 / 全局外壳。
+- `GS_CDP_PORT`：`gs_015.py` 默认 `9351`，`gs_016.py` 默认 `9352`，`gs_018.py` 默认 `9353`，`gs_019.py` 默认 `9354`，`gs_020.py` 默认 `9355`，`gs_021.py` 默认 `9356`，`gs_022.py` 默认 `9357`，`gs_023.py` 默认 `9395`，`gs_024.py` 默认 `9367`，`gs_025.py` 默认 `9368`，`gs_026.py` 默认 `9369`，`gs_027.py` 默认 `9371`，`gs_028.py` 默认 `9372`，`gs_029.py` 默认 `9398`，`gs_030.py` 默认 `9410`，`gs_031.py` 默认 `9411`，`gs_032.py` 默认 `9412`，`gs_033.py` 默认 `9413`。
+- `GS_WIDTH`：`gs_016.py` / `gs_018.py` / `gs_019.py` / `gs_020.py` / `gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` / `gs_032.py` / `gs_033.py` 视口宽度；`gs_022.py` / `gs_023.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_027.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_031.py` / `gs_032.py` / `gs_033.py` 默认 `360`，其余（`gs_016` / `gs_018` / `gs_019` / `gs_020`）默认 `320`；可复跑另一宽度。
+- `GS_THEME`：`gs_020.py` / `gs_024.py` / `gs_025.py` / `gs_026.py` / `gs_028.py` / `gs_029.py` / `gs_030.py` / `gs_033.py`，`deep`（默认）或 `light`，用于检查两套主题下的设置卡片 / 书架 / BPM 圆盘 / 调音设置 / 练习记录 / 阅读器 / 全局外壳 / 弹层键盘可达性。
 
 ## 回归范围
 
@@ -62,7 +63,7 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 `.github/workflows/ci.yml` 分两层，口径统一 `GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep`：
 
 - **PR 快速层** `browser-smoke`：只跑 `gs_028 / gs_030 / gs_032` 三支，约 1 分钟给结论；`workflow_dispatch` 手动触发时也跑。
-- **全量层** `browser-full`：`strategy.matrix` 覆盖 `gs_015 / 016 / 018 / 019 / 020 / 021 / 022 / 023 / 024 / 025 / 026 / 027 / 028 / 029 / 030 / 031 / 032` 共 17 支，`fail-fast: false`，每支独立 job、独立日志与 exit code，单支失败不影响其它；触发为 push 到 `main` / `dev` 与手动。
+- **全量层** `browser-full`：`strategy.matrix` 覆盖 `gs_015 / 016 / 018 / 019 / 020 / 021 / 022 / 023 / 024 / 025 / 026 / 027 / 028 / 029 / 030 / 031 / 032 / 033` 共 18 支，`fail-fast: false`，每支独立 job、独立日志与 exit code，单支失败不影响其它；触发为 push 到 `main` / `dev` 与手动。
 - artifact 按脚本上传：`browser-<script>-logs`（含完整 log 与 `/tmp/gs_*.png` 截图）；冒烟层仍为 `browser-smoke-logs`。
 
 收敛结论（2026-12-26 本地审计）：17 支全部可绿，没有需要标 `legacy` 的历史快照，故全量层直接覆盖全集。审计中修掉的三处旧期望：
@@ -241,6 +242,13 @@ GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep python tests/browser/gs_028.py
 - 播放页读草稿：localStorage 三键 `gs-gp-lite-source/name/format` 与注入文本 / 文件名 / 格式一致；GTM 进入 `tab` 模式且解析出多小节、CHO 进入 `chordpro` 模式，标题非空。
 - 同 target 轮询 `location.href` 与 `window.__m1.state()` 等新文档就绪（导航瞬间执行上下文销毁，用容错探针），`Page.addScriptToEvaluateOnNewDocument` 跨页收集未捕获异常；返回书架后 IndexedDB 持久化、CHO 二次跳转同样通过。
 - 默认 360×900；26 项 check 收集式断言，运行期无未捕获脚本异常。
+
+`gs_033.py`（R10）：
+
+- 记录页导出入口：列表头右侧 30×30 纯图标钮（`aria-label=导出练习记录、计划与内容库`），与筛选触发条同高居中、位于其左侧不重叠、不越界。
+- 通用弹层键盘可达性：`.box` 为 `role=dialog` / `aria-modal` / `aria-labelledby=dlgTitle`；打开后初始焦点落在「确定」；Tab 从末尾回到首个、Shift+Tab 从首个回到末尾（弹层内闭环）；焦点被踢到 body 后下一次 Tab 拉回弹层。
+- Escape 关闭弹层并 resolve `false`，关闭后焦点回到触发按钮（跨 shadowRoot 用穿透取真实焦点）。
+- 默认 360×900 / deep，`GS_WIDTH=320 GS_THEME=light` 均已复跑（19/19）；截图保存到 `%TEMP%\gs_033_<width>_<theme>_*.png`。
 
 CI（`.github/workflows/ci.yml`）含两个 job：`static-checks` 在 Node 22 跑 `npm run check`、`npm test`（全部 Node 单测）与 Python `compileall`；`browser-smoke` 在 Ubuntu 无头 Chrome 上以固定 `GS_WIDTH=360 GS_HEIGHT=900 GS_THEME=deep` 串行运行 `gs_028` / `gs_030` / `gs_032`（脚本各自自启 8123 静态服务），失败时可在 artifact `browser-smoke-logs` 查看三条 stdout 日志与 `gs_028` / `gs_030` 截图。其余 Python 单场景脚本（`gs_001`–`gs_027`、`gs_029`、`gs_031` 等）与下文 Node 综合套件仍在本机 / 发版前执行。
 

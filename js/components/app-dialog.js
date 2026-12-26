@@ -7,6 +7,13 @@
 import { registerLayer, bindBackdrop } from '../services/ui/ui-layer.js';
 import { adoptBase } from '../ui/base-sheet.js';
 
+/** 穿透多层 shadowRoot 取真实聚焦元素（组件内按钮触发弹层时，document.activeElement 只是 host） */
+function deepActiveElement() {
+  let el = document.activeElement;
+  while (el && el.shadowRoot && el.shadowRoot.activeElement) el = el.shadowRoot.activeElement;
+  return el;
+}
+
 const dialogCSS = `
   /* :host 字体/颜色/user-select/box-sizing 由 base-sheet 基线提供；此处只留弹窗定位 */
   :host { position: fixed; inset: 0; z-index: 1400; display: block; }
@@ -53,7 +60,7 @@ const dialogCSS = `
 
 const dialogHTML = `
   <div class="mask" part="mask">
-    <div class="box" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgMessage">
+    <div class="box" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="dlgMessage" tabindex="-1">
       <h3 id="dlgTitle"></h3>
       <p class="message" id="dlgMessage"></p>
       <div class="details" id="dlgDetails"></div>
@@ -81,8 +88,48 @@ class GuitarDialog extends HTMLElement {
       if (e.key === 'Escape') {
         e.preventDefault();
         this.close(false);
+        return;
       }
+      if (e.key === 'Tab') this._trapTab(e);
     };
+  }
+
+  /** 弹层内可聚焦元素（可见、未禁用），用于 Tab 闭环 */
+  _focusables() {
+    const root = this.shadowRoot;
+    if (!root) return [];
+    const sel = 'button, [href], input, textarea, select, [tabindex]:not([tabindex="-1"])';
+    return Array.from(root.querySelectorAll(sel)).filter((el) => {
+      if (el.disabled || el.hidden) return false;
+      if (el.getAttribute('aria-hidden') === 'true') return false;
+      return !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+    });
+  }
+
+  /** Tab / Shift+Tab 在弹层内循环，越界时回到首个/末个，焦点不落到弹层外 */
+  _trapTab(e) {
+    const items = this._focusables();
+    const box = this.shadowRoot.querySelector('.box');
+    if (!items.length) {
+      e.preventDefault();
+      box?.focus({ preventScroll: true });
+      return;
+    }
+    const active = this.shadowRoot.activeElement;
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!active || !items.includes(active)) {
+      e.preventDefault();
+      (e.shiftKey ? last : first).focus({ preventScroll: true });
+      return;
+    }
+    if (e.shiftKey && active === first) {
+      e.preventDefault();
+      last.focus({ preventScroll: true });
+    } else if (!e.shiftKey && active === last) {
+      e.preventDefault();
+      first.focus({ preventScroll: true });
+    }
   }
 
   connectedCallback() {
@@ -109,7 +156,7 @@ class GuitarDialog extends HTMLElement {
 
   open(options = {}) {
     this._opts = options;
-    this._prevFocus = document.activeElement;
+    this._prevFocus = deepActiveElement();
     this._title.textContent = options.title || '请确认';
     this._message.textContent = options.message || '';
     this._message.hidden = !options.message;
