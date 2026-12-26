@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（一项一批：`ui-comp-slot`、`cloud-overwrite` + `plan-refresh`（R5.1 两批）、`restore-atomic`（R5.3）、`diag-logs`（R4+R6）、`version-cache`（R3）、`ci-browser-full`（R2）、`sync-error-readable`（P1））均已归档到 `docs/archive/0.4.X/`。**当前在办：整改剩余 `R7`–`R10`**（阶段任务表已落进 [CURRENT_TASK.md](CURRENT_TASK.md)，未开工）；其余未完成只有 R5.2（搁置）与 R1（待定）。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（一项一批：`ui-comp-slot`、`cloud-overwrite` + `plan-refresh`（R5.1 两批）、`restore-atomic`（R5.3）、`diag-logs`（R4+R6）、`version-cache`（R3）、`ci-browser-full`（R2）、`sync-error-readable`（P1））均已归档到 `docs/archive/0.4.X/`。**当前在办：整改剩余 `R7`–`R10`，已做完 R2 / R9 / R10，下一批 R7**（阶段任务表在 [CURRENT_TASK.md](CURRENT_TASK.md)）；其余未完成只有 R5.2（搁置）与 R1（待定）。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -239,18 +239,16 @@
 ### 4.2 外部交接评审整改分档（2026-12-25 登记）
 
 > 来源：外部 AI 交接文档《GuitarShell 整改实施方案》（仅本机）。已逐条核对代码：**R5.1 是唯一确认的功能缺陷**，其余多为工程改进或产品决策。R1 协议未定，先空着（2026-12-25 用户明确）。任务书级文档统一放 `docs/plan/`（本地不入库），本表即索引。
-> 本表只放**未完成项**（规则 4）。已闭环 7 项证据：R5.1（`d931339` 数据链路 + `72a57e3` 板块刷新，真机验收 2026-12-25）、R5.3（`56c0943`，真机验收）、R4 + R6（`2331a1d`）、云同步失败原因可读（`c5f78f4` + `r37`，网页端验收）、R3（`1805cb0`）、R2（`c25a29f`）；任务书按项号归档在 `docs/archive/0.4.X/`，改动记录在 `CHANGELOG.md`。
+> 本表只放**未完成项**（规则 4）。已闭环 10 项证据：R5.1（`d931339` 数据链路 + `72a57e3` 板块刷新，真机验收 2026-12-25）、R5.3（`56c0943`，真机验收）、R4 + R6（`2331a1d`）、云同步失败原因可读（`c5f78f4` + `r37`，网页端验收）、R3（`1805cb0`）、R2（`c25a29f` CI 扩面 + `ecfe418` gs_016 跨平台）、R9（`be9c32f` CHANGELOG 三卷 + Issue 模板 + CONTRIBUTING）、R10（`4080a82` 三类 CSV 导出 + 弹层键盘可达性）；任务书按项号归档在 `docs/archive/0.4.X/`，改动记录在 `CHANGELOG.md`。
 
 | 档 | 项 | 状态 | 指针 |
 | --- | --- | --- | --- |
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
-| P2 | R7 拆分 `sheet-reader.js` / `metronome.js` | **已立项**（2026-12-26 写入 [CURRENT_TASK.md](CURRENT_TASK.md) 阶段任务表，阶段内第 3 批）：`U-slot` 已于 2026-12-25 收口，同批文件互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
-| P2 | R8 记录级合并同步 | **已立项**（2026-12-26 写入阶段任务表，阶段内第 4 批）：先定 id 稳定性（DB v7）；删除语义已拍板取 ①「只增改、不传播删除」，删除靠整包覆盖 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
-| P2 | R9 CHANGELOG 拆分 / ISSUE_TEMPLATE / CONTRIBUTING | **已立项**（2026-12-26 写入阶段任务表，阶段内第 1 批）：拆分文件放入库的 `changelog/`，历史段只搬不删；协作类文件取最小模板 | 本表 |
-| P2 | R10 练习记录导出 CSV / 弹层 aria | **已立项**（2026-12-26 写入阶段任务表，阶段内第 2 批）：导出覆盖 logs / plans / planLib 三类，UTF-8 BOM；aria 与导出同批 | 本表 |
+| P2 | R7 拆分 `sheet-reader.js` / `metronome.js` | **已立项**（2026-12-26 写入 [CURRENT_TASK.md](CURRENT_TASK.md) 阶段任务表，阶段内第 4 批）：`U-slot` 已于 2026-12-25 收口，同批文件互斥已解除 | [component-split-plan.md](docs/plan/component-split-plan.md) |
+| P2 | R8 记录级合并同步 | **已立项**（2026-12-26 写入阶段任务表，阶段内第 5 批）：先定 id 稳定性（DB v7）；删除语义已拍板取 ①「只增改、不传播删除」，删除靠整包覆盖 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
-**当前无在办批次**：P0 / P1 / P2 已闭环，剩下的是上表的搁置 / 暂缓 / 待定项。下一步等你有新的功能想法或发版意愿时再立项。
+**当前在办**：R7（阶段内第 4 批，`CURRENT_TASK.md` 六列任务表），R8 排在其后。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 

@@ -11,6 +11,7 @@
 
 - 本机错误日志环（R4）：App 启动即监听未捕获错误与未处理的 Promise 拒绝，环形保留最近 50 条（单条正文截 4 KB，带时间 / 来源 / 版本），只写 `localStorage`、不上传不进备份；设置「关于」新增「诊断日志」行，显示条数、可查看最近 5 条、可一键清空（缓存键 `r38`）。
 - services 层单测补强收尾（R6）：新增 `webdav-upload` 5 条（首次上传顺序「PUT 临时 → 校验大小 → 删正式 → MOVE」、MOVE 被代理挡住后回退正式文件 PUT、401 立即中止不换线、临时文件大小不符、删旧备份失败）与 `backup-schema-compat` 5 条（老备份无 `schema` / `schema` 写成字符串 `"4"` / `plans` 为 null / `schema 3` 却带 `plans` / 校验层拒绝非数组），`npm test` 296 → 311。
+- 三类数据一键导出（R10）：记录页「练习列表」行右侧新增 30×30 导出钮，一次把练习记录 / 计划 / 内容库导出为三份 UTF-8 BOM 的 CSV（Excel 双击直开；计划按条目展开，一行一条目，含计划名 / 模块列）；网页端合并成 `guitarshell-export-<YYYYMMDD>.zip` 一次下载，Android 壳内按既有结论「WebView 不认 blob 下载」改走原生 `SaveBackup` 逐个写入 `Download/GuitarShell`。新增 `js/services/export/csv-export.js`（CSV 拼装 + store 模式 zip + CRC32，零依赖，配 10 条单测覆盖转义 / 行数 / 表头 / zip 结构与 CRC）。
 
 **修复**
 
@@ -23,6 +24,7 @@
 - 云同步「覆盖本机」或设置「清空数据」之后，计划板块与内容库仍显示替换前的内容、必须杀掉 App 重开才更新：`plan.js` 的 `boot()` 用 `_loaded` 旗标只读一次库，且只监听 `app-tab-changed`、不监听 `gs-data-changed`（全项目仅书架监听该事件）；补上监听后重新读库并回计划首页（缓存键 `r35`）。
 - 云同步失败一律只显示「连接失败，可重试」，401（错填登录密码）、断网、超时看起来一模一样：`webdav` 的错误对象补 `status` / `code`，新增 `describeCloudError()` 分档为凭据 / 权限 / 路径 / 服务端 / 超时 / 网络 / 未知，并各给一句下一步提示；折叠行改为「原因 + 下一步」，最近一次失败留 `gs_cloud_last_error` 并一直回显为「上次失败 <时间>：<原因>」（上传 / 下载成功也不清除，只由下一次失败覆盖；缓存键 `r36` → `r37`，新增 10 条单测）。
 - 浏览器回归 `gs_016` 在 CI 上必红（Linux runner）：截图输出路径写死 `os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")`，runner 没有 `TEMP` 且该目录不存在，`write_bytes` 抛 `FileNotFoundError`；改用 `tempfile.gettempdir()`，与 `gs_026 / 028 / 029 / 030` 写法一致（本地 Windows 出图路径不变）。
+- 通用弹层关闭后焦点回不到触发按钮（R10）：`app-dialog` 只记 `document.activeElement`，从组件 Shadow DOM 内打开时拿到的是 host 元素（不可聚焦），`focus()` 静默失败、焦点掉到 `body`；改为穿透多层 `shadowRoot` 取真实聚焦元素作为回还点，关闭后正确落回原按钮；顺带补 Tab / Shift+Tab 在弹层内闭环（可聚焦元素过滤、末→首与首→末回环、焦点逃逸后拉回），与既有 `role=dialog` / `aria-modal` / `aria-labelledby` / 初始焦点 / Esc 构成完整键盘路径；新增 `tests/browser/gs_033.py`（19 条，四组视口 / 主题全绿）并进 CI 全量层，matrix 由 17 支变 18 支。
 
 **变更**
 
