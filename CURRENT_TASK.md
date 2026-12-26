@@ -102,9 +102,18 @@
 
 - **关键断言**：`npm test` 311 → **321**（新增 `tests/csv-export.test.mjs` 10 条：`csvCell` 逗号 / 引号 / 换行转义、`buildCsv` 的 BOM + CRLF、`logsCsv` 行数 = 记录数、`plansCsv` 行数 = Σ条目数、`planLibCsv` 行数 = 库条数、zip 的 local / central / EOCD 签名与条目数一致、逐条回读文件名与内容、CRC 与 `crc32("123456789") = 0xCBF43926` 对齐）；真实产物用 Windows `Expand-Archive` 解压通过——`logs.csv` 228 B / `plans.csv` 240 B / `planLib.csv` 124 B / `README.txt` 358 B，中文与 `"爬格子, 慢练 ""60bpm"""` 转义正确、无乱码无错列；`gs_033`（新增）**19/19 × 四组**（360×900 / 320×720 × deep / light）全绿，`gs_028` 在 360 deep / light 两组通过；`npm run regress:ui` 连跑 3 次 `0 failure / 0 runtime-error`；`npm run check` 规则 1 硬编码色值 0、规则 2 剩余基线 0（豁免 4）、规则 3 控件尺寸写死 0，SW 缓存键 `hfc4a76e9 → h98f61d8f`（76 个缓存文件），JS 文件 55 → 56。
 - **口径校正（写入验收）**：`plans` 是嵌套结构（计划 → 模块 → 条目），`plans.csv` 按**一行一个条目**展开，行数 = Σ条目数（不是计划数），表头以「计划 / 计划 ID / 模块序号 / 模块 / 条目」区分；三类 CSV 均为 UTF-8 BOM + CRLF，Excel 双击直开。
-- **取舍与异常**：Android WebView 不认 `<a download>` + blob（与备份导出的既有结论同坑），原生 `SaveBackup` 只接收字符串、写不了 zip 二进制，而 `android/**` 在本档「明确不动」内 → 壳内侧改为**逐个 CSV** 写 `Download/GuitarShell`，网页端仍一次 zip；焦点回还原本失效的根因是 `app-dialog` 只记 `document.activeElement`（从组件 Shadow DOM 内触发时拿到不可聚焦的 host），已改为穿透 `shadowRoot` 取真实焦点；`gs_028` 在 320 的两组存量失败（日历格 29 < 33 的旧阈值、一次组件挂载超时）与本批无关，未纳入本批改动。
-- **CI**：`4080a82`（代码）run `51967867484` = **success**，18 支 `browser-full` 全 success（含新入 matrix 的 `gs_033`）；`0b145a3`（仅文档）run `51968050326` 里 `browser-full (gs_023)` 单支 failure（job 21s 内早期失败，无日志权限），而 `gs_023` 在本地连跑 4 次均 `176/176` 通过、同代码的前一次 run 也全绿 → 判定为 CI 侧偶发，与本批改动无关；下一次 push 自然复验。
+- **取舍与异常**：Android WebView 不认 `<a download>` + blob（与备份导出的既有结论同坑），原生 `SaveBackup` 只接收字符串、写不了 zip 二进制，而 `android/**` 在本档「明确不动」内 → 壳内侧改为**逐个 CSV** 写 `Download/GuitarShell`，网页端仍一次 zip；焦点回还原本失效的根因是 `app-dialog` 只记 `document.activeElement`（从组件 Shadow DOM 内触发时拿到不可聚焦的 host），已改为穿透 `shadowRoot` 取真实焦点；`gs_028` 在 320 的两组存量失败（日历格 29 < 33 的旧阈值、一次组件挂载超时）与本批无关，改由下一节「R10 补充」清理。
+- **CI**：`4080a82`（代码）run `51967867484` = **success**，18 支 `browser-full` 全 success（含新入 matrix 的 `gs_033`）；`0b145a3`（仅文档）run `51968050326` 里 `browser-full (gs_023)` 单支 failure，真跑至 173/176、三条断言失败（`coverBytes 16701`、图片缓存 `16 KB vs 140 B`、配额「封面 3 张」），日志由你手动贴出后取得。**原先"job 早期失败 / CI 偶发"的判定作废**：本地连跑 4 次 `176/176` 是因为本机快、首屏在途任务在清库前已结束，掩盖了同一竞态；根因与修法见下一节。
 - **提交**：`4080a82`（代码 + 测试 + CI matrix + README）、`0b145a3`（本文件 / CHANGELOG / TASK 回填）。
+
+### R10 补充 · gs_023 / gs_028 旧断言清理（2026-12-27）
+
+- **gs_023 三条 FAIL 的根因**：`clearAllData()` 执行时，首屏「内置示例播种 + 书架封面重建（`ensureCoverForScore`）」仍有在途任务；清库后它们继续写回，落下一张 **16561 B** 的真实封面，于是 `16701 = 16561 + 70 + 70`、封面计数 3 张、图片缓存 16 KB。断言本身没错，是**空库基线被在途任务污染**。
+- **gs_023 修法**：清库前依次等三条信号——`guitar-settings` 的 shadowRoot 就位、`gs-builtin-samples-seeded = done`、`getAllAssets()` 连续 5 次（每次间隔 200ms）数量不变；清库后再确认 assets 为空，必要时二次清空。
+- **gs_028 修法**：日历格可点尺寸按宽度分档（`innerWidth < 360` 取 28，360 宽仍取 33，320 下 8 列自然落到 29）；练习记录组件挂载由固定 `sleep(600)` 改为最多 40 次 × 200ms 轮询等 `shadowRoot`。
+- **两个脚本共同修**：`start_server()` 加稳定性探测（连续 4 次可达才复用外部静态服务，自起服务连续 2 次可达才算就绪）。此前会复用相邻脚本刚 `terminate`、随后消失的服务器，页面资源 `ERR_CONNECTION_REFUSED` → 组件 import 失败被误判成「组件未就绪」。
+- **验证**：`gs_023` 360 宽 **176/176 连跑两次**（原 173/176）；`gs_028` 320×900 连跑两次 + 360×900 一次全部通过；`npm run check` 通过（色值/尺寸 0 处、SW 缓存一致、56 个 JS 文件）；`npm test` **321/321**。
+- **提交**：`c97ad22`（仅 `tests/browser/gs_023.py`、`tests/browser/gs_028.py`）。
 
 ## 风险与回退
 
