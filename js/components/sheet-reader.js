@@ -20,6 +20,10 @@ import { icon } from '../services/ui/icons.js';
 import { adoptBase } from '../ui/base-sheet.js';
 import { createReaderBookmarks } from './reader-bookmarks.js';
 import { createReaderSplit } from './reader-split.js';
+import { createReaderPdf } from './reader-pdf.js';
+import { createReaderCovers } from './reader-covers.js';
+import { createReaderText } from './reader-text.js';
+import { createReaderLog } from './reader-log.js';
 import { readerCSS } from './styles/sheet-reader-styles.js';
 import { escapeHtml, formatBadge, scoreTitleOf } from '../services/score/score-display.js';
 
@@ -899,56 +903,8 @@ class SheetReader extends HTMLElement {
       return true;
     };
 
-    const revokeCoverUrls = () => {
-      this.coverUrls.forEach((url) => {
-        try { URL.revokeObjectURL(url); } catch (err) {}
-      });
-      this.coverUrls.clear();
-      this.coverSeq += 1;
-    };
-    this.revokeCoverUrls = revokeCoverUrls;
-
-    const updateCardMeta = (card, score) => {
-      const meta = card.querySelector('.score-meta');
-      if (!meta) return;
-      const format = detectScoreFormat(score.name, score.fileBlob && score.fileBlob.type, score.format);
-      meta.textContent = formatDisplay(format, score.name, score.pageCount);
-    };
-
-    const hydrateOneCover = async (score, seq) => {
-      if (seq !== this.coverSeq) return;
-      const card = shelfView.querySelector(`.score-card[data-score-id="${score.id}"]`);
-      if (!card) return;
-      const cover = card.querySelector('.score-cover');
-      if (!cover) return;
-
-      const blob = await ensureCoverForScore(score);
-      if (seq !== this.coverSeq) return;
-      if (blob) {
-        const url = URL.createObjectURL(blob);
-        this.coverUrls.set(score.id, url);
-        let img = cover.querySelector('img');
-        if (!img) {
-          img = document.createElement('img');
-          img.alt = '';
-          img.decoding = 'async';
-          cover.appendChild(img);
-        }
-        img.src = url;
-        cover.classList.add('has-cover');
-      }
-      updateCardMeta(card, score);
-    };
-
-    const hydrateCovers = async (scores) => {
-      const seq = this.coverSeq;
-      // 小批并发：PDF 首页解析不要太挤，也不能让 30 张卡排成一条长队
-      const batchSize = 3;
-      for (let i = 0; i < scores.length; i += batchSize) {
-        if (seq !== this.coverSeq) return;
-        await Promise.all(scores.slice(i, i + batchSize).map((score) => hydrateOneCover(score, seq)));
-      }
-    };
+    // 书架封面水化全在 reader-covers.js，这里只取回批量入口
+    const { hydrateCovers } = createReaderCovers({ reader: this });
 
     this.renderList = () => {
       const keyword = (this.searchKeyword || '').trim();
@@ -977,7 +933,7 @@ class SheetReader extends HTMLElement {
       shelfView.dataset.view = this.viewMode; // 同步布局视图到容器，CSS 按 data-view 切三套样式
       updateBatchBar();
 
-      revokeCoverUrls();
+      if (this.revokeCoverUrls) this.revokeCoverUrls();
       shelfView.innerHTML = '';
       if (this.allScores.length === 0) {
         shelfView.innerHTML = `
@@ -1378,224 +1334,8 @@ class SheetReader extends HTMLElement {
       // 缩放改变的是 CSS 宽度，位图要按新宽度重渲才不糊（防抖，滚轮连续缩放不卡）
       if (this.refreshPdfResolution) this.refreshPdfResolution();
     };
-    const loadPdfLib = async () => {
-      if (window.pdfjsLib) { pdfjsLib = window.pdfjsLib; return pdfjsLib; }
-      loading.textContent = '正在加载解析引擎...'; loading.classList.add('show');
-      return new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = './js/lib/pdf.js'; 
-        script.onload = () => {
-          if (window.pdfjsLib) {
-            window.pdfjsLib.GlobalWorkerOptions.workerSrc = './js/lib/pdf.worker.js';
-            pdfjsLib = window.pdfjsLib; loading.classList.remove('show'); resolve(pdfjsLib);
-          } else { loading.classList.remove('show'); reject(new Error('pdf.js 加载未挂载')); }
-        };
-        script.onerror = () => { loading.classList.remove('show'); reject(new Error('找不到本地文件')); };
-        document.head.appendChild(script);
-      });
-    };
-
-    // ==================== PDF 渲染：虚拟化 + 分辨率自适应 ====================
-    // 口径：同时只保留「当前可见页 ±3 页」的位图，滚走即释放；
-    //      位图密度 = 实际显示宽度 × min(DPR, 2)，缩放后按新宽度重渲。
-    const PDF_MAX_DPR = 2;
-    const PDF_KEEP_RADIUS = 3;
-    const PDF_PRELOAD_RADIUS = 1;
-
-    const currentDensity = () => Math.min(window.devicePixelRatio || 1, PDF_MAX_DPR);
-
-    const pageBoxOf = (n) => container.querySelector(`.page-box[data-page="${n}"]`);
-
-    const pdfRecord = (n) => {
-      if (!this.pdfPages) this.pdfPages = new Map();
-      let rec = this.pdfPages.get(n);
-      if (!rec) {
-        rec = { status: 'empty', canvas: null, page: null, task: null, box: null };
-        this.pdfPages.set(n, rec);
-      }
-      if (!rec.box) rec.box = pageBoxOf(n);
-      return rec;
-    };
-
-    // 当前可视页范围（跨页时两页都算可见）
-    const visiblePageRange = () => {
-      const boxes = container.querySelectorAll('.page-box');
-      if (!boxes.length) return null;
-      const viewTop = viewer.getBoundingClientRect().top;
-      const scrollTop = viewer.scrollTop;
-      const viewBottom = scrollTop + (viewer.clientHeight || 1);
-      let first = 0, last = 0;
-      for (const box of boxes) {
-        const top = box.getBoundingClientRect().top - viewTop + scrollTop;
-        const bottom = top + box.offsetHeight;
-        if (bottom < scrollTop || top > viewBottom) continue;
-        const n = parseInt(box.dataset.page, 10);
-        if (!first) first = n;
-        last = Math.max(last, n);
-      }
-      if (!first) {
-        // 完全落在页间留白：取离视口最近的一页，避免不渲染
-        let nearest = 1, min = Infinity;
-        for (const box of boxes) {
-          const top = box.getBoundingClientRect().top - viewTop + scrollTop;
-          const d = Math.abs(top - scrollTop);
-          if (d < min) { min = d; nearest = parseInt(box.dataset.page, 10); }
-        }
-        first = last = nearest;
-      }
-      return { first, last };
-    };
-
-    const isRetained = (n) => {
-      const range = this.pdfWindowRange;
-      if (!range) return true;
-      return n >= range.from && n <= range.to;
-    };
-
-    const evictPage = (n) => {
-      const rec = this.pdfPages && this.pdfPages.get(n);
-      if (!rec) return;
-      if (rec.task) { try { rec.task.cancel(); } catch (err) {} rec.task = null; }
-      if (rec.canvas) { rec.canvas.width = 0; rec.canvas.height = 0; rec.canvas = null; }
-      if (rec.page && rec.page.cleanup) { try { rec.page.cleanup(); } catch (err) {} }
-      rec.page = null;
-      if (rec.box) { rec.box.innerHTML = ''; rec.box.classList.remove('loaded'); }
-      rec.status = 'empty';
-    };
-
-    const renderPdfPage = async (n) => {
-      const rec = pdfRecord(n);
-      if (!rec.box || !this.pdfDoc) return;
-      const page = rec.page || (rec.page = await this.pdfDoc.getPage(n));
-      const baseViewport = page.getViewport({ scale: 1.0 });
-      const cssWidth = container.clientWidth || viewer.clientWidth || baseViewport.width;
-      const scale = Math.max(0.6, Math.min(3.2, (cssWidth / baseViewport.width) * currentDensity()));
-      const vp = page.getViewport({ scale });
-
-      if (!rec.canvas) rec.canvas = document.createElement('canvas');
-      rec.canvas.width = Math.floor(vp.width);
-      rec.canvas.height = Math.floor(vp.height);
-      rec.status = 'rendering';
-      rec.task = page.render({ canvasContext: rec.canvas.getContext('2d'), viewport: vp });
-      try {
-        await rec.task.promise;
-      } catch (err) {
-        rec.status = 'empty';
-        throw err;
-      }
-      rec.task = null;
-
-      // 渲染期间可能已经滚出保留窗口：别把图塞回去，直接释放
-      if (!isRetained(n) || !rec.box) { evictPage(n); return; }
-      rec.box.innerHTML = '';
-      rec.box.appendChild(rec.canvas);
-      rec.box.classList.add('loaded');
-      rec.status = 'ready';
-    };
-
-    // 串行排队：一次只渲染一页，滚动时先渲染可见页，再补窗口内其余页
-    const ensurePageRendered = (n) => {
-      const rec = pdfRecord(n);
-      if (rec.status === 'rendering' || rec.status === 'queued' || rec.status === 'ready') return;
-      rec.status = 'queued';
-      this.pdfJobChain = (this.pdfJobChain || Promise.resolve()).then(async () => {
-        const cur = pdfRecord(n);
-        if (cur.status !== 'queued') return; // 排队期间被释放
-        try { await renderPdfPage(n); }
-        catch (err) { console.warn('PDF 页渲染失败', n, err); cur.status = 'empty'; }
-      });
-    };
-
-    const updatePdfWindow = () => {
-      if (!this.pdfDoc || !this.pdfPages) return;
-      const range = visiblePageRange();
-      if (!range) return;
-
-      const keepFrom = Math.max(1, range.first - PDF_KEEP_RADIUS);
-      const keepTo = Math.min(this.totalPages, range.last + PDF_KEEP_RADIUS);
-      this.pdfWindowRange = { from: keepFrom, to: keepTo };
-
-      // 1) 释放窗口外的位图
-      for (const n of Array.from(this.pdfPages.keys())) {
-        if (n < keepFrom || n > keepTo) evictPage(n);
-      }
-
-      // 2) 可见页 ±1 先渲染，其余窗口内页排队补齐
-      const visFrom = Math.max(1, range.first - PDF_PRELOAD_RADIUS);
-      const visTo = Math.min(this.totalPages, range.last + PDF_PRELOAD_RADIUS);
-      const queue = [];
-      for (let n = visFrom; n <= visTo; n++) queue.push(n);
-      for (let n = keepFrom; n <= keepTo; n++) if (n < visFrom || n > visTo) queue.push(n);
-      queue.forEach(ensurePageRendered);
-    };
-    this.updatePdfWindow = updatePdfWindow;
-
-    const requestPdfWindowUpdate = () => {
-      if (this.pdfRaf) return;
-      this.pdfRaf = requestAnimationFrame(() => { this.pdfRaf = null; updatePdfWindow(); });
-    };
-    viewer.addEventListener('scroll', requestPdfWindowUpdate, { passive: true });
-
-    // 窗口尺寸 / 横竖屏变化：容器宽度变了，位图按新宽度重渲
-    this.handlePdfResize = () => { if (this.refreshPdfResolution) this.refreshPdfResolution(); };
-    window.addEventListener('resize', this.handlePdfResize);
-
-    // 缩放后重渲：先把已就绪的页标 stale，再让窗口逻辑补渲
-    this.refreshPdfResolution = () => {
-      if (!this.pdfDoc) return;
-      clearTimeout(this.pdfRefreshTimer);
-      this.pdfRefreshTimer = setTimeout(() => {
-        if (!this.pdfDoc || !this.pdfPages) return;
-        for (const rec of this.pdfPages.values()) {
-          if (rec.status === 'ready') rec.status = 'stale';
-        }
-        updatePdfWindow();
-      }, 250);
-    };
-
-    // 关谱 / 换谱时彻底释放：取消渲染、清位图、销毁 pdf 文档
-    const destroyPdf = () => {
-      clearTimeout(this.pdfRefreshTimer);
-      if (this.pdfRaf) { cancelAnimationFrame(this.pdfRaf); this.pdfRaf = null; }
-      if (this.pdfPages) {
-        for (const n of Array.from(this.pdfPages.keys())) evictPage(n);
-        this.pdfPages.clear();
-      }
-      this.pdfWindowRange = null;
-      this.pdfJobChain = Promise.resolve();
-      if (this.pdfDoc) {
-        try { this.pdfDoc.destroy(); } catch (err) {}
-        this.pdfDoc = null;
-      }
-    };
-    this.destroyPdf = destroyPdf;
-
-    const renderPDFLazy = async (fileBlob) => {
-      const lib = await loadPdfLib();
-      const arrayBuffer = await fileBlob.arrayBuffer();
-      const pdf = await lib.getDocument({ data: arrayBuffer }).promise;
-      this.pdfDoc = pdf;
-      this.pdfPages = new Map();
-      this.totalPages = pdf.numPages;
-
-      // 只取首页量一下宽高比，量完立刻释放，别占着页对象
-      const firstPage = await pdf.getPage(1);
-      const viewport = firstPage.getViewport({ scale: 1.0 });
-      const ratio = viewport.height / viewport.width;
-      if (firstPage.cleanup) { try { firstPage.cleanup(); } catch (err) {} }
-
-      container.innerHTML = '';
-      for (let i = 1; i <= pdf.numPages; i++) {
-        const pageBox = document.createElement('div');
-        pageBox.className = 'page-box';
-        pageBox.dataset.page = i;
-        pageBox.style.aspectRatio = `1 / ${ratio}`; // 先占位，滚到才渲染，滚动条长度稳定
-        container.appendChild(pageBox);
-      }
-
-      updatePdfWindow();
-      requestAnimationFrame(() => updatePdfWindow());
-    };
+    // PDF 渲染窗口（虚拟化 + 分辨率自适应）全在 reader-pdf.js，这里只取回入口
+    const { renderPDFLazy } = createReaderPdf({ reader: this });
 
     // ==================== 阅读进度：计算 / 恢复 / 提示 ====================
     const pageBoxes = () => Array.from(container.querySelectorAll('.page-box'));
@@ -1777,119 +1517,8 @@ class SheetReader extends HTMLElement {
       scheduleTextHighlight();
     }, { passive: true });
 
-    // ==================== 文本谱渲染 ====================
-    const appendInlineChords = (el, text) => {
-      // [C] 和弦原样保留括号，只上色，不重排歌词，保证空格与和弦位置不变
-      const parts = String(text).split(/(\[[^\]\n]{1,24}\])/g);
-      parts.forEach((part) => {
-        if (!part) return;
-        if (/^\[[^\]\n]{1,24}\]$/.test(part)) {
-          const span = document.createElement('span');
-          span.className = 'chord-token';
-          span.textContent = part;
-          el.appendChild(span);
-        } else {
-          el.appendChild(document.createTextNode(part));
-        }
-      });
-    };
-
-    const buildTextSheet = (parsed) => {
-      const sheet = document.createElement('div');
-      sheet.className = 'text-sheet';
-
-      const head = document.createElement('div');
-      head.className = 'text-head';
-      const title = document.createElement('h2');
-      title.className = 'text-title';
-      title.textContent = parsed.meta.title || '未命名文本谱';
-      head.appendChild(title);
-
-      const subBits = [];
-      if (parsed.meta.artist) subBits.push(parsed.meta.artist);
-      if (parsed.meta.capo) subBits.push(`Capo ${parsed.meta.capo}`);
-      if (parsed.meta.key) subBits.push(`Key ${parsed.meta.key}`);
-      if (subBits.length) {
-        const sub = document.createElement('p');
-        sub.className = 'text-sub';
-        sub.textContent = subBits.join(' · ');
-        head.appendChild(sub);
-      }
-      sheet.appendChild(head);
-
-      const blocks = parsed.blocks.slice();
-      if (blocks[0] && blocks[0].type === 'section' && blocks[0].text === parsed.meta.title) blocks.shift();
-
-      if (!blocks.length) {
-        const empty = document.createElement('div');
-        empty.className = 'text-block note';
-        empty.textContent = '这份文本谱没有可显示的正文。';
-        sheet.appendChild(empty);
-        return sheet;
-      }
-
-      blocks.forEach((block) => {
-        const el = document.createElement('div');
-        el.className = `text-block ${block.type}`;
-        if (block.type === 'empty') {
-          el.textContent = '';
-          el.setAttribute('aria-hidden', 'true');
-        } else if (block.type === 'divider') {
-          el.textContent = '';
-          el.setAttribute('aria-hidden', 'true');
-        } else if (block.type === 'line') {
-          appendInlineChords(el, block.text);
-        } else {
-          el.textContent = block.text;
-        }
-        sheet.appendChild(el);
-      });
-      return sheet;
-    };
-
-    const renderTextScore = async (fileBlob, fileName) => {
-      this.currentFormat = SCORE_FORMAT.TEXT;
-      this.totalPages = 1;
-      container.style.padding = '0';
-      container.style.width = '100%';
-      const parsed = parseTextScore(await readTextBlob(fileBlob), fileName);
-      const sheet = buildTextSheet(parsed);
-      container.appendChild(sheet);
-      container.style.setProperty('--text-scale', String(this.scale));
-      requestAnimationFrame(() => {
-        updateTextHighlight();
-        applyScale();
-      });
-      return parsed;
-    };
-
-    const updateTextHighlight = () => {
-      if (this.currentFormat !== SCORE_FORMAT.TEXT) return;
-      const blocks = Array.from(container.querySelectorAll('.text-sheet .text-block'));
-      if (!blocks.length) return;
-      const viewRect = viewer.getBoundingClientRect();
-      const probe = viewer.scrollTop + viewer.clientHeight * 0.46;
-      let target = blocks[0];
-      for (const block of blocks) {
-        if (!block.offsetHeight && block.classList.contains('empty')) continue;
-        const top = block.getBoundingClientRect().top - viewRect.top + viewer.scrollTop;
-        if (top <= probe) target = block;
-        else break;
-      }
-      if (!target) return;
-      const current = container.querySelector('.text-sheet .text-block.current');
-      if (current === target) return;
-      if (current) current.classList.remove('current');
-      target.classList.add('current');
-    };
-
-    const scheduleTextHighlight = () => {
-      if (this.currentFormat !== SCORE_FORMAT.TEXT || this.textHighlightRaf) return;
-      this.textHighlightRaf = requestAnimationFrame(() => {
-        this.textHighlightRaf = null;
-        updateTextHighlight();
-      });
-    };
+    // 文本谱渲染与高亮全在 reader-text.js，这里只取回两个入口
+    const { renderTextScore, scheduleTextHighlight } = createReaderText({ reader: this, applyScale });
 
     const appendGpLiteBuildHint = (params) => {
       if (BUILD_STAMP) {
@@ -2148,25 +1777,11 @@ class SheetReader extends HTMLElement {
       }
     };
 
-    let logInitial = null;
-    const readLogForm = () => ({
-      name: $('logName').value,
-      time: $('logTime').value,
-      bpm: $('logBpm').value,
-      saveProgress: $('logSaveProgress').checked ? '1' : '0'
+    // 练习记录弹窗全在 reader-log.js，这里只创建模块（绑定在模块内完成）
+    createReaderLog({
+      reader: this, showToast, saveReadingProgress, getReadingPosition, untrackLayer, trackLayer, formChanged, confirmDiscard,
+      bindBackdrop
     });
-    const closeLogModal = async (opts = {}) => {
-      if (!logModalMask.classList.contains('show')) return;
-      if (!opts.force && logInitial && formChanged(logInitial, readLogForm())) {
-        const ok = await confirmDiscard('放弃本次记录？', '已填写的练习内容不会保存。');
-        if (!ok) return;
-      }
-      untrackLayer('log-modal');
-      logInitial = null;
-      logModalMask.classList.remove('show');
-    };
-    $('logCancel').onclick = closeLogModal;
-    bindBackdrop(logModalMask, closeLogModal);
 
     // 手动档：一键存进度（与「打卡」互补——只想存位置时不用编练习时长）
     $('btnSavePos').onclick = async () => {
@@ -2178,63 +1793,6 @@ class SheetReader extends HTMLElement {
       finally { btn.disabled = false; }
     };
 
-    btnLog.onclick = () => {
-      $('logName').value = this.currentFileName; $('logBpm').value = this.mmBpm; $('logTime').value = '';
-      // 打开弹窗时快照当前阅读位置并展示出来
-      const pos = getReadingPosition();
-      $('logProgressText').textContent = this.currentFormat === SCORE_FORMAT.TEXT
-        ? (pos.ratio > 0 ? `文本谱 · 约 ${Math.round(pos.ratio * 100)}%` : '文本谱 · 开头')
-        : ((pos.total > 1) ? `第 ${pos.page} 页 / 共 ${pos.total} 页` : '第 1 页');
-      logInitial = readLogForm();
-      logModalMask.classList.add('show');
-      trackLayer('log-modal', closeLogModal);
-    };
-    $('logConfirm').onclick = async () => {
-      const name = $('logName').value.trim(), time = $('logTime').value.trim(), bpm = $('logBpm').value.trim();
-      const saveProgress = $('logSaveProgress').checked;
-      const hasTime = !!time && !isNaN(time) && Number(time) > 0;
-
-      if (!name) return showToast('请输入练习内容');
-      if (!hasTime && !saveProgress) return showToast('请输入练习时长，或勾选保存阅读进度');
-
-      const pos = getReadingPosition();
-      const confirmBtn = $('logConfirm');
-      confirmBtn.disabled = true;
-
-      try {
-        // 1) 先写进度（用户勾选时才写）—— 与手动按钮共用同一入口
-        if (saveProgress) {
-          if (!this.currentScoreId) return showToast('还没有打开的谱子，无法保存进度');
-          await saveReadingProgress(false);
-        }
-
-        // 2) 再写练习日志（填了合法时长才写），带上阅读位置，便于回溯
-        if (hasTime) {
-          await dbService.addLog({
-            name: name,
-            minutes: parseInt(time, 10),
-            bpm: bpm ? parseInt(bpm, 10) : null,
-            scoreId: this.currentScoreId,
-            page: pos.page,
-            pageRatio: pos.ratio,
-            totalPages: pos.total
-          });
-          window.dispatchEvent(new CustomEvent('log-updated'));
-        }
-
-        untrackLayer('log-modal');
-        logInitial = null;
-        logModalMask.classList.remove('show');
-        if (hasTime && saveProgress) showToast(`打卡完成，已记到第 ${pos.page} 页`);
-        else if (hasTime) showToast('打卡成功！');
-        else showToast(`已记录阅读进度：第 ${pos.page} 页`);
-      } catch (err) {
-        console.error('保存失败', err);
-        showToast('保存失败，请重试');
-      } finally {
-        confirmBtn.disabled = false;
-      }
-    };
 
     $('editConfirm').onclick = async () => {
       const state = this.editModalState;

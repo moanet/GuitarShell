@@ -132,6 +132,16 @@
 - **验证**：`npm run check` 通过（60 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 连跑两次 `0 failure / 0 runtime-error`；CDP 手测 PDF 示例（`PDF 示例-两页和弦图`）：书签面板打开 → `bmAdd` → 徽标 `1` → `.bm-del` → 徽标 `0` 且隐藏 → 面板关闭；拆分弹窗打开、提示「原谱共 2 页 · 将抽取第 1–1 页，共 1 页」、取消正常关闭；缩放 `100% → 125% → 100%`。
 - **未做**：`reader-gestures.js`（zen 沉浸 / 双指缩放 / 拖拽）未搬——该块与 `setReaderFullscreen`、键盘处理双向耦合，且搬完仍达不到 < 1500（测算见下）。
 
+### R7 Step 2b · PDF 懒渲染窗口 / 封面水化 / 文本谱 / 练习记录外提（2026-12-27）
+
+- **做了什么**：`initLogic()` 闭包里四段整体搬到四个新模块——`js/components/reader-pdf.js`（`createReaderPdf`，235 行：`loadPdfLib`、`PDF_MAX_DPR / KEEP_RADIUS / PRELOAD_RADIUS`、`pdfRecord / visiblePageRange / isRetained / evictPage / renderPdfPage / ensurePageRendered / updatePdfWindow / requestPdfWindowUpdate / refreshPdfResolution / handlePdfResize / destroyPdf / renderPDFLazy`，含 `viewer` scroll 与 `window` resize 监听）、`js/components/reader-covers.js`（`createReaderCovers`，67 行：`revokeCoverUrls / updateCardMeta / hydrateOneCover / hydrateCovers`，`revokeCoverUrls` 仍挂实例）、`js/components/reader-text.js`（`createReaderText`，131 行：`appendInlineChords / buildTextSheet / renderTextScore / updateTextHighlight / scheduleTextHighlight`）、`js/components/reader-log.js`（`createReaderLog`，97 行：`readLogForm / closeLogModal`、`logCancel` 与遮罩绑定、`btnLog` 打开弹窗、`logConfirm` 打卡提交）。`sheet-reader.js` **2990 → 2547 行**。
+- **手法**：模块入口收 `{ reader: R, ...闭包兄弟函数 }`；`this.` 全改 `R.`、缩进减 2；元素仍 `$()` 现场查询；绑定随代码搬。PDF / 文本谱 / 封面模块返回组件需要的入口（`renderPDFLazy`、`renderTextScore / scheduleTextHighlight`、`hydrateCovers`），其余挂实例或只在模块内使用。日志区被 `btnSavePos` 夹成两段，按两段搬迁、模块创建点放在段 1 位置。
+- **外部引用核对**：`pageBoxOf / currentDensity / PDF_* / isRetained / evictPage / pdfRecord / visiblePageRange / ensurePageRendered / requestPdfWindowUpdate` 只在 PDF 组内部使用；封面组 `hydrateCovers` 被 `renderList` 调用、`revokeCoverUrls` 被 `disconnectedCallback` 调用；文本谱两个入口分别被 `openScore` 与 scroll 监听调用；`closeLogModal` 只剩组件内一处遗留调用（见下）。
+- **搬移中修的两处遗留引用（当轮一并改掉，不留待办）**：① 日志段止锚点之后的 `bindBackdrop(logModalMask, closeLogModal)` 原样留在组件，导致 `closeLogModal is not defined` 启动即抛，改为模块内 `bindBackdrop(logModalMask, closeLogModal)` 并在 ctx 传入 `bindBackdrop`；② `renderList` 内 `revokeCoverUrls();` 改为 `if (this.revokeCoverUrls) this.revokeCoverUrls();`（与 `disconnectedCallback` 同写法）。修完后启动期 0 异常。
+- **联动**：`sw.js` 缓存清单 +4（实算 84 个文件，键 `h6a283492 → h1ad81aec`）；`check.mjs` 无需改（四个新模块不含 CSS 块）。
+- **验证**：`npm run check` 通过（64 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 同 profile 连跑两次 `0 failure / 0 runtime-error`；CDP 手测（表 5 卡 / 封面 2 张 / PDF 示例 2 页均 `loaded` 且各有 canvas、滚动后仍 2 / 文本谱 16 块、当前行高亮恒 1 块 / 练习记录弹窗打开 → 进度文案「文本谱 · 开头」→ 取消后干净关闭 → 返回书架）。
+- **未做**：`< 2000` 目标尚未达成（2547 行，差约 550 行）。下一批继续搬「导入流程（`handleFiles` + `handleInputChange`，约 181 行）」「迷你节拍器（约 195 行）」「zen + 手势（约 250 行）」，若仍不足再搬「阅读进度组（约 190 行）」。Step 3（`metronome.js`）未开工。
+
 ### R7 Step 2 · 目标行数测算（供拍板）
 
 - 方案原文三文件（gestures / split / bookmarks）合计只能搬约 **620 行**：bookmarks 85 + split 339 已搬（424），gestures（zen 组 108 + 缩放/拖拽组约 90）约 **200 行**，全部搬完 `sheet-reader.js` 约 **2790 行**。
