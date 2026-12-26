@@ -352,7 +352,7 @@ def main():
         check("选择器取消后关闭", pk.get("closed") is True, pk.get("closed"))
 
         shot = cdp.cmd("Page.captureScreenshot", {"format": "png"})
-        shot_path = Path(os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")) / f"gs_016_{WIDTH}_split.png"
+        shot_path = Path(tempfile.gettempdir()) / f"gs_016_{WIDTH}_split.png"
         shot_path.write_bytes(base64.b64decode(shot["result"]["data"]))
 
         cdp.ev(r"""
@@ -364,7 +364,7 @@ def main():
 })()
 """)
         picker_shot = cdp.cmd("Page.captureScreenshot", {"format": "png"})
-        picker_path = Path(os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")) / f"gs_016_{WIDTH}_picker.png"
+        picker_path = Path(tempfile.gettempdir()) / f"gs_016_{WIDTH}_picker.png"
         picker_path.write_bytes(base64.b64decode(picker_shot["result"]["data"]))
         cdp.ev("document.querySelector('guitar-sheet-reader').shadowRoot.querySelector('#splitPickerCancel').click()")
 

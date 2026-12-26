@@ -24,6 +24,7 @@
 
 | ID | 任务 | 优先级 | 目标（落点 / 改法） | 验收（可观察） | 状态 |
 | --- | --- | --- | --- | --- | --- |
+| `R2` | CI 截图路径跨平台（`gs_016` 遗留） | P2 | 落点：`tests/browser/gs_016.py` 第 355 / 367 行。改法：`os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")` → `tempfile.gettempdir()`，与 `gs_026/028/029/030` 写法一致 | Linux runner 上 `browser-full` 的 `gs_016` exit=0、不再出现 `FileNotFoundError`；本地 Windows 仍能生成 `gs_016_360_split.png` / `_picker.png` 两张截图 | 在办 |
 | `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1 及更早 / 0.2 / 0.3 拆成入库的三卷 `changelog/CHANGELOG-0.1.md`、`-0.2.md`、`-0.3.md`（`0.0.x` 与「历史专题」并入 0.1 卷），主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在分卷里能查到，拆分前后段数与条目数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 未开工 |
 | `R10` | 练习记录 / 计划 / 内容库导出 + 弹层 aria | P2 | 落点：`js/components/practice-log.js`（734 行）、通用弹层。改法：记录页加「导出」入口，一次导出 `logs` / `plans` / `planLib` 三类数据，UTF-8 BOM，Excel 直开不乱码；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 三类各自的行数 = 库内条数、表头字段对得上；Excel 双击打开无乱码、无空行错列；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 未开工 |
 | `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 未开工 |
@@ -40,10 +41,11 @@
 
 ## 本档口径（执行顺序与理由）
 
-1. **R9 先做**：纯文档、零代码风险；顺手把 2505 行的 CHANGELOG 收口，后面三批写条目也轻松。
-2. **R10 第二**：改动面小、验收现象清楚；同时修掉弹层 aria，避免 R7 拆组件时再碰同一批代码。
-3. **R7 第三**：纯重构、零行为变化，但搬移量最大（4062 + 2589 行），单独一批跑全量回归再确认。
-4. **R8 最后**：唯一要动 DB 版本和同步语义，风险最高，前三批收口后再单独做，出问题好回滚。
+1. **R2 修复先做**：`dev` 上 CI 已经红在 `gs_016`（截图路径写死 Windows 临时目录），挡着后面四批的「全绿」判据，先修掉。
+2. **R9 第二**：纯文档、零代码风险；顺手把 2505 行的 CHANGELOG 收口，后面三批写条目也轻松。
+3. **R10 第三**：改动面小、验收现象清楚；同时修掉弹层 aria，避免 R7 拆组件时再碰同一批代码。
+4. **R7 第四**：纯重构、零行为变化，但搬移量最大（4062 + 2589 行），单独一批跑全量回归再确认。
+5. **R8 最后**：唯一要动 DB 版本和同步语义，风险最高，前三批收口后再单独做，出问题好回滚。
 
 ## 技术落点（本档会动的文件）
 
