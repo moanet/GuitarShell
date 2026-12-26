@@ -150,7 +150,16 @@
 - **外部引用核对**：`handleFiles / handleInputChange` 使用点全在导入段内；zen 段内 `fadeReaderChrome / cancelZenHold / startZenHold / revealZenControls / setMmFaded / setZoomFaded` 使用点全在段内，无需返回；`renderMmTimeSig` 的外部调用是 `this.renderMmTimeSig`（`handleMetronomeSettings` 里 `typeof` 守卫），挂实例即满足；`stopMiniMetronome` 外部三处均为 `this.stopMiniMetronome` 调用。
 - **联动**：`sw.js` 缓存清单 +3（实算 87 个缓存文件，键 `h1ad81aec → hf7438217`）；`check.mjs` 无需改（三模块不含 CSS 块）。
 - **验证**：`npm run check` 通过（67 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 新 profile 首跑 1 条已知 CLEAN_FN 清理期 runtime-error、随后连跑 **0 failure / 0 runtime-error**（其间一次 4 条 B 组弹层 FAIL 属历史已知 profile 复用累积噪声，再跑即 0/0）；CDP 手测：迷你节拍器起停（`mm-btn playing` 类切换）、旋钮拖动 BPM `120 → 30`、`mmMinus / mmPlus` 步进 `30 → 31`、拍号菜单 `hidden` 开合 + `aria-expanded` 切换、选 3/4 后按钮文案与 `mmTsNum / mmTsDen` 均为 3/4、遮罩 pointerdown+up 关闭；禅定开启后 `zenLock.show`、`viewer` 轻点浮出 `revealed` 且 `zenPanel aria-hidden=false`、长按 1 秒解锁 `zenLocked=false`、`zoomIn` 到 1.25 与 `zoomOut` 回位、返回书架；导入 5 个 `onchange` 均为 function、PC 路径点导入走 `inputSingleFile.click()`（`isMobile` 分支，不弹动作面板）。
-- **未做**：Step 3（`metronome.js` 2589 行：样式串抽出 + 调度器 / 拍点计算迁到 `js/services/audio/`）未开工，下一批按「每步全绿才进下一步」继续。
+- **未做**：Step 3 原文方向里的「调度器 / 拍点计算迁到 `js/services/audio/`」仍未开工；Step 3a 只做了样式串 / 结构串 / 预节拍选择器三块外提（行数目标已达成），服务层拆分是否继续按「每步全绿才进下一步」推进，等你定。
+
+### R7 Step 3a · 节拍器样式串 / 结构串 / 预节拍选择器外提（2026-12-27，< 2000 达成）
+
+- **做了什么**：`metronome.js` 里三块整体外提——`js/components/styles/metronome-styles.js`（`export const metronomeCSS`，372 行，原样搬走、无 `` `${` `` 插值）、`js/components/metronome-markup.js`（`export const metronomeHTML`，195 行，10 处插值全是 `icon(...)`，模块内 `import { icon }`）、`js/components/metronome-prebeat.js`（`createMetronomePrebeat(ctx)`，122 行：`openPrebeatPicker / closePrebeatPicker / renderPrebeatOptions / positionPrebeatSheet / applyPrebeat`、两个 trigger 的 `click` 绑定、选择器遮罩 `bindBackdrop`、`registerLayer` 关闭栈）。三块合计 689 行，`metronome.js` **2589 → 1905 行**。
+- **手法**：先用锚点定位「样式串 / 结构串 / 预节拍段」三个区间按行号 splice 搬出（从文件尾往前删，避免行号漂移），再把段内 `this.` 改 `R.`、缩进减 4；预拍模块入口收「组件实例 + 选择器字段配置 + 四个 DOM 引用 + 兄弟闭包函数」ctx，元素仍 `$()` 现查、绑定随代码搬。
+- **联动**：`sw.js` 缓存清单 +3（`./js/components/metronome-markup.js`、`./js/components/metronome-prebeat.js`、`./js/components/styles/metronome-styles.js`，实算 70 个缓存文件）；`scripts/check.mjs` 第 102 行主按钮扫描路径 `['js/components/metronome.js', '.play-in-knob']` → `['js/components/styles/metronome-styles.js', '.play-in-knob']`，`BTN_MIGRATED_FILES` 加入 `metronome-styles.js` 并把注释补成「R7 把 sheet-reader / metronome 的样式串搬到 styles/ 后同步登记」。
+- **验证**：`npm run check` 通过（70 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；四个改动文件 `node --input-type=module --check` 全 exit=0；`npm run regress:ui` 同 profile 连跑两次 **0 failure / 0 runtime-error**；CDP 手测：`playBtn` 140×46、`playBtnLabel` 开始 ⇄ 停止且 `isRunning` 同步、`.main-inner` padding-top 12px、3 个信息格、`infoBpm` 120、结构串解析无残留 `inlineHTMLResolved`、设置面板宽 400 开→遮罩 pointerdown+pointerup+click 三段关闭、走单选切跟练模式后预拍按钮解禁、预拍「2 小节」出 3 个选项并回填 `prebeatBars=2`、预拍模式（勾循环后 row 显示）出 2 个选项且 `aria-expanded` 切换、选后关闭回正常。
+- **手测两处疑点澄清（均非回归）**：① 首次测「预拍选择器点不开」是手测前置不满足——`followAudioPrebeat / followAudioPrebeatMode / followAudioOffset / followAudioLoop` 四个控件在非跟练模式下 `disabled`（组件 `updateFollowAudioUI` 里 `el.disabled = !isFollow`），disabled 按钮不派发 click；切到跟练模式即正常。② 首次测「设置面板遮罩点不关」是手测少派发一段——`bindBackdrop` 要求 pointerdown → pointerup → click 三段且 `event.target === mask`，只派发前两段不触发关闭。
+- **未做**：原文方向里的「调度器 / 拍点计算迁到 `js/services/audio/`」未开工（行数目标已达成即可收口，是否继续服务层拆分等你拍板）；CHANGELOG 与本文档已随本批回填。
 
 ### R7 Step 2 · 目标行数测算（供拍板）
 
