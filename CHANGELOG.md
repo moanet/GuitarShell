@@ -38,6 +38,7 @@
 - 触控热区补到 44px（视觉尺寸不变）：调音器关闭钮、阅读器卡片编辑角标补 `::after` 负向外扩；节拍器预备拍选项与练习 HUD 按拍板 E 直接收 44。
 - 无档位对应的例外按观感登记 `base-override`：节拍器旋钮步进 28 / 开关 44×26、调音器若干 26–28 小钮、记录趋势胶囊 30 与范围分段 30、设置外观选项 38、阅读器顶栏钮 40 与更多菜单 42、图标类字号（24 / 18 / 20）。
 - 样式门禁规则 3 转硬失败（`STYLE_BTN_LITERAL_STRICT = true`）：七个板块组件存量 0 后，任何新增控件裸 `height / border-radius / font-size` 直接 fail；`UI_DESIGN_SPEC` §6 例外表与 §7 偏差表同步回填。
+- 阅读器样式串与显示层纯函数外提（R7 Step 1，纯重构、行为零变化）：`js/components/sheet-reader.js` 中 635 行的 `readerCSS` 模板串原样搬到 `js/components/styles/sheet-reader-styles.js`（`export const readerCSS`），书架卡片显示层的 `escapeHtml / formatBadge / scoreTitleOf` 搬到 `js/services/score/score-display.js`；`SheetReader` 仍按 `adoptBase(this.shadowRoot, readerCSS)` 一次性注入，选择器、数值、注释、函数签名一字未改。`sheet-reader.js` **4063 → 3404 行**；`sw.js` 缓存清单 +2（78 个文件，键 `h86f911b0 → h17d2da7c`）；`scripts/check.mjs` 的主按钮 4 条扫描路径改指 styles 文件、`BTN_MIGRATED_FILES` 登记 `sheet-reader-styles.js`；`gp-lite/engine/tests/sheet-s4-library-width.test.mjs` 改为「组件 + 样式」两文件拼接读取，后续再拆不会失效。验证：`npm run check` 通过（58 个 JS 文件、规则 1/3 各 0 处、规则 2 剩余基线 0 + 豁免 4 条）、`npm test` **321 全绿**、`npm run regress:ui` **0 failure / 0 runtime-error**（深浅 × 360×900 五 Tab + 三弹层 + 计划专项，320×720 深浅五 Tab）。
 
 ## [0.4.0] — 2026-12-24
 

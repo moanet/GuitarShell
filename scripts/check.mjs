@@ -106,10 +106,10 @@ const solidPrimaryButtons = [
   ['js/components/share-preview.js', '.btn.primary'],
   ['js/components/tuner.js', '.btn-toggle.start'],
   ['js/components/tuner.js', '.editor-actions .btn-save'],
-  ['js/components/sheet-reader.js', '.import-btn'],
-  ['js/components/sheet-reader.js', '.empty-action.primary'],
-  ['js/components/sheet-reader.js', '.mm-btn'],
-  ['js/components/sheet-reader.js', '.modal-btn.confirm'],
+  ['js/components/styles/sheet-reader-styles.js', '.import-btn'],
+  ['js/components/styles/sheet-reader-styles.js', '.empty-action.primary'],
+  ['js/components/styles/sheet-reader-styles.js', '.mm-btn'],
+  ['js/components/styles/sheet-reader-styles.js', '.modal-btn.confirm'],
 ];
 for (const [rel, selector] of solidPrimaryButtons) {
   const src = read(rel);
@@ -268,7 +268,7 @@ const BASE_TARGET_RE = /^(input|select|textarea|button|\[contenteditable\b)/;
    已迁移组件登记在 BTN_MIGRATED_FILES，必须 0 条（名单外只累计存量，等 V7 转硬失败）。 */
 const CONTROL_SUFFIX_RE = /-(btn|button|chip|opt|option|toggle|step|act|tab|tool|switch|seg|fld|in)$/;
 const CONTROL_EXPLICIT_CLASSES = new Set(['btn', 'chip', 'switch']);
-const BTN_MIGRATED_FILES = new Set(['plan.js', 'metronome.js', 'tuner.js', 'practice-log.js', 'sheet-reader.js', 'settings.js', 'share-preview.js', 'share-bg-crop.js', 'app-dialog.js']); // 已迁完的组件：必须 0 条存量（V7 转硬失败）
+const BTN_MIGRATED_FILES = new Set(['plan.js', 'metronome.js', 'tuner.js', 'practice-log.js', 'sheet-reader.js', 'sheet-reader-styles.js', 'settings.js', 'share-preview.js', 'share-bg-crop.js', 'app-dialog.js']); // 已迁完的组件：必须 0 条存量（V7 转硬失败）；R7 把 sheet-reader 的样式串搬到 styles/ 后同步登记
 const PSEUDO_RE = /::?(?:hover|active|focus|focus-within|focus-visible|disabled|enabled|checked|placeholder|before|after|first-child|last-child|only-child|root|host|is|where|not)\b(?:\([^)]*\))?/g;
 const BTN_SIZE_PROP_RE = /(?<![\w-])(height|border-radius|font-size)\s*:\s*([^;}]+)/g;
 const NON_LITERAL_VALUE_RE = /var\s*\(|^\s*(?:auto|inherit|initial|unset|revert|revert-layer|max-content|min-content|fit-content)\s*$|^\s*(?:50|100)%\s*$/;

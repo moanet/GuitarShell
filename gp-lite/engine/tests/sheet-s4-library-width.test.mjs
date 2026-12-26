@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = fileURLToPath(new URL('.', import.meta.url));
 const ROOT = `${HERE}../../..`;
-const css = readFileSync(`${ROOT}/js/components/sheet-reader.js`, 'utf8');
+// R7 把书架样式串搬到 js/components/styles/sheet-reader-styles.js；两文件拼接后断言，避免再拆时失效
+const css = readFileSync(`${ROOT}/js/components/sheet-reader.js`, 'utf8')
+  + readFileSync(`${ROOT}/js/components/styles/sheet-reader-styles.js`, 'utf8');
 
 let pass = 0;
 const fail = [];

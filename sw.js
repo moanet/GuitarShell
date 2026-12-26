@@ -3,7 +3,7 @@ const APP_VERSION = '0.4.0';
 
 // 缓存键 = 版本 + 内容哈希：同版本内任何进缓存清单的文件改动都会自动换键，不再手写 rNN。
 // CACHE_HASH 由 scripts/check.mjs 按 ASSETS_TO_CACHE 实算回填（scripts/cache-hash.mjs），勿手改。
-const CACHE_HASH = 'h86f911b0';
+const CACHE_HASH = 'h17d2da7c';
 const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-' + CACHE_HASH;
 
 const ASSETS_TO_CACHE = [
@@ -38,6 +38,7 @@ const ASSETS_TO_CACHE = [
   './js/services/share/share-bg.js',
   './js/services/share/quotes.js',
   './js/services/score/score-dedup.js',
+  './js/services/score/score-display.js',
   './js/services/storage/sync-state.js',
   './js/services/score/tag-utils.js',
   './js/services/score/pdf-split.js',
@@ -58,6 +59,7 @@ const ASSETS_TO_CACHE = [
   './js/components/app-dialog.js',
   './js/components/metronome.js',
   './js/components/sheet-reader.js',
+  './js/components/styles/sheet-reader-styles.js',
   './js/components/practice-log.js',
   './js/components/tuner.js',
   './js/components/settings.js',

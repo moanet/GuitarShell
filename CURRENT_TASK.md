@@ -115,6 +115,14 @@
 - **验证**：`gs_023` 360 宽 **176/176 连跑两次**（原 173/176）；`gs_028` 320×900 连跑两次 + 360×900 一次全部通过；`npm run check` 通过（色值/尺寸 0 处、SW 缓存一致、56 个 JS 文件）；`npm test` **321/321**。
 - **提交**：`c97ad22`（仅 `tests/browser/gs_023.py`、`tests/browser/gs_028.py`）。
 
+### R7 Step 1 · 阅读器样式串与显示层纯函数外提（2026-12-27）
+
+- **做了什么**：`js/components/sheet-reader.js` 第 75–709 行的 635 行 `readerCSS` 模板串原样搬成 `js/components/styles/sheet-reader-styles.js`（`export const readerCSS`）；`escapeHtml`（原 25–27）/ `formatBadge`（55–62）/ `scoreTitleOf`（66–73）搬成 `js/services/score/score-display.js`（只加 `export`）；组件改两行 import，仍 `adoptBase(this.shadowRoot, readerCSS)` 一次性注入。`sheet-reader.js` **4063 → 3404 行**。
+- **搬前实测**：`readerCSS` 区间 `${` 插值 0 次、反引号仅起止 2 个、无转义反引号，可原样外移；`formatBadge / scoreTitleOf` 仅本组件使用（`escapeHtml` 在 `practice-log.js` 另有独立同名定义，本批不动）。
+- **联动改动（同批必须做，否则门禁/单测红）**：`scripts/check.mjs` 主按钮 4 条扫描路径（`.import-btn / .empty-action.primary / .mm-btn / .modal-btn.confirm`）改指 `js/components/styles/sheet-reader-styles.js`；`BTN_MIGRATED_FILES` 登记 `sheet-reader-styles.js`（保持规则 3「已迁移组件必须 0 条」不降级）；`sw.js` 的 `ASSETS_TO_CACHE` 加两个新文件（实算 78 个缓存文件，键 `h86f911b0 → h17d2da7c`）；`gp-lite/engine/tests/sheet-s4-library-width.test.mjs` 改为「`sheet-reader.js` + `sheet-reader-styles.js`」两文件拼接读取（原来只读组件文件，搬走后 3 条断言失配）。
+- **验证**：`npm run check` 通过——58 个 JS 文件（56 → 58）、规则 1 色值 0 处、规则 2 剩余基线 0 + 豁免 4 条（含新文件 `input.modal-inp` 1 条随 CSS 一起搬）、规则 3 控件尺寸写死 0 处；`npm test` **321/321**；`npm run regress:ui` 同 profile 连跑两次 `0 failure / 0 runtime-error`（干净 profile 首次那 1 条 `Uncaught (in promise) @:9:58` 无 url、首帧落在脚本注入的清理表达式，属 CLEAN_FN 新环境一次性噪声，与页面代码无关，重启后不复现）。
+- **未做**：Step 2（`reader-gestures / reader-split / reader-bookmarks` 拆分到 < 1500 行）与 Step 3（`metronome.js` 样式 + 调度）未开工，按「每步全绿才进下一步」停在本步。
+
 ## 风险与回退
 
 - **R9**：纯搬移，单个提交，出问题整体 `git revert` 即可；拆分文件与主文件同批复核条目数，防止搬漏。
