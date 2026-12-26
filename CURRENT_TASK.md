@@ -142,6 +142,16 @@
 - **验证**：`npm run check` 通过（64 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 同 profile 连跑两次 `0 failure / 0 runtime-error`；CDP 手测（表 5 卡 / 封面 2 张 / PDF 示例 2 页均 `loaded` 且各有 canvas、滚动后仍 2 / 文本谱 16 块、当前行高亮恒 1 块 / 练习记录弹窗打开 → 进度文案「文本谱 · 开头」→ 取消后干净关闭 → 返回书架）。
 - **未做**：`< 2000` 目标尚未达成（2547 行，差约 550 行）。下一批继续搬「导入流程（`handleFiles` + `handleInputChange`，约 181 行）」「迷你节拍器（约 195 行）」「zen + 手势（约 250 行）」，若仍不足再搬「阅读进度组（约 190 行）」。Step 3（`metronome.js`）未开工。
 
+### R7 Step 2c · 导入 / 禅定与手势 / 迷你节拍器外提（2026-12-27，< 2000 达成）
+
+- **做了什么**：`initLogic()` 里三段整体搬到三个新模块——`js/components/reader-import.js`（`createReaderImport`，208 行：`handleFiles`、`handleInputChange` 与 5 个 file input 绑定、`btnImportMain` 与动作面板各按钮、相机 / 相册 / 手机文件导入）、`js/components/reader-zen.js`（`createReaderZen`，331 行：`setMmFaded / setZoomFaded / fadeReaderChrome`、`revealZenControls / hideZenControls / cancelZenHold / startZenHold`、`setZenLock`、`updateSinglePageFullscreen / setReaderFullscreen`、`handleReaderKeydown / handleReaderKeyup`、`pinchDistance` 与 pointer / wheel / touch 绑定）、`js/components/reader-mini-metronome.js`（`createReaderMiniMetronome`，223 行：`initMmKnob / drawMmKnob / onMmKnobUp`、`openMmTsMenu / closeMmTsMenu / applyMiniTimeSig / renderMmTimeSig`、`startMiniMetronome / stopMiniMetronome`、`nudgeMmBpm`、`readMetronomeSettings`）。`sheet-reader.js` **2547 → 1910 行**，**< 2000 目标达成**。
+- **手法**：先用锚点切段、再用脚本从段内「自由标识符 ∩ initLogic 声明 ∩ 头部 import」自动生成 ctx 与 import 清单，避免人工漏传；`this.` 全改 `R.`、缩进减 2；元素仍 `$()` 现查；`this.setZenLock / this.renderMmTimeSig / this.stopMiniMetronome / this.closeMmTsMenu` 等挂实例的写法转换后自然成为 `R.*`，组件其它处调用不受影响。
+- **搬移中修的三处（当轮修完不留待办）**：① 迷你节拍器三行 DOM 常量（`mmPlay / mmBpmDisplay / mmKnobCanvas / mmKnobWrap`、`mmMinus / mmPlus`、`mmTimeSig / mmTimeSigMenu / mmTsScrim` 及 `R.mmKnob.ctx` 初始化）原在 zen 段尾部、应属迷你节拍器，已移入 mini 模块并在组件 ctx 去掉重复名；② 自动生成的 ctx 里 `$` 与模块内 `const $` 重复声明，已从 ctx 剔除；③ mini 模块 ctx 解构名与模块内 `const mmPlay / mmMinus / mmTimeSig` 重名，已从解构删除。
+- **外部引用核对**：`handleFiles / handleInputChange` 使用点全在导入段内；zen 段内 `fadeReaderChrome / cancelZenHold / startZenHold / revealZenControls / setMmFaded / setZoomFaded` 使用点全在段内，无需返回；`renderMmTimeSig` 的外部调用是 `this.renderMmTimeSig`（`handleMetronomeSettings` 里 `typeof` 守卫），挂实例即满足；`stopMiniMetronome` 外部三处均为 `this.stopMiniMetronome` 调用。
+- **联动**：`sw.js` 缓存清单 +3（实算 87 个缓存文件，键 `h1ad81aec → hf7438217`）；`check.mjs` 无需改（三模块不含 CSS 块）。
+- **验证**：`npm run check` 通过（67 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 新 profile 首跑 1 条已知 CLEAN_FN 清理期 runtime-error、随后连跑 **0 failure / 0 runtime-error**（其间一次 4 条 B 组弹层 FAIL 属历史已知 profile 复用累积噪声，再跑即 0/0）；CDP 手测：迷你节拍器起停（`mm-btn playing` 类切换）、旋钮拖动 BPM `120 → 30`、`mmMinus / mmPlus` 步进 `30 → 31`、拍号菜单 `hidden` 开合 + `aria-expanded` 切换、选 3/4 后按钮文案与 `mmTsNum / mmTsDen` 均为 3/4、遮罩 pointerdown+up 关闭；禅定开启后 `zenLock.show`、`viewer` 轻点浮出 `revealed` 且 `zenPanel aria-hidden=false`、长按 1 秒解锁 `zenLocked=false`、`zoomIn` 到 1.25 与 `zoomOut` 回位、返回书架；导入 5 个 `onchange` 均为 function、PC 路径点导入走 `inputSingleFile.click()`（`isMobile` 分支，不弹动作面板）。
+- **未做**：Step 3（`metronome.js` 2589 行：样式串抽出 + 调度器 / 拍点计算迁到 `js/services/audio/`）未开工，下一批按「每步全绿才进下一步」继续。
+
 ### R7 Step 2 · 目标行数测算（供拍板）
 
 - 方案原文三文件（gestures / split / bookmarks）合计只能搬约 **620 行**：bookmarks 85 + split 339 已搬（424），gestures（zen 组 108 + 缩放/拖拽组约 90）约 **200 行**，全部搬完 `sheet-reader.js` 约 **2790 行**。
