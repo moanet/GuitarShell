@@ -1,0 +1,59 @@
+name: 问题反馈
+description: 记录一个可复现的问题（本仓库单人维护，提 issues 前请先搜是否已有同类）
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        尽量把「在哪、做什么、看到什么」写清楚；能一句复述就不用写长文。
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: 设置 → 关于 里显示的版本号
+      placeholder: "0.4.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: 平台
+      options:
+        - Android App
+        - 浏览器 / Web
+        - Windows 桌面
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      description: 从打开 App 开始，几步能走到问题
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 看到的现象；有报错就把原文粘上
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+      description: 你认为正确的行为
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: 截图 / 诊断日志（可选）
+      description: 截图直接拖进来；诊断日志在 设置 → 关于 → 诊断日志 里可查看与清空
+    validations:
+      required: false
