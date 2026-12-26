@@ -1,7 +1,7 @@
 # CURRENT_TASK（阶段：整改剩余 R7–R10）
 
-- **状态**：**第 1 批 R2（CI 截图路径）已完成（`ecfe418`）、第 2 批 R9（CHANGELOG 分卷 + 协作入口）已完成（`be9c32f`）、第 3 批 R10（三类导出 + 弹层键盘可达性）已完成（`4080a82`）；第 4 批 R7 未开工**（2026-12-26）。按 R2 → R9 → R10 → R7 → R8 逐批执行，每批完成即推 dev，做完一批停下汇报。
-- **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `4080a82`（R10 收口）；`npm test` 321、`npm run check` 0 违规。
+- **状态**：**第 1 批 R2（CI 截图路径）已完成（`ecfe418`）、第 2 批 R9（CHANGELOG 分卷 + 协作入口）已完成（`be9c32f`）、第 3 批 R10（三类导出 + 弹层键盘可达性）已完成（`4080a82`）；第 4 批 R7（拆分超大组件）已完成（`98b986f`，2026-12-27）**；**第 5 批 R8 未开工（你说下次再做）**。按 R2 → R9 → R10 → R7 → R8 逐批执行，每批完成即推 dev，做完一批停下汇报。
+- **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `98b986f`（R7 收口）；`npm test` 321、`npm run check` 0 违规（70 个 JS 文件）。
 - **目标版本**：不设；四批只在 dev 累积，`package.json` 保持 `0.4.0`。发版直到你说「发布」并本人真机验收（TASK §6.1）再由你定。
 - **上一档**：R2「CI 浏览器回归扩面」已完成推 dev（`c25a29f`），归档在 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-ci-browser-full-R2.md`。
 - **依据**：TASK §4.2 的 `R7` / `R8` / `R9` / `R10` 行（四批均 P2 档）；方案原件 `docs/plan/component-split-plan.md`（R7）、`docs/plan/merge-sync-plan.md`（R8）（本地不入库）；R9 / R10 没有独立原件，本文件即方案。
@@ -27,7 +27,7 @@
 | `R2` | CI 截图路径跨平台（`gs_016` 遗留） | P2 | 落点：`tests/browser/gs_016.py` 第 355 / 367 行。改法：`os.environ.get("TEMP", r"C:\Users\Mao\AppData\Local\Temp")` → `tempfile.gettempdir()`，与 `gs_026/028/029/030` 写法一致 | Linux runner 上 `browser-full` 的 `gs_016` exit=0、不再出现 `FileNotFoundError`；本地 Windows 仍能生成 `gs_016_360_split.png` / `_picker.png` 两张截图 | 已完成（`ecfe418`） |
 | `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1 及更早 / 0.2 / 0.3 拆成入库的三卷 `changelog/CHANGELOG-0.1.md`、`-0.2.md`、`-0.3.md`（`0.0.x` 与「历史专题」并入 0.1 卷），主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在分卷里能查到，拆分前后段数与条目数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 已完成（`be9c32f`） |
 | `R10` | 练习记录 / 计划 / 内容库导出 + 弹层 aria | P2 | 落点：`js/components/practice-log.js`（734 行）、通用弹层。改法：记录页加「导出」入口，一次导出 `logs` / `plans` / `planLib` 三类数据，UTF-8 BOM，Excel 直开不乱码；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 三类各自的行数 = 库内条数、表头字段对得上；Excel 双击打开无乱码、无空行错列；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 已完成（`4080a82`） |
-| `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 未开工 |
+| `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 已完成（`98b986f`，放宽 < 2000，归档 `…-comp-split-R7.md`） |
 | `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 未开工 |
 
 ## 拍板记录（2026-12-26）
@@ -56,8 +56,8 @@
 | `changelog/CHANGELOG-0.1.md`（0.1 及更早）、`-0.2.md`、`-0.3.md` | 不存在 | R9 新建（入库，不放 `docs/`） |
 | `js/components/practice-log.js` | 734 行 | R10 导出入口 |
 | 通用弹层（`js/components/` 内 dialog 实现） | 缺 aria 属性 | R10 |
-| `js/components/sheet-reader.js` | 4062 行 | R7 主目标 |
-| `js/components/metronome.js` | 2589 行 | R7 第 ③ 步 |
+| `js/components/sheet-reader.js` | 4062 → 1910 行（已完成） | R7 主目标 |
+| `js/components/metronome.js` | 2589 → 1905 行（已完成） | R7 第 ③ 步 |
 | `js/services/storage/db.js` | `DB_VERSION = 6` | R8 v7 迁移 |
 | `js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js` | 整包覆盖 | R8 合并模式 |
 
@@ -114,57 +114,11 @@
 - **两个脚本共同修**：`start_server()` 加稳定性探测（连续 4 次可达才复用外部静态服务，自起服务连续 2 次可达才算就绪）。此前会复用相邻脚本刚 `terminate`、随后消失的服务器，页面资源 `ERR_CONNECTION_REFUSED` → 组件 import 失败被误判成「组件未就绪」。
 - **验证**：`gs_023` 360 宽 **176/176 连跑两次**（原 173/176）；`gs_028` 320×900 连跑两次 + 360×900 一次全部通过；`npm run check` 通过（色值/尺寸 0 处、SW 缓存一致、56 个 JS 文件）；`npm test` **321/321**。
 - **提交**：`c97ad22`（仅 `tests/browser/gs_023.py`、`tests/browser/gs_028.py`）。
+### R7 · 拆分超大组件（已归档）
 
-### R7 Step 1 · 阅读器样式串与显示层纯函数外提（2026-12-27）
+- 执行记录（Step 1 / 2 / 2a / 2b / 2c / 3a）与批次结论已随批次移入 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-comp-split-R7.md`。
+- 结果：`sheet-reader.js` 4063 → 1910、`metronome.js` 2589 → 1905（均 < 2000，放宽原因见归档）；提交链 `27f1224 → c3091be → ef90276 → a086c00 → 98b986f`。
 
-- **做了什么**：`js/components/sheet-reader.js` 第 75–709 行的 635 行 `readerCSS` 模板串原样搬成 `js/components/styles/sheet-reader-styles.js`（`export const readerCSS`）；`escapeHtml`（原 25–27）/ `formatBadge`（55–62）/ `scoreTitleOf`（66–73）搬成 `js/services/score/score-display.js`（只加 `export`）；组件改两行 import，仍 `adoptBase(this.shadowRoot, readerCSS)` 一次性注入。`sheet-reader.js` **4063 → 3404 行**。
-- **搬前实测**：`readerCSS` 区间 `${` 插值 0 次、反引号仅起止 2 个、无转义反引号，可原样外移；`formatBadge / scoreTitleOf` 仅本组件使用（`escapeHtml` 在 `practice-log.js` 另有独立同名定义，本批不动）。
-- **联动改动（同批必须做，否则门禁/单测红）**：`scripts/check.mjs` 主按钮 4 条扫描路径（`.import-btn / .empty-action.primary / .mm-btn / .modal-btn.confirm`）改指 `js/components/styles/sheet-reader-styles.js`；`BTN_MIGRATED_FILES` 登记 `sheet-reader-styles.js`（保持规则 3「已迁移组件必须 0 条」不降级）；`sw.js` 的 `ASSETS_TO_CACHE` 加两个新文件（实算 78 个缓存文件，键 `h86f911b0 → h17d2da7c`）；`gp-lite/engine/tests/sheet-s4-library-width.test.mjs` 改为「`sheet-reader.js` + `sheet-reader-styles.js`」两文件拼接读取（原来只读组件文件，搬走后 3 条断言失配）。
-- **验证**：`npm run check` 通过——58 个 JS 文件（56 → 58）、规则 1 色值 0 处、规则 2 剩余基线 0 + 豁免 4 条（含新文件 `input.modal-inp` 1 条随 CSS 一起搬）、规则 3 控件尺寸写死 0 处；`npm test` **321/321**；`npm run regress:ui` 同 profile 连跑两次 `0 failure / 0 runtime-error`（干净 profile 首次那 1 条 `Uncaught (in promise) @:9:58` 无 url、首帧落在脚本注入的清理表达式，属 CLEAN_FN 新环境一次性噪声，与页面代码无关，重启后不复现）。
-- **未做**：Step 2（`reader-gestures / reader-split / reader-bookmarks` 拆分到 < 1500 行）与 Step 3（`metronome.js` 样式 + 调度）未开工，按「每步全绿才进下一步」停在本步。
-
-### R7 Step 2a · 页级书签与拆分建卡外提（2026-12-27）
-
-- **做了什么**：`initLogic()` 里两段整体搬到独立模块——`js/components/reader-bookmarks.js`（`createReaderBookmarks`：徽标 / 持久化 / 列表渲染 / 收藏 / 关闭，含 `btnBookmarks` 打开与 `bindBackdrop` 绑定）与 `js/components/reader-split.js`（`createReaderSplit`：页码输入纠正 / 页码选择器 / 缩略图预览 / 建卡事务与书架刷新）。`sheet-reader.js` **3403 → 2990 行**。
-- **手法**：模块入口收 `{ reader: R, showToast, untrackLayer, trackLayer, getReadingPosition, formChanged, confirmDiscard }`；模块内 `this.` 全部改 `R.`，元素仍用 `$()` 现场查询，事件绑定随代码一起搬，模块创建点留在原位置，注册顺序与原来一致。
-- **外部引用核对**：`btnBookmarks` / `btnSplit` / `splitModalMask` / `bookmarkMask` 在组件别处一律是 `$('id')` 现查或纯字符串，不依赖被搬走的 `const`；只有 `updateBookmarkBadge` 由模块返回给组件（打开乐谱时清空徽标）。
-- **联动**：`sw.js` 缓存清单 +2（实算 80 个文件，键 `h17d2da7c → h6a283492`）；`check.mjs` 无需改（新模块不含 CSS 块、按钮选择器仍归 sheet-reader-styles.js）。
-- **验证**：`npm run check` 通过（60 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 连跑两次 `0 failure / 0 runtime-error`；CDP 手测 PDF 示例（`PDF 示例-两页和弦图`）：书签面板打开 → `bmAdd` → 徽标 `1` → `.bm-del` → 徽标 `0` 且隐藏 → 面板关闭；拆分弹窗打开、提示「原谱共 2 页 · 将抽取第 1–1 页，共 1 页」、取消正常关闭；缩放 `100% → 125% → 100%`。
-- **未做**：`reader-gestures.js`（zen 沉浸 / 双指缩放 / 拖拽）未搬——该块与 `setReaderFullscreen`、键盘处理双向耦合，且搬完仍达不到 < 1500（测算见下）。
-
-### R7 Step 2b · PDF 懒渲染窗口 / 封面水化 / 文本谱 / 练习记录外提（2026-12-27）
-
-- **做了什么**：`initLogic()` 闭包里四段整体搬到四个新模块——`js/components/reader-pdf.js`（`createReaderPdf`，235 行：`loadPdfLib`、`PDF_MAX_DPR / KEEP_RADIUS / PRELOAD_RADIUS`、`pdfRecord / visiblePageRange / isRetained / evictPage / renderPdfPage / ensurePageRendered / updatePdfWindow / requestPdfWindowUpdate / refreshPdfResolution / handlePdfResize / destroyPdf / renderPDFLazy`，含 `viewer` scroll 与 `window` resize 监听）、`js/components/reader-covers.js`（`createReaderCovers`，67 行：`revokeCoverUrls / updateCardMeta / hydrateOneCover / hydrateCovers`，`revokeCoverUrls` 仍挂实例）、`js/components/reader-text.js`（`createReaderText`，131 行：`appendInlineChords / buildTextSheet / renderTextScore / updateTextHighlight / scheduleTextHighlight`）、`js/components/reader-log.js`（`createReaderLog`，97 行：`readLogForm / closeLogModal`、`logCancel` 与遮罩绑定、`btnLog` 打开弹窗、`logConfirm` 打卡提交）。`sheet-reader.js` **2990 → 2547 行**。
-- **手法**：模块入口收 `{ reader: R, ...闭包兄弟函数 }`；`this.` 全改 `R.`、缩进减 2；元素仍 `$()` 现场查询；绑定随代码搬。PDF / 文本谱 / 封面模块返回组件需要的入口（`renderPDFLazy`、`renderTextScore / scheduleTextHighlight`、`hydrateCovers`），其余挂实例或只在模块内使用。日志区被 `btnSavePos` 夹成两段，按两段搬迁、模块创建点放在段 1 位置。
-- **外部引用核对**：`pageBoxOf / currentDensity / PDF_* / isRetained / evictPage / pdfRecord / visiblePageRange / ensurePageRendered / requestPdfWindowUpdate` 只在 PDF 组内部使用；封面组 `hydrateCovers` 被 `renderList` 调用、`revokeCoverUrls` 被 `disconnectedCallback` 调用；文本谱两个入口分别被 `openScore` 与 scroll 监听调用；`closeLogModal` 只剩组件内一处遗留调用（见下）。
-- **搬移中修的两处遗留引用（当轮一并改掉，不留待办）**：① 日志段止锚点之后的 `bindBackdrop(logModalMask, closeLogModal)` 原样留在组件，导致 `closeLogModal is not defined` 启动即抛，改为模块内 `bindBackdrop(logModalMask, closeLogModal)` 并在 ctx 传入 `bindBackdrop`；② `renderList` 内 `revokeCoverUrls();` 改为 `if (this.revokeCoverUrls) this.revokeCoverUrls();`（与 `disconnectedCallback` 同写法）。修完后启动期 0 异常。
-- **联动**：`sw.js` 缓存清单 +4（实算 84 个文件，键 `h6a283492 → h1ad81aec`）；`check.mjs` 无需改（四个新模块不含 CSS 块）。
-- **验证**：`npm run check` 通过（64 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 同 profile 连跑两次 `0 failure / 0 runtime-error`；CDP 手测（表 5 卡 / 封面 2 张 / PDF 示例 2 页均 `loaded` 且各有 canvas、滚动后仍 2 / 文本谱 16 块、当前行高亮恒 1 块 / 练习记录弹窗打开 → 进度文案「文本谱 · 开头」→ 取消后干净关闭 → 返回书架）。
-- **未做**：`< 2000` 目标尚未达成（2547 行，差约 550 行）。下一批继续搬「导入流程（`handleFiles` + `handleInputChange`，约 181 行）」「迷你节拍器（约 195 行）」「zen + 手势（约 250 行）」，若仍不足再搬「阅读进度组（约 190 行）」。Step 3（`metronome.js`）未开工。
-
-### R7 Step 2c · 导入 / 禅定与手势 / 迷你节拍器外提（2026-12-27，< 2000 达成）
-
-- **做了什么**：`initLogic()` 里三段整体搬到三个新模块——`js/components/reader-import.js`（`createReaderImport`，208 行：`handleFiles`、`handleInputChange` 与 5 个 file input 绑定、`btnImportMain` 与动作面板各按钮、相机 / 相册 / 手机文件导入）、`js/components/reader-zen.js`（`createReaderZen`，331 行：`setMmFaded / setZoomFaded / fadeReaderChrome`、`revealZenControls / hideZenControls / cancelZenHold / startZenHold`、`setZenLock`、`updateSinglePageFullscreen / setReaderFullscreen`、`handleReaderKeydown / handleReaderKeyup`、`pinchDistance` 与 pointer / wheel / touch 绑定）、`js/components/reader-mini-metronome.js`（`createReaderMiniMetronome`，223 行：`initMmKnob / drawMmKnob / onMmKnobUp`、`openMmTsMenu / closeMmTsMenu / applyMiniTimeSig / renderMmTimeSig`、`startMiniMetronome / stopMiniMetronome`、`nudgeMmBpm`、`readMetronomeSettings`）。`sheet-reader.js` **2547 → 1910 行**，**< 2000 目标达成**。
-- **手法**：先用锚点切段、再用脚本从段内「自由标识符 ∩ initLogic 声明 ∩ 头部 import」自动生成 ctx 与 import 清单，避免人工漏传；`this.` 全改 `R.`、缩进减 2；元素仍 `$()` 现查；`this.setZenLock / this.renderMmTimeSig / this.stopMiniMetronome / this.closeMmTsMenu` 等挂实例的写法转换后自然成为 `R.*`，组件其它处调用不受影响。
-- **搬移中修的三处（当轮修完不留待办）**：① 迷你节拍器三行 DOM 常量（`mmPlay / mmBpmDisplay / mmKnobCanvas / mmKnobWrap`、`mmMinus / mmPlus`、`mmTimeSig / mmTimeSigMenu / mmTsScrim` 及 `R.mmKnob.ctx` 初始化）原在 zen 段尾部、应属迷你节拍器，已移入 mini 模块并在组件 ctx 去掉重复名；② 自动生成的 ctx 里 `$` 与模块内 `const $` 重复声明，已从 ctx 剔除；③ mini 模块 ctx 解构名与模块内 `const mmPlay / mmMinus / mmTimeSig` 重名，已从解构删除。
-- **外部引用核对**：`handleFiles / handleInputChange` 使用点全在导入段内；zen 段内 `fadeReaderChrome / cancelZenHold / startZenHold / revealZenControls / setMmFaded / setZoomFaded` 使用点全在段内，无需返回；`renderMmTimeSig` 的外部调用是 `this.renderMmTimeSig`（`handleMetronomeSettings` 里 `typeof` 守卫），挂实例即满足；`stopMiniMetronome` 外部三处均为 `this.stopMiniMetronome` 调用。
-- **联动**：`sw.js` 缓存清单 +3（实算 87 个缓存文件，键 `h1ad81aec → hf7438217`）；`check.mjs` 无需改（三模块不含 CSS 块）。
-- **验证**：`npm run check` 通过（67 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；`npm run regress:ui` 新 profile 首跑 1 条已知 CLEAN_FN 清理期 runtime-error、随后连跑 **0 failure / 0 runtime-error**（其间一次 4 条 B 组弹层 FAIL 属历史已知 profile 复用累积噪声，再跑即 0/0）；CDP 手测：迷你节拍器起停（`mm-btn playing` 类切换）、旋钮拖动 BPM `120 → 30`、`mmMinus / mmPlus` 步进 `30 → 31`、拍号菜单 `hidden` 开合 + `aria-expanded` 切换、选 3/4 后按钮文案与 `mmTsNum / mmTsDen` 均为 3/4、遮罩 pointerdown+up 关闭；禅定开启后 `zenLock.show`、`viewer` 轻点浮出 `revealed` 且 `zenPanel aria-hidden=false`、长按 1 秒解锁 `zenLocked=false`、`zoomIn` 到 1.25 与 `zoomOut` 回位、返回书架；导入 5 个 `onchange` 均为 function、PC 路径点导入走 `inputSingleFile.click()`（`isMobile` 分支，不弹动作面板）。
-- **未做**：Step 3 原文方向里的「调度器 / 拍点计算迁到 `js/services/audio/`」仍未开工；Step 3a 只做了样式串 / 结构串 / 预节拍选择器三块外提（行数目标已达成），服务层拆分是否继续按「每步全绿才进下一步」推进，等你定。
-
-### R7 Step 3a · 节拍器样式串 / 结构串 / 预节拍选择器外提（2026-12-27，< 2000 达成）
-
-- **做了什么**：`metronome.js` 里三块整体外提——`js/components/styles/metronome-styles.js`（`export const metronomeCSS`，372 行，原样搬走、无 `` `${` `` 插值）、`js/components/metronome-markup.js`（`export const metronomeHTML`，195 行，10 处插值全是 `icon(...)`，模块内 `import { icon }`）、`js/components/metronome-prebeat.js`（`createMetronomePrebeat(ctx)`，122 行：`openPrebeatPicker / closePrebeatPicker / renderPrebeatOptions / positionPrebeatSheet / applyPrebeat`、两个 trigger 的 `click` 绑定、选择器遮罩 `bindBackdrop`、`registerLayer` 关闭栈）。三块合计 689 行，`metronome.js` **2589 → 1905 行**。
-- **手法**：先用锚点定位「样式串 / 结构串 / 预节拍段」三个区间按行号 splice 搬出（从文件尾往前删，避免行号漂移），再把段内 `this.` 改 `R.`、缩进减 4；预拍模块入口收「组件实例 + 选择器字段配置 + 四个 DOM 引用 + 兄弟闭包函数」ctx，元素仍 `$()` 现查、绑定随代码搬。
-- **联动**：`sw.js` 缓存清单 +3（`./js/components/metronome-markup.js`、`./js/components/metronome-prebeat.js`、`./js/components/styles/metronome-styles.js`，实算 70 个缓存文件）；`scripts/check.mjs` 第 102 行主按钮扫描路径 `['js/components/metronome.js', '.play-in-knob']` → `['js/components/styles/metronome-styles.js', '.play-in-knob']`，`BTN_MIGRATED_FILES` 加入 `metronome-styles.js` 并把注释补成「R7 把 sheet-reader / metronome 的样式串搬到 styles/ 后同步登记」。
-- **验证**：`npm run check` 通过（70 个 JS 文件、规则 1/2/3 全 0 + 豁免 4 条）；`npm test` **321/321**；四个改动文件 `node --input-type=module --check` 全 exit=0；`npm run regress:ui` 同 profile 连跑两次 **0 failure / 0 runtime-error**；CDP 手测：`playBtn` 140×46、`playBtnLabel` 开始 ⇄ 停止且 `isRunning` 同步、`.main-inner` padding-top 12px、3 个信息格、`infoBpm` 120、结构串解析无残留 `inlineHTMLResolved`、设置面板宽 400 开→遮罩 pointerdown+pointerup+click 三段关闭、走单选切跟练模式后预拍按钮解禁、预拍「2 小节」出 3 个选项并回填 `prebeatBars=2`、预拍模式（勾循环后 row 显示）出 2 个选项且 `aria-expanded` 切换、选后关闭回正常。
-- **手测两处疑点澄清（均非回归）**：① 首次测「预拍选择器点不开」是手测前置不满足——`followAudioPrebeat / followAudioPrebeatMode / followAudioOffset / followAudioLoop` 四个控件在非跟练模式下 `disabled`（组件 `updateFollowAudioUI` 里 `el.disabled = !isFollow`），disabled 按钮不派发 click；切到跟练模式即正常。② 首次测「设置面板遮罩点不关」是手测少派发一段——`bindBackdrop` 要求 pointerdown → pointerup → click 三段且 `event.target === mask`，只派发前两段不触发关闭。
-- **未做**：原文方向里的「调度器 / 拍点计算迁到 `js/services/audio/`」未开工（行数目标已达成即可收口，是否继续服务层拆分等你拍板）；CHANGELOG 与本文档已随本批回填。
-
-### R7 Step 2 · 目标行数测算（供拍板）
-
-- 方案原文三文件（gestures / split / bookmarks）合计只能搬约 **620 行**：bookmarks 85 + split 339 已搬（424），gestures（zen 组 108 + 缩放/拖拽组约 90）约 **200 行**，全部搬完 `sheet-reader.js` 约 **2790 行**。
-- 因此 **< 1500 与放宽后的 < 2000 都达不到**。要继续降，只能追加方案原文之外的外移对象（按行数估）：PDF 懒渲染窗口 `renderPdfPage / updatePdfWindow / renderPDFLazy`（约 **900 行**）、封面上传与 `hydrateCovers`（约 **400 行**）、GP-lite 记录与 `closeReader`（约 **300 行**）、日志弹窗 + 导入流程（约 **500 行**）。任选前两项即到约 **1900**，前三项约 **1600**。
 
 ## 风险与回退
 
