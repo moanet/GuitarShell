@@ -35,14 +35,18 @@ const changes = [];
 const edits = [];
 
 function replaceIn(rel, pattern, build, label) {
-  const src = read(rel);
+  // 同一文件可能被多次改（build.gradle 的名称 + code），后续一次必须基于已经改过的内容，
+  // 否则后写覆盖前一次、只剩最后一次生效（0.4.1 首个 bump 就踩到：name 回滚成旧值）。
+  const idx = edits.findIndex((e) => e.rel === rel);
+  const src = idx >= 0 ? edits[idx].next : read(rel);
   const match = src.match(pattern);
   if (!match) throw new Error(`${rel} 找不到${label}`);
   const before = match[1];
   const after = build(before);
   if (String(before) === String(after)) return;
   const next = src.replace(pattern, (full, value) => full.replace(value, String(after)));
-  edits.push({ rel, next });
+  if (idx >= 0) edits[idx].next = next;
+  else edits.push({ rel, next });
   changes.push(`${rel}：${label} ${before} → ${after}`);
 }
 
