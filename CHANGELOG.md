@@ -16,6 +16,7 @@
 
 **修复**
 
+- 安卓壳内「导出」得到的四份文件后缀全被追加成 `.json`（`guitarshell-export-…-logs.csv.json` / `…-README.txt.json`），Excel 双击按 JSON 解析失败（R11，R10 验收漏项）：`SaveBackupPlugin` 把 `MediaStore` 的 `MIME_TYPE` 与 `MediaScanner` 的 MIME 都写死 `application/json`，MediaStore 见文件名后缀与 MIME 不符就按 MIME 补后缀；改为 `resolveMime()` 按扩展名兜底（`.csv → text/csv`、`.txt / .md / .cho → text/plain`、其余 `application/json`），`save()` 支持调用方显式传 `mimeType` 并贯穿两条写入路径，`practice-log.js` 的 `saveFilesNative()` 逐个文件传该值；备份 JSON 不传参数、行为不变。真机复验四份后缀恢复为 `.csv` / `.txt`、字节数与修前一致，回读 `logs.csv` BOM 与中文表头正常。
 - 调音器「设置 → 调弦 → 自定义调弦」整页点哪都退回设置主页、弦位音高选不了：给关闭 / 返回图标钮补 `::after` 热区时漏了定位上下文，热区按最近的定位祖先铺开、盖住整页并接管点击；补齐 `position: relative` 后热区落回按钮自身（缓存键 `r31`，回归脚本加命中断言防复发）。
 - 调音器「自定义调弦 → 选音高」弹层打开瞬间，背后设置面板整体上跳约 125px 再 200ms 回弹：`openNotePicker` 用 `scrollIntoView` 定位当前音高，会把祖先（含弹层外壳）一起滚动；改为只算列表自身 `scrollTop`（缓存键 `r32`，回归脚本加逐帧位移断言防复发）。
 - 回归脚本 `runtime-error` 计数过滤 Edge 自身遥测上报（`appType: edgeChromium` / app error sampling），不再把浏览器内部噪声算进失败。

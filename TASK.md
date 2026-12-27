@@ -246,9 +246,10 @@
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
 | P2 | R7 拆分 `sheet-reader.js` / `metronome.js` | **已完成**（2026-12-27 收口，`dev` 头 `98b986f`）：`sheet-reader.js` 4063 → 1910 行、`metronome.js` 2589 → 1905 行（放宽口径 < 2000，原因见归档）；分 5 步纯搬移、每步 `check` / `test` / 四组回归全绿；调度器 / 拍点计算按拍板不再拆 | [component-split-plan.md](docs/plan/component-split-plan.md) · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-comp-split-R7.md` |
 | P2 | R8 记录级合并同步 | **已完成**（2026-12-27 收口）：DB 升 v7 给 `logs` / `scores` 补稳定 `uid`（新记录时间戳式、历史记录按内容派生）、`merge-sync.js` 幂等合并纯函数（并集 / 同键取较新 / **只增改不传播删除**）、`dbService.mergeAll` 单事务写回、`backup.mergeBackup`、设置页「合并同步」按钮 + `cloudSync.merge()`；`npm test` 335、`check` 72 个 JS 文件 0 违规、`regress:ui` 连跑两次 0/0；真实坚果云端到端待真机验收 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-merge-sync-R8.md` |
-| 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
+| 待定 | R1 补 LICENSE | **不补，行保留**（2026-12-27 拍板：不新增 LICENSE 文件、不改 `package.json` 的 `license` 字段，口径随时可重启） | 本表 |
+| P1 | R11 壳内导出后缀修正（R10 真机回归漏项） | **已完成**（2026-12-27）：`SaveBackupPlugin` 的 `MIME_TYPE` 原写死 `application/json`，导致 MediaStore 把 `xxx-logs.csv` 存成 `xxx-logs.csv.json`；改为 `resolveMime()` 按扩展名兜底（`.csv → text/csv`、`.txt/.md/.cho → text/plain`、其余 JSON），JS 侧 `saveFilesNative()` 逐个传 `mimeType`。真机导出四份恢复 `.csv` / `.txt`；Excel 直开待真机复验 | 本表 · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-export-mime-R11.md` |
 
-**当前在办**：整改项四项（R7 / R8 / R9 / R10）已全部收口，`CURRENT_TASK.md` 已转收尾档；剩下只有 R5.2（搁置）与 R1（协议待定），无排期。
+**当前在办**：整改项（R2 / R7 / R8 / R9 / R10 / R11）已全部收口，`CURRENT_TASK.md` 已转收尾档；剩下只有 R5.2（搁置）与 R1（已拍板不补、行保留），无排期。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 

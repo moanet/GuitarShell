@@ -1,6 +1,6 @@
-# CURRENT_TASK（阶段：整改剩余 R7–R10）
+# CURRENT_TASK（阶段：整改剩余 R7–R10 · 追加 R11 导出后缀）
 
-- **状态**：**五批全部完成**——`R2`（CI 截图路径，`ecfe418`）、`R9`（CHANGELOG 分卷 + 协作入口，`be9c32f`）、`R10`（三类导出 + 弹层键盘可达性，`4080a82`）、`R7`（拆分超大组件，`98b986f`）、`R8`（记录级合并同步，2026-12-27）。整改遗留项全部收口，本文件已转**收尾档**（阶段结论 + 归档索引 + 下一版入口）。
+- **状态**：**六批全部完成**——`R2`（CI 截图路径，`ecfe418`）、`R9`（CHANGELOG 分卷 + 协作入口，`be9c32f`）、`R10`（三类导出 + 弹层键盘可达性，`4080a82`）、`R7`（拆分超大组件，`98b986f`）、`R8`（记录级合并同步，2026-12-27）、`R11`（壳内导出后缀修正，2026-12-27，`R10` 真机复验发现的漏项）。本文件已转**收尾档**（阶段结论 + 归档索引 + 下一版入口）。
 - **基线**：`0.4.0` / `versionCode 166`；R8 收口后 `npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：不设；本档只在 dev 累积，`package.json` 保持 `0.4.0`。发版直到你说「发布」并本人真机验收（TASK §6.1）再由你定。
 - **上一档**：R2「CI 浏览器回归扩面」已完成推 dev（`c25a29f`），归档在 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-ci-browser-full-R2.md`。
@@ -29,6 +29,7 @@
 | `R10` | 练习记录 / 计划 / 内容库导出 + 弹层 aria | P2 | 落点：`js/components/practice-log.js`（734 行）、通用弹层。改法：记录页加「导出」入口，一次导出 `logs` / `plans` / `planLib` 三类数据，UTF-8 BOM，Excel 直开不乱码；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 三类各自的行数 = 库内条数、表头字段对得上；Excel 双击打开无乱码、无空行错列；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 已完成（`4080a82`） |
 | `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 已完成（`98b986f`，放宽 < 2000，归档 `…-comp-split-R7.md`） |
 | `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 已完成（2026-12-27，归档 `…-merge-sync-R8.md`） |
+| `R11` | 壳内导出后缀修正（`R10` 真机回归发现的漏项） | P1 | 落点：`android/app/src/main/java/com/guitarshell/SaveBackupPlugin.java`（`MIME_JSON` 写死）、`js/components/practice-log.js`（`saveFilesNative()`）。改法：插件 `save` 增加可选 `mimeType` 参数并按扩展名兜底（`.csv → text/csv`、`.txt / .md → text/plain`、其余 `application/json`），`MediaStore.DISPLAY_NAME` 与 `MediaScanner` 都用该值；JS 侧按文件扩展名传 `mimeType`。备份 JSON 不传该参数、行为不变 | 真机点一次导出：`Download/GuitarShell` 里出现 `…-logs.csv` / `…-plans.csv` / `…-planLib.csv` / `…-README.txt`（**不再带 `.json` 后缀**）；WPS / Excel 双击能直接按 CSV 打开、中文不乱码；备份 JSON 导出仍是 `.json` 且可恢复 | 已完成（2026-12-27，自验通过，待你复验 Excel 直开） |
 
 ## 拍板记录（2026-12-26）
 
@@ -38,6 +39,13 @@
 2. **R10 导出范围覆盖三类**：练习记录（`logs`）、计划（`plans`）、内容库（`planLib`）。不限定先只做 logs，三类同批交付；导出结果要能 Excel 直接打开。
 3. **R7 拆分粒度按 `< 1500 行`**（规划建议值）；确实拆不动的文件可放宽到 **< 2000 行**，但必须在当批执行记录里写明哪个文件、为什么放宽，不许默默超标。
 4. **R9 拆三卷，不是四卷**：`changelog/CHANGELOG-0.1.md`（标题写「0.1 及更早」，**`0.0.x` 全部并入**，含 `0.0.5.6`–`0.0.8.10` 与结尾的「历史专题：阅读进度双轨制」）、`-0.2.md`、`-0.3.md`。文中的历史 `[Unreleased]` 段（第 669 / 700 / 745 / 768 / 801 / 842 / 881 行等 8 处）当作当时未归类条目的快照，**原样保留在所属分卷，不删不并**——它们是「当时没更新文档 / 跳版本发布」留下的痕迹。
+
+## 拍板记录（2026-12-27）
+
+5. **`R1` 不补 LICENSE**：不新增 LICENSE 文件、不改 `package.json` 的 `license` 字段；TASK §4.2 表里这一行继续保留（不当作完成移出）。
+6. **`R5.2` 继续留在 TASK**：云端 `.prev` 轮转仍按搁置处理，口径不变（备份 < 10 MB 才留 `.prev`，不设界面开关）。
+7. **`R10` 导出入口维持现状**：不迁移到「数据与备份」、不合并两个导出入口、不改文案；理由是 CSV 只对人有用（对 App 无内部数据源价值），低频动作不值得为它重构 UI 与断言。
+8. **`R11` 现在修**：`R10` 真机复验发现壳内导出的四份文件被 MediaStore 追加成 `xxx.csv.json` / `xxx.txt.json`（`SaveBackupPlugin` 的 `MIME_TYPE` 写死 `application/json`），证明确属验收漏项；按「保留导出功能就让它真能用」处理，作为本任务书第 6 批执行，含一次 dev 包真机验证。
 
 ## 本档口径（执行顺序与理由）
 
@@ -129,6 +137,15 @@
 - **未覆盖**：真实 WebDAV（坚果云）端到端「下载 → 合并」只有代码审读 + `mergeBackup` 层手测，需你真机用真实云端备份验证一次。
 - **提交**：`cdb3a69`（代码 + 单测 + SW 缓存），文档回填另一次提交。
 
+### R11 · 壳内导出后缀修正（2026-12-27，追加批次）
+
+- **触发**：`R10` 真机复验发现导出四份文件被存成 `guitarshell-export-20261227-logs.csv.json` / `…-plans.csv.json` / `…-planLib.csv.json` / `…-README.txt.json`（字节数正确、后缀多一段），Excel 双击按 JSON 解析失败。属 `R10` 验收漏项（当时只核了「目录里有 4 个文件」与 toast 文案，没核后缀、没用表格软件真开）。
+- **根因**：`SaveBackupPlugin.java` 把 `MIME_TYPE` 写死 `application/json`（`writeWithMediaStore` 的 `MediaColumns.MIME_TYPE` 与 `writeToPublicDownloads` 的 `MediaScannerConnection.scanFile` 两处）；MediaStore 见 `DISPLAY_NAME` 的 `.csv` / `.txt` 与实际 MIME 不符，按 MIME 追加 `.json`。JS 侧文件名本身是对的。
+- **改法**：① `SaveBackupPlugin` 新增 `MIME_CSV` / `MIME_TEXT` 与 `resolveMime(fileName, requested)`（显式 `mimeType` 优先，否则按扩展名兜底：`.csv → text/csv`、`.txt / .md / .cho → text/plain`、其余 `application/json`）；`save()` 与 `storagePermissionCallback` 取 `call.getString("mimeType")`，`writeBackup` / `writeWithMediaStore` / `writeToPublicDownloads` / MediaScanner 全链路用该值。② `practice-log.js` 新增 `mimeOfFile(name)`，`saveFilesNative()` 逐个文件带 `mimeType`。备份 JSON 调用不传该参数，走 `application/json` 默认，行为不变。
+- **验证**：`npm run check` 通过（72 个 JS 文件、规则 1/2/3 全 0 + 豁免 4）；`npm test` **335/335**；`npm run regress:ui` 同 profile 连跑两次 **0 failure / 0 runtime-error**（干净 profile 首跑仍有 1 条已知 `EXCEPTION: Uncaught (in promise) @:9:58` 噪声）。
+- **真机自验（助手通过 adb 操作，待你复验）**：装 `dist/dev/GuitarShell-dev-20261227-1645-659868b-dirty.apk`（`versionName 0.4.0-dev.20261227-1645`、`versionCode 166`），先清掉旧的四份 `.json` 残留，再在记录页点导出：`Download/GuitarShell` 得到 `…-README.txt`（360 B）/ `…-logs.csv`（1170 B）/ `…-planLib.csv`（978 B）/ `…-plans.csv`（224 B），**后缀不再带 `.json`**、字节数与修前一致；`adb pull` 回读 `logs.csv` 首四字节 `EF BB BF E6`（UTF-8 BOM 在）、表头 `日期时间,时长(分钟)…` 中文正常。
+- **未覆盖**：WPS / Excel 双击开表由你真机确认；旧版 Android（`SDK <= P`）走 `writeToPublicDownloads` 分支未单独验（手上设备为 Android 13）；备份 JSON 导出未再点一遍（该路径不传 `mimeType`，代码未变）。
+
 
 ## 风险与回退
 
@@ -136,10 +153,11 @@
 - **R10**：导出入口与 aria 各自独立提交；导出异常只影响该入口，不阻断记录页其它操作。
 - **R7**：三步各自提交，**每步 `check` / `test` / 四组回归全绿才进下一步**；一旦出现行为差异，`git revert` 该步提交回退，不做就地修补。
 - **R8**：动库前你先导出一份本机备份；迁移写成幂等、旧库可读，迁移失败即中断、不写库；若上线后发现数据异常，回退到 v6 代码并保留旧库不动，由你本机数据自证。
+- **R11**：只改原生插件写文件的 MIME 取值与 JS 传参，不动文件名规则、不动导出内容；出问题 `git revert` 该提交并装回上一个 dev 包即可，已导出的文件本身不受影响。
 
-## 收尾档 · 整改剩余 R7–R10（2026-12-27 收口）
+## 收尾档 · 整改剩余 R7–R10（2026-12-27 收口，含追加批 R11）
 
-五批全部完成并推 dev，本阶段不再有整改遗留项（`R1` 协议未定、`R5.2` 搁置口径已定，二者不在本档）。本文件转**收尾档**：保留阶段结论与归档索引，不清空、不删除。
+六批全部完成并推 dev，本阶段不再有整改遗留项（`R1` 拍板不补 LICENSE、`R5.2` 搁置口径已定，二者不在本档）。本文件转**收尾档**：保留阶段结论与归档索引，不清空、不删除。
 
 ### 阶段结论
 
@@ -148,7 +166,8 @@
 3. **R10 · 三类导出 + 弹层键盘可达性**（`4080a82`，补充 `c97ad22`）：记录页一次导出 `logs` / `plans` / `planLib` 三份 UTF-8 BOM CSV（Android 壳内逐个写 `Download/GuitarShell`、网页端一次 zip）；弹层补 `role` / `aria-modal` / 初始焦点 / Tab 闭环 / Esc / 焦点回还（穿透 shadowRoot 取真实焦点）；`gs_023` / `gs_028` 旧断言与在途任务污染一并清理，`gs_033` 新增 19 条进 CI matrix（17 → 18 支）。
 4. **R7 · 拆分超大组件**（`98b986f`）：`sheet-reader.js` 4063 → 1910、`metronome.js` 2589 → 1905，均 < 2000（放宽原因：`initLogic()` 是 2520 行单闭包、最大单块仅 144 行；调度器 / 拍点计算按拍板不拆）；五步纯搬移，每步 `check` / `test` / 四组回归全绿。
 5. **R8 · 记录级合并同步**（本批）：DB v7 补 `uid`（新记录时间戳式、历史记录按内容派生，同内容跨设备同键）、`merge-sync.js` 幂等合并纯函数（并集 / 同键取较新 / 只增改不传播删除）、`dbService.mergeAll` 单事务写回、`backup.mergeBackup`、设置页「合并同步」按钮与 `cloudSync.merge()`；`npm test` 321 → **335**、`check` 72 个 JS 文件 0 违规、`regress:ui` 同 profile 连跑两次 0/0。**真实 WebDAV 端到端仍待你真机验证**（本机无真实云端可用，只覆盖 `mergeBackup` 层与失败分支）。
-6. **阶段末状态**：`package.json` 仍 `0.4.0`、`versionCode 166`；未 bump、未推 `main`、未打 tag、未出 APK。R8 代码提交 `cdb3a69`，文档回填另一次提交，dev 头以 `git log` 为准。下一正式版 `0.4.1` / `167` 等你发话并本人真机验收（TASK §6.1）。
+6. **R11 · 壳内导出后缀修正**（2026-12-27，追加批）：`SaveBackupPlugin` 的 `MIME_TYPE` 原写死 `application/json`，MediaStore 据此给 `xxx-logs.csv` 追加 `.json`；改为 `resolveMime()` 按扩展名兜底（`.csv → text/csv`、`.txt/.md/.cho → text/plain`、其余 `application/json`）并贯穿 `writeBackup` / `writeWithMediaStore` / `writeToPublicDownloads` / MediaScanner，JS 侧 `saveFilesNative()` 逐个文件传 `mimeType`。真机导出四份文件后缀恢复为 `.csv` / `.txt`、字节数与修前一致，`logs.csv` 回读 BOM 与中文表头正常。**Excel / WPS 双击直开待你复验**。
+7. **阶段末状态**：`package.json` 仍 `0.4.0`、`versionCode 166`；未 bump、未推 `main`、未打 tag、未出 APK（R11 仅出了 dev 验证包）。R8 代码提交 `cdb3a69`、R11 代码提交随后单独入库，dev 头以 `git log` 为准。下一正式版 `0.4.1` / `167` 等你发话并本人真机验收（TASK §6.1）。
 
 ### 归档索引
 
@@ -159,9 +178,10 @@
 | R10 | `CURRENT_TASK-0.4.0-dev-csv-aria-R10.md` |
 | R7 | `CURRENT_TASK-0.4.0-dev-comp-split-R7.md` |
 | R8 | `CURRENT_TASK-0.4.0-dev-merge-sync-R8.md` |
+| R11 | `CURRENT_TASK-0.4.0-dev-export-mime-R11.md` |
 
 ### 下一版入口
 
-`0.4.1`（`versionCode 167`）待定：发布前需你真机验收 R8 合并同步（含一次真实坚果云合并）；其余随你新的功能想法另开阶段。不在本档的事：`R1` 协议待拍板、`R5.2` 云端 `.prev` 轮转（< 10 MB 阈值）、§4 发布工具链待优化、横屏双轨残留、GP-lite 双轨播放指针（TASK「暂未解 bug」处）。
+`0.4.1`（`versionCode 167`）待定：发布前需你真机验收 R8 合并同步（含一次真实坚果云合并）与 R11 导出表直开；其余随你新的功能想法另开阶段。不在本档的事：`R1`（已拍板不补 LICENSE，行仍留在 TASK §4.2）、`R5.2` 云端 `.prev` 轮转（< 10 MB 阈值）、§4 发布工具链待优化、横屏双轨残留、GP-lite 双轨播放指针（TASK「暂未解 bug」处）。
 
 收尾档不清空、不删除；下一次立项时直接在收尾档之上写新的阶段任务表，阶段结论与索引留在归档文件里。
