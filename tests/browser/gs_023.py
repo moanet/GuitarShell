@@ -225,14 +225,18 @@ TEST_JS = r"""
   }, 8000);
   const cloudText = sRoot.getElementById('cloudStatusText').textContent.trim();
   check('云同步状态文案保持单行短句', ['尚未同步', '待同步', '已同步', '状态读取失败'].includes(cloudText), cloudText);
-  check('未同步细节说明首次同步', sRoot.getElementById('cloudDetail').textContent.trim() === '还没建立第一次同步', sRoot.getElementById('cloudDetail').textContent.trim());
+  check('未同步细节说明首次同步', sRoot.getElementById('cloudSyncState').textContent.trim() === '还没建立第一次同步', sRoot.getElementById('cloudSyncState').textContent.trim());
   check('未同步状态点为灰点', sRoot.getElementById('cloudDot').className === 'cloud-dot never', sRoot.getElementById('cloudDot').className);
   const cloudHead = sRoot.getElementById('btnToggleCloud');
   const cloudHeadRect = cloudHead.getBoundingClientRect();
   check('云同步变为 40 高整行折叠按钮', Math.abs(cloudHeadRect.height - 40) < 1 && cloudHead.getAttribute('aria-expanded') === 'false', `${cloudHeadRect.height}/${cloudHead.getAttribute('aria-expanded')}`);
   check('云同步展开体默认收起且无旧管理入口', sRoot.getElementById('cloudBody').hidden && !sRoot.getElementById('btnCloudEntry'), `${sRoot.getElementById('cloudBody').hidden}`);
+  check('折叠头下不再有独立状态说明行（R12.1）', !sRoot.getElementById('cloudDetail'), 'cloudDetail 应已删除');
+  const cardWidthBefore = sRoot.getElementById('cloudCard').getBoundingClientRect().width;
   cloudHead.click();
   await sleep(260);
+  const cardWidthAfter = sRoot.getElementById('cloudCard').getBoundingClientRect().width;
+  check('展开云同步后卡片宽度不变（滚动条槽常驻）', Math.abs(cardWidthAfter - cardWidthBefore) < 0.5, `${cardWidthBefore} → ${cardWidthAfter}`);
   check('云同步折叠行可展开表单', !sRoot.getElementById('cloudBody').hidden
     && ['cloudAccount', 'cloudSecret', 'cloudPath', 'cloudBase'].every((id) => !!sRoot.getElementById(id)),
     `${sRoot.getElementById('cloudBody').hidden}/fields`);
@@ -240,12 +244,13 @@ TEST_JS = r"""
   await settings.cloud.refreshStatus();
   const pendingText = sRoot.getElementById('cloudStatusText').textContent.trim();
   check('本机有改动时显示待同步', pendingText === '待同步', pendingText);
-  check('待同步细节与状态一致', sRoot.getElementById('cloudDetail').textContent.includes('本机有未同步改动') && sRoot.getElementById('cloudDetail').textContent.startsWith('上次同步'), sRoot.getElementById('cloudDetail').textContent.trim());
+  check('待同步细节与状态一致', sRoot.getElementById('cloudSyncState').textContent.includes('本机有未同步改动') && sRoot.getElementById('cloudSyncState').textContent.startsWith('上次同步'), sRoot.getElementById('cloudSyncState').textContent.trim());
   check('待同步状态点为强调色', sRoot.getElementById('cloudDot').className === 'cloud-dot pending', sRoot.getElementById('cloudDot').className);
   localStorage.setItem('gs_cloud_sync:GuitarShell/backup.json', JSON.stringify({ at: Date.now() + 3600000 }));
   await settings.cloud.refreshStatus();
   check('云端较新时显示已同步', sRoot.getElementById('cloudStatusText').textContent.trim() === '已同步', sRoot.getElementById('cloudStatusText').textContent.trim());
-  check('已同步细节说明本机最新', sRoot.getElementById('cloudDetail').textContent.includes('本机已是最新'), sRoot.getElementById('cloudDetail').textContent.trim());
+  check('已同步细节说明本机最新', sRoot.getElementById('cloudSyncState').textContent.includes('本机已是最新'), sRoot.getElementById('cloudSyncState').textContent.trim());
+  check('正常态不再有「上次失败」常驻长句（R12.1）', !sRoot.getElementById('cloudSyncState').textContent.includes('上次失败'), sRoot.getElementById('cloudSyncState').textContent.trim());
   check('已同步状态点为成功色', sRoot.getElementById('cloudDot').className === 'cloud-dot success', sRoot.getElementById('cloudDot').className);
   const dbmod = await import('/js/services/storage/db.js');
   const originalStamp = dbmod.dbService.getLocalChangeStamp;
@@ -253,12 +258,43 @@ TEST_JS = r"""
   localStorage.setItem('gs_cloud_sync:GuitarShell/backup.json', JSON.stringify({ at: 1 }));
   await settings.cloud.refreshStatus();
   check('读取失败时保留手动同步入口', sRoot.getElementById('cloudStatusText').textContent.trim() === '状态读取失败'
-    && sRoot.getElementById('cloudDetail').textContent.trim() === '状态读取失败，仍可手动上传 / 下载'
+    && sRoot.getElementById('cloudSyncState').textContent.trim() === '状态读取失败，仍可手动上传 / 下载'
     && sRoot.getElementById('cloudDot').className === 'cloud-dot unknown', `${sRoot.getElementById('cloudStatusText').textContent.trim()} / ${sRoot.getElementById('cloudDot').className}`);
   dbmod.dbService.getLocalChangeStamp = originalStamp;
   localStorage.removeItem('gs_cloud_sync:GuitarShell/backup.json');
   await settings.cloud.refreshStatus();
-  check('清除同步点后回到未同步', sRoot.getElementById('cloudStatusText').textContent.trim() === '尚未同步' && sRoot.getElementById('cloudDetail').textContent.trim() === '还没建立第一次同步', `${sRoot.getElementById('cloudStatusText').textContent.trim()} / ${sRoot.getElementById('cloudDetail').textContent.trim()}`);
+  check('清除同步点后回到未同步', sRoot.getElementById('cloudStatusText').textContent.trim() === '尚未同步' && sRoot.getElementById('cloudSyncState').textContent.trim() === '还没建立第一次同步', `${sRoot.getElementById('cloudStatusText').textContent.trim()} / ${sRoot.getElementById('cloudSyncState').textContent.trim()}`);
+
+  // R12.2：应用密码提示前置 + 高级折叠 + 凭据摘要
+  const secretWarn = sRoot.getElementById('cloudSecretWarn');
+  check('应用密码提示前置到字段下方并加粗', !!secretWarn && secretWarn.textContent.includes('应用密码')
+    && parseInt(getComputedStyle(secretWarn).fontWeight, 10) >= 600, secretWarn ? secretWarn.textContent.trim() : 'missing');
+  check('应用密码占位写明不是登录密码', sRoot.getElementById('cloudSecret').placeholder.includes('不是登录密码'), sRoot.getElementById('cloudSecret').placeholder);
+  check('高级折叠默认收起且行尾带路径摘要', sRoot.getElementById('cloudAdvBody').hidden
+    && sRoot.getElementById('cloudAdvSummary').textContent.includes('backup.json')
+    && !sRoot.getElementById('cloudAdvSummary').textContent.includes('自定义通道'), sRoot.getElementById('cloudAdvSummary').textContent.trim());
+  sRoot.getElementById('btnToggleCloudAdv').click();
+  await sleep(200);
+  check('高级折叠可展开路径与通道', !sRoot.getElementById('cloudAdvBody').hidden
+    && sRoot.getElementById('btnToggleCloudAdv').getAttribute('aria-expanded') === 'true', '');
+  sRoot.getElementById('btnToggleCloudAdv').click();
+  await sleep(200);
+  check('高级折叠可再收起', sRoot.getElementById('cloudAdvBody').hidden, '');
+  localStorage.setItem('gs_cloud_user', 'someone@example.com');
+  localStorage.setItem('gs_cloud_remember', '1');
+  settings.cloud.renderCred();
+  check('已记住密码时账号区收成一行摘要', !sRoot.getElementById('cloudCredSummary').hidden
+    && sRoot.getElementById('cloudCredFields').hidden
+    && sRoot.getElementById('cloudCredText').textContent.includes('已记住密码'), sRoot.getElementById('cloudCredText').textContent.trim());
+  check('摘要账号已脱敏', !sRoot.getElementById('cloudCredText').textContent.includes('someone@example.com'), sRoot.getElementById('cloudCredText').textContent.trim());
+  sRoot.getElementById('cloudCredEdit').click();
+  await sleep(200);
+  check('点更换可重新展开输入框', !sRoot.getElementById('cloudCredFields').hidden
+    && sRoot.getElementById('cloudCredSummary').hidden
+    && getComputedStyle(sRoot.getElementById('cloudCredSummary')).display === 'none', `${sRoot.getElementById('cloudCredFields').hidden}/${getComputedStyle(sRoot.getElementById('cloudCredSummary')).display}`);
+  localStorage.removeItem('gs_cloud_user');
+  localStorage.removeItem('gs_cloud_remember');
+  settings.cloud.renderCred();
   settings.closeAllFolds();
   await sleep(220);
   const drawer = sRoot.getElementById('drawer');

@@ -289,7 +289,7 @@ def main():
     busy: settings.cloud.busy,
     failure: settings.cloud.failure ? (settings.cloud.failure.title + '：' + settings.cloud.failure.reason) : '',
     summary: st.getElementById('cloudStatusText').textContent.trim(),
-    detail: st.getElementById('cloudDetail').textContent.trim(),
+    detailRemoved: !st.getElementById('cloudDetail'),
     state: st.getElementById('cloudSyncState').textContent.trim(),
     toast: toastText(),
     retryVisible: !st.getElementById('cloudRetry').hidden,
@@ -408,7 +408,8 @@ def main():
         assert out["fail"]["failure"].startswith("上传失败"), out
         assert "不可达" in out["fail"]["failure"], out
         assert out["fail"]["summary"] == "上传失败", out
-        assert out["fail"]["state"] == "上传失败", out
+        assert out["fail"]["detailRemoved"] is True, out
+        assert "不可达" in out["fail"]["state"], out
         assert out["fail"]["toast"].startswith("上传失败"), out
         assert out["fail"]["retryVisible"] is True, out
         assert out["fail"]["dismissVisible"] is True, out

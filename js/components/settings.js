@@ -87,7 +87,12 @@ const settingsCSS = `
   .close::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
   .close:active { background: var(--surface-hover); }
   .close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .body { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+  /* 滚动条槽常驻：展开卡片出现滚动条时不再挤窄内容宽度（R12.1，卡片形变）。
+     WebView 的 overlay 滚动条下该属性无副作用；经典滚动条下等价于预留 15px。 */
+  .body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
+  .body::-webkit-scrollbar { width: 8px; }
+  .body::-webkit-scrollbar-track { background: transparent; }
+  .body::-webkit-scrollbar-thumb { background: rgba(var(--shadow-rgb), .28); border-radius: var(--r-chip); }
   .card { background: var(--card-bg); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px; }
   .card-head { display: flex; align-items: center; gap: 8px; min-height: var(--ctl-h-row); margin-bottom: 10px; }
   .fold-head {
@@ -165,6 +170,22 @@ const settingsCSS = `
   .cloud-field input:focus { border-color: var(--primary); }
   .cloud-field input::placeholder { color: var(--muted-soft); }
   .cloud-field-hint { margin: 4px 2px 0; font-size: var(--fs-micro); line-height: 1.5; color: var(--muted); }
+  /* 应用密码提示前置到字段下方（R12.2）：用强调色 + 加粗 + 图标，替代原来埋在页首的那句话 */
+  .cloud-field-warn { margin: 4px 2px 0; font-size: var(--fs-micro); line-height: 1.5; color: var(--accent-text); font-weight: 600; }
+  .cloud-field-warn::before { content: '⚠ '; }
+  /* 已保存凭据时账号区收成一行摘要（R12.2） */
+  .cloud-cred-summary { display: flex; align-items: center; gap: 8px; margin-top: 9px; min-height: var(--ctl-h-sub); }
+  /* display:flex 会盖掉 [hidden] 的 display:none，必须显式补一条，否则「更换」后摘要不消失 */
+  .cloud-cred-summary[hidden] { display: none; }
+  .cloud-cred-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-aux); font-weight: 600; color: var(--txt-soft); }
+  .cloud-cred-edit { margin-left: auto; padding: 2px 0; border: 0; background: transparent; color: var(--accent-text); font: inherit; font-size: var(--fs-aux); font-weight: 600; cursor: pointer; }
+  /* 高级（路径 / 通道）二级折叠（R12.2）：收起时行尾给当前值摘要 */
+  .cloud-adv-head { position: relative; width: 100%; min-height: var(--ctl-h-sub); margin-top: 9px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: transparent; color: inherit; font-family: inherit; text-align: left; cursor: pointer; }
+  .cloud-adv-head::after { content: ''; position: absolute; inset: -2px 0; border-radius: var(--r-chip); }
+  .cloud-adv-head .chev { transform: rotate(90deg); }
+  .cloud-adv-head[aria-expanded="true"] .chev { transform: rotate(-90deg); }
+  .cloud-adv-title { flex: 0 0 auto; font-size: var(--fs-aux); font-weight: 600; color: var(--muted); }
+  .cloud-adv-sum { flex: 1; min-width: 0; text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-micro); color: var(--muted-soft); }
   .cloud-remember { display: flex; align-items: center; gap: 7px; margin-top: 9px; min-height: 24px; font-size: var(--fs-aux); color: var(--txt-soft); }
   .cloud-remember input { width: 15px; height: 15px; margin: 0; accent-color: var(--primary); }
   .cloud-remember button {
@@ -345,30 +366,45 @@ const settingsHTML = `
             <span class="cloud-summary"><i class="cloud-dot" id="cloudDot" aria-hidden="true"></i><span id="cloudStatusText">正在读取…</span></span>
             <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
           </button>
-          <p class="fold-note" id="cloudDetail">正在读取本机同步记录</p>
           <div class="fold-body" id="cloudBody" hidden>
-            <p class="hint">坚果云 WebDAV · 手动上传 / 下载。使用应用密码，不填登录密码。</p>
-            <div class="cloud-field">
-              <label for="cloudAccount">账号</label>
-              <input id="cloudAccount" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="坚果云账号（邮箱）">
+            <p class="hint">坚果云 WebDAV · 手动上传 / 下载</p>
+            <div class="cloud-cred">
+              <div class="cloud-cred-summary" id="cloudCredSummary" hidden>
+                <span class="cloud-cred-text" id="cloudCredText"></span>
+                <button class="cloud-cred-edit" id="cloudCredEdit" type="button">更换</button>
+              </div>
+              <div id="cloudCredFields">
+                <div class="cloud-field">
+                  <label for="cloudAccount">账号</label>
+                  <input id="cloudAccount" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="坚果云账号（邮箱）">
+                </div>
+                <div class="cloud-field">
+                  <label for="cloudSecret">应用密码</label>
+                  <input id="cloudSecret" type="password" autocomplete="current-password" placeholder="应用密码（不是登录密码）">
+                </div>
+                <p class="cloud-field-warn" id="cloudSecretWarn">坚果云只认「应用密码」：网页版 → 安全设置 → 添加应用密码；填登录密码会一直提示账号或密码错误</p>
+                <div class="cloud-remember" id="cloudRememberRow">
+                  <input type="checkbox" id="cloudRemember">
+                  <label for="cloudRemember">记住密码</label>
+                  <button id="cloudForget" type="button" hidden>清除</button>
+                </div>
+                <p class="cloud-field-hint" id="cloudRememberHint">不勾选时密码只在本次填写中有效，不会写盘。</p>
+              </div>
             </div>
-            <div class="cloud-field">
-              <label for="cloudSecret">应用密码</label>
-              <input id="cloudSecret" type="password" autocomplete="current-password" placeholder="坚果云第三方应用密码">
-            </div>
-            <div class="cloud-remember" id="cloudRememberRow">
-              <input type="checkbox" id="cloudRemember">
-              <label for="cloudRemember">记住密码</label>
-              <button id="cloudForget" type="button" hidden>清除</button>
-            </div>
-            <p class="cloud-field-hint" id="cloudRememberHint">不勾选时密码只在本次填写中有效，不会写盘。</p>
-            <div class="cloud-field">
-              <label for="cloudPath">备份路径</label>
-              <input id="cloudPath" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GuitarShell/backup.json">
-            </div>
-            <div class="cloud-field">
-              <label for="cloudBase">同步通道</label>
-              <input id="cloudBase" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="留空自动选通道">
+            <button class="cloud-adv-head" id="btnToggleCloudAdv" type="button" aria-expanded="false" aria-controls="cloudAdvBody">
+              <span class="cloud-adv-title">高级</span>
+              <span class="cloud-adv-sum" id="cloudAdvSummary"></span>
+              <span class="chev" aria-hidden="true">${icon('chevronRight', 14)}</span>
+            </button>
+            <div id="cloudAdvBody" hidden>
+              <div class="cloud-field">
+                <label for="cloudPath">备份路径</label>
+                <input id="cloudPath" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="GuitarShell/backup.json">
+              </div>
+              <div class="cloud-field">
+                <label for="cloudBase">同步通道</label>
+                <input id="cloudBase" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="留空自动选通道">
+              </div>
             </div>
             <button class="act cloud-actions" id="btnCloudTest" type="button">测试连接</button>
             <div class="cloud-state" id="cloudSyncState">正在读取同步状态…</div>

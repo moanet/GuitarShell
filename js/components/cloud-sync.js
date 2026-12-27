@@ -6,7 +6,7 @@ import { getCloudSyncSummary } from '../services/storage/sync-state.js';
 import { describeCloudSync, formatSyncTime, readSyncState, writeSyncState } from '../services/storage/sync-state.js';
 import { showToast } from '../services/ui/toast.js';
 import { vaultService } from '../services/storage/vault.js';
-import { describeCloudError, readCloudFailure, recordCloudFailure } from '../services/storage/cloud-error.js';
+import { describeCloudError, recordCloudFailure } from '../services/storage/cloud-error.js';
 import { webdavService } from '../services/storage/webdav.js';
 
 const REMEMBER_KEY = 'gs_cloud_remember';
@@ -70,6 +70,10 @@ export class CloudSyncController {
     this.$('cloudRemember')?.addEventListener('change', () => this.syncRememberHint());
     this.$('cloudPath')?.addEventListener('change', () => this.refreshStatus());
     this.$('cloudPath')?.addEventListener('blur', () => this.refreshStatus());
+    this.$('cloudBase')?.addEventListener('change', () => this.renderAdv());
+    this.$('cloudBase')?.addEventListener('blur', () => this.renderAdv());
+    this.$('cloudCredEdit')?.addEventListener('click', () => this.showCredFields());
+    this.$('btnToggleCloudAdv')?.addEventListener('click', () => this.toggleAdv());
     for (const id of ['cloudAccount', 'cloudSecret', 'cloudPath', 'cloudBase']) {
       this.$(id)?.addEventListener('focus', () => {
         setTimeout(() => {
@@ -95,6 +99,8 @@ export class CloudSyncController {
       this.$('cloudRemember').disabled = !supported;
     }
     this.syncRememberHint();
+    this.renderCred();
+    this.renderAdv();
 
     if (supported && remember) {
       vaultService.load(PASS_SECRET).then((value) => {
@@ -115,6 +121,54 @@ export class CloudSyncController {
         ? '密码以 AES-GCM 加密存进本机 IndexedDB，密钥不可导出，也不会写进备份文件；换设备需重新填。'
         : '不勾选时密码只在本次填写中有效，不会写盘。')
       : '当前页面不是 HTTPS / localhost，浏览器不提供加密能力，只能每次手填。');
+  }
+
+  // 账号脱敏：只留前 1–2 位与邮箱域，避免设置页把完整邮箱露出来
+  maskAccount(user) {
+    const raw = String(user || '');
+    if (!raw) return '';
+    const at = raw.indexOf('@');
+    if (at < 1) return raw.length <= 3 ? raw : `${raw.slice(0, 2)}***`;
+    const name = raw.slice(0, at);
+    const head = name.length <= 2 ? name.slice(0, 1) : name.slice(0, 2);
+    return `${head}***${raw.slice(at)}`;
+  }
+
+  // 已记住密码时账号区收成一行摘要（R12.2）；输入框保留在 DOM（只是 hidden），readForm 取值不变
+  renderCred() {
+    const summary = this.$('cloudCredSummary');
+    const fields = this.$('cloudCredFields');
+    if (!summary || !fields) return;
+    const remember = vaultService.isSupported() && localStorage.getItem(REMEMBER_KEY) === '1';
+    const user = (this.$('cloudAccount')?.value || localStorage.getItem('gs_cloud_user') || '').trim();
+    const collapsed = !!user && remember;
+    summary.hidden = !collapsed;
+    fields.hidden = collapsed;
+    this.setText('cloudCredText', `${this.maskAccount(user)} · 已记住密码`);
+  }
+
+  showCredFields() {
+    const summary = this.$('cloudCredSummary');
+    const fields = this.$('cloudCredFields');
+    if (summary) summary.hidden = true;
+    if (fields) fields.hidden = false;
+    this.$('cloudAccount')?.focus();
+  }
+
+  renderAdv() {
+    const path = (this.$('cloudPath')?.value || '').trim() || 'GuitarShell/backup.json';
+    const base = (this.$('cloudBase')?.value || '').trim();
+    this.setText('cloudAdvSummary', base ? `${path} · 自定义通道` : path);
+  }
+
+  toggleAdv() {
+    const head = this.$('btnToggleCloudAdv');
+    const body = this.$('cloudAdvBody');
+    if (!head || !body) return;
+    const open = head.getAttribute('aria-expanded') !== 'true';
+    head.setAttribute('aria-expanded', String(open));
+    body.hidden = !open;
+    if (!open) this.renderAdv();
   }
 
   async readForm() {
@@ -148,6 +202,8 @@ export class CloudSyncController {
       console.warn('[cloud] 保存密码失败', err);
       if (remember) showToast('密码没能保存到本机');
     }
+    this.renderAdv();
+    if (remember) this.setText('cloudCredText', `${this.maskAccount(user)} · 已记住密码`);
     return { user, pass, path, base };
   }
 
@@ -157,6 +213,7 @@ export class CloudSyncController {
     if (this.$('cloudRemember')) this.$('cloudRemember').checked = false;
     if (this.$('cloudSecret')) this.$('cloudSecret').value = '';
     this.syncRememberHint();
+    this.renderCred();
     this.refreshStatus();
     showToast('已清除记住的密码');
   }
@@ -198,17 +255,12 @@ export class CloudSyncController {
     showToast(info.reason ? `${title}：${info.reason}` : `${title}，可点重试`);
   }
 
-  // 折叠头下的那行说明：当前失败优先，其次正常同步状态，末尾带上「上次失败」。
+  // 失败原因（含下一步）走「测试连接」下方的 cloudSyncState；折叠头下的说明行已删除（R12.1），
+  // 同一状态只写一处，收起态由折叠头右侧的摘要 + 圆点承担。
   failureNote() {
     if (!this.failure) return '';
     const { reason, hint } = this.failure;
     return hint ? `${reason}。${hint}` : reason;
-  }
-
-  lastFailureSuffix() {
-    const last = readCloudFailure();
-    if (!last) return '';
-    return ` · 上次失败 ${formatSyncTime(last.at)}：${last.reason}`;
   }
 
   publishTask() {
@@ -257,11 +309,11 @@ export class CloudSyncController {
     }
 
     if (this.busy) {
-      this.paintStatus('pending', this.taskLabel(), this.taskText || '请稍候');
+      this.paintStatus('pending', this.taskLabel());
       this.setText('cloudSyncState', this.taskText || this.taskLabel());
     } else if (this.failure) {
-      this.paintStatus('unknown', this.failure.title, this.failureNote());
-      this.setText('cloudSyncState', this.failure.title);
+      this.paintStatus('unknown', this.failure.title);
+      this.setText('cloudSyncState', this.failureNote());
     }
   }
 
@@ -273,7 +325,7 @@ export class CloudSyncController {
     return '正在处理';
   }
 
-  paintStatus(status, text, detail) {
+  paintStatus(status, text) {
     const dot = this.$('cloudDot');
     if (dot) {
       dot.classList.remove('success', 'pending', 'unknown', 'never');
@@ -283,16 +335,17 @@ export class CloudSyncController {
       else if (status === 'never') dot.classList.add('never');
     }
     this.setText('cloudStatusText', text);
-    this.setText('cloudDetail', detail);
   }
 
   async refreshStatus() {
     if (this.busy) {
-      this.paintStatus('pending', this.taskLabel(), this.taskText || '请稍候');
+      this.paintStatus('pending', this.taskLabel());
+      this.setText('cloudSyncState', this.taskText || this.taskLabel());
       return;
     }
     if (this.failure) {
-      this.paintStatus('unknown', this.failure.title, this.failureNote());
+      this.paintStatus('unknown', this.failure.title);
+      this.setText('cloudSyncState', this.failureNote());
       return;
     }
     const path = this.$('cloudPath')?.value.trim() || localStorage.getItem('gs_cloud_path') || 'GuitarShell/backup.json';
@@ -301,10 +354,10 @@ export class CloudSyncController {
       const text = summary?.status === 'unknown'
         ? '状态读取失败'
         : describeCloudSync(summary, { compact: true });
-      this.paintStatus(summary?.status || 'unknown', text, cloudDetailText(summary) + this.lastFailureSuffix());
+      this.paintStatus(summary?.status || 'unknown', text);
       this.setText('cloudSyncState', cloudDetailText(summary));
     } catch (err) {
-      this.paintStatus('unknown', '状态读取失败', `仍可手动上传 / 下载${this.lastFailureSuffix()}`);
+      this.paintStatus('unknown', '状态读取失败');
       this.setText('cloudSyncState', '状态读取失败，仍可手动上传 / 下载');
     }
   }
