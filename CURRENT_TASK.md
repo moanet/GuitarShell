@@ -1,8 +1,97 @@
-# CURRENT_TASK（空闲 · 待下一阶段立项）
+# CURRENT_TASK（阶段：0.4.2 · 记录页收口 + 计划↔谱面闭环）
 
-- **状态**：**空闲**。上一阶段「UI 收敛 U1–U2 · ui-tightening 残项」已收口（2026-12-27）：U1 只读核对 7 条，T-01–T-06 已在此前批次落地并吻合、T-07 按 0.4.0 M4「选中一律实心」口径维持，U2 无代码改动 —— **全档无源码变更**。本文件当前不含在办批次。
-- **上一档归档**：`docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`（现状核对表 + 形态定案 + 执行记录）；同目录另有 `CURRENT_TASK-0.4.1-dev-remediation-R7-R10-R11-R12.md` 与 `CURRENT_TASK-0.4.0-dev-*.md` 十三份。
+- **状态**：**草稿，待你确认后提交**（2026-12-27 讨论定路线甲 → 丙 → 乙）。任务表七批未开工。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
-- **仍挂账（不实施、不删除行）**：`R5.2` 云端上传前留上一版 `.prev`（搁置，若实现取 <10 MB 才留）、`R1` LICENSE（已拍板不补）、`R13` P3 收口小项（`ci.yml` 注释 17→18 支 + 可选 `feature_request.yml`，你 2026-12-27 说「以后收口时做」）。口径见 TASK §4.2。
-- **本文件角色**：根目录唯一的任务书文件——立项时直接在本文件写阶段任务表（阶段任务表 / 迭代目标 / 边界 / 代码落点 / 验收标准 / 执行记录），不新建第二个 `CURRENT_TASK-*`、执行期间不改名、不复制副本；每批完成把该批行 + 执行记录整理进 `docs/archive/<版本>/CURRENT_TASK-<版本>-dev-<主题>-<项号>.md`，全阶段收口后再把本文件整份归档并重建空闲入口（TASK 维护规则 11 / 12 / 15 / 22）。
-- **下一档**：等你在讨论里点名事项后再立项；未点名不主动写任务表、不动代码、不出包。
+- **目标版本**：`0.4.2` / `168`——七批全部完成并经你本人真机验收后才 bump 与发布（TASK §6.1）。
+- **上一档**：`UI 收敛 U1`（2026-12-27 收口，全档无代码变更，归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`）；`0.4.1` 整改九批已随版发布（tag `v0.4.1` → `8e96b90`）。
+- **依据**：TASK §4.1 的 #4 / #9 / #10（绑谱与抑制自记、谱面计时）、#6 / #7（记录维度与聚合）、§4.2 的 R13、§4 的「横屏双轨度量残留」；规划原件 `docs/plan/player-landscape-plan.md`。五维度取值直接复用 `js/services/plan/model.js` 的 `TYPES`。
+- **本档由来**：2026-12-27 讨论下一阶段，定「记录页先改（甲）→ 轻量收口（丙）→ 计划↔谱面闭环（乙）」，做到乙为止出 `0.4.2`。
+
+## 本档范围
+
+**做**：A1 五维度类型分布 + 随手练箭头；A2 记录「按计划合并」呈现；A3 底部弹层拖拽关闭；C1 R13 收口三小项；C2 横屏双轨纵向度量收紧；B1 绑谱条目跳转 + GP 抑制自记；B2 谱面 / 播放页「开始计时」。
+
+**不做**：预设计划改稿（P4，A/B 两条为演示稿，等你给正式条目清单，下次立项时提醒）；§4.1 其余 12 项（准备台、番茄钟、延长 +5、小结回写、N 选 M、计划导入导出、记录页 TOP5 改榜与分享卡角标、教学站点内容库、随手练选内容、冷启动落点）；内容库云同步；`R5.2`；双轨指针未解 bug 的主动排查（但 B 批回归必须覆盖，见口径 5）。
+
+## 阶段任务表
+
+| ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
+| --- | --- | --- | --- | --- | --- |
+| `A1` | 记录页五维度分布 + 随手练箭头 | P2 | `practice-log.js` 加「类型分布」：按 `TYPES` 五类各一条横向条形（类型色 + 分钟 + 占比），无 `type` 的记录归「未分类」单列小字；按当前筛选区间聚合。`plan.js:547` 的 `quick-card` 右端补 `icon('chevronRight', 18)`，与 `lib-entry` 同尺寸同位置 | 造 5 类数据后五条占比合计 100%（允许 ±1 舍入）；空区间显示「暂无记录」且不画空条；合并视图下分布不变；随手练右侧箭头与内容库入口视觉一致 | 未开工 |
+| `A2` | 记录「按计划合并」呈现 | P2 | 同一天同一 `planId` 的记录在列表折成一行「计划名 · X 项 · Y 分钟」，点开展开明细；筛选区（`log-filter` 同排）加合并开关，默认合并、状态持久化到 localStorage | 造一天同计划 5 项 → 列表 1 行，展开 5 行；切回逐条恢复 5 行；跨天不合并；历史数据自动按 `planId` 归并；关闭开关后与现状完全一致 | 未开工 |
+| `A3` | 底部弹层拖拽关闭 | P2 | `plan.js` 的 `.sheet`（内容库 manage / add 两个入口共用）绑 pointer 手势：从 `.sheet-grab` / `.sheet-head` 起手，`translateY` 跟手，位移 > 96px 或 1/3 高度关闭，否则回弹；关闭复用 `closeSheet()` | 两个入口都能下拉关闭；`.lib-scroll` 内部滚动不误触；回弹动画 < 300ms；`.dlg` 居中弹窗保持点遮罩关闭；真机手感确认（阈值、回弹） | 未开工 |
+| `C1` | R13 收口三小项 | P3 | `.github/workflows/ci.yml:104` 注释「17 支」→「18 支」，并明写「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径；可选补 `.github/ISSUE_TEMPLATE/feature_request.yml` | 注释与 matrix 实际支数一致（18）；口径句可被读到；`feature_request.yml` 补或不补都在执行记录写明 | 未开工 |
+| `C2` | 横屏双轨纵向度量收紧 | P3 | 收紧 stringGap / 技术行 / 歌词 / laneGap / pairGap（`player-landscape-plan` 残留可选顶）；不做 fit-height 等比缩塞、不做左右分栏 | 横屏双轨 360×900 与 320×720 下末行谱表底对齐视口底、不被裁；一段与两段谱面都不拥挤；真机横屏目视确认 | 未开工 |
+| `B1` | 绑谱条目跳转 + GP 抑制自记 | P1 | `item.refHash` / `page` / `gpRange` 填值；条目行右侧「谱」标记可点，打开对应谱并落到 PDF 页级 / GP 小节；GP-lite 计划内抑制自记（localStorage 键 `gs-plan-run-v1`，仅计划内生效，手动开谱照常自记） | 从计划条目点开 → 落到指定谱 / 页 / 小节（实际谱面位置与 `gpRange` 一致）；该次 GP 播放不写自动记录，回到普通开谱恢复自记；无谱条目点击仍只显示文字，不报错 | 未开工 |
+| `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 未开工 |
+
+## 拍板记录（2026-12-27）
+
+1. 五维度定为**机能 / 技巧 / 节奏 / 曲目 / 乐理**（直接复用内容库 `TYPES` 五类），呈现用**横条不用雷达**（360 宽上雷达标签会挤，横条与现有 TOP 列表同语言）。
+2. 合并记录**只改呈现、不改写入**：仍按项写 log，列表按同日同 `planId` 折叠；默认合并，开关给用户可见、可切回逐条。
+3. 合并粒度：**同一天同一计划并成一行**，跨天不合并。
+4. 拖拽关闭阈值：**96px 与 1/3 高度取小**；只做底部 `.sheet`，居中 `.dlg` 不做拖拽。
+5. 预设计划改稿（P4）**本档不做**，A/B 两条按演示稿对待，等你给正式条目清单；下次立项或你提到计划模板时我提醒。
+6. 版本：做到乙为止，出 `0.4.2`；不提前开 `0.5.0`。
+
+## 本档口径
+
+1. **顺序**：A1 → A2 → A3 → C1 → C2 → B1 → B2。C1 可插在任意批前（半小时）；B 批开始前先跑一遍 gp-lite 现状基线，便于之后区分新旧问题。
+2. **A2 不改写入链路**：`plan.js:1596` 的 `dbService.addLog` 逐条写入保持原样，五维度统计不受合并影响。
+3. **A1/A2 都在 `practice-log.js` 内完成**，不新建组件、不加 DB 表；空数据与筛选空区间都要有兜底。
+4. **A3 只在 `plan.js` 的 `.sheet` 上实现**，不做全局手势框架；对 `app-dialog` / 其他板块弹层零影响。
+5. **B 触及 gp-lite 与「双轨指针间歇丢失」区域重叠**：B 批回归必须覆盖双轨同显播放；出问题先判定是新增还是旧 bug，不得顺手改指针逻辑（那是挂起项）。
+6. **规则 23 执行**：B1 做掉 §4.1 的 #4 / #9、B2 做掉 #10、C2 做掉 player-landscape 残留，落地同批在 `TASK.md` 对应行标注「已落地（hash）」并在 `docs/plan` 原件写明。
+7. **不改 DB schema 版本**（v7 不动）：`refHash` / `page` / `gpRange` 已是 `null` 占位字段，只填值不改结构。
+8. **规则 2 豁免不扩大**：`check.mjs` 的 `base-override` 保持 4 条。
+
+## 技术落点
+
+| 批 | 文件 | 说明 |
+| --- | --- | --- |
+| A1 | `js/components/practice-log.js` | 类型分布横条渲染 + 样式（沿用 `--t-*` 类型色与 T-06 数字层级） |
+| A1 | `js/components/plan.js`（547 一带） | `quick-card` 补 `chevronRight`，对齐 `lib-entry` |
+| A2 | `js/components/practice-log.js` | 合并呈现分支 + 筛选区开关 + localStorage 记忆 |
+| A3 | `js/components/plan.js`（301-308、963-973） | `.sheet` pointer 手势与回弹 |
+| C1 | `.github/workflows/ci.yml`（104-105）、`.github/ISSUE_TEMPLATE/` | 注释与模板 |
+| C2 | `js/components/styles/sheet-reader-styles.js`（横屏双轨度量段） | 五项间距 token，开工时按 `player-landscape-plan` 定位实际行号 |
+| B1 | `js/services/plan/model.js`、`js/components/plan.js`、`js/services/plan/run.js`、`js/components/sheet-reader.js`、`gp-lite/player.html` | 字段填值 + 跳转接线 + 抑制自记（键 `gs-plan-run-v1`） |
+| B2 | `js/components/sheet-reader.js`、`js/components/reader-*.js`、`gp-lite/player.html`、`js/components/practice-log.js` | 计时入口 + 单段计时浮条 + 落 log（`source: 'reader'`） |
+
+## 边界
+
+- 只改上表列出的文件；**gp-lite 只放开 `gp-lite/player.html`**，其余 gp-lite 文件不动。
+- 不改 DB schema 版本、不改备份 JSON 字段语义；不新增 store。
+- 不新增组件文件（A1/A2 在 `practice-log.js`，A3 在 `plan.js`，B2 复用 run 计时逻辑）。
+- 观感与手感类改动必须附可观察依据（占比数值、位移阈值、底层对齐像素），不接受「看起来更好」。
+
+## 明确不动
+
+- `gp-lite/` 除 `player.html` 外的全部文件（`engine/`、`player.js` 等）
+- `android/**`
+- `scripts/release-finalize.mjs`、`scripts/release-publish.mjs`、`scripts/regress-ui-cdp.mjs`
+- `docs/**`（只读；`docs/plan/player-landscape-plan.md` 只在 C2/B 落地时按规则 23 标注状态）
+- `lab/**`
+- `js/components/settings.js`、`js/components/cloud-sync.js`（云同步卡片已收口）
+- `js/components/plan.js` 的 home / mine / tpl / new 三段布局与模板数据（P4 不做）
+- 配色 token 色相族值、`--chart-current`、`--txt-soft` / `--muted` 取值
+- `package.json` 的 `version`、`android/app/build.gradle` 的 `baseVersionName` / `baseVersionCode`（发版前不动）
+
+## 回归与发布口径
+
+- 每批顺序：`npm run check` → `npm test`（335 起，只增不减）→ `npm run regress:ui -- --serve`。
+- 分层：A1 / A2 / C1 走「四抽一」360×900 / deep 一组；A3（手势）、C2（320 断点）、B1 / B2（gp-lite 与播放壳）走**两组**——360×900 与 320×720 × deep / light 全跑。
+- B1 / B2 / C2 与 A3 必须你真机复核：B 看「计划条目 → 落到谱 / 页 / 小节」「计划内不自记」「谱页计时落记录」；A3 看下拉手感；C2 看横屏双轨底对齐。
+- 七批全绿且你真机验收通过后，才 bump `0.4.2` / `168`、跑发布工具链、推 `main`、打 tag、发 Release（TASK §6.1）。
+- 用户可见改动同批写 `CHANGELOG.md` `[Unreleased]`（维护规则 13）。
+
+## 执行记录
+
+（未开工，按批追加：关键断言 + 异常 + 提交 hash。）
+
+## 风险与回退
+
+- **B1 最大风险**：触碰 gp-lite 定位与自记链路，可能诱发或掩盖「双轨指针间歇丢失」。回退按文件 `git checkout` 到 B 批前提交；若出现指针异常，先跑旧包对照，确认是新引入再回退。
+- **A2 性能**：大量记录时折叠需要遍历当前筛选区间；限制只处理当前区间数据，不做全库预聚合。
+- **A3 与滚动冲突**：手势只在 grab / 头部起手；若真机出现「一滑动就关」，把阈值上调或限定只在 grab 条起手。
+- **C2 观感**：收紧间距可能让双轨更贴底，若真机觉得拥挤，回退只改五项 token 的值，不动布局。
