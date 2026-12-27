@@ -38,7 +38,9 @@
   --bg1: #1E1B18;
   --bg2: #191613;
   --surface-deep: #221E1A;
-  --surface-raised: #2E2922;
+  /* 2026-12-24 收敛：抬升面 #2E2922 比 bg1 亮 16 且偏褐（R-B 差 12），大面积填充时显脏；
+     收到 #262220（差 9、R-B 差 6），靠 1px 边框与投影表达抬升，不靠色差。 */
+  --surface-raised: #262220;
   --surface-sunken: #24201B;
   --surface-hover: #342E26;
   --surface-active: #3E372D;
@@ -86,15 +88,17 @@
 
   /* 练习计划类型色（0.4.0 新增颜色角色，UI_DESIGN_SPEC §2.1）：
      只用于类型标签选中实心与类型标记点，不给按钮 / 卡片整块上色，不与 primary 叠加。 */
-  --t-fitness: #D29C56;
+  /* 类型五色（U16/U17 2026-12-24 换色）：机能 / 曲目原取 --primary、--danger 同族会跟按钮撞色；
+     机能再改黄（原青与技巧蓝同冷区、并排难分），曲目改玫。四支非按钮色保持同明度同饱和（L≈66–70、S≈47–55） */
+  --t-fitness: #D9CD7D;
   --t-technique: #8FB3D9;
   --t-rhythm: #7FD1A8;
-  --t-repertoire: #E4735E;
+  --t-repertoire: #D98CB9;
   --t-theory: #B79CE0;
-  --t-fitness-on: #241705;
+  --t-fitness-on: #2A2406;
   --t-technique-on: #0D2235;
   --t-rhythm-on: #0B2A1C;
-  --t-repertoire-on: #2B0A05;
+  --t-repertoire-on: #2B0A1E;
   --t-theory-on: #1F1233;
 
   --dot-accent: #6b5131;
@@ -212,15 +216,17 @@ html[data-theme="light"] {
   --on-danger: #F3E8D6;
 
   /* 练习计划类型色（0.4.0 新增颜色角色，浅底反向：同色相深一档，保证 11px 白/近白字可读） */
-  --t-fitness: #A8691A;
+  /* 类型五色（浅色同口径换色）：机能黄 / 曲目玫，避开 --primary 砖橙与 --danger 砖红；
+     浅底反向压暗，11px 近白字对比 ≥4.5（机能 #856F14 on #FFF8E0 实测 4.8） */
+  --t-fitness: #856F14;
   --t-technique: #3C6A99;
   --t-rhythm: #2F7D58;
-  --t-repertoire: #B4402B;
+  --t-repertoire: #8C3661;
   --t-theory: #6A4D9C;
-  --t-fitness-on: #FFF8EE;
+  --t-fitness-on: #FFF8E0;
   --t-technique-on: #F5FAFF;
   --t-rhythm-on: #F2FFF8;
-  --t-repertoire-on: #FFF6F3;
+  --t-repertoire-on: #FFF4F9;
   --t-theory-on: #FAF6FF;
 
   --dot-accent: #d3a28c;
@@ -273,7 +279,8 @@ html[data-theme="light"] {
   --tint-rgb: 255, 255, 255;
 
   --card-bg: rgba(253, 251, 246, .9);
-  --mask: rgba(42, 37, 32, .38);
+  /* 遮罩用中性黑：暖褐遮罩会让整屏泛肉色（真机反馈「像加了颜色滤镜」） */
+  --mask: rgba(0, 0, 0, .38);
   --shadow-color: rgba(74, 52, 24, .18);
   --page-glow-primary: .08;
   --page-glow-success: .04;
