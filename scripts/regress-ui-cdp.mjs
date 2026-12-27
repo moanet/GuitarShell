@@ -10,7 +10,7 @@
 // 前置（仓库根目录，两个独立进程）：
 //   1) 静态服务：  python -m http.server 8123
 //   2) Edge CDP：  msedge --headless=new --remote-debugging-port=9422
-//                    --user-data-dir="%TEMP%\guitarshell\ui-regress-edge" about:blank
+//                    --user-data-dir="D:\guitarshell-tmp\ui-regress-edge" about:blank
 //   3) 运行：      npm run regress:ui
 //      可选环境变量：GS_WEB_ORIGIN（默认 http://127.0.0.1:8123）、
 //                    GS_CDP_HTTP（默认 http://127.0.0.1:9422）
@@ -113,6 +113,16 @@ function killOwn() {
 process.on('exit', killOwn);
 process.on('SIGINT', () => { killOwn(); process.exit(130); });
 
+// 临时根目录：默认 D:\guitarshell-tmp（2026-12-28 起从 %TEMP%\guitarshell 迁出）。
+// 原因：Edge 独立 profile 单次回归会写 5k–7k 个文件，落在 %TEMP% 等于持续给用户 profile 加文件数，
+// 实测把开机登录从 26s 拖回 178s 量级（Windows 登录时枚举 profile 内容）；D 盘不可用时回退 %TEMP%\guitarshell。
+// 可用 GS_TMP_ROOT 覆盖根目录、GS_SERVE_PROFILE 覆盖整个 profile 路径。
+function tmpRoot() {
+  const want = process.env.GS_TMP_ROOT || 'D:\\guitarshell-tmp';
+  try { mkdirSync(want, { recursive: true }); return want; } catch { /* D 盘不可用，回退 */ }
+  return join(process.env.TEMP || '.', 'guitarshell');
+}
+
 async function ensureServices() {
   const pyUp = await probe(`${ORIGIN}/index.html`);
   const edUp = await probe(`${CDP_HTTP}/json/version`);
@@ -129,7 +139,7 @@ async function ensureServices() {
     if (!edge) throw new Error('--serve 找不到 Edge / Chrome（可用 GS_BROWSER 指定）');
     // profile 固定复用（与手工命令同款路径）：新 profile 首跑会出现 1 条清理期 Uncaught，
     // 同 profile 第二遍才是 0/0——验收口径本来就是「同 profile 连跑两次」，所以这里不删、下次直接复用。
-    const profile = process.env.GS_SERVE_PROFILE || join(process.env.TEMP || '.', 'guitarshell', 'ui-regress-edge');
+    const profile = process.env.GS_SERVE_PROFILE || join(tmpRoot(), 'ui-regress-edge');
     mkdirSync(profile, { recursive: true });
     const c = spawn(edge, ['--headless=new', '--remote-debugging-port=9422', `--user-data-dir=${profile}`, '--window-size=390,844', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
     OWN.push({ pid: c.pid, label: 'headless Edge 9422' });
