@@ -1,4 +1,5 @@
-import { buildBackupPayload, restoreBackup, saveBackupFile, validateBackupPayload } from '../services/storage/backup.js';
+import { buildBackupPayload, mergeBackup, restoreBackup, saveBackupFile, validateBackupPayload } from '../services/storage/backup.js';
+import { describeMergeStats } from '../services/storage/merge-sync.js';
 import { dbService } from '../services/storage/db.js';
 import { showConfirm } from './app-dialog.js';
 import { getCloudSyncSummary } from '../services/storage/sync-state.js';
@@ -61,6 +62,7 @@ export class CloudSyncController {
     this.$('btnCloudTest')?.addEventListener('click', () => this.test());
     this.$('btnCloudUpload')?.addEventListener('click', () => this.upload());
     this.$('btnCloudDownload')?.addEventListener('click', () => this.download());
+    this.$('btnCloudMerge')?.addEventListener('click', () => this.merge());
     this.$('cloudCancel')?.addEventListener('click', () => this.cancel());
     this.$('cloudRetry')?.addEventListener('click', () => this.runRetry());
     this.$('cloudDismiss')?.addEventListener('click', () => this.dismissFailure());
@@ -249,7 +251,7 @@ export class CloudSyncController {
     if (dismiss) dismiss.hidden = this.busy || !this.failure;
     if (cancel) cancel.disabled = false;
 
-    for (const id of ['btnCloudTest', 'btnCloudUpload', 'btnCloudDownload']) {
+    for (const id of ['btnCloudTest', 'btnCloudUpload', 'btnCloudDownload', 'btnCloudMerge']) {
       const btn = this.$(id);
       if (btn) btn.disabled = this.busy;
     }
@@ -266,6 +268,7 @@ export class CloudSyncController {
   taskLabel() {
     if (this.taskKind === 'upload') return '正在上传';
     if (this.taskKind === 'download') return '正在下载';
+    if (this.taskKind === 'merge') return '正在合并';
     if (this.taskKind === 'test') return '正在测试连接';
     return '正在处理';
   }
@@ -488,6 +491,73 @@ export class CloudSyncController {
       }
       console.error('[cloud] 下载失败', err);
       this.fail('download', '下载失败', err, () => this.download());
+      return;
+    } finally {
+      this.finishBusy();
+    }
+  }
+
+  // R8「合并同步」：把云端并进本机，不清库。
+  // 与「覆盖本地」的区别：只新增和更新，本机较新的内容保留、本机独有的记录不会被删。
+  async merge() {
+    if (this.busy) return;
+    const form = await this.readForm();
+    if (!form) return;
+    webdavService.beginTask();
+    this.setBusy('merge', '正在检查云端文件…');
+    try {
+      const remote = await webdavService.stat(form.user, form.pass, form.path).catch(() => null);
+      if (!remote || remote.exists === false) {
+        showToast('云端还没有备份，先上传一次再合并');
+        return;
+      }
+      this.setBusy('merge', '正在下载备份…');
+      const text = await webdavService.download(form.user, form.pass, form.path);
+      if (webdavService.isCancelled()) {
+        showToast('已取消');
+        return;
+      }
+      const payload = validatePayload(JSON.parse(text));
+
+      const local = await this.getLocalChangeStamp();
+      const cloudLogs = payload.logs || [];
+      const cloudPlans = payload.plans || [];
+      const cloudPlanLib = payload.planLib || [];
+      const backupTime = payload.exportedAt
+        ? formatSyncTime(payload.exportedAt)
+        : (remote?.lastModified ? formatSyncTime(remote.lastModified) : '时间未知');
+
+      this.setBusy('merge', '等待确认合并…');
+      const go = await showConfirm({
+        title: '把云端并进本机',
+        message: '只新增和更新，不删除本机已有的数据；同一条内容以较新的版本为准。',
+        details: [
+          { label: '本机', value: `${local.scoreCount || 0} 份乐谱 / ${local.logCount || 0} 条练习` },
+          { label: '云端', value: `${payload.scores.length} 份乐谱 / ${cloudLogs.length} 条练习 / ${cloudPlans.length} 个计划${cloudPlanLib.length ? ` / 内容库 ${cloudPlanLib.length} 条` : ''}` },
+          { label: '云端备份时间', value: backupTime }
+        ],
+        confirmText: '合并'
+      });
+      if (!go) {
+        showToast('已取消合并');
+        return;
+      }
+
+      const result = await mergeBackup(payload);
+      await writeSyncState(form.path, { at: Date.now(), etag: remote?.etag || null });
+
+      window.dispatchEvent(new CustomEvent('gs-data-changed'));
+      window.dispatchEvent(new CustomEvent('log-updated'));
+      this.host.refreshStats?.();
+      this.failure = null;
+      showToast(`合并完成：${describeMergeStats(result.stats)}`);
+    } catch (err) {
+      if (webdavService.isCancelled()) {
+        showToast('已取消');
+        return;
+      }
+      console.error('[cloud] 合并失败', err);
+      this.fail('merge', '合并失败', err, () => this.merge());
       return;
     } finally {
       this.finishBusy();

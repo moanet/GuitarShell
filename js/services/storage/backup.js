@@ -6,6 +6,7 @@
 // ==========================================
 
 import { dbService } from './db.js';
+import { scoreUidOf } from './uid.js';
 import { APP_VERSION, BACKUP_SCHEMA } from '../app/version.js';
 
 const readAsDataURL = (blob) => new Promise((resolve, reject) => {
@@ -48,6 +49,7 @@ export async function buildBackupPayload() {
   const exportScores = [];
   for (const item of scores) {
     exportScores.push({
+      uid: item.uid || '',
       name: item.name,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt || 0,
@@ -161,8 +163,10 @@ export async function parseBackupFile(file) {
   return validateBackupPayload(payload, 'file');
 }
 
-export async function restoreBackup(payload) {
-  // 先构建：所有乐谱解码成功之后才动库，解码失败直接抛错、本机数据一行不动
+// 备份里的乐谱是 data URI，进库前必须解码；解码失败直接抛错，一条都不写。
+// 「覆盖本地」与「合并同步」（R8）共用这一份解码，uid 用 scoreUidOf 兜底：
+// 旧备份没有 uid 时按内容派生，保证同一份旧备份在任一台设备上得到同一个 uid。
+async function decodeScoreEntries(payload) {
   const scoreRecords = [];
   for (let i = 0; i < payload.scores.length; i++) {
     const item = payload.scores[i];
@@ -173,6 +177,7 @@ export async function restoreBackup(payload) {
       throw new Error(`第 ${i + 1} 份乐谱数据无效（${(err && err.message) || '无法解码'}）`);
     }
     scoreRecords.push({
+      uid: scoreUidOf(item),
       name: item.name,
       fileBlob: blob,
       createdAt: item.createdAt || Date.now(),
@@ -189,6 +194,12 @@ export async function restoreBackup(payload) {
       pageCount: item.pageCount || 0
     });
   }
+  return scoreRecords;
+}
+
+export async function restoreBackup(payload) {
+  // 先构建：所有乐谱解码成功之后才动库，解码失败直接抛错、本机数据一行不动
+  const scoreRecords = await decodeScoreEntries(payload);
   // schema 3 的旧备份不带 plans / planLib：不清本机计划、也不写计划表（避免把用户攒下的计划洗掉）
   const hasPlans = Number(payload.schema) >= 4 && Array.isArray(payload.plans);
   const plans = hasPlans ? payload.plans : [];
@@ -209,3 +220,21 @@ export async function restoreBackup(payload) {
     keptLocalPlans: !hasPlans
   };
 }
+
+/**
+ * R8「合并同步」：把云端备份并进本机，不清库。
+ * 只增改、不传播删除——本机有、云端没有的记录原样留着；同键取较新者（口径见 merge-sync.js）。
+ * @returns {Promise<{ stats: object, keptLocalPlans: boolean }>}
+ */
+export async function mergeBackup(payload) {
+  const scoreRecords = await decodeScoreEntries(payload);
+  const hasPlans = Number(payload.schema) >= 4 && Array.isArray(payload.plans);
+  const { stats } = await dbService.mergeAll({
+    scores: scoreRecords,
+    logs: payload.logs || [],
+    plans: hasPlans ? payload.plans : [],
+    planLib: hasPlans && Array.isArray(payload.planLib) ? payload.planLib : []
+  });
+  return { stats, keptLocalPlans: !hasPlans };
+}
+

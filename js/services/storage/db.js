@@ -1,3 +1,6 @@
+import { newUid, scoreUidOf, logUidOf } from './uid.js';
+import { MERGE_RULES } from './merge-sync.js';
+
 const DB_NAME = 'GuitarShellDB';
 const STORE_NAME = 'scores';
 const LOG_STORE_NAME = 'logs';
@@ -7,7 +10,8 @@ const PLAN_STORE_NAME = 'plans';
 const PLAN_LIB_STORE_NAME = 'planLib';
 // v5 曾被 0.4.0 首版实现（已整体回退）占用过 plans 表（autoIncrement + 旧字段），
 // 本档必须再升一档到 6，并在升级时把那张不兼容的旧表重建成字符串主键
-const DB_VERSION = 6;
+// v7（R8）：给 scores / logs 补稳定 uid，作为「记录级合并同步」的主键
+const DB_VERSION = 7;
 
 function openDB() {
   return new Promise((resolve, reject) => {
@@ -42,6 +46,25 @@ function openDB() {
       if (!db.objectStoreNames.contains(PLAN_LIB_STORE_NAME)) {
         db.createObjectStore(PLAN_LIB_STORE_NAME, { keyPath: 'id' });
       }
+      // v6 → v7：给 scores / logs 存量记录补 uid（合并同步主键）。
+      // 派生口径与 uid.js 的 scoreUidOf / logUidOf 同源，迁移、备份导入、合并三处一致。
+      // 新装库时两张表是空的，游标立刻结束，不产生额外写入。
+      const upgradeTx = request.transaction;
+      if (upgradeTx) {
+        const backfillUid = (storeName, uidOf) => {
+          const store = upgradeTx.objectStore(storeName);
+          const req = store.openCursor();
+          req.onsuccess = (event) => {
+            const cursor = event.target.result;
+            if (!cursor) return;
+            const value = cursor.value || {};
+            if (!value.uid) cursor.update({ ...value, uid: uidOf(value) });
+            cursor.continue();
+          };
+        };
+        backfillUid(STORE_NAME, scoreUidOf);
+        backfillUid(LOG_STORE_NAME, logUidOf);
+      }
     };
   });
 }
@@ -53,6 +76,7 @@ export const dbService = {
       const tx = db.transaction(STORE_NAME, 'readwrite');
       const store = tx.objectStore(STORE_NAME);
       const record = {
+        uid: extraData.uid || newUid(),
         name, fileBlob, createdAt: Date.now(),
         updatedAt: extraData.updatedAt || Date.now(),
         tags: extraData.tags || [],
@@ -341,7 +365,7 @@ export const dbService = {
     return new Promise((resolve, reject) => {
       const tx = db.transaction(LOG_STORE_NAME, 'readwrite');
       const store = tx.objectStore(LOG_STORE_NAME);
-      const record = { ...logData, createdAt: Number(logData.createdAt) || Date.now(), scoreId: logData.scoreId || '' };
+      const record = { ...logData, uid: logData.uid || newUid(), createdAt: Number(logData.createdAt) || Date.now(), scoreId: logData.scoreId || '' };
       const request = store.add(record);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
@@ -431,8 +455,8 @@ export const dbService = {
       const tx = db.transaction(stores, 'readwrite');
       const scoreStore = tx.objectStore(STORE_NAME);
       const logStore = tx.objectStore(LOG_STORE_NAME);
-      scores.forEach(item => { delete item.id; scoreStore.add(item); });
-      logs.forEach(item => { delete item.id; logStore.add(item); });
+      scores.forEach(item => { delete item.id; scoreStore.add({ ...item, uid: scoreUidOf(item) }); });
+      logs.forEach(item => { delete item.id; logStore.add({ ...item, uid: logUidOf(item) }); });
       if (plans.length || planLib.length) {
         const planStore = tx.objectStore(PLAN_STORE_NAME);
         const libStore = tx.objectStore(PLAN_LIB_STORE_NAME);
@@ -459,8 +483,8 @@ export const dbService = {
 
       const scoreStore = tx.objectStore(STORE_NAME);
       const logStore = tx.objectStore(LOG_STORE_NAME);
-      scores.forEach((item) => { delete item.id; scoreStore.add(item); });
-      logs.forEach((item) => { delete item.id; logStore.add(item); });
+      scores.forEach((item) => { delete item.id; scoreStore.add({ ...item, uid: scoreUidOf(item) }); });
+      logs.forEach((item) => { delete item.id; logStore.add({ ...item, uid: logUidOf(item) }); });
 
       if (includePlans) {
         const planStore = tx.objectStore(PLAN_STORE_NAME);
@@ -472,6 +496,100 @@ export const dbService = {
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
       tx.onabort = () => reject(tx.error || new Error('恢复事务已中止'));
+    });
+  },
+
+  // R8：把云端备份并进本机（只增改、不传播删除）。
+  // 与 replaceAll 的差别：不清库、不覆盖本机较新的版本，只写「本机没有」或「云端更新」的条目。
+  // 读与写在同一个事务里同步完成（不做跨微任务的 await），避免事务提前提交。
+  async mergeAll({ scores = [], logs = [], plans = [], planLib = [] } = {}) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const stores = [STORE_NAME, LOG_STORE_NAME, PLAN_STORE_NAME, PLAN_LIB_STORE_NAME];
+      const tx = db.transaction(stores, 'readwrite');
+      const scoreStore = tx.objectStore(STORE_NAME);
+      const logStore = tx.objectStore(LOG_STORE_NAME);
+      const planStore = tx.objectStore(PLAN_STORE_NAME);
+      const libStore = tx.objectStore(PLAN_LIB_STORE_NAME);
+
+      const local = { scores: [], logs: [], plans: [], planLib: [] };
+      let remaining = stores.length;
+      let failed = false;
+      let mergeStats = null;
+
+      const applyTable = (remoteList, localList, rule, writeAdd, writeNewer) => {
+        const localMap = new Map();
+        for (const item of localList) {
+          const key = rule.keyOf(item);
+          if (key) localMap.set(key, item);
+        }
+        const stats = { localCount: localList.length, remoteCount: remoteList.length, added: 0, updated: 0, kept: 0, skipped: 0 };
+        for (const item of remoteList) {
+          const key = rule.keyOf(item);
+          if (!key) { stats.skipped += 1; continue; }
+          const existing = localMap.get(key);
+          if (!existing) {
+            writeAdd(key, item);
+            stats.added += 1;
+            continue;
+          }
+          // 与 merge-sync 同一口径：较新者胜，时间相等保留本机
+          if (rule.timeOf(item) > rule.timeOf(existing)) {
+            writeNewer(key, item, existing);
+            stats.updated += 1;
+          } else {
+            stats.kept += 1;
+          }
+        }
+        return stats;
+      };
+
+      const runMerge = () => {
+        if (failed) return;
+        let stats;
+        try {
+          stats = {
+            scores: applyTable(scores, local.scores, MERGE_RULES.scores,
+              (key, item) => { const { id, ...rest } = item; scoreStore.add({ ...rest, uid: key }); },
+              (key, item, existing) => { const { id, ...rest } = item; scoreStore.put({ ...existing, ...rest, id: existing.id, uid: key }); }),
+            logs: applyTable(logs, local.logs, MERGE_RULES.logs,
+              (key, item) => { const { id, ...rest } = item; logStore.add({ ...rest, uid: key }); },
+              (key, item, existing) => { const { id, ...rest } = item; logStore.put({ ...existing, ...rest, id: existing.id, uid: key }); }),
+            plans: applyTable(plans, local.plans, MERGE_RULES.plans,
+              (key, item) => { planStore.put({ ...item, id: key }); },
+              (key, item) => { planStore.put({ ...item, id: key }); }),
+            planLib: applyTable(planLib, local.planLib, MERGE_RULES.planLib,
+              (key, item) => { libStore.put({ ...item, id: key }); },
+              (key, item) => { libStore.put({ ...item, id: key }); })
+          };
+        } catch (err) {
+          failed = true;
+          try { tx.abort(); } catch (e) {}
+          reject(err);
+          return;
+        }
+        mergeStats = stats;
+      };
+
+      const onReadDone = (table, store) => {
+        const req = store.getAll();
+        req.onsuccess = () => {
+          local[table] = req.result || [];
+          if (--remaining === 0) runMerge();
+        };
+        req.onerror = () => { failed = true; reject(req.error); };
+      };
+
+      tx.oncomplete = () => {
+        if (!failed) resolve({ stats: mergeStats });
+      };
+      tx.onerror = () => { if (!failed) reject(tx.error); };
+      tx.onabort = () => { if (!failed) reject(tx.error || new Error('合并事务已中止')); };
+
+      onReadDone('scores', scoreStore);
+      onReadDone('logs', logStore);
+      onReadDone('plans', planStore);
+      onReadDone('planLib', libStore);
     });
   }
 };

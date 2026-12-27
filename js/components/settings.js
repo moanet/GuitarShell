@@ -381,6 +381,7 @@ const settingsHTML = `
               <button class="act" id="btnCloudDownload" type="button">覆盖本地</button>
               <button class="act primary" id="btnCloudUpload" type="button">上传备份</button>
             </div>
+            <button class="act cloud-actions" id="btnCloudMerge" type="button" title="把云端并进本机：只新增和更新，不删除本机已有的数据">合并同步</button>
           </div>
         </section>
 
