@@ -20,7 +20,7 @@
 - **Android 包**：`com.guitarshell`，`minSdk 22` / `targetSdk 34`
 - **签名证书 SHA-256**：`CA6D27B23E55E5009B6E27C3918ED08C87CE4ED2AEC7FFF65E3C2F461715AC4E`
 - **验证基线**：Web 360 主基线 + 320 边界回归；真机 `ca14b16`（Android 13+）
-- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（一项一批：`ui-comp-slot`、`cloud-overwrite` + `plan-refresh`（R5.1 两批）、`restore-atomic`（R5.3）、`diag-logs`（R4+R6）、`version-cache`（R3）、`ci-browser-full`（R2）、`sync-error-readable`（P1））均已归档到 `docs/archive/0.4.X/`。**当前在办：整改剩余 `R7`–`R10`，已做完 R2 / R9 / R10，下一批 R7**（阶段任务表在 [CURRENT_TASK.md](CURRENT_TASK.md)）；其余未完成只有 R5.2（搁置）与 R1（待定）。
+- **当前阶段**：`0.4.0` 已发布（2026-12-24，tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（一项一批：`ui-comp-slot`、`cloud-overwrite` + `plan-refresh`（R5.1 两批）、`restore-atomic`（R5.3）、`diag-logs`（R4+R6）、`version-cache`（R3）、`ci-browser-full`（R2）、`sync-error-readable`（P1））均已归档到 `docs/archive/0.4.X/`。**当前在办：整改剩余 `R7`–`R10` 已全部收口（R2 / R9 / R10 / R7 / R8 均完成，R8 于 2026-12-27 收口）**（阶段结论与归档索引见 [CURRENT_TASK.md](CURRENT_TASK.md)，已转收尾档）；其余未完成只有 R5.2（搁置）与 R1（待定）。
 - **历史入口**：`0.1.0` / `0.1.1` 见 [docs/archive](docs/archive)；其余版本见 [CHANGELOG.md](CHANGELOG.md)
 - **并入关系**：`0.1.12a` → `v0.1.12b`；`0.1.13` → `v0.1.14c`；`0.1.22` / `0.1.23` → `v0.1.24`；`0.1.25` → `v0.1.26`；`0.1.15` / `0.1.16` / `0.1.17` / `0.1.18` / `0.1.19` / `0.1.20` / `0.1.21d` / `0.1.24` / `0.1.26` / `0.1.27` / `0.1.28` / `0.1.29` / `0.1.30` 独立发布
 
@@ -245,10 +245,10 @@
 | --- | --- | --- | --- |
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
 | P2 | R7 拆分 `sheet-reader.js` / `metronome.js` | **已完成**（2026-12-27 收口，`dev` 头 `98b986f`）：`sheet-reader.js` 4063 → 1910 行、`metronome.js` 2589 → 1905 行（放宽口径 < 2000，原因见归档）；分 5 步纯搬移、每步 `check` / `test` / 四组回归全绿；调度器 / 拍点计算按拍板不再拆 | [component-split-plan.md](docs/plan/component-split-plan.md) · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-comp-split-R7.md` |
-| P2 | R8 记录级合并同步 | **已立项、未开工**（2026-12-26 写入阶段任务表，阶段内第 5 批；你说下次再做）：先定 id 稳定性（DB v7）；删除语义已拍板取 ①「只增改、不传播删除」，删除靠整包覆盖 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) |
+| P2 | R8 记录级合并同步 | **已完成**（2026-12-27 收口）：DB 升 v7 给 `logs` / `scores` 补稳定 `uid`（新记录时间戳式、历史记录按内容派生）、`merge-sync.js` 幂等合并纯函数（并集 / 同键取较新 / **只增改不传播删除**）、`dbService.mergeAll` 单事务写回、`backup.mergeBackup`、设置页「合并同步」按钮 + `cloudSync.merge()`；`npm test` 335、`check` 72 个 JS 文件 0 违规、`regress:ui` 连跑两次 0/0；真实坚果云端到端待真机验收 | [merge-sync-plan.md](docs/plan/merge-sync-plan.md) · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-merge-sync-R8.md` |
 | 待定 | R1 补 LICENSE | **协议未定，先空着**（MIT / Apache-2.0 / 保留所有权利待你拍板） | 本表 |
 
-**当前在办**：整改项四项已收口三项（R9 / R10 / R7），只剩 **R8**（阶段内第 5 批，`CURRENT_TASK.md` 六列任务表），等你说开工再动。
+**当前在办**：整改项四项（R7 / R8 / R9 / R10）已全部收口，`CURRENT_TASK.md` 已转收尾档；剩下只有 R5.2（搁置）与 R1（协议待定），无排期。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 

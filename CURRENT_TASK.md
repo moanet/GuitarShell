@@ -1,8 +1,8 @@
 # CURRENT_TASK（阶段：整改剩余 R7–R10）
 
-- **状态**：**第 1 批 R2（CI 截图路径）已完成（`ecfe418`）、第 2 批 R9（CHANGELOG 分卷 + 协作入口）已完成（`be9c32f`）、第 3 批 R10（三类导出 + 弹层键盘可达性）已完成（`4080a82`）；第 4 批 R7（拆分超大组件）已完成（`98b986f`，2026-12-27）**；**第 5 批 R8 未开工（你说下次再做）**。按 R2 → R9 → R10 → R7 → R8 逐批执行，每批完成即推 dev，做完一批停下汇报。
-- **基线**：`0.4.0` / `versionCode 166`；`dev` 头 `98b986f`（R7 收口）；`npm test` 321、`npm run check` 0 违规（70 个 JS 文件）。
-- **目标版本**：不设；四批只在 dev 累积，`package.json` 保持 `0.4.0`。发版直到你说「发布」并本人真机验收（TASK §6.1）再由你定。
+- **状态**：**五批全部完成**——`R2`（CI 截图路径，`ecfe418`）、`R9`（CHANGELOG 分卷 + 协作入口，`be9c32f`）、`R10`（三类导出 + 弹层键盘可达性，`4080a82`）、`R7`（拆分超大组件，`98b986f`）、`R8`（记录级合并同步，2026-12-27）。整改遗留项全部收口，本文件已转**收尾档**（阶段结论 + 归档索引 + 下一版入口）。
+- **基线**：`0.4.0` / `versionCode 166`；R8 收口后 `npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
+- **目标版本**：不设；本档只在 dev 累积，`package.json` 保持 `0.4.0`。发版直到你说「发布」并本人真机验收（TASK §6.1）再由你定。
 - **上一档**：R2「CI 浏览器回归扩面」已完成推 dev（`c25a29f`），归档在 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-ci-browser-full-R2.md`。
 - **依据**：TASK §4.2 的 `R7` / `R8` / `R9` / `R10` 行（四批均 P2 档）；方案原件 `docs/plan/component-split-plan.md`（R7）、`docs/plan/merge-sync-plan.md`（R8）（本地不入库）；R9 / R10 没有独立原件，本文件即方案。
 - **本档由来**：外部评审整改的 P0–P2 已全部闭环，只剩 `R7`–`R10` 四项未做。为避免大改混批，四项拆成四个批次、一次只做一件；`R1`（协议待定）与 `R5.2`（已搁置，口径 <10 MB 才留 `.prev`）不在本档。
@@ -28,7 +28,7 @@
 | `R9` | CHANGELOG 拆分 + ISSUE_TEMPLATE / CONTRIBUTING | P2 | 落点：`CHANGELOG.md`（2505 行）、`.github/`、根目录。改法：0.1 及更早 / 0.2 / 0.3 拆成入库的三卷 `changelog/CHANGELOG-0.1.md`、`-0.2.md`、`-0.3.md`（`0.0.x` 与「历史专题」并入 0.1 卷），主文件只留 `[Unreleased]` + 0.4.x 段 + 版本索引；加最小 Issue 模板与 `CONTRIBUTING.md` | 主文件只剩未发布段、0.4.x 与索引；每个旧版本条目在分卷里能查到，拆分前后段数与条目数一致；`.github/ISSUE_TEMPLATE/*.yml` 结构合法 | 已完成（`be9c32f`） |
 | `R10` | 练习记录 / 计划 / 内容库导出 + 弹层 aria | P2 | 落点：`js/components/practice-log.js`（734 行）、通用弹层。改法：记录页加「导出」入口，一次导出 `logs` / `plans` / `planLib` 三类数据，UTF-8 BOM，Excel 直开不乱码；弹层补 `role="dialog"` / `aria-modal` / `aria-labelledby`、初始焦点、Esc 收起、关闭后焦点归位 | 三类各自的行数 = 库内条数、表头字段对得上；Excel 双击打开无乱码、无空行错列；键盘 Tab 在弹层内闭环，关闭后焦点回到触发按钮 | 已完成（`4080a82`） |
 | `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 已完成（`98b986f`，放宽 < 2000，归档 `…-comp-split-R7.md`） |
-| `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 未开工 |
+| `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 已完成（2026-12-27，归档 `…-merge-sync-R8.md`） |
 
 ## 拍板记录（2026-12-26）
 
@@ -119,6 +119,16 @@
 - 执行记录（Step 1 / 2 / 2a / 2b / 2c / 3a）与批次结论已随批次移入 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-comp-split-R7.md`。
 - 结果：`sheet-reader.js` 4063 → 1910、`metronome.js` 2589 → 1905（均 < 2000，放宽原因见归档）；提交链 `27f1224 → c3091be → ef90276 → a086c00 → 98b986f`。
 
+### R8 · 记录级合并同步（2026-12-27，本阶段最后一批）
+
+- **Step 1 · DB v7 + uid**：新增 `js/services/storage/uid.js`（`newUid()` 时间戳式；`deriveUid(kind, parts)` 双种子 FNV-1a 32 位，同内容在任何设备算出同键；`scoreUidOf()` = `uid || deriveUid('score',[fileHash,name,createdAt])`；`logUidOf()` = `deriveUid('log',[name,minutes,bpm,createdAt,scoreId])`）。`db.js` 升 `DB_VERSION 6 → 7`，`onupgradeneeded` 末尾用 `openCursor` 逐条回填 `uid`；`addScore` / `addLog` 写 `newUid()`；`bulkImport` / `replaceAll` 写 `scoreUidOf(item)` / `logUidOf(item)`。`backup.js` 导出带 `uid`、恢复写 `scoreUidOf(item)`；`sw.js` 缓存 +`uid.js`；新增 `tests/uid-merge-key.test.mjs` 5 条。CDP 手测：先在同源静态页建 v6 老库（legacy scores / logs 无 uid），再打开 App 触发升级 → `dbVersion 7`、legacy score uid `score-3ab90833df0d22f7`、legacy log uid `log-ed883e259c739899` 与 `deriveUid` 期望值逐字一致，全库有 uid、无重复、零异常；走 UI 打卡新增的记录拿到时间戳式 uid（非派生态）。
+- **Step 2 · 合并纯函数**：新增 `js/services/storage/merge-sync.js`（`MERGE_RULES` 四表口径、`mergeList` 返回 `{merged, stats}`、`mergeSnapshot` 一次合四表、`describeMergeStats` 出中文摘要；同键时间相等保留本机、缺键跳过）；新增 `tests/merge-sync.test.mjs` 9 条（并集 / 取新 / 本机较新不被覆盖 / 连合三次幂等 / 不传播删除 / 旧备份无 uid 派生同键不重复 / plans 缺 id 跳过 / 四表合并 / 摘要文案）；`sw.js` 缓存 +`merge-sync.js`。
+- **Step 3 · 接线**：`db.js` 新增 `mergeAll()`（四表同一事务，`onReadDone` 计数在 `onsuccess` 同步回调里就绪，避免事务提前提交；无同键 → `add` 并剥 `id`、同键较新 → `put` 保留本机 id、否则计 `kept`，`tx.oncomplete` 回 `{stats}`）；`backup.js` 抽出 `decodeScoreEntries()` 供恢复与合并共用（解码失败一条都不写），新增 `mergeBackup(payload)` → `{stats, keptLocalPlans}`（`schema >= 4` 才认云端的 plans）；`settings.js` 云同步卡片在「覆盖本地 / 上传备份」之后加「合并同步」按钮；`cloud-sync.js` 绑按钮、`renderState()` 禁用清单加 `btnCloudMerge`、`taskLabel()` 加「正在合并」、新增 `merge()`（`readForm` → `stat`（云端无备份则提示先上传）→ `download` → `validatePayload` → 确认弹层（明写「只新增和更新，不删除本机已有的数据」+ 本机 / 云端 / 备份时间）→ `mergeBackup` → `writeSyncState` → 派发 `gs-data-changed` / `log-updated` → toast 摘要；失败走 `fail('merge', …)` 带重试）。
+- **验证**：`npm run check` 通过（**72 个 JS 文件**，规则 1 色值 0、规则 2 剩余基线 0 + 豁免 4、规则 3 控件尺寸 0）；`npm test` **335/335**（R7 收口 321 + 14）；`npm run regress:ui` 同 profile 连跑两次 **0 failure / 0 runtime-error**；CDP 手测合并链路——本机 2 条记录（本机A / 共同B）+ 1 份乐谱，云端 2 条记录（其中一条与本机「共同B」**同 uid**）+ 1 份乐谱 + 1 个计划：第一次 `scores added 1 / logs added 1 + kept 1 / plans added 1`，第二次四表 **全 kept、计数不变（3 记录 / 2 乐谱 / 1 计划）**，本机独有的「本机A」与「本机乐谱」未被删；UI 侧空表单点「合并同步」提示「请先填写账号」，填假 WebDAV 时进入「正在检查云端文件…」忙态、按钮禁用，`stat` 失败后落到「云端还没有备份，先上传一次再合并」并正常收忙，全程零未捕获异常。
+- **异常与踩坑**：① `about:blank` 上下文调 `indexedDB.deleteDatabase` 抛 `SecurityError`，改在同源静态页建 / 删库；② Service Worker 与浏览器磁盘缓存会继续供旧的 `backup.js` / `cloud-sync.js`，手测里先后出现 `mergeBackup is not a function` 与 `ctrl.merge is not a function`，最终靠「unregister SW + 清 caches + 关 CDP 缓存 + 重载」才拿到新代码——**下次验证线上同步前先清一次站点缓存**。
+- **未覆盖**：真实 WebDAV（坚果云）端到端「下载 → 合并」只有代码审读 + `mergeBackup` 层手测，需你真机用真实云端备份验证一次。
+- **提交**：`cdb3a69`（代码 + 单测 + SW 缓存），文档回填另一次提交。
+
 
 ## 风险与回退
 
@@ -127,12 +137,31 @@
 - **R7**：三步各自提交，**每步 `check` / `test` / 四组回归全绿才进下一步**；一旦出现行为差异，`git revert` 该步提交回退，不做就地修补。
 - **R8**：动库前你先导出一份本机备份；迁移写成幂等、旧库可读，迁移失败即中断、不写库；若上线后发现数据异常，回退到 v6 代码并保留旧库不动，由你本机数据自证。
 
-## 收尾档（本阶段四批收口后按此形态改写）
+## 收尾档 · 整改剩余 R7–R10（2026-12-27 收口）
 
-四批全部归档后，本文件不再作为任务表，改为**收尾档**，只保留三样东西：
+五批全部完成并推 dev，本阶段不再有整改遗留项（`R1` 协议未定、`R5.2` 搁置口径已定，二者不在本档）。本文件转**收尾档**：保留阶段结论与归档索引，不清空、不删除。
 
-1. **阶段结论**：四项各自做到什么程度、哪批没做到（含偏差原因）、dev 上的最终状态（`check` / `test` / `regress` 数字、HEAD hash）。
-2. **归档索引**：`docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-docs-collab-R9.md`、`…-csv-aria-R10.md`、`…-comp-split-R7.md`、`…-merge-sync-R8.md`，一行一份，点开即到。
-3. **下一版入口**：`0.4.1`（`versionCode 167`）待定事项一句 + 指向 TASK §4.2，等你有新的功能想法或发版意愿再开新阶段。
+### 阶段结论
 
-收尾档不清空、不删除；下一次立项时直接在收尾档之上写新的阶段任务表（覆盖这四批的内容，但阶段结论与索引保留在归档文件里）。
+1. **R2 · CI 截图路径跨平台**（`ecfe418`）：`gs_016` 改 `tempfile.gettempdir()`，CI run `51962719136` 里 17 支 `browser-full` 全 success，本机出图路径不变。
+2. **R9 · CHANGELOG 分卷 + 协作入口**（`be9c32f`）：2506 行拆成主文件 + 0.1 / 0.2 / 0.3 三卷，拆前 99 段 / 1287 条与拆后合计守恒；新增最小 Issue 模板与 `CONTRIBUTING.md`。
+3. **R10 · 三类导出 + 弹层键盘可达性**（`4080a82`，补充 `c97ad22`）：记录页一次导出 `logs` / `plans` / `planLib` 三份 UTF-8 BOM CSV（Android 壳内逐个写 `Download/GuitarShell`、网页端一次 zip）；弹层补 `role` / `aria-modal` / 初始焦点 / Tab 闭环 / Esc / 焦点回还（穿透 shadowRoot 取真实焦点）；`gs_023` / `gs_028` 旧断言与在途任务污染一并清理，`gs_033` 新增 19 条进 CI matrix（17 → 18 支）。
+4. **R7 · 拆分超大组件**（`98b986f`）：`sheet-reader.js` 4063 → 1910、`metronome.js` 2589 → 1905，均 < 2000（放宽原因：`initLogic()` 是 2520 行单闭包、最大单块仅 144 行；调度器 / 拍点计算按拍板不拆）；五步纯搬移，每步 `check` / `test` / 四组回归全绿。
+5. **R8 · 记录级合并同步**（本批）：DB v7 补 `uid`（新记录时间戳式、历史记录按内容派生，同内容跨设备同键）、`merge-sync.js` 幂等合并纯函数（并集 / 同键取较新 / 只增改不传播删除）、`dbService.mergeAll` 单事务写回、`backup.mergeBackup`、设置页「合并同步」按钮与 `cloudSync.merge()`；`npm test` 321 → **335**、`check` 72 个 JS 文件 0 违规、`regress:ui` 同 profile 连跑两次 0/0。**真实 WebDAV 端到端仍待你真机验证**（本机无真实云端可用，只覆盖 `mergeBackup` 层与失败分支）。
+6. **阶段末状态**：`package.json` 仍 `0.4.0`、`versionCode 166`；未 bump、未推 `main`、未打 tag、未出 APK。R8 代码提交 `cdb3a69`，文档回填另一次提交，dev 头以 `git log` 为准。下一正式版 `0.4.1` / `167` 等你发话并本人真机验收（TASK §6.1）。
+
+### 归档索引
+
+| 批次 | 归档文件（`docs/archive/0.4.X/`，本地不入库） |
+| --- | --- |
+| R2 | `CURRENT_TASK-0.4.0-dev-ci-browser-full-R2.md` |
+| R9 | `CURRENT_TASK-0.4.0-dev-docs-collab-R9.md` |
+| R10 | `CURRENT_TASK-0.4.0-dev-csv-aria-R10.md` |
+| R7 | `CURRENT_TASK-0.4.0-dev-comp-split-R7.md` |
+| R8 | `CURRENT_TASK-0.4.0-dev-merge-sync-R8.md` |
+
+### 下一版入口
+
+`0.4.1`（`versionCode 167`）待定：发布前需你真机验收 R8 合并同步（含一次真实坚果云合并）；其余随你新的功能想法另开阶段。不在本档的事：`R1` 协议待拍板、`R5.2` 云端 `.prev` 轮转（< 10 MB 阈值）、§4 发布工具链待优化、横屏双轨残留、GP-lite 双轨播放指针（TASK「暂未解 bug」处）。
+
+收尾档不清空、不删除；下一次立项时直接在收尾档之上写新的阶段任务表，阶段结论与索引留在归档文件里。
