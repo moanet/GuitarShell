@@ -53,11 +53,6 @@ export class CloudSyncController {
     else el.hidden = !visible;
   }
 
-  setHint(id, text) {
-    const el = this.$(id);
-    if (el) el.textContent = text;
-  }
-
   bind() {
     this.$('btnCloudTest')?.addEventListener('click', () => this.test());
     this.$('btnCloudUpload')?.addEventListener('click', () => this.upload());
@@ -116,11 +111,6 @@ export class CloudSyncController {
     const checked = supported && !!this.$('cloudRemember')?.checked;
     if (this.$('cloudRememberRow')) this.$('cloudRememberRow').hidden = !supported;
     this.$('cloudForget').hidden = !checked;
-    this.setHint('cloudRememberHint', supported
-      ? (checked
-        ? '密码以 AES-GCM 加密存进本机 IndexedDB，密钥不可导出，也不会写进备份文件；换设备需重新填。'
-        : '不勾选时密码只在本次填写中有效，不会写盘。')
-      : '当前页面不是 HTTPS / localhost，浏览器不提供加密能力，只能每次手填。');
   }
 
   // 账号脱敏：只留前 1–2 位与邮箱域，避免设置页把完整邮箱露出来

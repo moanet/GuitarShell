@@ -90,9 +90,8 @@ const settingsCSS = `
   /* 滚动条槽常驻：展开卡片出现滚动条时不再挤窄内容宽度（R12.1，卡片形变）。
      WebView 的 overlay 滚动条下该属性无副作用；经典滚动条下等价于预留 15px。 */
   .body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 12px 12px calc(20px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; }
-  .body::-webkit-scrollbar { width: 8px; }
-  .body::-webkit-scrollbar-track { background: transparent; }
-  .body::-webkit-scrollbar-thumb { background: rgba(var(--shadow-rgb), .28); border-radius: var(--r-chip); }
+  /* 粗细沿用 base-sheet 的全局 4px 档（与书架滚动条同一档），只覆盖滑块颜色 */
+  .body::-webkit-scrollbar-thumb { background: rgba(var(--shadow-rgb), .28); }
   .card { background: var(--card-bg); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px; }
   .card-head { display: flex; align-items: center; gap: 8px; min-height: var(--ctl-h-row); margin-bottom: 10px; }
   .fold-head {
@@ -192,9 +191,9 @@ const settingsCSS = `
     margin-left: auto; padding: 2px 0; border: 0; background: transparent;
     color: var(--accent-text); font: inherit; font-size: var(--fs-aux); font-weight: 600; cursor: pointer;
   }
+  .cloud-rule { display: block; height: 1px; margin: 4px 0 0; border: 0; background: var(--line-soft); }
   .cloud-state {
-    min-height: var(--ctl-h-chip); margin-top: 8px; padding: 7px 9px; border-radius: 9px;
-    background: rgba(var(--bg1-rgb), .4); border: 1px solid var(--line);
+    min-height: var(--ctl-h-chip); margin-top: 8px; padding: 2px;
     font-size: var(--fs-aux); line-height: 1.5; color: var(--muted);
   }
   .cloud-links { display: flex; justify-content: flex-end; gap: 14px; margin-top: 6px; }
@@ -368,6 +367,7 @@ const settingsHTML = `
           </button>
           <div class="fold-body" id="cloudBody" hidden>
             <p class="hint">坚果云 WebDAV · 手动上传 / 下载</p>
+            <hr class="cloud-rule" aria-hidden="true">
             <div class="cloud-cred">
               <div class="cloud-cred-summary" id="cloudCredSummary" hidden>
                 <span class="cloud-cred-text" id="cloudCredText"></span>
@@ -388,9 +388,9 @@ const settingsHTML = `
                   <label for="cloudRemember">记住密码</label>
                   <button id="cloudForget" type="button" hidden>清除</button>
                 </div>
-                <p class="cloud-field-hint" id="cloudRememberHint">不勾选时密码只在本次填写中有效，不会写盘。</p>
               </div>
             </div>
+            <hr class="cloud-rule" aria-hidden="true">
             <button class="cloud-adv-head" id="btnToggleCloudAdv" type="button" aria-expanded="false" aria-controls="cloudAdvBody">
               <span class="cloud-adv-title">高级</span>
               <span class="cloud-adv-sum" id="cloudAdvSummary"></span>
@@ -406,6 +406,7 @@ const settingsHTML = `
                 <input id="cloudBase" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="留空自动选通道">
               </div>
             </div>
+            <hr class="cloud-rule" aria-hidden="true">
             <button class="act cloud-actions" id="btnCloudTest" type="button">测试连接</button>
             <div class="cloud-state" id="cloudSyncState">正在读取同步状态…</div>
             <div class="cloud-links">

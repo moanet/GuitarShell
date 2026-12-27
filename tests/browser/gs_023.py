@@ -295,6 +295,17 @@ TEST_JS = r"""
   localStorage.removeItem('gs_cloud_user');
   localStorage.removeItem('gs_cloud_remember');
   settings.cloud.renderCred();
+  // R12.3：滚动条沿用全局细档 + 状态行去框 + 记住密码下方提示移除 + 三处分隔线
+  const bodyEl = sRoot.querySelector('.body');
+  const gutter = bodyEl.offsetWidth - bodyEl.clientWidth;
+  check('设置抽屉滚动条槽沿用全局细档（R12.3）', gutter <= 5, `${gutter}px`);
+  const stateEl = sRoot.getElementById('cloudSyncState');
+  const stateCS = getComputedStyle(stateEl);
+  check('同步状态行不再套框（R12.3）', stateCS.borderTopWidth === '0px' && stateCS.backgroundColor === 'rgba(0, 0, 0, 0)', `${stateCS.borderTopWidth}/${stateCS.backgroundColor}`);
+  check('记住密码下方提示已移除（R12.3）', !sRoot.getElementById('cloudRememberHint'), 'cloudRememberHint 应已删除');
+  const rules = Array.from(sRoot.querySelectorAll('.cloud-rule'));
+  check('云同步三处分隔线齐全（R12.3）', rules.length === 3
+    && rules.every((r) => r.getBoundingClientRect().height <= 1.5 && r.getBoundingClientRect().width > 200), `${rules.length}/${rules.map((r) => Math.round(r.getBoundingClientRect().width)).join(',')}`);
   settings.closeAllFolds();
   await sleep(220);
   const drawer = sRoot.getElementById('drawer');
