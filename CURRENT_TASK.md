@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：整改剩余 R7–R10 · 追加 R11 导出后缀）
 
-- **状态**：**六批全部完成**——`R2`（CI 截图路径，`ecfe418`）、`R9`（CHANGELOG 分卷 + 协作入口，`be9c32f`）、`R10`（三类导出 + 弹层键盘可达性，`4080a82`）、`R7`（拆分超大组件，`98b986f`）、`R8`（记录级合并同步，2026-12-27）、`R11`（壳内导出后缀修正，2026-12-27，`R10` 真机复验发现的漏项）。本文件已转**收尾档**（阶段结论 + 归档索引 + 下一版入口）。
+- **状态**：**八批全部完成**——`R2`（CI 截图路径，`ecfe418`）、`R9`（CHANGELOG 分卷 + 协作入口，`be9c32f`）、`R10`（三类导出 + 弹层键盘可达性，`4080a82`）、`R7`（拆分超大组件，`98b986f`）、`R8`（记录级合并同步，2026-12-27）、`R11`（壳内导出后缀修正，2026-12-27）、`R12.1` / `R12.2`（云同步卡片收口与表单精简，2026-12-27，追加批）。本文件已转**收尾档**（阶段结论 + 归档索引 + 下一版入口）。
 - **基线**：`0.4.0` / `versionCode 166`；R8 收口后 `npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：不设；本档只在 dev 累积，`package.json` 保持 `0.4.0`。发版直到你说「发布」并本人真机验收（TASK §6.1）再由你定。
 - **上一档**：R2「CI 浏览器回归扩面」已完成推 dev（`c25a29f`），归档在 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-ci-browser-full-R2.md`。
@@ -30,6 +30,8 @@
 | `R7` | 拆分超大组件 | P2 | 落点：`js/components/sheet-reader.js`（4062 行）、`js/components/metronome.js`（2589 行）。改法三步分开做：①CSS 模板串 → `js/components/styles/*-styles.js`，纯函数 → `js/services/score/`；②手势 / 页段拆分 / 页级书签拆成 `reader-gestures.js`、`reader-split.js`、`reader-bookmarks.js`，组件类只留渲染与绑定；③`metronome.js` 样式 + 调度 / 拍点计算进 `js/services/audio/` | 拆分前后 `check` / `test` / 四组回归全绿且行为零变化；`sheet-reader.js` 与 `metronome.js` 均降到 **< 1500 行**（确实拆不动可放宽到 < 2000，须在当批执行记录写明原因）；无循环引用 | 已完成（`98b986f`，放宽 < 2000，归档 `…-comp-split-R7.md`） |
 | `R8` | 记录级合并同步 | P2 | 落点：`js/services/storage/db.js`（`DB_VERSION = 6`）、`js/components/cloud-sync.js`、`js/services/storage/backup.js`、`sync-state.js`。改法：先 DB v7 给 `logs` / `scores` 补稳定 `uid` 并迁移；再写幂等合并纯函数（并集、同键取 `updatedAt` 较大、**只增改不传播删除**）；同步面板加「合并同步」模式，保留「上传备份 / 覆盖本地」兜底 | 两台设备各加一条记录，合并后两边都有；同一份数据连合两次结果不变；同 `uid` 冲突按 `updatedAt` 取值可解释；本机已删记录不会被合并拉回（删除只由整包覆盖承担） | 已完成（2026-12-27，归档 `…-merge-sync-R8.md`） |
 | `R11` | 壳内导出后缀修正（`R10` 真机回归发现的漏项） | P1 | 落点：`android/app/src/main/java/com/guitarshell/SaveBackupPlugin.java`（`MIME_JSON` 写死）、`js/components/practice-log.js`（`saveFilesNative()`）。改法：插件 `save` 增加可选 `mimeType` 参数并按扩展名兜底（`.csv → text/csv`、`.txt / .md → text/plain`、其余 `application/json`），`MediaStore.DISPLAY_NAME` 与 `MediaScanner` 都用该值；JS 侧按文件扩展名传 `mimeType`。备份 JSON 不传该参数、行为不变 | 真机点一次导出：`Download/GuitarShell` 里出现 `…-logs.csv` / `…-plans.csv` / `…-planLib.csv` / `…-README.txt`（**不再带 `.json` 后缀**）；WPS / Excel 双击能直接按 CSV 打开、中文不乱码；备份 JSON 导出仍是 `.json` 且可恢复 | 已完成（2026-12-27，自验通过，待你复验 Excel 直开） |
+| `R12.1` | 云同步卡片收口（滚动条形变 + 重复状态 + 上次失败） | P2 | 落点：`js/components/settings.js`（`.body` 滚动容器、云同步卡片标记）、`js/components/cloud-sync.js`（`refreshStatus` / `renderState` / `paintStatus` / `lastFailureSuffix`）。改法：① `.body` 加 `scrollbar-gutter: stable` 并把滚动条做细，展开卡片时不再因滚动条出现而整列变窄；② 删掉折叠头下的 `cloudDetail`，状态只写在「测试连接」下方的 `cloudSyncState`，收起态的摘要仍由折叠头右侧 `cloudStatusText` + 圆点承担，失败原因（含下一步）并入 `cloudSyncState`，不丢信息；③ 删掉常驻的「上次失败 时间：原因」后缀（当轮失败已有原因 + 重试），圆点变红即表示最近失败过 | 320 / 360 宽下展开云同步前后卡片 `width` 不变；同一状态不再出现两行相同文案；失败时「测试连接」下方能读到原因与下一步、摘要行显示「上传失败」、圆点变红；正常态下无「上次失败 …」这种常驻长句 | 已完成（2026-12-27，真机自验：卡片恒宽、状态只一行） |
+| `R12.2` | 云同步表单精简 + 应用密码提示前置 | P2 | 落点：`js/components/settings.js`（云同步表单标记与样式）、`js/components/cloud-sync.js`（`loadForm` / `readForm` / `forgetPassword`）。改法：① 页首 hint 只留「坚果云 WebDAV · 手动上传 / 下载」，「使用应用密码，不填登录密码」改到应用密码输入框下方、用强调色 + 加粗 + 图标，placeholder 写「应用密码（不是登录密码）」；② 备份路径 / 同步通道收进二级折叠「高级」，默认收起，收起时行尾显示当前值摘要（路径 · 自动/自定义通道）；③ 已保存凭据时账号与密码区收成一行摘要（脱敏账号 + 已记住密码 + 「更换」），点「更换」才展开两个输入框；未保存时照旧直接展开；④ 记住密码与「清除」并进账号行右侧；折叠态下四个 `input` 仍留在 DOM（用 `hidden` 隐藏），`readForm()` 取值路径不变 | 已记住密码时展开只看到 1 行账号摘要 + 「高级」折叠 + 动作按钮，比改前少约 100px；点「更换」能编辑、改完「测试连接」走新值；「清除」后摘要消失、输入框重新展开；高级折叠展开能改路径与通道，收起后摘要同步刷新；应用密码下方提示是强调色且能一眼看到 | 已完成（2026-12-27，真机自验：摘要一行 + 高级折叠 + 提示前置） |
 
 ## 拍板记录（2026-12-26）
 
@@ -46,6 +48,7 @@
 6. **`R5.2` 继续留在 TASK**：云端 `.prev` 轮转仍按搁置处理，口径不变（备份 < 10 MB 才留 `.prev`，不设界面开关）。
 7. **`R10` 导出入口维持现状**：不迁移到「数据与备份」、不合并两个导出入口、不改文案；理由是 CSV 只对人有用（对 App 无内部数据源价值），低频动作不值得为它重构 UI 与断言。
 8. **`R11` 现在修**：`R10` 真机复验发现壳内导出的四份文件被 MediaStore 追加成 `xxx.csv.json` / `xxx.txt.json`（`SaveBackupPlugin` 的 `MIME_TYPE` 写死 `application/json`），证明确属验收漏项；按「保留导出功能就让它真能用」处理，作为本任务书第 6 批执行，含一次 dev 包真机验证。
+9. **`R12` 云同步卡片按建议落地、拆两批**（2026-12-27 你逐条确认）：`R12.1` = 滚动条形变（`scrollbar-gutter: stable` + 细滚动条）+ 删 `cloudDetail` 只留 `cloudSyncState` + 删常驻「上次失败」后缀；`R12.2` = 应用密码提示贴到输入框（强调色 + 占位文案）+ 路径/通道收进「高级」折叠 + 已记住密码时账号区收成一行摘要 + 记住密码并入账号行。理由：`R12.1` 是 CSS / 文案 / 状态写入，改动集中、断言好写；`R12.2` 改交互态（摘要 / 编辑两态），单独一批、返工不牵连。折叠态四个 `input` 必须留在 DOM（`hidden` 隐藏），否则 `readForm()` 读空。
 
 ## 本档口径（执行顺序与理由）
 
@@ -146,6 +149,21 @@
 - **真机自验（助手通过 adb 操作，待你复验）**：装 `dist/dev/GuitarShell-dev-20261227-1645-659868b-dirty.apk`（`versionName 0.4.0-dev.20261227-1645`、`versionCode 166`），先清掉旧的四份 `.json` 残留，再在记录页点导出：`Download/GuitarShell` 得到 `…-README.txt`（360 B）/ `…-logs.csv`（1170 B）/ `…-planLib.csv`（978 B）/ `…-plans.csv`（224 B），**后缀不再带 `.json`**、字节数与修前一致；`adb pull` 回读 `logs.csv` 首四字节 `EF BB BF E6`（UTF-8 BOM 在）、表头 `日期时间,时长(分钟)…` 中文正常。
 - **未覆盖**：WPS / Excel 双击开表由你真机确认；旧版 Android（`SDK <= P`）走 `writeToPublicDownloads` 分支未单独验（手上设备为 Android 13）；备份 JSON 导出未再点一遍（该路径不传 `mimeType`，代码未变）。
 
+### R12.1 · 云同步卡片收口（2026-12-27，追加批）
+
+- **背景**：你 2026-12-27 提三条真机观感——① 展开云同步瞬间所有卡片变窄（滚动条出现挤占布局宽度）；② 折叠头下的状态说明与「测试连接」下方那行内容重复；③ 常驻的「上次失败 时间：原因」太长、占地方。
+- **改法**：`settings.js` 的 `.body` 加 `scrollbar-gutter: stable`，滚动条收细到 8px（轨道透明、滑块用 `--shadow-rgb` 半透明）；删掉 `<p class="fold-note" id="cloudDetail">`；`cloud-sync.js` 的 `paintStatus` 去掉 detail 参数、`refreshStatus` 只写 `cloudSyncState`、`renderState` 失败态写 `failureNote()`（原因 + 下一步）而不是只写标题；删掉 `lastFailureSuffix()` 与 `readCloudFailure` 导入（当轮失败已有原因 + 重试，圆点变红表示最近失败）。
+- **验证**：`npm run check` 通过（72 个 JS 文件、规则 1/2/3 全 0 + 豁免 4）；`npm test` 335/335；`npm run regress:ui` 同 profile 连跑两次 0 failure / 0 runtime-error（全新 profile 首跑仍是已知 1 条 `EXCEPTION @:9:58` 噪声）；`gs_023` 360 宽 187/187（新增「展开云同步后卡片宽度不变」「折叠头下不再有独立状态说明行」「正常态不再有上次失败常驻长句」三条断言；旧 `cloudDetail` 断言全部改指 `cloudSyncState`）；`gs_015` 通过（`detailRemoved: true`、失败态 `state` 含「不可达」）。
+- **真机自验**：装 `GuitarShell-dev-20261227-1735` 后在设置抽屉展开云同步——卡片宽度稳定、右侧只出现 overlay 滚动条且不挤内容；状态只出现一行「上次同步 12月27日 16:01 · 本机已是最新」；无「上次失败」长句。
+
+### R12.2 · 云同步表单精简 + 应用密码提示前置（2026-12-27，追加批）
+
+- **改法**：① 页首 hint 只留「坚果云 WebDAV · 手动上传 / 下载」，应用密码提示改成 `cloud-field-warn`（`--accent-text` + 字重 600 + `⚠`）挂在输入框下方，placeholder 改「应用密码（不是登录密码）」；② 备份路径 / 同步通道收进「高级」二级折叠（`btnToggleCloudAdv` / `cloudAdvBody`，默认收起，行尾 `cloudAdvSummary` 显示路径，配了 `gs_dav_base` 时追加「自定义通道」）；③ `renderCred()` 在「已记住密码 + 有账号」时把账号区收成一行脱敏摘要（`maskAccount()` → `cu***@163.com · 已记住密码`）+「更换」按钮，`showCredFields()` 展开；④ 折叠态四个 `input` 仍留在 DOM（`#cloudCredFields` 只 `hidden`），`readForm()` 取值路径不变；`forgetPassword()` 后 `renderCred()` 自动回到展开态。
+- **踩坑**：`.cloud-cred-summary { display: flex }` 会盖掉 `[hidden]` 的 `display: none`，第一次真机点「更换」时摘要行不消失；补 `.cloud-cred-summary[hidden] { display: none; }` 并在 `gs_023` 加 `getComputedStyle(...).display === 'none'` 断言防复发。另外「高级 · 路径 / 通道」这个标签把摘要挤到省略号，改成只写「高级」。
+- **验证**：`npm run check` 通过；`npm test` 335/335；`npm run regress:ui` 同 profile 连跑两次 0/0（首跑 1 条已知噪声）；`gs_023` 360 宽 187/187（新增应用密码提示加粗、占位文案、高级折叠默认收起/可开可收、摘要脱敏、点「更换」真正隐藏五条断言）；`gs_027` 的 `['cloudAccount','cloudSecret','cloudPath','cloudBase']` 存在性断言仍成立（input 未移除）。
+- **真机自验**：装 `GuitarShell-dev-20261227-1749`——展开云同步直接看到「cu***@163.com · 已记住密码 + 更换」一行、「高级」行尾「GuitarShell/backup.json · 自定义通道」；点「更换」摘要消失、账号/密码展开、应用密码下方橙色 ⚠ 提示可见；点「高级」展开能看到路径与通道两个输入框（`https://dav.noamet.ccwu.cc/dav/`）；状态行仍只有一行。
+- **未覆盖**：未勾选「记住密码」的新用户路径（无摘要、直接展开）只在浏览器侧覆盖，真机未走；深色主题下的 `--accent-text` 提示对比度未单独截图核对。
+
 
 ## 风险与回退
 
@@ -154,10 +172,12 @@
 - **R7**：三步各自提交，**每步 `check` / `test` / 四组回归全绿才进下一步**；一旦出现行为差异，`git revert` 该步提交回退，不做就地修补。
 - **R8**：动库前你先导出一份本机备份；迁移写成幂等、旧库可读，迁移失败即中断、不写库；若上线后发现数据异常，回退到 v6 代码并保留旧库不动，由你本机数据自证。
 - **R11**：只改原生插件写文件的 MIME 取值与 JS 传参，不动文件名规则、不动导出内容；出问题 `git revert` 该提交并装回上一个 dev 包即可，已导出的文件本身不受影响。
+- **R12.1**：纯 CSS + 状态写入收敛，不动任何数据；`scrollbar-gutter` 若在某端不生效只是回到旧观感，不会更差；状态行只剩一处，断言已同步改指。
+- **R12.2**：新增「摘要 / 编辑」两态，四个 `input` 始终留在 DOM、`readForm()` 未改签名；风险点是 `display:flex` 与 `[hidden]` 打架（已补规则 + 断言）；出问题 `git revert` 后输入框恢复常显。
 
-## 收尾档 · 整改剩余 R7–R10（2026-12-27 收口，含追加批 R11）
+## 收尾档 · 整改剩余 R7–R10（2026-12-27 收口，含追加批 R11 / R12.1 / R12.2）
 
-六批全部完成并推 dev，本阶段不再有整改遗留项（`R1` 拍板不补 LICENSE、`R5.2` 搁置口径已定，二者不在本档）。本文件转**收尾档**：保留阶段结论与归档索引，不清空、不删除。
+八批全部完成并推 dev，本阶段不再有整改遗留项（`R1` 拍板不补 LICENSE、`R5.2` 搁置口径已定，二者不在本档）。本文件转**收尾档**：保留阶段结论与归档索引，不清空、不删除。
 
 ### 阶段结论
 
@@ -167,7 +187,9 @@
 4. **R7 · 拆分超大组件**（`98b986f`）：`sheet-reader.js` 4063 → 1910、`metronome.js` 2589 → 1905，均 < 2000（放宽原因：`initLogic()` 是 2520 行单闭包、最大单块仅 144 行；调度器 / 拍点计算按拍板不拆）；五步纯搬移，每步 `check` / `test` / 四组回归全绿。
 5. **R8 · 记录级合并同步**（本批）：DB v7 补 `uid`（新记录时间戳式、历史记录按内容派生，同内容跨设备同键）、`merge-sync.js` 幂等合并纯函数（并集 / 同键取较新 / 只增改不传播删除）、`dbService.mergeAll` 单事务写回、`backup.mergeBackup`、设置页「合并同步」按钮与 `cloudSync.merge()`；`npm test` 321 → **335**、`check` 72 个 JS 文件 0 违规、`regress:ui` 同 profile 连跑两次 0/0。**真实 WebDAV 端到端仍待你真机验证**（本机无真实云端可用，只覆盖 `mergeBackup` 层与失败分支）。
 6. **R11 · 壳内导出后缀修正**（2026-12-27，追加批）：`SaveBackupPlugin` 的 `MIME_TYPE` 原写死 `application/json`，MediaStore 据此给 `xxx-logs.csv` 追加 `.json`；改为 `resolveMime()` 按扩展名兜底（`.csv → text/csv`、`.txt/.md/.cho → text/plain`、其余 `application/json`）并贯穿 `writeBackup` / `writeWithMediaStore` / `writeToPublicDownloads` / MediaScanner，JS 侧 `saveFilesNative()` 逐个文件传 `mimeType`。真机导出四份文件后缀恢复为 `.csv` / `.txt`、字节数与修前一致，`logs.csv` 回读 BOM 与中文表头正常。**Excel / WPS 双击直开待你复验**。
-7. **阶段末状态**：`package.json` 仍 `0.4.0`、`versionCode 166`；未 bump、未推 `main`、未打 tag、未出 APK（R11 仅出了 dev 验证包）。R8 代码提交 `cdb3a69`、R11 代码提交随后单独入库，dev 头以 `git log` 为准。下一正式版 `0.4.1` / `167` 等你发话并本人真机验收（TASK §6.1）。
+7. **R12.1 · 云同步卡片收口**（2026-12-27，追加批）：设置抽屉 `.body` 加 `scrollbar-gutter: stable` + 8px 细滚动条，展开云同步卡片不再整列变窄；删掉折叠头下的 `cloudDetail`，状态与失败原因（含下一步）只写「测试连接」下方一处，收起态靠折叠头短句 + 圆点；删掉常驻「上次失败 时间：原因」后缀。`gs_023` 187/187（新增 3 条断言）、`gs_015` 通过（`detailRemoved: true`）。
+8. **R12.2 · 云同步表单精简**（2026-12-27，追加批）：应用密码提示从页首下沉到字段下方（强调色 + 加粗 + ⚠），占位改「应用密码（不是登录密码）」；路径 / 通道进「高级」二级折叠，行尾摘要显示路径（配自定义通道时追加说明）；已记住密码时账号区收成脱敏摘要 + 「更换」，折叠态 input 仍留 DOM；顺修补 `display:flex` 盖掉 `[hidden]` 的问题。真机（`dev-20261227-1749`）按上述路径走通。
+9. **阶段末状态**：`package.json` 仍 `0.4.0`、`versionCode 166`；未 bump、未推 `main`、未打 tag、未出正式 APK（R11 / R12 仅出 dev 验证包）。R8 代码 `cdb3a69`、R11 `305c76c`、R12 随后单独入库，dev 头以 `git log` 为准。下一正式版 `0.4.1` / `167` 等你发话并本人真机验收（TASK §6.1）。
 
 ### 归档索引
 
@@ -179,9 +201,11 @@
 | R7 | `CURRENT_TASK-0.4.0-dev-comp-split-R7.md` |
 | R8 | `CURRENT_TASK-0.4.0-dev-merge-sync-R8.md` |
 | R11 | `CURRENT_TASK-0.4.0-dev-export-mime-R11.md` |
+| R12.1 | `CURRENT_TASK-0.4.0-dev-cloud-card-R12.1.md` |
+| R12.2 | `CURRENT_TASK-0.4.0-dev-cloud-form-R12.2.md` |
 
 ### 下一版入口
 
-`0.4.1`（`versionCode 167`）待定：发布前需你真机验收 R8 合并同步（含一次真实坚果云合并）与 R11 导出表直开；其余随你新的功能想法另开阶段。不在本档的事：`R1`（已拍板不补 LICENSE，行仍留在 TASK §4.2）、`R5.2` 云端 `.prev` 轮转（< 10 MB 阈值）、§4 发布工具链待优化、横屏双轨残留、GP-lite 双轨播放指针（TASK「暂未解 bug」处）。
+`0.4.1`（`versionCode 167`）待定：发布前需你真机验收 R8 合并同步（含一次真实坚果云合并）、R11 导出表直开、R12 云同步卡片观感；其余随你新的功能想法另开阶段。不在本档的事：`R1`（已拍板不补 LICENSE，行仍留在 TASK §4.2）、`R5.2` 云端 `.prev` 轮转（< 10 MB 阈值）、§4 发布工具链待优化、横屏双轨残留、GP-lite 双轨播放指针（TASK「暂未解 bug」处）。
 
 收尾档不清空、不删除；下一次立项时直接在收尾档之上写新的阶段任务表，阶段结论与索引留在归档文件里。
