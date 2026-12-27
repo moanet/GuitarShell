@@ -45,7 +45,21 @@ import java.nio.charset.StandardCharsets;
 public class SaveBackupPlugin extends Plugin {
 
     private static final String MIME_JSON = "application/json";
+    private static final String MIME_CSV = "text/csv";
+    private static final String MIME_TEXT = "text/plain";
     private static final String FOLDER = "GuitarShell";
+
+    /**
+     * MediaStore 会按 MIME 给文件名补后缀：只传 application/json 时，`xxx-logs.csv`
+     * 会被存成 `xxx-logs.csv.json`。所以调用方可以显式给 mimeType，没给就按扩展名兜底。
+     */
+    private static String resolveMime(String fileName, String requested) {
+        if (requested != null && !requested.trim().isEmpty()) return requested.trim();
+        String lower = fileName == null ? "" : fileName.toLowerCase();
+        if (lower.endsWith(".csv")) return MIME_CSV;
+        if (lower.endsWith(".txt") || lower.endsWith(".md") || lower.endsWith(".cho")) return MIME_TEXT;
+        return MIME_JSON;
+    }
 
     @PluginMethod
     public void save(PluginCall call) {
@@ -65,7 +79,7 @@ public class SaveBackupPlugin extends Plugin {
             return;
         }
 
-        writeBackup(call, fileName, data);
+        writeBackup(call, fileName, data, resolveMime(fileName, call.getString("mimeType")));
     }
 
     @PermissionCallback
@@ -74,7 +88,8 @@ public class SaveBackupPlugin extends Plugin {
             call.reject("没有存储权限，无法写入 Download 目录");
             return;
         }
-        writeBackup(call, call.getString("fileName"), call.getString("data"));
+        String fileName = call.getString("fileName");
+        writeBackup(call, fileName, call.getString("data"), resolveMime(fileName, call.getString("mimeType")));
     }
 
     private boolean hasLegacyStoragePermission() {
@@ -84,13 +99,13 @@ public class SaveBackupPlugin extends Plugin {
             == PackageManager.PERMISSION_GRANTED;
     }
 
-    private void writeBackup(PluginCall call, String fileName, String data) {
+    private void writeBackup(PluginCall call, String fileName, String data, String mimeType) {
         try {
             JSObject result;
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                result = writeWithMediaStore(fileName, data);
+                result = writeWithMediaStore(fileName, data, mimeType);
             } else {
-                result = writeToPublicDownloads(fileName, data);
+                result = writeToPublicDownloads(fileName, data, mimeType);
             }
             call.resolve(result);
         } catch (Exception err) {
@@ -98,11 +113,11 @@ public class SaveBackupPlugin extends Plugin {
         }
     }
 
-    private JSObject writeWithMediaStore(String fileName, String data) throws Exception {
+    private JSObject writeWithMediaStore(String fileName, String data, String mimeType) throws Exception {
         ContentResolver resolver = getContext().getContentResolver();
         ContentValues values = new ContentValues();
         values.put(MediaStore.MediaColumns.DISPLAY_NAME, fileName);
-        values.put(MediaStore.MediaColumns.MIME_TYPE, MIME_JSON);
+        values.put(MediaStore.MediaColumns.MIME_TYPE, mimeType);
         values.put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + FOLDER);
         values.put(MediaStore.MediaColumns.IS_PENDING, 1);
 
@@ -127,7 +142,7 @@ public class SaveBackupPlugin extends Plugin {
         return result;
     }
 
-    private JSObject writeToPublicDownloads(String fileName, String data) throws Exception {
+    private JSObject writeToPublicDownloads(String fileName, String data, String mimeType) throws Exception {
         File dir = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), FOLDER);
         if (!dir.exists() && !dir.mkdirs()) throw new IOException("无法创建 Download/GuitarShell 目录");
 
@@ -140,7 +155,7 @@ public class SaveBackupPlugin extends Plugin {
         MediaScannerConnection.scanFile(
             getContext(),
             new String[] { file.getAbsolutePath() },
-            new String[] { MIME_JSON },
+            new String[] { mimeType },
             null
         );
 

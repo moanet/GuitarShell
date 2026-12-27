@@ -761,6 +761,15 @@ class GuitarPracticeLog extends HTMLElement {
       return null;
     };
 
+    // 扩展名 → MIME：MediaStore 会按 MIME 补后缀，只传 application/json 时
+    // `${name}.csv` 会被存成 `${name}.csv.json`（R11 修复，见 SaveBackupPlugin.resolveMime）。
+    const mimeOfFile = (name) => {
+      const lower = String(name || '').toLowerCase();
+      if (lower.endsWith('.csv')) return 'text/csv';
+      if (lower.endsWith('.txt') || lower.endsWith('.md')) return 'text/plain';
+      return 'application/json';
+    };
+
     const saveFilesNative = async (files, stamp) => {
       const plugin = getNativeSave();
       if (!plugin) return false;
@@ -768,7 +777,11 @@ class GuitarPracticeLog extends HTMLElement {
         const dot = f.name.lastIndexOf('.');
         const base = dot > 0 ? f.name.slice(0, dot) : f.name;
         const ext = dot > 0 ? f.name.slice(dot) : '';
-        await plugin.save({ fileName: `guitarshell-export-${stamp}-${base}${ext}`, data: f.text });
+        await plugin.save({
+          fileName: `guitarshell-export-${stamp}-${base}${ext}`,
+          data: f.text,
+          mimeType: mimeOfFile(f.name)
+        });
       }
       return true;
     };
