@@ -164,7 +164,7 @@ Guitar Shell
 │  └─ screenshots/             README 直接引用的 6 张界面截图
 ├─ splash-preview/             启动动画预览稿（本地素材）
 ├─ 项目目录结构.txt             项目目录速览（本地，不入库）
-├─ CHANGELOG.md · CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3.md · TASK.md
+├─ CHANGELOG.md · CURRENT_TASK.md · TASK.md
 └─ package.json · capacitor.config.json
 ```
 
@@ -178,7 +178,7 @@ Guitar Shell
 ## 文档
 
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
-- [CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3.md](CURRENT_TASK-0.4.0-dev-ui-comp-slot-s3.md)：当前批次任务书（阶段任务表、目标、边界、代码落点与验收标准）；完成后归档到 `docs/archive/`。
+- [CURRENT_TASK.md](CURRENT_TASK.md)：唯一的任务书入口；当前为空闲档（上一阶段「整改剩余 R7–R10 · 追加 R11 / R12.x」已随 `0.4.1` 发布并归档到 `docs/archive/0.4.X/`），立项时在本文件写阶段任务表，完成后整份归档再重建。
 - [CHANGELOG.md](CHANGELOG.md)：逐版本交付内容、测试与历史决策。
 
 

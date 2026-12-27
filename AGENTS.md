@@ -33,6 +33,6 @@
 
 ## 四、当前状态
 
-- `0.4.0` 已发布（tag `v0.4.0` → `1051743`）；M1–M9、U1–U18 与 0.4.0 之后各批次（`ui-comp-slot`、`cloud-overwrite-R5.1`、`plan-refresh-R5.1`、`restore-atomic-R5.3`、`diag-logs-R4-R6`、`version-cache-R3`、`ci-browser-full-R2`、`sync-error-readable-P1`）全部归档（`docs/archive/0.4.X/`）；`npm test` 311、门禁 0 违规。
-- **当前在办：整改剩余 `R7`–`R10`**（阶段任务表在 `CURRENT_TASK.md`，未开工）；其余未完成只有 R5.2（搁置，<10 MB 才留 `.prev`）与 R1（协议待定），不在本文件复述细节。
-- 下一个正式版号从 `0.4.1` / `167` 起；任何正式版号 / versionCode / main / tag / Release 仍等你说「发布」才动。
+- `0.4.1` 已发布（tag `v0.4.1` → `8e96b90`，Release `499444315`）；从 0.4.0 起的 dev 累积（整改 R2 / R9 / R10 / R7 / R8 + 追加 R11 / R12.1–R12.3）随本版发布并全部归档（`docs/archive/0.4.X/`，阶段汇总档 `CURRENT_TASK-0.4.1-dev-remediation-R7-R10-R11-R12.md`）；`npm test` 335、门禁 0 违规。
+- **当前无在办批次**（`CURRENT_TASK.md` 为空闲入口，等下一阶段点名立项）；仍挂账只有 R5.2（搁置，<10 MB 才留 `.prev`）与 R1（已拍板不补 LICENSE、行保留），细节见 TASK §4.2。
+- 下一个正式版号从 `0.4.2` / `168` 起；任何正式版号 / versionCode / main / tag / Release 仍等你说「发布」才动。
