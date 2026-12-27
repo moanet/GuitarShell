@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：UI 收敛 U1–U2 · ui-tightening 残项）
 
-- **状态**：**阶段任务表已落盘，未开工**（2026-12-27 立项）。U1 只读核对 + 形态定案 → U2 残项落地与回归。
+- **状态**：**U1 已完成（只读核对 + 形态定案），U2 待 T-07 一句话**（2026-12-27 立项并完成 U1）。U1 结论：7 条里 T-01–T-06 全部已吻合（无需改动），T-07 唯一差异 `.tag-chip.active` 实心是 0.4.0 M4 口径而非遗漏，是否改浅底等你最终一句。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 通过（72 个 JS 文件）。
 - **目标版本**：不设；本档只在 dev 累积，`package.json` 保持 `0.4.1`。发版直到你当轮明确「发布」并本人真机验收（TASK §6.1）再动。
 - **上一档**：R7–R10 + R11 / R12.1–R12.3 九批已随 `0.4.1` 发布（2026-12-27，tag `v0.4.1` → `8e96b90`），阶段汇总档在 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-remediation-R7-R10-R11-R12.md`。
@@ -19,8 +19,8 @@
 
 | ID | 任务 | 优先级 | 目标（落点 / 改法） | 验收（可观察） | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `U1` | T-01–T-07 现状核对与形态定案 | P2 | 只读：对着 `lab/ui-tightening-board/index.html` 建议态逐条比对，输出「已吻合（带证据行号）/ 未吻合（差在哪）」；对 4 个清单里写「开工二选一」的形态（T-02 实心 vs 顶部标记、T-04 弱按钮常驻 vs 收进更多、T-05 单行 vs 两行、T-07 选中态主色浅底 vs 中性深底）对照现状给出建议并请你拍板 | 七条各有一行结论 + 证据（文件:行号 或 computed 值）；4 项形态各有一句建议与理由；本档「现状核对」表按核对结果更新；不改任何代码 | 未开工 |
-| `U2` | 残项落地（按 U1 结论） | P2 | 只改 U1 判定为「未吻合」的项，落点在 `js/components/practice-log.js`、`js/components/styles/sheet-reader-styles.js`、`js/services/score/score-display.js`、`css/layout.css`；已吻合的条目不动 | 逐条给出改前 / 改后 computed 值（色值 / 尺寸 / 行数）；`npm run check` 0 违规（规则 2 豁免仍 4 条）、`npm test` 335、`npm run regress:ui -- --serve` 深浅两组 × 360×900 + 320×720 全绿（0 failure / 0 runtime-error）；你肉眼复核记录页图表、书架标签两处观感 | 未开工 |
+| `U1` | T-01–T-07 现状核对与形态定案 | P2 | 只读：对着 `lab/ui-tightening-board/index.html` 建议态逐条比对，输出「已吻合（带证据行号）/ 未吻合（差在哪）」；对 4 个清单里写「开工二选一」的形态（T-02 实心 vs 顶部标记、T-04 弱按钮常驻 vs 收进更多、T-05 单行 vs 两行、T-07 选中态主色浅底 vs 中性深底）对照现状给出建议并请你拍板 | 七条各有一行结论 + 证据（文件:行号 或 computed 值）；4 项形态各有一句建议与理由；本档「现状核对」表按核对结果更新；不改任何代码 | 已完成（`ee923f9`） |
+| `U2` | 残项落地（按 U1 结论） | P2 | 只改 U1 判定为「未吻合」的项。U1 结论：T-01–T-06 已吻合不动，**仅剩 `.tag-chip.active`**（`sheet-reader-styles.js:156`）一处形态；待你确认「维持实心（M4 口径）」或「改主色浅底」后再动 | 若改：给出改前 / 改后 computed 值（底 / 字 / 边）；`npm run check` 0 违规（规则 2 豁免仍 4 条）、`npm test` 335、`npm run regress:ui -- --serve` 深浅两组 × 360×900 + 320×720 全绿；你肉眼复核书架筛选 chip 选中态 | 待你一句话 |
 
 ## 现状核对（U1 输入，2026-12-27 只读核查）
 
@@ -31,8 +31,8 @@
 | T-03 视图组实心 / 范围组中性 | `practice-log.js:200-207`：`#viewSeg` 无 `neutral`，`#segBtns` 带 `class="seg neutral"`；`:141-143` `.seg-btn.active` 主色实心、`.seg.neutral .seg-btn.active` 退 `--surface-active` + `--heading`（注释 `T-03`） | **已吻合** |
 | T-04 删除按钮去粉底 | `practice-log.js:113-114`：`.btn-del` `background: transparent`、无边框、`--danger-text` 文字、`min-width: 44px` / `min-height: var(--ctl-h-sub)`，`:active` 仅 8% danger 底 | **方向已吻合、形态=弱文字常驻**（清单原写「弱按钮常驻 vs 收纳开工定」） |
 | T-05 后缀进 meta、标题不拆词 | `js/services/score/score-display.js:24` 卡片标题剥扩展名（注释 `T-05`，后缀由 `formatDisplay` 在 meta 行承担）；`.score-name` `-webkit-line-clamp: 2` + `word-break: normal`（`sheet-reader-styles.js:204`） | **已吻合、形态=两行截断** |
-| T-06 统计数字层级 | `practice-log.js:19` `.stat-val{font-weight:700;color:var(--txt-soft)}`，单位行 `:18` `color:var(--muted)`；浅色 `--txt-soft: #5C554A`（深灰）、深色 `#CBBFA8` | **数字 / 单位层级已吻合**；清单后半句「一屏最多保留一个暖色关键值」需逐屏核对（`settings.js` `.fold-value b`、`sheet-reader` `.tag-badge`、`practice-log` `.auto-badge`），U1 出结论 |
-| T-07 次级标签统一中性 | `.tag-chip`：`--surface-raised` 底 + `--line-strong` 边 + `--muted` 字（`sheet-reader-styles.js:155`）；`.tag-badge` 中性胶囊（`:211-217`）；`.day-chip` 为「已选日期」用主色 12% 浅底 + 主色边（`practice-log.js:89-96`），属「真正选中项」；`.share-btn` 中性底 / 边 / `--txt-soft` 字（`practice-log.js:121-127`） | **次级标签已中性**；唯一字面差异：`.tag-chip.active` 仍是 `--primary` **实心**（`sheet-reader-styles.js:156`），清单要「仅选中项用主色浅底」——待你拍板浅底 or 维持实心 |
+| T-06 统计数字层级 | `practice-log.js:19` `.stat-val{font-weight:700;color:var(--txt-soft)}`，单位行 `:18` `color:var(--muted)`；浅色 `--txt-soft: #5C554A`（深灰）、深色 `#CBBFA8`。U1 逐字段核完：`.log-detail span` `--muted`；`settings.js:109` `.fold-value b` `--heading`；`.tag-badge` `--txt-soft`；清单里的 `.radar-leg b` **现已不存在**（记录页无雷达图）；唯一暖色文字是 `practice-log.js:26` `.form-peek b` `--accent-text`（新建 / 编辑表单的预览值），与列表 `.day-chip` 不同屏 | **已吻合，U2 不改**（「一屏一个暖色关键值」由 `.form-peek b` 单独承担） |
+| T-07 次级标签统一中性 | `.tag-chip`：`--surface-raised` 底 + `--line-strong` 边 + `--muted` 字（`sheet-reader-styles.js:155`）；`.tag-badge` 中性胶囊（`:211-217`）；`.day-chip` 为「已选日期」用主色 12% 浅底 + 主色边（`practice-log.js:89-96`）；`.share-btn` 中性底 / 边 / `--txt-soft` 字（`practice-log.js:121-127`） | **次级标签已中性**；唯一差异 `.tag-chip.active` 为主色实心（`:156`）。**U1 追到源头**：`:154` 有 0.4.0 M4 口径注释「筛选 chip 与练习计划类型标签统一为方块（32 / 圆角 8 / 11px / 0 12），**选中一律实心**」且已真机验收 —— 属更晚、已验收的口径，非遗漏；改浅底等于回退 M4，故暂挂等你一句话 |
 
 ## 拍板记录（2026-12-27 立项，形态待你确认）
 
@@ -40,7 +40,8 @@
 2. **待拍板 · T-02 形态**：建议维持实心（现状 `fill` 实心，与视图组「实心=选中」语义一致；顶部标记会多一层形状语义，窄柱上不易辨认）。
 3. **待拍板 · T-04 形态**：建议维持弱文字常驻（44px 热区已满足触控，收进「更多」会让单条记录多一次点击，`log-card` 行内也没有更多菜单容器）。
 4. **待拍板 · T-05 形态**：建议维持两行截断（长谱名两行才放得下区分度最高的尾部）。
-5. **待拍板 · T-07 选中态**：建议改为**主色浅底**（`rgba(var(--primary-rgb), .12)` 底 + `--accent-text` 字，与 `.day-chip` 同一套「选中浅底」语言），与清单一致；若你更认同「实心 = 选中」的现有 Tab 语义，则维持实心并把清单该句按现状改写。
+5. **T-07 选中态（待最终一句）**：立项时建议改**主色浅底**（`rgba(var(--primary-rgb), .12)` 底 + `--accent-text` 字，与 `.day-chip` 同一套「选中浅底」语言）。但 U1 读代码发现 `.tag-chip.active` 的实心来自 0.4.0 M4 口径「选中一律实心」（`sheet-reader-styles.js:154`，已真机验收），**改浅底等于回退 M4**。据此把建议修正为：**维持实心，并把清单 T-07 的「选中用主色浅底」按现状改写**。你若要浅底，回一句「还是浅底」。
+6. **已定案（U1 收口）**：T-02 维持实心当前柱、T-04 维持弱文字常驻删除按钮、T-05 维持两行标题截断、T-06 维持现状（唯一暖色关键值 `.form-peek b`）。
 
 ## 本档口径
 
@@ -89,7 +90,16 @@
 
 ## 执行记录
 
-（未开工，按批追加。每节只留：关键断言（通过数 / 关键 computed 值 / 真机结论）+ 异常（无则写「无」）+ 提交 hash。）
+### U1 · T-01–T-07 现状核对与形态定案（2026-12-27）
+
+- 关键断言：7 条逐条核完 —— **T-01 / T-02 / T-03 / T-04 / T-05 / T-06 已吻合**（证据见「现状核对」表，落点 `practice-log.js:452-457` / `layout.css:265` / `practice-log.js:142-143` / `practice-log.js:113-114` / `score-display.js:24` + `sheet-reader-styles.js:204` / `practice-log.js:18-19` + `settings.js:109`）；清单字段 `.radar-leg b` 现已不存在；**T-07 唯一差异 `.tag-chip.active` 实心**，源头是 `sheet-reader-styles.js:154` 的 0.4.0 M4 口径「选中一律实心」，非遗漏。
+- 形态定案：T-02 维持实心、T-04 维持弱文字常驻、T-05 维持两行、T-06 维持现状；T-07 暂挂等你一句话（建议维持实心并把清单该句按现状改写）。
+- 异常：`npm run check` 通过、0 违规（本批只读、未改代码；跑一次确认工作区干净）。
+- 提交：`ee923f9`。
+
+### U2 · 残项落地
+
+（待你确认 T-07 形态后执行；若维持实心则 U2 无代码改动，只把清单该句按现状改写并在执行记录记「无改动」。）
 
 ## 风险与回退
 
