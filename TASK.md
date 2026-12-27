@@ -445,7 +445,7 @@ npm run apk:release
 
 24. **试听停音不能硬切振荡器**：Web Audio 的 `OscillatorNode.stop()` 会在当前相位立即归零，产生截断爆音；停音必须给输出串独立 `GainNode` 做短淡出，再延迟停振荡器。`tone().stop()` 默认 35ms，足够消爆音又听不出拖尾。
 
-25. **后台服务起进程必须藏窗口**：`python.exe` 是控制台子系统程序，`Start-Process` 不带 `-WindowStyle` 时默认 Normal 样式，Windows 会为它新建一个**可见控制台黑窗**；`-RedirectStandardOutput / -Error` 只改写出向、**不隐藏控制台**，两者互不影响。给回归 / 预览起 python 服务一律 `-WindowStyle Hidden`（可与重定向同用，日志落到 `%TEMP%`），或直接换 `pythonw.exe`。常驻 dev 服务已迁进仓库：`proxy-launcher\start-proxy.vbs`（8010 静态网页给局域网手机 + 8081 坚果云代理 + 托盘 `tray-proxy.ps1` + `guitarshell.ico`），靠 VBS 的 `Run(cmd, 0, False)` 隐藏启动、路径按脚本目录推导，别改成 `start` / 前台 `cmd`；仓库根 `start-dev.bat` 已删除（它本来只做一行转发、还多闪一个 cmd 窗口），入口直接是 `proxy-launcher\start-proxy.vbs` 本身（双击由 wscript 执行、无控制台）；`proxy-launcher\` 内带一份同名 `.lnk` 方便发送到桌面，`.lnk` 含绝对路径、已进 `.gitignore` 不入库，换机后右键 `start-proxy.vbs`「发送到桌面」重建。（2026-12-27 已因漏写 `-WindowStyle Hidden` 弹过一次黑窗。）
+25. **后台服务起进程必须藏窗口**：`python.exe` 是控制台子系统程序，`Start-Process` 不带 `-WindowStyle` 时默认 Normal 样式，Windows 会为它新建一个**可见控制台黑窗**；`-RedirectStandardOutput / -Error` 只改写出向、**不隐藏控制台**，两者互不影响。给回归 / 预览起 python 服务一律 `-WindowStyle Hidden`（可与重定向同用，日志落到 `%TEMP%`），或直接换 `pythonw.exe`。常驻 dev 服务已迁进仓库：`proxy-launcher\start-proxy.vbs`（8010 静态网页给局域网手机 + 8081 坚果云代理 + 托盘 `tray-proxy.ps1` + `guitarshell.ico`），靠 VBS 的 `Run(cmd, 0, False)` 隐藏启动、路径按脚本目录推导，别改成 `start` / 前台 `cmd`；仓库根 `start-dev.bat` 已删除（它本来只做一行转发、还多闪一个 cmd 窗口），入口直接是 `proxy-launcher\start-proxy.vbs` 本身（双击由 wscript 执行、无控制台）；`proxy-launcher\` 内带一份同名 `.lnk` 方便发送到桌面，`.lnk` 含绝对路径、已进 `.gitignore` 不入库，换机后右键 `start-proxy.vbs`「发送到桌面」重建。旧的 `%LOCALAPPDATA%\GuitarShell\proxy-launcher\` 副本已于 2026-12-27 删除，启动器只剩仓库内这一份（日志仍留在 `%LOCALAPPDATA%\GuitarShell\logs`，不进仓库）。（2026-12-27 已因漏写 `-WindowStyle Hidden` 弹过一次黑窗。）
 
 ## 9. 用户协作约定（硬约束）
 
