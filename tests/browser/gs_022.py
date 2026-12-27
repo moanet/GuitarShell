@@ -12,6 +12,7 @@
 import base64
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -679,11 +680,14 @@ def main():
         assert out["keyboard"]["lockedEscUnlocked"] is True, out
         assert out["keyboard"]["longLUnlocked"] is True, out
         assert out["keyboard"]["unlocked"] is True, out
-        # DB v6：0.4.0 练习计划加入 plans / planLib
-        assert out["registry"]["dbVersion"]["version"] == 6, out
+        # DB 版本 + store 齐全：版本号从 js/services/storage/db.js 现读，避免升版（v5 plans→v6 planLib→v7 R8 uid）后脚本过期
+        db_ver = int(re.search(r"const DB_VERSION = (\d+);", (ROOT / "js/services/storage/db.js").read_text(encoding="utf-8")).group(1))
+        assert out["registry"]["dbVersion"]["version"] == db_ver, out
         assert "assets" in out["registry"]["dbVersion"]["stores"], out
         assert "plans" in out["registry"]["dbVersion"]["stores"], out
         assert "planLib" in out["registry"]["dbVersion"]["stores"], out
+        assert "logs" in out["registry"]["dbVersion"]["stores"], out
+        assert "scores" in out["registry"]["dbVersion"]["stores"], out
         assert out["shelfFinalOverflow"] is False, out
 
         shot = tempfile.NamedTemporaryFile(prefix=f"gs_022_{WIDTH}_", suffix=".png", delete=False)
