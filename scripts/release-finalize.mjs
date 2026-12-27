@@ -53,7 +53,16 @@ import { join, resolve } from 'node:path';
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const B = '`'; // Markdown 反引号，避免模板字符串转义混乱
 const REPO_DEFAULT = 'moanet/GuitarShell';
-const ARCHIVE_DIR = 'docs/archive/0.3.X';
+// 归档目录按版本主线推导：docs/archive/<major.minor>.X（0.4.1 实战曾硬编码 0.3.X，打印出错误目录）。
+function archiveDirFor(v) {
+  const m = /^(\d+)\.(\d+)\./.exec(String(v || ''));
+  if (!m) fail(`无法从版本号推导归档目录：${v}（用 --ver x.y.z 指定）`);
+  const rel = `docs/archive/${m[1]}.${m[2]}.X`;
+  if (!existsSync(join(ROOT, rel))) {
+    fail(`归档目录不存在：${rel}（先建目录，或核对 --ver 的版本主线是否与阶段一致）`);
+  }
+  return rel;
+}
 
 // ---------------- 小工具 ----------------
 
@@ -334,8 +343,11 @@ if (clStart >= 0) {
 const ctText = readText('CURRENT_TASK.md') || '';
 const h1Line = ctText.split(/\r?\n/).find((l) => /^#\s+/.test(l)) || '';
 const h1Name = h1Line.replace(/^#\s+/, '').trim();
-// idle：H1 已是空闲模板（归档 Copy + 根重建为模板通常都已完成）；active：H1 仍是具体任务档名（发布当时待归档）。
-const ctState = /^CURRENT_TASK\s*$/.test(h1Name) ? 'idle' : (h1Name ? 'active' : 'unknown');
+// 归档目录跟着版本主线走（推导 + 存在性检查，见档案函数 archiveDirFor）
+const ARCHIVE_DIR = archiveDirFor(ver);
+// idle：H1 形如 CURRENT_TASK 或 CURRENT_TASK（空闲 · 待下一阶段立项）——根是空闲入口，无档可归档
+// active：H1 仍是具体任务档名（发布当时待归档）
+const ctState = /^CURRENT_TASK(?:\s*（.*）)?\s*$/.test(h1Name) ? 'idle' : (h1Name ? 'active' : 'unknown');
 // 归档名：显式 --archive-name 优先；否则仅在根仍是任务档（active）时取 H1；idle 时缺省为空（无法从模板反推归档名）。
 const archiveName = args.archiveName || (ctState === 'active' ? h1Name : '');
 // 显式给了归档名、但根已是空闲模板：说明归档 + 重建在脚本运行前已完成（典型回放场景）。

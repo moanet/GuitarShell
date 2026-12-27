@@ -207,7 +207,7 @@
 
 > 0.4.0 之后已做完的批次一律移出本节（证据在 `CHANGELOG.md` 与 `docs/archive/0.4.X/`）；这里只留仍要做的事。批次任务书命名见维护规则 12。
 
-* **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 / v0.3.11 / v0.4.0 / v0.4.1 四次实战；`scripts/release-publish.mjs` 已在 v0.3.11 / v0.3.12 / v0.4.0 / v0.4.1 实战。**0.4.0 的 5 个待优化点记在 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md) §7.5，0.4.1 的 7 个记在 §7.6**（bump 同文件多字段覆盖已当场修 `d396379`、`regress:ui` 不自起服务、dry-run 对未提交改动只警告、finalize 归档目录硬编码 `0.3.X`、归档名直接取 H1、输出截断实操提示、gp-lite 脏改动会换掉 `CACHE_HASH`）（本地不入库）；`--apply` 仍未做、暂不做。不碰 App / 不发版 / 无真机。
+* **发布工具链（工程小专项，可插空、不改主线顺序）**：只读草稿版 `scripts/release-finalize.mjs` 已在 v0.3.10 / v0.3.11 / v0.4.0 / v0.4.1 四次实战；`scripts/release-publish.mjs` 已在 v0.3.11 / v0.3.12 / v0.4.0 / v0.4.1 实战。**0.4.0 的 5 个待优化点记在 [docs/plan/release-tooling-plan.md](docs/plan/release-tooling-plan.md) §7.5，0.4.1 的 7 个记在 §7.6**（bump 同文件多字段覆盖已当场修 `d396379`、`regress:ui` 不自起服务、dry-run 对未提交改动只警告、finalize 归档目录硬编码 `0.3.X`、归档名直接取 H1、输出截断实操提示、gp-lite 脏改动会换掉 `CACHE_HASH`）（本地不入库）；`--apply` 仍未做、暂不做。**2026-12-27 三项 P1 已收口**：dry-run 脏工作区改为硬阻断（打印 stash 处理）、`finalize` 归档目录按 `--ver` 推导 `<major.minor>.X` 并做存在性检查、`regress:ui` 新增 `--serve` 自起 8123 / 9422（`windowsHide` 隐藏窗口、按 PID 收尾、profile 固定复用）；另修 `CLEAN_FN` 的 `indexedDB.databases()` 清理期「Uncaught (in promise)」噪声。不碰 App / 不发版 / 无真机。
 
 * **横屏双轨适配残留（暂缓，未立项）**：残留可选项仅**双轨横屏纵向度量收紧**（stringGap / 技术行 / 歌词 / laneGap / pairGap），是否做随 0.4.1+ 立项时再评估。已决策**不做**：fit-height 等比缩塞、双轨左右分栏。规划原件 [docs/plan/player-landscape-plan.md](docs/plan/player-landscape-plan.md)（本地不入库）。
 

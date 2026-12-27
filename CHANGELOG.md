@@ -10,6 +10,11 @@
 **修复**
 
 - 浏览器全量脚本 `gs_022` 的 DB 版本断言写死 `v6`，而 0.4.1 里 DB 已升到 `v7`（R8 给 `logs` / `scores` 补 `uid`），CI `browser-full (gs_022)` 自 `44b4fde` 起连续红、其余全量支全绿（本地同样的 `AssertionError`）：断言改为从 `js/services/storage/db.js` 现读 `DB_VERSION` 再比对，并补 `logs` / `scores` 两个 store 存在断言，以后升版不再过期。验证：本地 `360×900 / deep` 复跑 exit 0；推 dev 后 CI run `52102537617` 全绿（19 success / 1 skipped）。
+- UI 回归的清理函数（`scripts/regress-ui-cdp.mjs` 的 `CLEAN_FN`）用 `indexedDB.databases()` 枚举库名，库被页面连接占用时 Chromium 会以「Uncaught (in promise)」形式抛 `InvalidStateError`，导致每轮稳定多算 1 条 runtime-error（位置固定在 `CLEAN_FN` 第 9 行）：改为直接 `open('GuitarShellDB')` 清 `plans` / `planLib`（库不存在时 open 建空库，页面随后 open v7 按 `contains` 补齐表，无副作用）。验证：`regress:ui -- --serve` 同 profile 连跑两遍 0 failure / 0 runtime-error。
+
+**变更**
+
+- 发布工具链三项 P1 收口（0.4.1 实战遗留）：①`scripts/release-publish.mjs` 的 dry-run 也把「工作区不干净」列为硬阻断（原先只警告、0.4.1 靠人工 `git stash` 绕开），并直接打印 stash 处理命令；②`scripts/release-finalize.mjs` 的归档目录从硬编码 `docs/archive/0.3.X` 改为按 `--ver` 推导 `docs/archive/<major.minor>.X` 并做存在性检查（目录不存在即失败、提示先建目录或核对版本主线），同时把空闲入口 H1（`CURRENT_TASK（空闲 · 待下一阶段立项）`）判定为 idle，不再误打印可直接复制的归档 Copy；③`regress:ui` 新增 `--serve`：自起 8123 静态服务与 9422 headless Edge（`spawn` + `windowsHide`，等价隐藏窗口；退出按 PID `taskkill /T /F`；profile 固定复用 `%TEMP%\guitarshell\ui-regress-edge`），不带参数时行为不变。验证：`npm run check` 通过、`npm test` 335/335、`regress:ui -- --serve` 连跑两遍 0/0、跑完 8123 / 9422 均释放；dry-run 在脏工作区实测 exit 1、`finalize --ver 0.4.1` 实测打印 `docs/archive/0.4.X`。
 
 ## [0.4.1] — 2026-12-27
 

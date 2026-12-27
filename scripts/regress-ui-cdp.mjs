@@ -25,6 +25,10 @@
 //      必须同步这两个期望值，否则会误报。
 // ==========================================
 
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+
 const ORIGIN = process.env.GS_WEB_ORIGIN || 'http://127.0.0.1:8123';
 const CDP_HTTP = process.env.GS_CDP_HTTP || 'http://127.0.0.1:9422';
 const ORIGIN_HOST = new URL(ORIGIN).host;
@@ -54,7 +58,96 @@ async function waitCdp(timeoutMs = 20000) {
   );
 }
 
+// ---------- 可选 --serve：自起静态服务 + headless Edge（默认隐藏窗口、退出按键 PID 收尾） ----------
+// 不带 --serve 时保持旧行为：要求外部先起 8123 与 9422。
+// 0.4.1 实战踩过：手工起 python.exe 漏 -WindowStyle Hidden 会弹黑窗（TASK §8 第 25 条）；
+// 这里用 spawn + windowsHide，等价于隐藏窗口，且只结束自己起的 PID（taskkill /PID /T /F）。
+const SERVE = process.argv.includes('--serve');
+const OWN = [];
+
+function probe(url, ms = 1500) {
+  return new Promise((res) => {
+    const ac = new AbortController();
+    const t = setTimeout(() => ac.abort(), ms);
+    fetch(url, { signal: ac.signal })
+      .then((r) => { clearTimeout(t); res(Boolean(r.ok)); })
+      .catch(() => { clearTimeout(t); res(false); });
+  });
+}
+
+function pickExe(cands) {
+  for (const p of cands) if (p && existsSync(p)) return p;
+  return null;
+}
+
+function findPython() {
+  const direct = pickExe([process.env.GS_PYTHON_EXE, 'D:\\Program\\Python\\python.exe']);
+  if (direct) return direct;
+  for (const name of ['python', 'python3', 'py']) {
+    const w = spawnSync('where', [name], { encoding: 'utf8', windowsHide: true });
+    if (w.status === 0) {
+      const p = (w.stdout || '').split(/\r?\n/).map((s) => s.trim()).find(Boolean);
+      if (p) return p;
+    }
+  }
+  return null;
+}
+
+function findEdge() {
+  return pickExe([
+    process.env.GS_BROWSER,
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe'
+  ]);
+}
+
+function killOwn() {
+  for (const p of OWN) {
+    try { spawnSync('taskkill', ['/PID', String(p.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true }); } catch { /* 已退出 */ }
+    if (p.dir) { try { rmSync(p.dir, { recursive: true, force: true }); } catch { /* 忽略 */ } }
+  }
+  OWN.length = 0;
+}
+process.on('exit', killOwn);
+process.on('SIGINT', () => { killOwn(); process.exit(130); });
+
+async function ensureServices() {
+  const pyUp = await probe(`${ORIGIN}/index.html`);
+  const edUp = await probe(`${CDP_HTTP}/json/version`);
+  if (pyUp && edUp) { console.log('--serve：8123 / 9422 已在运行，直接复用'); return; }
+  if (!pyUp) {
+    const py = findPython();
+    if (!py) throw new Error('--serve 找不到 python（可用 GS_PYTHON_EXE 指定）');
+    const c = spawn(py, ['-m', 'http.server', '8123'], { cwd: process.cwd(), windowsHide: true, stdio: 'ignore' });
+    OWN.push({ pid: c.pid, label: 'http.server 8123' });
+    console.log(`--serve：已起静态服务 ${py} -m http.server 8123（pid ${c.pid}，退出时按 PID 结束）`);
+  }
+  if (!edUp) {
+    const edge = findEdge();
+    if (!edge) throw new Error('--serve 找不到 Edge / Chrome（可用 GS_BROWSER 指定）');
+    // profile 固定复用（与手工命令同款路径）：新 profile 首跑会出现 1 条清理期 Uncaught，
+    // 同 profile 第二遍才是 0/0——验收口径本来就是「同 profile 连跑两次」，所以这里不删、下次直接复用。
+    const profile = process.env.GS_SERVE_PROFILE || join(process.env.TEMP || '.', 'guitarshell', 'ui-regress-edge');
+    mkdirSync(profile, { recursive: true });
+    const c = spawn(edge, ['--headless=new', '--remote-debugging-port=9422', `--user-data-dir=${profile}`, '--window-size=390,844', 'about:blank'], { windowsHide: true, stdio: 'ignore' });
+    OWN.push({ pid: c.pid, label: 'headless Edge 9422' });
+    console.log(`--serve：已起 headless Edge ${edge}（pid ${c.pid}，profile ${profile}）`);
+  }
+  const t0 = Date.now();
+  while (Date.now() - t0 < 30000) {
+    if ((await probe(`${ORIGIN}/index.html`)) && (await probe(`${CDP_HTTP}/json/version`))) {
+      console.log('--serve：服务就绪');
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  throw new Error('--serve 启动的服务 30s 内未就绪：请检查 8123 / 9422 端口占用或浏览器路径');
+}
+
 async function connect() {
+  if (SERVE) await ensureServices();
   const page = await waitCdp();
   const ws = new WebSocket(page.webSocketDebuggerUrl);
   let mid = 0;
@@ -99,24 +192,24 @@ const CLEAN_FN = `(async()=>{
   try{out.ls=localStorage.length;localStorage.clear();}catch(e){}
   // 计划表 + 内容库表：每轮清空，保证「我的计划默认为空」「内容库 14 条」等断言可重复
   // （planLib 清空后由 ensureSeeded 在首屏重新播种，回到 14 条基线）
+  // 直接 open 已知库名清表，不用 indexedDB.databases() 枚举——Chromium 在库被其它连接占用时，
+  // databases() 会以「Uncaught (in promise)」形式抛 InvalidStateError（清理期噪声，2026-12-27 复现，
+  // 位置固定在 CLEAN_FN 第 9 行）；库不存在时 open 会建空库，页面随后 open v7 按 contains 补齐表，无副作用。
   try{
-    const names = indexedDB.databases ? (await indexedDB.databases()).map(d=>d.name) : [];
-    if(names.includes('GuitarShellDB')){
-      await new Promise((res)=>{
-        const req=indexedDB.open('GuitarShellDB');
-        req.onerror=()=>res();
-        req.onblocked=()=>res();
-        req.onsuccess=()=>{
-          const db=req.result;
-          const stores=['plans','planLib'].filter(n=>db.objectStoreNames.contains(n));
-          if(!stores.length){db.close();res();return;}
-          const tx=db.transaction(stores,'readwrite');
-          stores.forEach(n=>tx.objectStore(n).clear());
-          tx.oncomplete=()=>{out.plans=1;db.close();res();};
-          tx.onerror=()=>{db.close();res();};
-        };
-      });
-    }
+    await new Promise((res)=>{
+      const req=indexedDB.open('GuitarShellDB');
+      req.onerror=()=>res();
+      req.onblocked=()=>res();
+      req.onsuccess=()=>{
+        const db=req.result;
+        const stores=['plans','planLib'].filter(n=>db.objectStoreNames.contains(n));
+        if(!stores.length){db.close();res();return;}
+        const tx=db.transaction(stores,'readwrite');
+        stores.forEach(n=>tx.objectStore(n).clear());
+        tx.oncomplete=()=>{out.plans=1;db.close();res();};
+        tx.onerror=()=>{db.close();res();};
+      };
+    });
   }catch(e){out.planErr=String(e);}
   return out;
 })()`;

@@ -186,13 +186,22 @@ console.log('Release notes（从 CHANGELOG 提取，将作为 Release body）：
 console.log(notes.split('\n').map((l) => '  ' + l).join('\n'));
 console.log('-'.repeat(72));
 
+// 硬门禁（dry-run 与 --publish 都必须过）：工作区必须干净。
+// 0.4.1 实战答案是靠人工 git stash 绕过去的（脚本只警告不阻断），这里改成一次说清。
+if (status) {
+  console.log('❌ 工作区不干净：dry-run 与 --publish 都要求干净工作区（脏改动会让快照不可复现、也无法确认发布内容）。');
+  console.log('   处理：git stash push -- <脏文件>，发布收口后再 git stash pop；或先把改动提交。');
+  console.log('   当前改动：');
+  status.split('\n').forEach((l) => console.log('     ' + l));
+  process.exit(1);
+}
+
 // 硬门禁预检（publish 前）
 const blockers = [];
 if (args.publish) {
   if (!token) blockers.push('缺少 GS_GH_TOKEN');
   if (ghError) blockers.push(`GitHub release 预检查询失败（避免盲目创建）：${ghError.message.split('\n')[0]}`);
   if (branch !== 'main' && !args.allowBranch) blockers.push(`当前分支是 ${branch}，须在 main 上发布（或显式 --allow-branch）`);
-  if (status) blockers.push('工作区不干净，稳定快照须从干净提交构建');
   if (mainHead && mainHead !== head) blockers.push('本地 main 未指向 HEAD（先在 main 上完成版本提交）');
   if (localTag.includes(tag) && git(['rev-parse', `${tag}^{commit}`]).stdout !== head) {
     blockers.push(`本地 tag ${tag} 已存在但不指向 HEAD`);
