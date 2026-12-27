@@ -7,6 +7,9 @@ proxy/npm-debug.log
 *.bat
 !android/gradlew.bat
 
+# 快捷方式（.lnk 只存绝对路径，换机必失效；仓库内那份仅本机用，换机后右键 start-proxy.vbs「发送到桌面」重建）
+*.lnk
+
 # IDE、系统文件
 .DS_Store
 Thumbs.db

@@ -366,15 +366,15 @@
 
 ### 7.1 本地运行
 
-网页端是零构建项目，使用任意静态服务器托管仓库根目录即可。Windows 下双击仓库根的 `start-dev.bat`：
+网页端是零构建项目，使用任意静态服务器托管仓库根目录即可。Windows 下双击 `proxy-launcher\start-proxy.vbs`（或桌面快捷方式）：
 
 
 
 ```
-start-dev.bat
+proxy-launcher\start-proxy.vbs
 ```
 
-它只调用仓库内的 `proxy-launcher\start-proxy.vbs`：隐藏启动 **8010 静态网页**（绑 `0.0.0.0`，局域网手机可访问）与 **8081 坚果云 WebDAV 代理**，并拉起右下角托盘图标；端口、进程、日志只在该 VBS 一处维护，已监听端口会跳过（重复双击不会起第二份）。路径全部按脚本自身目录推导，换机 `git clone` 后即可用；Node / Python 不在默认位置时用 `GS_NODE_EXE` / `GS_PYTHON_EXE` 指定。自查（只打印、不起进程）：`cscript //nologo proxy-launcher\start-proxy.vbs /check`。
+该启动器隐藏启动 **8010 静态网页**（绑 `0.0.0.0`，局域网手机可访问）与 **8081 坚果云 WebDAV 代理**，并拉起右下角托盘图标；端口、进程、日志只在该 VBS 一处维护，已监听端口会跳过（重复双击不会起第二份）。路径全部按脚本自身目录推导，换机 `git clone` 后即可用；Node / Python 不在默认位置时用 `GS_NODE_EXE` / `GS_PYTHON_EXE` 指定。自查（只打印、不起进程）：`cscript //nologo proxy-launcher\start-proxy.vbs /check`。`proxy-launcher\` 里那份 `GuitarShell 本地服务.lnk` 只是本机快捷方式（`.lnk` 不入库，换机后右键 `start-proxy.vbs`「发送到桌面」重建）。
 
 ### 7.2 Android 正式包
 
@@ -445,7 +445,7 @@ npm run apk:release
 
 24. **试听停音不能硬切振荡器**：Web Audio 的 `OscillatorNode.stop()` 会在当前相位立即归零，产生截断爆音；停音必须给输出串独立 `GainNode` 做短淡出，再延迟停振荡器。`tone().stop()` 默认 35ms，足够消爆音又听不出拖尾。
 
-25. **后台服务起进程必须藏窗口**：`python.exe` 是控制台子系统程序，`Start-Process` 不带 `-WindowStyle` 时默认 Normal 样式，Windows 会为它新建一个**可见控制台黑窗**；`-RedirectStandardOutput / -Error` 只改写出向、**不隐藏控制台**，两者互不影响。给回归 / 预览起 python 服务一律 `-WindowStyle Hidden`（可与重定向同用，日志落到 `%TEMP%`），或直接换 `pythonw.exe`。常驻 dev 服务已迁进仓库：`proxy-launcher\start-proxy.vbs`（8010 静态网页给局域网手机 + 8081 坚果云代理 + 托盘 `tray-proxy.ps1` + `guitarshell.ico`），靠 VBS 的 `Run(cmd, 0, False)` 隐藏启动、路径按脚本目录推导，别改成 `start` / 前台 `cmd`；仓库根 `start-dev.bat` 已改为只调用它（端口、进程只剩 VBS 一处，换机 clone 即可用）。（2026-12-27 已因漏写 `-WindowStyle Hidden` 弹过一次黑窗。）
+25. **后台服务起进程必须藏窗口**：`python.exe` 是控制台子系统程序，`Start-Process` 不带 `-WindowStyle` 时默认 Normal 样式，Windows 会为它新建一个**可见控制台黑窗**；`-RedirectStandardOutput / -Error` 只改写出向、**不隐藏控制台**，两者互不影响。给回归 / 预览起 python 服务一律 `-WindowStyle Hidden`（可与重定向同用，日志落到 `%TEMP%`），或直接换 `pythonw.exe`。常驻 dev 服务已迁进仓库：`proxy-launcher\start-proxy.vbs`（8010 静态网页给局域网手机 + 8081 坚果云代理 + 托盘 `tray-proxy.ps1` + `guitarshell.ico`），靠 VBS 的 `Run(cmd, 0, False)` 隐藏启动、路径按脚本目录推导，别改成 `start` / 前台 `cmd`；仓库根 `start-dev.bat` 已删除（它本来只做一行转发、还多闪一个 cmd 窗口），入口直接是 `proxy-launcher\start-proxy.vbs` 本身（双击由 wscript 执行、无控制台）；`proxy-launcher\` 内带一份同名 `.lnk` 方便发送到桌面，`.lnk` 含绝对路径、已进 `.gitignore` 不入库，换机后右键 `start-proxy.vbs`「发送到桌面」重建。（2026-12-27 已因漏写 `-WindowStyle Hidden` 弹过一次黑窗。）
 
 ## 9. 用户协作约定（硬约束）
 
