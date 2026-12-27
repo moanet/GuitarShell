@@ -250,7 +250,9 @@
 | P1 | R11 壳内导出后缀修正（R10 真机回归漏项） | **已完成**（2026-12-27）：`SaveBackupPlugin` 的 `MIME_TYPE` 原写死 `application/json`，导致 MediaStore 把 `xxx-logs.csv` 存成 `xxx-logs.csv.json`；改为 `resolveMime()` 按扩展名兜底（`.csv → text/csv`、`.txt/.md/.cho → text/plain`、其余 JSON），JS 侧 `saveFilesNative()` 逐个传 `mimeType`。真机导出四份恢复 `.csv` / `.txt`；Excel 直开待真机复验 | 本表 · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-export-mime-R11.md` |
 | P2 | R12 云同步卡片观感收口（滚动条形变 / 重复状态 / 上次失败） | **已完成**（2026-12-27）：`R12.1` 设置抽屉 `.body` 加 `scrollbar-gutter: stable` + 细滚动条（展开卡片不再变窄）、删 `cloudDetail` 只留 `cloudSyncState` 一处状态（失败原因含下一步并入）、删常驻「上次失败」后缀；`R12.2` 应用密码提示下沉到字段下方（强调色 + ⚠）、路径 / 通道进「高级」折叠、已记住密码时账号收成脱敏摘要 + 「更换」；`R12.3` 滚动条粗细回退到 `base-sheet` 全局档（与书架同规则）、状态行去框改纯文字、记住密码下提示整行删除、三处 `--line-soft` 淡分隔线。`gs_023` 191/191、`gs_015` 通过 | 本表 · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-cloud-card-R12.1.md` / `…-cloud-form-R12.2.md` / `…-cloud-polish-R12.3.md` |
 
-**当前在办**：无。整改项（R2 / R7 / R8 / R9 / R10 / R11 / R12.1 / R12.2 / R12.3）已全部收口并随 `0.4.1` 发布（2026-12-27），阶段汇总档归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-remediation-R7-R10-R11-R12.md`，`CURRENT_TASK.md` 已重建为空闲入口；剩下只有 R5.2（搁置）与 R1（已拍板不补、行保留），无排期。
+| P3 | R13 CI 注释与协作面收口小项（R7–R10 外部复核遗留，2026-12-27 讨论后登记） | **待收口，不排期**：①`ci.yml:104` 注释「17 支脚本」→「18 支」，并注明「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径（现状本来就是该设计，非缺陷）；②可选补 `.github/ISSUE_TEMPLATE/feature_request.yml`（未开放外部需求前不做）。同批复核的 R7 行数（<2000 放宽口径已达标，1910 / 1906）与 R10 aria（表单在 `settings.js` 用 `<label for>` 关联，比 `aria-label` 更合规）**不改** | 本表 |
+
+**当前在办**：无。整改项（R2 / R7 / R8 / R9 / R10 / R11 / R12.1 / R12.2 / R12.3）已全部收口并随 `0.4.1` 发布（2026-12-27），阶段汇总档归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-remediation-R7-R10-R11-R12.md`，`CURRENT_TASK.md` 已重建为空闲入口；剩下只有 R5.2（搁置）、R1（已拍板不补、行保留）与 R13（P3 收口小项，用户 2026-12-27 说「以后收口时做」），均无排期。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 
