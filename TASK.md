@@ -58,7 +58,7 @@
 
 15. **任务书不跨阶段滞留**。当前批次发布后，或 dev 批次明确结束 / 转入下一版时，必须立即把 [CURRENT\_TASK.md](CURRENT_TASK.md) 的内容移入 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>-<项号>.md`，并在根目录重建 `CURRENT_TASK.md` 为空闲入口；不得改名留在根目录，不得让已完成批次继续占用入口。**一个文件承载多批阶段任务表时**：每批完成把该批的任务表行 + 执行记录整理成该批项号的归档文件，本文件该行标完成并继续持有未做的批次；全部批次收口后再重建空闲入口。
 
-16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG 一律放 `%TEMP%\guitarshell\<任务名>\`，任务结束整目录删除，不丢回收站；测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
+16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG、浏览器验证用的独立 profile 一律放 `D:\guitarshell-tmp\<任务名>\`，任务结束整目录删除，不丢回收站；**不得再落 `%TEMP%`**（Windows 登录时要枚举用户 profile 内容，`%TEMP%` 里堆文件会直接拖慢欢迎界面——2026-12-28 实测：Temp 13.9 万文件时登录 178 秒，清到 2.6k 文件后 26 秒；回归 profile 单次 5k–7k 文件，必须放 profile 外）；根目录 `D:\guitarshell-tmp` 可随时整体清空，不影响工程。测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
 
 17. **docs 只留 README 截图**。`docs/` 下只跟踪 README 直接引用的 6 张截图；其余专项、规范、归档、调色板、品牌素材与 `项目目录结构.txt` 一律 `.gitignore`，不同步 `main` / `dev`。截图一律用正式版构建取景，**不要带版本胶囊**（历史截图里出现 `v0.x.y` 胶囊是因为当时跑的是 dev 构建，正式版截图不应出现）。
 
@@ -82,7 +82,7 @@
 
 2. `Get-ChildItem dist -Recurse` 只应有 APK / 7z。
 
-3. 删除 `%TEMP%\guitarshell\<任务名>\` 整个目录。
+3. 删除 `D:\guitarshell-tmp\<任务名>\` 整个目录。
 
 4. 向用户列出本次新增、移动、删除的文件。
 
@@ -477,7 +477,7 @@ npm run apk:release
 
 11. **出包时机**：不主动构建 APK，只在用户明确说「出包」时打包；阶段汇报列全当前批次状态（S / M 全量），不只报本轮新增。
 
-12. **文件与磁盘操作**：`.md` 一律 Read / Edit / Write 直写磁盘，不走豆包侧边栏（侧边栏会自动重新序列化，表格、列表、换行被重排）；提交文档前先 `git status` / `git diff`，纯格式重排先 `git restore`，不混格式噪音；`lab/` 是本地试验台（audio-lab 三件套、stage2 对比板等），虽被 `.gitignore` 忽略、不入库不进 APK，但必须长期保留供音频与 UI 调试，不得当临时或构建产物清理；可清理的只有 `%TEMP%\guitarshell\<任务名>\`。
+12. **文件与磁盘操作**：`.md` 一律 Read / Edit / Write 直写磁盘，不走豆包侧边栏（侧边栏会自动重新序列化，表格、列表、换行被重排）；提交文档前先 `git status` / `git diff`，纯格式重排先 `git restore`，不混格式噪音；`lab/` 是本地试验台（audio-lab 三件套、stage2 对比板等），虽被 `.gitignore` 忽略、不入库不进 APK，但必须长期保留供音频与 UI 调试，不得当临时或构建产物清理；可清理的只有 `D:\guitarshell-tmp\<任务名>\`。
 
 13. **文档精简**：TASK.md「当前基线 / 当前阶段」与「活跃待办」只写当前仍成立的状态与文档指针，不复述版本改动清单、真机验收过程、Release ID / APK 哈希等发布证据（归 CHANGELOG 与 docs/archive）；已完结的待办同次移出；`§2.1 近期版本索引`表保留不清理。CURRENT_TASK 阶段任务表保持六列精简，「验收」列只写一两句可观察现象或关键断言，「状态」列只写结论 + 提交 hash，完整断言、对比度数据、截图清单与踩坑细节放表单之后的「执行记录」小节。
 

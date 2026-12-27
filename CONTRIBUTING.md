@@ -21,7 +21,7 @@
 - 不手改版本号：用 `npm run bump -- <x.y.z> [--code N]`，一次改齐 `package.json` / `version.js` / `sw.js` / `build.gradle`。
 - 不主动改正式版本号、不打 tag、不建 Release、不构建正式 APK —— 只在当轮明确指令下做。
 - 不按进程名杀共用进程（浏览器验证只结束自己启动的实例，记 PID 收尾）。
-- 临时文件与截图只放 `%TEMP%\guitarshell\<任务名>\`，不落进仓库。
+- 临时文件与截图只放 `D:\guitarshell-tmp\<任务名>\`（不落 `%TEMP%`，会撑大用户 profile 拖慢开机登录），不落进仓库。
 
 ## 提交信息
 
