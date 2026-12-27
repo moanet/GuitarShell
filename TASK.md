@@ -443,6 +443,8 @@ npm run apk:release
 
 24. **试听停音不能硬切振荡器**：Web Audio 的 `OscillatorNode.stop()` 会在当前相位立即归零，产生截断爆音；停音必须给输出串独立 `GainNode` 做短淡出，再延迟停振荡器。`tone().stop()` 默认 35ms，足够消爆音又听不出拖尾。
 
+25. **后台服务起进程必须藏窗口**：`python.exe` 是控制台子系统程序，`Start-Process` 不带 `-WindowStyle` 时默认 Normal 样式，Windows 会为它新建一个**可见控制台黑窗**；`-RedirectStandardOutput / -Error` 只改写出向、**不隐藏控制台**，两者互不影响。给回归 / 预览起 python 服务一律 `-WindowStyle Hidden`（可与重定向同用，日志落到 `%TEMP%`），或直接换 `pythonw.exe`。常驻 dev 服务（`%LOCALAPPDATA%\GuitarShell\proxy-launcher\start-proxy.vbs`：8010 静态网页给局域网手机 + 8081 坚果云代理）本来就靠 VBS 的 `Run(cmd, 0, False)` 隐藏启动，别改成 `start` / 前台 `cmd`；仓库里的 `start-dev.bat` 还是旧的 8000 + `start "PWA-Python-8000"` 可见窗口写法（端口还与 polystrata 的 8000 冲突），**别当入口用，待改造**。（2026-12-27 已因漏写 `-WindowStyle Hidden` 弹过一次黑窗。）
+
 ## 9. 用户协作约定（硬约束）
 
 
