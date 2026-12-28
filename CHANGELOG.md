@@ -11,6 +11,7 @@
 
 - 浏览器全量脚本 `gs_022` 的 DB 版本断言写死 `v6`，而 0.4.1 里 DB 已升到 `v7`（R8 给 `logs` / `scores` 补 `uid`），CI `browser-full (gs_022)` 自 `44b4fde` 起连续红、其余全量支全绿（本地同样的 `AssertionError`）：断言改为从 `js/services/storage/db.js` 现读 `DB_VERSION` 再比对，并补 `logs` / `scores` 两个 store 存在断言，以后升版不再过期。验证：本地 `360×900 / deep` 复跑 exit 0；推 dev 后 CI run `52102537617` 全绿（19 success / 1 skipped）。
 - UI 回归的清理函数（`scripts/regress-ui-cdp.mjs` 的 `CLEAN_FN`）用 `indexedDB.databases()` 枚举库名，库被页面连接占用时 Chromium 会以「Uncaught (in promise)」形式抛 `InvalidStateError`，导致每轮稳定多算 1 条 runtime-error（位置固定在 `CLEAN_FN` 第 9 行）：改为直接 `open('GuitarShellDB')` 清 `plans` / `planLib`（库不存在时 open 建空库，页面随后 open v7 按 `contains` 补齐表，无副作用）。验证：`regress:ui -- --serve` 同 profile 连跑两遍 0 failure / 0 runtime-error。
+- 浏览器回归 `gs_029`（阅读器外壳）把顶栏「直接工具钮」写死为 **2 个**，0.4.2 B2 给标题栏加了「计时」钮后连带三条断言假红（顶栏三段 / 按钮 40 视觉 44 热区 / 图标统一主文字色），而几何实测三钮均为 40×40、圆角 12、`::after -2px`、svg 18、同色：断言改为四段口径——**3** 个直接工具钮且顺序为 返回 → 计时 → 更多，并同时校验三钮的视觉与热区、同色。验证：本地 `360×900 / deep` 与 `320×720 / light` 两档均「通过」；`npm run check` 通过、`npm test` 335/335。
 
 **变更**
 

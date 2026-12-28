@@ -151,6 +151,7 @@ TEST = r"""
     const toolbar = $('readerToolbar');
     const readerMore = $('readerMore');
     const btnBack = $('btnBack');
+    const btnTimer = $('btnTimer');
     const btnMore = $('btnMore');
     const readerTitle = $('readerTitle');
     const viewer = $('viewer');
@@ -171,7 +172,7 @@ TEST = r"""
     // 顶栏几何：高 44（min-height）、左右内边距 12
     check('顶栏高度 44', !!toolbarRect && Math.abs(toolbarRect.height - 44) <= 1, toolbarRect ? toolbarRect.height.toFixed(1) : '无顶栏');
     check('顶栏左右内边距 12', !!toolbar && cs(toolbar).paddingLeft === '12px' && cs(toolbar).paddingRight === '12px', toolbar ? `${cs(toolbar).paddingLeft}/${cs(toolbar).paddingRight}` : '无顶栏');
-    check('顶栏三段为 返回/谱名/更多', topButtons.length === 2 && topButtons[0] === btnBack && topButtons[1] === btnMore && !!readerTitle, `直接工具钮 ${topButtons.length}，谱名 ${!!readerTitle}`);
+    check('顶栏四段为 返回/谱名/计时/更多', topButtons.length === 3 && topButtons[0] === btnBack && topButtons[1] === btnTimer && topButtons[2] === btnMore && !!readerTitle, `直接工具钮 ${topButtons.length}，谱名 ${!!readerTitle}`);
     check('顶栏与阅读区同底', !!toolbar && !!viewer && cs(toolbar).backgroundColor === cs(viewer).backgroundColor, `${cs(toolbar)?.backgroundColor}/${cs(viewer)?.backgroundColor}`);
     check('顶栏与内容无缝衔接', toolbarRect && viewerTop != null && Math.abs(viewerTop - toolbarRect.bottom) <= 1, `${viewerTop?.toFixed(1)}/${toolbarRect?.bottom.toFixed(1)}`);
     check('顶栏不溢出', !!toolbar && toolbar.scrollWidth <= toolbar.clientWidth + 1, `${toolbar?.scrollWidth}/${toolbar?.clientWidth}`);
@@ -191,10 +192,10 @@ TEST = r"""
         color: cs(el).color,
       };
     });
-    check('顶栏按钮 40 视觉 / 44 热区', topBtnInfo.length === 2 && topBtnInfo.every((b) => b.h != null && Math.abs(b.h - 40) <= 1 && b.radius === '12px' && b.afterContent !== 'none' && b.afterTop === '-2px' && b.afterBottom === '-2px'), topBtnInfo.map((b) => `${b.w?.toFixed(0)}×${b.h?.toFixed(0)}/${b.radius}/${b.afterTop}`).join(','));
+    check('顶栏按钮 40 视觉 / 44 热区', topBtnInfo.length === 3 && topBtnInfo.every((b) => b.h != null && Math.abs(b.h - 40) <= 1 && b.radius === '12px' && b.afterContent !== 'none' && b.afterTop === '-2px' && b.afterBottom === '-2px'), topBtnInfo.map((b) => `${b.w?.toFixed(0)}×${b.h?.toFixed(0)}/${b.radius}/${b.afterTop}`).join(','));
     check('顶栏按钮纯图标无标签且图标 18', topBtnInfo.every((b) => !b.hasLabel && b.svgW != null && Math.abs(b.svgW - 18) <= 1), topBtnInfo.map((b) => `label=${b.hasLabel}/svg=${b.svgW?.toFixed(0)}`).join(','));
     check('顶栏返回在左、更多在右、谱名弹性居中', !!backRect && !!moreRect && !!titleRect && Math.abs(backRect.left - (toolbarRect.left + 12)) <= 2 && Math.abs(moreRect.right - (toolbarRect.right - 12)) <= 2 && titleRect.left >= backRect.right - 2 && titleRect.right <= moreRect.left + 2 && titleRect.width > 100, `backL=${backRect?.left.toFixed(0)} moreR=${moreRect?.right.toFixed(0)} title=${titleRect?.left.toFixed(0)}-${titleRect?.right.toFixed(0)}`);
-    check('顶栏图标统一主文字色', topBtnInfo.length === 2 && topBtnInfo.every((b) => b.color === topBtnInfo[0].color), topBtnInfo.map((b) => b.color).join(','));
+    check('顶栏图标统一主文字色', topBtnInfo.length === 3 && topBtnInfo.every((b) => b.color === topBtnInfo[0].color), topBtnInfo.map((b) => b.color).join(','));
 
     // 更多菜单 #readerMore：默认收起 → 点 ··· 展开 → 按谱型显隐 → 再点收起
     const menuItems = readerMore ? Array.from(readerMore.querySelectorAll('.tool-btn')) : [];
