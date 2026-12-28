@@ -246,6 +246,9 @@ const planCSS = `
 .sub-scroll.is-dragging .item:not(.dragging) { opacity: .45; }
 .sub-scroll.is-dragging .item:not(.dragging) .it-grip { opacity: .4; }
 .sub-scroll .item:not(.dragging) { transition: opacity .12s ease; }
+/* F10：整行长按当起手点，必须让行内文字不可选 —— 否则安卓长按会进文字选择 / 长按菜单，
+   指针被 pointercancel 掉，浮层就只抬起来不跟手（抓手区有 user-select:none 所以一直好用） */
+.sub-scroll .item { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 /* F9：拖拽时原行变成「占位框」——内容藏起来、只剩虚线框提示落点，真正跟手的是下面这层浮层 */
 .item.drag-ph { background: transparent; box-shadow: none; transform: none; }
 .item.drag-ph > * { visibility: hidden; }
@@ -712,6 +715,7 @@ class GuitarPlan extends HTMLElement {
   // 支持同模块内换位与跨模块搬移（落到某张卡片的行中点以上插到它前面，否则进该模块末尾）。
   // ============================================================
   bindItemDrag() {
+    if (this._dragOff) { try { this._dragOff(); } catch (err) { /* 忽略 */ } this._dragOff = null; }
     if (this.state.view !== 'edit') return;
     const scroll = this.wrap.querySelector('.sub-scroll');
     let drag = null;   // { row, pointerId, startY, startX, lastY, active, timer }
@@ -753,10 +757,24 @@ class GuitarPlan extends HTMLElement {
       raf = requestAnimationFrame(tick);
     };
 
-    // 长按生效后手指再移动，浏览器还想滚列表 → 在这一层把 touchmove 的默认行为拦掉
-    // （touch-action 在 .item 上是 auto，列表要能正常滚，所以只能在成立之后动态拦）
-    const blockScroll = (event) => {
-      if (drag && drag.active && event.cancelable) event.preventDefault();
+    // 浮层整体跟着手指走：起点已对齐行原位置，位移就是手指相对起手点的位移
+    const follow = (y) => {
+      if (!drag || !drag.ghost) return;
+      drag.ghost.style.transform = `translate3d(0, ${Math.round(y - drag.startY)}px, 0) scale(1.02)`;
+    };
+
+    // F10：拦滚动 + 跟手位移改由「常驻的非 passive touchmove」负责。
+    // 关键在常驻：监听在 touchstart 那一刻已经挂在链上，Chrome 才不会走被动滚动快路，
+    // 长按成立后再 preventDefault 才拦得住；同时用 touch 的坐标喂浮层，
+    // 触屏即便收不到 pointermove（被重定向 / 取消）也照样跟手。
+    const onTouchMove = (event) => {
+      if (!drag || !drag.active) return;   // 还没成立 → 放行，列表照常滚
+      if (event.cancelable) event.preventDefault();
+      const t = event.touches && event.touches[0];
+      if (!t) return;
+      drag.lastY = t.clientY;
+      follow(t.clientY);
+      placeRow(drag.row, t.clientY);
     };
 
     const activate = () => {
@@ -778,7 +796,6 @@ class GuitarPlan extends HTMLElement {
       ghost.style.transform = 'translate3d(0, 0, 0) scale(1.02)';
       this.wrap.appendChild(ghost);
       drag.ghost = ghost;
-      drag.row.addEventListener('touchmove', blockScroll, { passive: false });
       try { drag.row.setPointerCapture(drag.pointerId); } catch (err) { /* 无捕获也能跑 */ }
       this._dragPopped = true;   // 松手后紧跟的那次 click 不打开编辑弹层
       // 抓住那一下给个轻震（Android 有 VIBRATE 权限；桌面 / 无实现则静默跳过）
@@ -794,7 +811,6 @@ class GuitarPlan extends HTMLElement {
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', onEnd, true);
       window.removeEventListener('pointercancel', onEnd, true);
-      d.row.removeEventListener('touchmove', blockScroll);
       try { d.row.releasePointerCapture(d.pointerId); } catch (err) { /* 已释放忽略 */ }
       d.row.classList.remove('dragging', 'drag-ph');
       if (scroll) scroll.classList.remove('is-dragging');
@@ -812,11 +828,7 @@ class GuitarPlan extends HTMLElement {
         return;
       }
       if (event.cancelable) event.preventDefault();
-      // 浮层整个跟着手指走（起点对齐行原位置，位移就是手指相对起点的位移）
-      if (drag.ghost) {
-        const dy = Math.round(event.clientY - drag.startY);
-        drag.ghost.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
-      }
+      follow(event.clientY);      // 浮层整个跟着手指走（起点对齐行原位置，位移就是手指相对起点的位移）
       placeRow(drag.row, event.clientY);
     }
 
@@ -826,7 +838,7 @@ class GuitarPlan extends HTMLElement {
     }
 
     // 统一在容器上起手：命中抓手 → 立刻拖；命中条目行（触屏）→ 长按 380ms 后拖
-    this.wrap.addEventListener('pointerdown', (event) => {
+    const onPointerDown = (event) => {
       if (drag) return;
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       const target = event.target;
@@ -854,7 +866,14 @@ class GuitarPlan extends HTMLElement {
       }
       // 条目行：长按成立才拖（提前动了就放弃，见 onMove）
       drag.timer = setTimeout(() => { if (drag && !drag.active) activate(); }, 380);
-    });
+    };
+    this.wrap.addEventListener('pointerdown', onPointerDown);
+    // touchmove 常驻登记（非 passive）：见 onTouchMove 注释；每次重绘先卸旧的，避免监听堆积
+    this.wrap.addEventListener('touchmove', onTouchMove, { passive: false });
+    this._dragOff = () => {
+      this.wrap.removeEventListener('pointerdown', onPointerDown);
+      this.wrap.removeEventListener('touchmove', onTouchMove);
+    };
   }
 
   // 松手：按各卡片的 DOM 顺序重排 mod.items（同一份 draft 内，跨模块一并处理）
