@@ -305,8 +305,10 @@ const planCSS = `
   border-radius: var(--r-float) var(--r-float) 0 0; border: 1px solid var(--line-strong); border-bottom: 0;
   background: var(--bg0); box-shadow: 0 -24px 64px rgba(var(--shadow-float-rgb), .22);
 }
-.sheet-grab { flex: 0 0 auto; width: 36px; height: 4px; margin: 8px auto 0; border-radius: var(--r-pill); background: var(--line-strong); }
-.sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 12px 8px 4px; }
+.sheet-grab { position: relative; flex: 0 0 auto; width: 36px; height: 4px; margin: 8px auto 0; border-radius: var(--r-pill); background: var(--line-strong); touch-action: none; cursor: grab; }
+/* 小短横本体只有 36×4，横向放大热区到 ~196×24（参考控件 ::after 热区的既有做法） */
+.sheet-grab::after { content: ''; position: absolute; inset: -10px -80px; }
+.sheet-head { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; padding: 4px 12px 8px 4px; touch-action: none; }
 .sheet-title { flex: 1 1 auto; min-width: 0; font-size: var(--fs-main); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .s-tag { flex: 0 0 auto; font-size: var(--fs-aux); font-weight: 400; color: var(--muted); }
 .type-chips { flex: 0 0 auto; display: flex; gap: 8px; padding: 0 16px 12px; }
@@ -514,6 +516,7 @@ class GuitarPlan extends HTMLElement {
     if (st.dialog) html += this.dialogHTML();
     this.wrap.innerHTML = html;
     this.restoreScroll();
+    this.bindSheetGesture();
     // 标题点击进入编辑态后接管焦点，光标落到末尾；失焦即退出（只换回文本节点，不整页重绘，避免吞掉紧随的点击）
     if (st.view === 'edit' && st.nameEdit) {
       const nameIn = this.wrap.querySelector('[data-field="plan-name"]');
@@ -530,6 +533,75 @@ class GuitarPlan extends HTMLElement {
       const list = this.wrap.querySelector('.lib-scroll');
       if (list) list.scrollTop = this._scrollMemo.list || 0;
     }
+  }
+
+  // ============================================================
+  // 底部弹层下拉关闭（A3）
+  // 只在 .sheet 上做：从 .sheet-grab / .sheet-head 起手（头部按钮除外），跟手位移，
+  // 松手超过 min(96px, 1/3 弹层高) 就滑出并 closeSheet()，否则 200ms 回弹。
+  // .lib-scroll 内部滚动不接管；居中 .dlg 不受影响（仍点遮罩关闭）。
+  // ============================================================
+  bindSheetGesture() {
+    const sheet = this.wrap.querySelector('.sheet');
+    if (!sheet) return;
+    let startY = 0, dy = 0, dragging = false, pointerId = null;
+    const apply = () => { sheet.style.transform = `translate(-50%, ${dy}px)`; };
+    const onMove = (event) => {
+      if (event.pointerId !== pointerId) return;
+      const delta = event.clientY - startY;
+      if (!dragging) {
+        if (delta < 8) {          // 8px 内算抖动：不上移、只在向上时给一点阻尼跟手
+          dy = delta < 0 ? Math.max(delta / 4, -12) : 0;
+          apply();
+          return;
+        }
+        dragging = true;
+      }
+      dy = delta < 0 ? Math.max(delta / 4, -12) : delta;
+      apply();
+      if (event.cancelable) event.preventDefault();
+    };
+    const finish = (event) => {
+      if (event.pointerId !== pointerId) return;
+      sheet.removeEventListener('pointermove', onMove);
+      sheet.removeEventListener('pointerup', finish);
+      sheet.removeEventListener('pointercancel', finish);
+      pointerId = null;
+      if (dragging) {
+        const limit = Math.min(96, sheet.offsetHeight / 3);
+        sheet.style.transition = 'transform .2s ease';
+        if (dy > limit) {
+          sheet.style.transform = 'translate(-50%, 100%)';
+          clearTimeout(this._sheetCloseTimer);
+          this._sheetCloseTimer = setTimeout(() => {
+            if (this.state.sheet) this.closeSheet();
+          }, 200);
+        } else {
+          sheet.style.transform = 'translate(-50%, 0)';
+        }
+      } else {
+        sheet.style.transform = 'translate(-50%, 0)';
+      }
+      dragging = false;
+      dy = 0;
+    };
+    sheet.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (pointerId !== null) return;
+      const onGrab = !!event.target.closest('.sheet-grab');
+      const onHead = !!event.target.closest('.sheet-head');
+      if (!onGrab && !onHead) return;
+      if (!onGrab && event.target.closest('button')) return; // 头部关闭按钮保留点击语义
+      pointerId = event.pointerId;
+      startY = event.clientY;
+      dy = 0;
+      dragging = false;
+      sheet.style.transition = 'none';
+      try { sheet.setPointerCapture(event.pointerId); } catch (err) { /* 老 WebView 无捕获也不影响 */ }
+      sheet.addEventListener('pointermove', onMove);
+      sheet.addEventListener('pointerup', finish);
+      sheet.addEventListener('pointercancel', finish);
+    });
   }
 
   // ---------- 首页 ----------
@@ -962,6 +1034,7 @@ class GuitarPlan extends HTMLElement {
   // 浮层与层栈
   // ============================================================
   openSheet(sheet) {
+    clearTimeout(this._sheetCloseTimer);
     this.state.sheet = sheet;
     this._scrollMemo.list = 0;
     this.registerOverlay('plan-sheet', () => this.closeSheet());
@@ -970,6 +1043,7 @@ class GuitarPlan extends HTMLElement {
 
   closeSheet() {
     if (!this.state.sheet) return;
+    clearTimeout(this._sheetCloseTimer);
     this.state.sheet = null;
     this.dropOverlay('plan-sheet');
     this.render();
