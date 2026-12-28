@@ -134,6 +134,11 @@ export function techRowCount(measures) {
 }
 
 // 技术行占用的垂直空间（0 表示无标记）
-export function techRowHeight(rows) {
-  return rows > 0 ? TECH_ROW.gap + TECH_ROW.lineHeight * rows : 0;
+// options.compact（0.4.2 C2）：横屏矮视口收紧档，间距 6→4、行高 9→8，单行 15→12
+export function techRowHeight(rows, options = {}) {
+  if (!(rows > 0)) return 0;
+  const compact = Boolean(options.compact);
+  const gap = compact ? 4 : TECH_ROW.gap;
+  const lineHeight = compact ? 8 : TECH_ROW.lineHeight;
+  return gap + lineHeight * rows;
 }

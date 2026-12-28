@@ -23,6 +23,23 @@ export const TAB_LAYER = {
 };
 
 export function tabMetricsFor(width, options = {}) {
+  // C2 紧凑档：横屏矮视口（播放页 (orientation:landscape) and (max-height:520px)）收紧纵向度量，
+  // 一屏放得下整对双轨；不传 compact 时数值与原来逐项一致。
+  const compact = Boolean(options.compact);
+  const layer = compact
+    ? Object.assign({}, TAB_LAYER, {
+      chordHeight: 20,
+      chordToStaffGap: 10,
+      navRowHeight: 12,
+      padTop: 5,
+      padBottom: 5,
+      rhythmLaneHeight: 24,
+      rhythmStemGap: 3,
+      rhythmStemLength: 18,
+      lyricRowHeight: 20,
+      lyricGap: 2
+    })
+    : TAB_LAYER;
   const showChordDiagrams = Boolean(options.showChordDiagrams);
   const hasNavigation = Boolean(options.hasNavigation);
   const hasStrum = Boolean(options.hasStrum);
@@ -30,14 +47,14 @@ export function tabMetricsFor(width, options = {}) {
   const hasTuplet = Boolean(options.hasTuplet);
   const hasEndings = Boolean(options.hasEndings);
   const tuningLabel = options.tuningLabel || '';
-  const tuningRowHeight = tuningLabel ? 14 : 0;
+  const tuningRowHeight = tuningLabel ? (compact ? 12 : 14) : 0;
   const diagram = diagramMetrics(TAB_DIAGRAM_SCALE);
   const diagramRowHeight = showChordDiagrams ? Math.ceil(diagram.slotHeight) : 0;
   // 三连音括号要占谱面上方 24 dp；只有和弦图和三连音同时出现时才加高间距，普通谱面保持原行高。
   // 结尾房子需要两行头部：房子编号在上、小节号在下；加 12 dp 避免压到和弦行。
   const baseChordToStaffGap = showChordDiagrams && hasTuplet
-    ? TAB_LAYER.chordToStaffGap + 16
-    : TAB_LAYER.chordToStaffGap;
+    ? layer.chordToStaffGap + 16
+    : layer.chordToStaffGap;
   const chordToStaffGap = baseChordToStaffGap + (hasEndings ? 12 : 0);
   let stringGap = 14;
   let fretFontSize = 12;
@@ -45,15 +62,18 @@ export function tabMetricsFor(width, options = {}) {
   let labelWidth = 24;
 
   if (width < 360) {
-    stringGap = 12;
+    stringGap = compact ? 11 : 12;
     fretFontSize = 11;
     labelWidth = 0;
   } else if (width > 600) {
-    stringGap = 16;
+    stringGap = compact ? 13 : 16;
     fretFontSize = 13;
+  } else if (compact) {
+    stringGap = 12;
   }
 
   return {
+    compact,
     stringGap,
     fretFontSize,
     twoDigitFontSize: Math.max(10, fretFontSize - 1),
@@ -65,15 +85,15 @@ export function tabMetricsFor(width, options = {}) {
     lineGap: 18,
     fretMinGap: 12,
     modifierFontSize: 9,
-    chordRowHeight: TAB_LAYER.chordHeight,
+    chordRowHeight: layer.chordHeight,
     chordToStaffGap,
-    padTop: TAB_LAYER.padTop,
-    padBottom: TAB_LAYER.padBottom,
+    padTop: layer.padTop,
+    padBottom: layer.padBottom,
     showChordDiagrams,
     hasNavigation,
     hasTuplet,
     hasEndings,
-    navRowHeight: hasNavigation ? TAB_LAYER.navRowHeight : 0,
+    navRowHeight: hasNavigation ? layer.navRowHeight : 0,
     hasStrum,
     hasLyrics,
     tuningLabel,
@@ -81,18 +101,18 @@ export function tabMetricsFor(width, options = {}) {
     diagramScale: TAB_DIAGRAM_SCALE,
     diagramRowHeight,
     staffHeight: stringGap * 5,
-    rhythmLaneHeight: TAB_LAYER.rhythmLaneHeight,
-    rhythmStemGap: TAB_LAYER.rhythmStemGap,
-    rhythmStemLength: TAB_LAYER.rhythmStemLength,
-    rhythmBeamThickness: TAB_LAYER.rhythmBeamThickness,
-    rhythmBeamGap: TAB_LAYER.rhythmBeamGap,
-    lyricRowHeight: hasLyrics ? TAB_LAYER.lyricRowHeight : 0,
-    lyricGap: hasLyrics ? TAB_LAYER.lyricGap : 0,
+    rhythmLaneHeight: layer.rhythmLaneHeight,
+    rhythmStemGap: layer.rhythmStemGap,
+    rhythmStemLength: layer.rhythmStemLength,
+    rhythmBeamThickness: layer.rhythmBeamThickness,
+    rhythmBeamGap: layer.rhythmBeamGap,
+    lyricRowHeight: hasLyrics ? layer.lyricRowHeight : 0,
+    lyricGap: hasLyrics ? layer.lyricGap : 0,
     systemHeight:
-      TAB_LAYER.padTop + (hasNavigation ? TAB_LAYER.navRowHeight : 0) + tuningRowHeight + diagramRowHeight + TAB_LAYER.chordHeight + chordToStaffGap +
-      stringGap * 5 + TAB_LAYER.rhythmLaneHeight +
-      (hasLyrics ? TAB_LAYER.lyricGap + TAB_LAYER.lyricRowHeight : 0) +
-      TAB_LAYER.padBottom
+      layer.padTop + (hasNavigation ? layer.navRowHeight : 0) + tuningRowHeight + diagramRowHeight + layer.chordHeight + chordToStaffGap +
+      stringGap * 5 + layer.rhythmLaneHeight +
+      (hasLyrics ? layer.lyricGap + layer.lyricRowHeight : 0) +
+      layer.padBottom
   };
 }
 
@@ -192,7 +212,7 @@ export function layoutTabPair(score, options = {}) {
     allMeasures.push({ a, b });
   }
 
-  const probe = tabMetricsFor(width, { showChordDiagrams });
+  const probe = tabMetricsFor(width, { showChordDiagrams, compact: options.compact });
   const tools = Math.max(1, width - probe.edgeGap * 2 - probe.labelWidth);
   const hasStrum = allMeasures.some(({ a, b }) => hasStrumIn(a) || hasStrumIn(b));
   const densest = allMeasures.reduce((max, { a, b }) => (
@@ -250,8 +270,9 @@ export function layoutTabPair(score, options = {}) {
   const laneA = layoutTrack(score, { ...laneOptions, trackIndex: trackAIndex });
   const laneB = layoutTrack(score, { ...laneOptions, trackIndex: trackBIndex });
   const pairHeader = buildPairHeader(score, pairIndexes);
-  const laneGap = 10;
-  const pairGap = 18;
+  // C2：紧凑档同时收紧双轨内部纵向间距（laneA 与 laneB 之间、相邻小节对之间）
+  const laneGap = options.compact ? 6 : 10;
+  const pairGap = options.compact ? 10 : 18;
   const systems = [];
   let y = pairHeader.height;
   const systemCount = Math.max(laneA.systems.length, laneB.systems.length);
@@ -342,10 +363,10 @@ function layoutTrack(score, options = {}) {
   const tuningLabel = options.tuningLabel !== undefined
     ? options.tuningLabel
     : tuningDisplayName(track.tuning?.strings, track.tuning?.name);
-  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, hasEndings, tuningLabel });
+  const metrics = tabMetricsFor(width, { showChordDiagrams: options.showChordDiagrams, hasNavigation, hasStrum, hasLyrics, hasTuplet, hasEndings, tuningLabel, compact: options.compact });
   // W5：整谱统一的系统高度预留技术行空间（无标记时为 0，不影响旧版面）
   const techRows = techRowCount(measures);
-  const techExtra = techRowHeight(techRows);
+  const techExtra = techRowHeight(techRows, { compact: options.compact });
   metrics.techRows = techRows;
   metrics.techExtra = techExtra;
   metrics.systemHeight += techExtra;

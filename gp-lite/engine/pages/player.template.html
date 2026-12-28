@@ -4547,9 +4547,11 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
         tracks: [selectedTrack]
       }
     : fullScore;
+  // C2：横屏矮视口（与 CSS @media 同一断点）走纵向度量紧凑档，整对双轨一屏更紧凑
+  const compactLayout = isCompactLandscape();
   const layout = isPair
-    ? layoutTabPair(fullScore, { width, showChordDiagrams: true, trackIndexes: visibleIndexes })
-    : layoutTab(selectedScore, { width, showChordDiagrams: true, trackIndex: 0 });
+    ? layoutTabPair(fullScore, { width, showChordDiagrams: true, trackIndexes: visibleIndexes, compact: compactLayout })
+    : layoutTab(selectedScore, { width, showChordDiagrams: true, trackIndex: 0, compact: compactLayout });
   const planTrackIndex = isPair ? layout.primaryTrackIndex : 0;
   const plan = buildPlayPlan(isPair ? fullScore : selectedScore, { trackIndex: planTrackIndex });
   const issues = [

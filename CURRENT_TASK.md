@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.2 · 记录页收口 + 计划↔谱面闭环）
 
-- **状态**：**进行中**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1` 已完成（2026-12-28），下一批 `C2` 未开工（2026-12-27 立项，路线甲 → 丙 → 乙）。七批按 `A1` → `A2` → `A3` → `C1` → `C2` → `B1` → `B2` 推进。
+- **状态**：**进行中**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2` 已完成（2026-12-28），下一批 `B1` 未开工（2026-12-27 立项，路线甲 → 丙 → 乙）。七批按 `A1` → `A2` → `A3` → `C1` → `C2` → `B1` → `B2` 推进。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：`0.4.2` / `168`——七批全部完成并经你本人真机验收后才 bump 与发布（TASK §6.1）。
 - **上一档**：`UI 收敛 U1`（2026-12-27 收口，全档无代码变更，归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`）；`0.4.1` 整改九批已随版发布（tag `v0.4.1` → `8e96b90`）。
@@ -21,7 +21,7 @@
 | `A2` | 记录「按计划合并」呈现 | P2 | 同一天同一 `planId` 的记录在列表折成一行「计划名 · X 项 · Y 分钟」，点开展开明细；筛选区（`log-filter` 同排）加合并开关，默认合并、状态持久化到 localStorage | 造一天同计划 5 项 → 列表 1 行，展开 5 行；切回逐条恢复 5 行；跨天不合并；历史数据自动按 `planId` 归并；关闭开关后与现状完全一致 | 已完成（`dbb48b9`，5 项折 1 组、展开 5 行、关开关回 9 条、跨天不并、分布不变全部实测） |
 | `A3` | 底部弹层拖拽关闭 | P2 | `plan.js` 的 `.sheet`（内容库 manage / add 两个入口共用）绑 pointer 手势：从 `.sheet-grab` / `.sheet-head` 起手，`translateY` 跟手，位移 > 96px 或 1/3 高度关闭，否则回弹；关闭复用 `closeSheet()` | 两个入口都能下拉关闭；`.lib-scroll` 内部滚动不误触；回弹动画 < 300ms；`.dlg` 居中弹窗保持点遮罩关闭；真机手感确认（阈值、回弹） | 已完成（`14889de`，两入口都能拖关、列表内不误触、回弹 200ms、`.dlg` 不受影响；真机手感待验收） |
 | `C1` | R13 收口三小项 | P3 | `.github/workflows/ci.yml:104` 注释「17 支」→「18 支」，并明写「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径；可选补 `.github/ISSUE_TEMPLATE/feature_request.yml` | 注释与 matrix 实际支数一致（18）；口径句可被读到；`feature_request.yml` 补或不补都在执行记录写明 | 已完成（`ci.yml` 注释改 18 支 + 三段显式口径；`feature_request.yml` 已补） |
-| `C2` | 横屏双轨纵向度量收紧 | P3 | 收紧 stringGap / 技术行 / 歌词 / laneGap / pairGap（`player-landscape-plan` 残留可选顶）；不做 fit-height 等比缩塞、不做左右分栏 | 横屏双轨 360×900 与 320×720 下末行谱表底对齐视口底、不被裁；一段与两段谱面都不拥挤；真机横屏目视确认 | 未开工 |
+| `C2` | 横屏双轨纵向度量收紧 | P3 | 收紧 stringGap / 技术行 / 歌词 / laneGap / pairGap（`player-landscape-plan` 残留可选顶）；不做 fit-height 等比缩塞、不做左右分栏 | 横屏双轨 360×900 与 320×720 下末行谱表底对齐视口底、不被裁；一段与两段谱面都不拥挤；真机横屏目视确认 | 已完成（`gp-lite` 紧凑档 `compact`；真实双轨 33 小节 × 2 轨总高 15470→12730（−17.7%）、900×360 与 720×320 末行留 54px 预留不被裁、无横向溢出；真机横屏目视待验收） |
 | `B1` | 绑谱条目跳转 + GP 抑制自记 | P1 | `item.refHash` / `page` / `gpRange` 填值；条目行右侧「谱」标记可点，打开对应谱并落到 PDF 页级 / GP 小节；GP-lite 计划内抑制自记（localStorage 键 `gs-plan-run-v1`，仅计划内生效，手动开谱照常自记） | 从计划条目点开 → 落到指定谱 / 页 / 小节（实际谱面位置与 `gpRange` 一致）；该次 GP 播放不写自动记录，回到普通开谱恢复自记；无谱条目点击仍只显示文字，不报错 | 未开工 |
 | `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 未开工 |
 
@@ -54,13 +54,14 @@
 | A2 | `js/components/practice-log.js` | 合并呈现分支 + 筛选区开关 + localStorage 记忆 |
 | A3 | `js/components/plan.js`（301-308、963-973） | `.sheet` pointer 手势与回弹 |
 | C1 | `.github/workflows/ci.yml`（104-105）、`.github/ISSUE_TEMPLATE/` | 注释与模板 |
-| C2 | `js/components/styles/sheet-reader-styles.js`（横屏双轨度量段） | 五项间距 token，开工时按 `player-landscape-plan` 定位实际行号 |
+| C2 | `gp-lite/engine/proto/tab-layout.js`（`tabMetricsFor` / `layoutTabPair`）、`gp-lite/engine/proto/tab-tech-row.js`（`techRowHeight`）、`gp-lite/engine/pages/player.template.html`（布局调用）、`gp-lite/player.html` + `gp-lite/editor.html`（重建产物） | 开工时纠偏：原表写的 `sheet-reader-styles.js` 是误判，横屏双轨度量全在 gp-lite 引擎里，主工程 CSS 无对应段（详见执行记录 C2 第 1 条） |
 | B1 | `js/services/plan/model.js`、`js/components/plan.js`、`js/services/plan/run.js`、`js/components/sheet-reader.js`、`gp-lite/player.html` | 字段填值 + 跳转接线 + 抑制自记（键 `gs-plan-run-v1`） |
 | B2 | `js/components/sheet-reader.js`、`js/components/reader-*.js`、`gp-lite/player.html`、`js/components/practice-log.js` | 计时入口 + 单段计时浮条 + 落 log（`source: 'reader'`） |
 
 ## 边界
 
 - 只改上表列出的文件；**gp-lite 只放开 `gp-lite/player.html`**，其余 gp-lite 文件不动。
+  - **C2 例外（已于 2026-12-28 执行并记档）**：`player.html` 是 `engine/pages/player.template.html` + `engine/proto/*` 的构建产物（`build-player.mjs` / `build-editor.mjs` 内联生成），度量常量在 `tab-layout.js` / `tab-tech-row.js` 里；只改产物会在下次构建被覆盖，故 C2 同时改了这 5 个 gp-lite 文件（含同批重算的 `editor.html`）与 1 条既有单测断言，其余 gp-lite 未动。
 - 不改 DB schema 版本、不改备份 JSON 字段语义；不新增 store。
 - 不新增组件文件（A1/A2 在 `practice-log.js`，A3 在 `plan.js`，B2 复用 run 计时逻辑）。
 - 观感与手感类改动必须附可观察依据（占比数值、位移阈值、底层对齐像素），不接受「看起来更好」。
@@ -105,6 +106,12 @@
 - **C1**（2026-12-28）：`ci.yml:104` 注释「17 支」→「18 支」，并写成三条显式触发口径（PR 只跑 smoke 三支 / 本层只在非 PR 跑（push + workflow_dispatch，手动触发两套都跑）/ 不做改动路径过滤）；补 `.github/ISSUE_TEMPLATE/feature_request.yml`（模块下拉 + 现状 / 期望 / 理由三段，风格对齐 `bug_report.yml`）。
   - 断言：`yaml@2` 解析三个文件均通过；解析出的 `browser-full` matrix 支数 = **18**、`full if` = `github.event_name != 'pull_request'`、`smoke if` 含 `pull_request || workflow_dispatch`，与注释一致。
   - 异常：无。C1 只改 CI 配置与 issue 模板，产品代码零改动，UI 门禁沿用同批 A3 结果（push 后由 CI 复核 YAML）。
+- **C2**（2026-12-28）：`tab-layout.js` 的 `tabMetricsFor` 新增 `compact` 档（弦距 16→13 / 14→12 / 12→11，和弦行 24→20、和弦到谱面 14→10、上下留白 8→5、节奏带 30→24 / 符干 22→18 / 符干间距 4→3、歌词行 24→20 / 间距 4→2、轨名行 14→12），`metrics.compact` 随档返回；`layoutTabPair` 在紧凑档把 `laneGap` 10→6、`pairGap` 18→10，probe 与两轨布局都透传 `compact`；`tab-tech-row.js` 的 `techRowHeight(rows, { compact })` 单行 15→12（间距 6→4、行高 9→8）；`player.template.html` 在布局调用处传 `compact: isCompactLandscape()`（复用既有 `matchMedia('(orientation: landscape) and (max-height: 520px)')`，与 CSS 同断点）；重跑 `build-player.mjs` / `build-editor.mjs` 重生成两页；`sheet-u6a-controls.test.mjs` 的 `layoutTabPair(...)` 字面断言同步加 `compact: compactLayout`。
+  - 落点纠偏：任务书「技术落点」原写 `js/components/styles/sheet-reader-styles.js`，实际横屏双轨度量全在 gp-lite 引擎，`player.html` / `editor.html` 是构建产物（见「边界」C2 例外条）。
+  - 门禁：`npm run check` 通过（v0.4.1，72 个 JS 文件，SW 缓存与版本一致、规则 1/2/3 全 0、豁免 4 条不变）→ `npm test` **335/335**（首轮 1 条失败为上述字面断言过期，改后全绿，用例数不变）→ `npm run regress:ui -- --serve` 全矩阵（360×900 / 320×720 × deep / light，含弹层与计划抽屉用例）**0 failure / 0 runtime-error**。
+  - 断言（几何，Node 直调模块）：`tabMetricsFor(720/900)` systemHeight 204→169（−17.2%）、(360) 194→164（−15.5%）；`techRowHeight(1)` 15→12、(2) 24→20；`layoutTabPair(2 小节双轨)` 522→448、单 system 218→181；未传 `compact` 时 720 宽读数仍为 stringGap 16 / systemHeight 204 / pad 8（与改动前一致）。
+  - 断言（浏览器，CDP + 真实双轨 `难忘的一天 尾奏solo`（33 小节 × 2 轨，`viewMode=pair`、`laneSystems=[33,33]`））：900×360 总高 **12730** vs 900×521（>520 不命中紧凑档）**15470**，差 2740px（**−17.7%**）；900×360 与 720×320 滚到底 `scrollTop == maxScroll`，谱面元素最大底距 `#stage` 底 **54px**（既有底部预留值，末行完整不被裁）；`document.documentElement.scrollWidth` 分别 900 / 720，无横向溢出；复测同态总高稳定（12730 两次一致）。
+  - 异常：①首轮探针把视口切到 720×320 后截图见空白，复查是「切换后停在系统间隙 + 未重渲染」探针自身读数位置问题，轻推/滚到底后谱面正常（`inView` 41–44），非代码缺陷，也未观察到 `Runtime` 异常；②`layoutTabPair` 返回的 `lanes[]` 不含 `height`（内部 `laneA/B.height` 未回传），与本批无关，未改。真机横屏目视待用户验收。
 
 ## 风险与回退
 

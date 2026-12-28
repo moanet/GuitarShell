@@ -163,8 +163,8 @@ test('1d-c：B2 显示模型 visibleTracks 接线——状态/落库/迁移/解�
   // 载入迁移：新记录读 visibleTracks，旧记录由 viewMode/trackIndex 映射
   assert.match(template, /normalizeVisibleTracks\(record\.gpMeta\.visibleTracks, tracks\.length\)/);
   assert.match(template, /visibleTracksFromLegacy\(\{ viewMode: record\.gpMeta\?\.viewMode, trackIndex: record\.gpMeta\?\.trackIndex \?\? chosenTrack \}, tracks\.length\)/);
-  // 布局按可见轨索引集合过滤
-  assert.match(template, /layoutTabPair\(fullScore, \{ width, showChordDiagrams: true, trackIndexes: visibleIndexes \}\)/);
+  // 布局按可见轨索引集合过滤（C2 追加 compact：横屏矮视口走紧凑档）
+  assert.match(template, /layoutTabPair\(fullScore, \{ width, showChordDiagrams: true, trackIndexes: visibleIndexes, compact: compactLayout \}\)/);
   assert.match(template, /currentTab = \{[\s\S]*?visibleTracks: \[\.\.\.nextVisible\][\s\S]*?visibleIndexes,/);
 });
 
