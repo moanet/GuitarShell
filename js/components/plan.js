@@ -246,6 +246,24 @@ const planCSS = `
 .sub-scroll.is-dragging .item:not(.dragging) { opacity: .45; }
 .sub-scroll.is-dragging .item:not(.dragging) .it-grip { opacity: .4; }
 .sub-scroll .item:not(.dragging) { transition: opacity .12s ease; }
+/* F9：拖拽时原行变成「占位框」——内容藏起来、只剩虚线框提示落点，真正跟手的是下面这层浮层 */
+.item.drag-ph { background: transparent; box-shadow: none; transform: none; }
+.item.drag-ph > * { visibility: hidden; }
+.item.drag-ph::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 3px; bottom: 3px;
+  border: 1px dashed var(--line-strong); border-radius: var(--r-list);
+}
+/* F9：跟手的浮层。挂组件外层 + fixed，避开 .mod-card 的 overflow 裁剪；
+   位置由 JS 用 left/top 定位、位移用 translate3d 跟手指，自身不吃事件 */
+.drag-ghost {
+  position: fixed; z-index: 42; margin: 0; pointer-events: none;
+  display: flex; align-items: center; gap: 8px; padding: 0 8px;
+  border-radius: var(--r-list); border: 1px solid var(--line-strong); background: var(--bg1);
+  box-shadow: 0 14px 32px rgba(var(--shadow-float-rgb), .24);
+  will-change: transform; transform-origin: center center;
+}
+.drag-ghost .it-name { font-weight: 700; }
+.drag-ghost .it-grip { color: var(--accent-text); }
 .dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: var(--r-pill); }
 .dot.t-fitness { background: var(--t-fitness); }
 .dot.t-technique { background: var(--t-technique); }
@@ -745,8 +763,21 @@ class GuitarPlan extends HTMLElement {
       if (!drag || drag.active) return;
       drag.active = true;
       if (drag.timer) { clearTimeout(drag.timer); drag.timer = 0; }
-      drag.row.classList.add('dragging');
+      const rect = drag.row.getBoundingClientRect();
+      drag.gapY = drag.lastY - rect.top;
+      drag.row.classList.add('dragging', 'drag-ph');
       if (scroll) scroll.classList.add('is-dragging');
+      // F9：拿一条出来做浮层，原行留在原地当占位框
+      const ghost = document.createElement('div');
+      ghost.className = 'drag-ghost';
+      ghost.innerHTML = drag.row.innerHTML;
+      ghost.style.left = `${Math.round(rect.left)}px`;
+      ghost.style.top = `${Math.round(rect.top)}px`;
+      ghost.style.width = `${Math.round(rect.width)}px`;
+      ghost.style.height = `${Math.round(rect.height)}px`;
+      ghost.style.transform = 'translate3d(0, 0, 0) scale(1.02)';
+      this.wrap.appendChild(ghost);
+      drag.ghost = ghost;
       drag.row.addEventListener('touchmove', blockScroll, { passive: false });
       try { drag.row.setPointerCapture(drag.pointerId); } catch (err) { /* 无捕获也能跑 */ }
       this._dragPopped = true;   // 松手后紧跟的那次 click 不打开编辑弹层
@@ -765,8 +796,9 @@ class GuitarPlan extends HTMLElement {
       window.removeEventListener('pointercancel', onEnd, true);
       d.row.removeEventListener('touchmove', blockScroll);
       try { d.row.releasePointerCapture(d.pointerId); } catch (err) { /* 已释放忽略 */ }
-      d.row.classList.remove('dragging');
+      d.row.classList.remove('dragging', 'drag-ph');
       if (scroll) scroll.classList.remove('is-dragging');
+      if (d.ghost) { d.ghost.remove(); d.ghost = null; }
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (commit) this.commitDragOrder();
     };
@@ -780,6 +812,11 @@ class GuitarPlan extends HTMLElement {
         return;
       }
       if (event.cancelable) event.preventDefault();
+      // 浮层整个跟着手指走（起点对齐行原位置，位移就是手指相对起点的位移）
+      if (drag.ghost) {
+        const dy = Math.round(event.clientY - drag.startY);
+        drag.ghost.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
+      }
       placeRow(drag.row, event.clientY);
     }
 
