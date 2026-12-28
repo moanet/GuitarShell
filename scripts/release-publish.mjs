@@ -26,7 +26,7 @@
 //
 // 认证：GS_GH_TOKEN 环境变量（GitHub PAT，需 repo 权限）；不硬编码、不打印。
 // ============================================================
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -124,6 +124,36 @@ const apkBuf = readFileSync(apkPath);
 const apkSize = apkBuf.length;
 const apkSha = createHash('sha256').update(apkBuf).digest('hex');
 
+// 3b. APK 里的 versionName / versionCode 核对：这一步以前每次人肉 aapt，容易漏掉「打的是 dev 包」。
+// 找 aapt 的顺序：GS_AAPT 显式指定 → PATH → ANDROID_HOME / ANDROID_SDK_ROOT 下 build-tools 最新一档。
+// 找不到就跳过并说明（不让环境差异挡住发布），找到但版本不符则硬失败。
+function findAapt() {
+  if (process.env.GS_AAPT && existsSync(process.env.GS_AAPT)) return process.env.GS_AAPT;
+  const which = spawnSync('aapt', ['version'], { encoding: 'utf8' });
+  if (which.status === 0) return 'aapt';
+  for (const key of ['ANDROID_HOME', 'ANDROID_SDK_ROOT']) {
+    const sdk = process.env[key];
+    if (!sdk || !existsSync(join(sdk, 'build-tools'))) continue;
+    const dirs = readdirSync(join(sdk, 'build-tools')).sort().reverse();
+    for (const d of dirs) {
+      const exe = join(sdk, 'build-tools', d, 'aapt.exe');
+      if (existsSync(exe)) return exe;
+    }
+  }
+  return null;
+}
+const aapt = findAapt();
+let apkBadging = null;
+if (aapt) {
+  const r = spawnSync(aapt, ['dump', 'badging', apkPath], { encoding: 'utf8' });
+  const first = (r.stdout || '').split(/\r?\n/)[0] || '';
+  const m = /package: name='([^']+)' versionCode='(\d+)' versionName='([^']+)'/.exec(first);
+  if (!m) fail(`aapt 解析 APK 包信息失败：${first.slice(0, 120)}`);
+  apkBadging = { pkg: m[1], code: m[2], name: m[3] };
+  if (apkBadging.code !== String(code)) fail(`APK versionCode=${apkBadging.code} 与期望 ${code} 不符（是不是打错包了？）`);
+  if (apkBadging.name !== ver) fail(`APK versionName=${apkBadging.name} 与期望 ${ver} 不符（dev 包会带 -dev. 后缀，正式包不该有）`);
+}
+
 // ---------- 4. 从 CHANGELOG 提取 Release notes（三段，单一数据源） ----------
 function extractNotes(text, v) {
   const lines = text.split(/\r?\n/);
@@ -205,6 +235,9 @@ console.log(`main 指向   : ${mainHead || '(无本地 main)'}${mainHead === hea
 console.log(`工作区      : ${status ? '⚠️ 有未提交改动：\n' + status.split('\n').map((l) => '    ' + l).join('\n') : '✅ 干净（忽略纯行尾差异）'}`);
 console.log(`APK         : ${apkRel}`);
 console.log(`              size=${apkSize}  sha256=${apkSha}`);
+console.log(`APK 版本核对: ${apkBadging
+  ? `✅ ${apkBadging.pkg} / versionName ${apkBadging.name} / versionCode ${apkBadging.code}`
+  : '⚠️ 未找到 aapt，跳过（设 GS_AAPT 指向 aapt.exe 可启用）'}`);
 console.log(`本地 tag    : ${localTag.length ? localTag.join(', ') : '（无）'}`);
 console.log(`远端 tag    : ${remoteTag ? remoteTag.split('\n').filter(Boolean).join('; ') : '（无）'}`);
 console.log(`GS_GH_TOKEN : ${token

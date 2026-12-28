@@ -20,6 +20,7 @@
   - **工作区脏判定改按内容**：原来用 `git status --porcelain`，只要行尾（CRLF↔LF）不一致就报 M，0.4.2 真被 `gp-lite/editor.html` / `player.html` 的纯行尾差异挡住过一次 dry-run。改为 `git diff` + `git diff --cached` + 未跟踪文件（不含 `.gitignore` 忽略项）取并集，纯行尾差异不计；脏了仍硬阻断并列出文件名。0.4.2 实战验证：真改两个脚本时报出且仅报出这两个文件，恢复行尾后放行。
   - **token 兜底取 git 凭据**：`GS_GH_TOKEN` 未设时，原脚本直接没 token（publish 会被拦），而本机 token 只在 git 凭据管理器里，每次手工 `git credential fill` 再注入环境变量容易漏。现在两个脚本在环境变量缺失时自动读 `git credential fill`（`protocol=https / host=github.com`），只在本机读、不落盘不打印，预检里注明「未设环境变量，已从 git 凭据管理器取得」。0.4.2 实战验证：全程没设环境变量，dry-run 与 `--publish` 都直接跑通。
   - **收口档 idle 判定收紧**：`release-finalize.mjs` 原判定把 `# CURRENT_TASK（阶段：0.4.2 …）` 也当成空闲模板，于是把归档 Copy 判成「已执行」而拒打。现在只认 H1 正好是 `# CURRENT_TASK`、或括号里写明「空闲」两种；带阶段说明的一律当任务档，正常打印 Copy 与重建提示。0.4.2 实战验证：同一条命令改前报「根已是空闲模板」，改后正常打印 `Copy-Item … CURRENT_TASK-0.4.2-dev-log-plan-sheet-A1-F10.md`。
+  - **APK 版本核对进脚本**：每版发布前都要人肉 `aapt dump badging` 核 `versionName` / `versionCode`（防打错 dev 包），`release-publish.mjs` 现在自己做：`GS_AAPT` → PATH → `ANDROID_HOME` / `ANDROID_SDK_ROOT` 三段找 aapt，找到就比 `versionCode` 与 `versionName`（不符直接失败），找不到就跳过并在预检里说明。0.4.2 实测三条路径：未找到 aapt 时打印「跳过」、指定 `GS_AAPT` 时打印 `✅ com.guitarshell / 0.4.2 / 168`、故意给 `--code 167` 时硬失败「APK versionCode=168 与期望 167 不符」。
 
 ## [0.4.2] — 2026-12-29
 
