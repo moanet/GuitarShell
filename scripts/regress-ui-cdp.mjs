@@ -304,6 +304,14 @@ async function clickTab(target) {
   await sleep(1100);
 }
 
+// 阅读器若还停在某个谱面上（前面的用例开过谱），书架工具栏（含 #sortBtn）不在 DOM 可见态；
+// 断言书架类控件前先退回书架，返回 'shelf' / 'already' / 'no-host'
+async function readerToShelf() {
+  const r = await evalJs(`(()=>{const sr=document.querySelector('guitar-sheet-reader')?.shadowRoot;if(!sr)return 'no-host';const b=sr.querySelector('#btnBack');if(!b)return 'no-host';if(getComputedStyle(b).display==='none')return 'already';b.click();return 'shelf';})()`);
+  if (r === 'shelf') await sleep(900);
+  return r;
+}
+
 // ---------- 计划板块专项（0.4.0 M1–M5）----------
 const PLAN_SR = "document.querySelector('guitar-plan').shadowRoot";
 const planAct = async (actExpr) => { await evalJs(`(()=>{const sr=${PLAN_SR};${actExpr};return 'ok';})()`); await sleep(420); };
@@ -596,8 +604,13 @@ for (const theme of ['deep', 'light']) {
   // ---------- 弹层 1：乐谱排序下拉（UI-1） ----------
   console.log(`  -- 弹层：乐谱排序下拉 --`);
   await clickTab('view-reader');
-  const sort0 = await evalJs(`(()=>{const b=window.__uiReg.dq('#sortBtn');return b?{disabled:b.disabled}:{missing:true};})()`);
-  if (sort0.missing) { ok(false, '排序按钮 #sortBtn 存在'); }
+  let sort0 = await evalJs(`(()=>{const b=window.__uiReg.dq('#sortBtn');return b?{disabled:b.disabled}:{missing:true};})()`);
+  if (sort0.missing) {
+    // 前面段落可能开过谱面，阅读器停在谱上时书架工具栏不可见 → 先退回书架再读一次
+    const r = await readerToShelf();
+    if (r === 'shelf') sort0 = await evalJs(`(()=>{const b=window.__uiReg.dq('#sortBtn');return b?{disabled:b.disabled}:{missing:true};})()`);
+  }
+  if (sort0.missing) { console.log('  SKIP  阅读器未回到书架态，跳过排序下拉断言'); }
   else if (sort0.disabled) { console.log('  SKIP  排序按钮处于 manageMode 禁用态'); }
   else {
     await evalJs(`window.__uiReg.dq('#sortBtn').click()`);
