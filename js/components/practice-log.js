@@ -35,6 +35,9 @@ const logCSS = `
   .inp:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(var(--primary-rgb),.12); }
   .btn-submit { width: 100%; height: var(--ctl-h-main); padding: 0 18px; background: var(--primary); color: var(--on-primary); border: 0; border-radius: var(--r-card); font-size: var(--fs-main); font-weight: 700; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 16px rgba(var(--primary-rgb),.18); display: flex; align-items: center; justify-content: center; gap: 6px; }
   .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 16px 10px 32px; font-size: var(--fs-sub); font-weight: 700; color: var(--heading); flex-shrink: 0; }
+  /* D3：单滚动容器里列表头随页面滚走会把「列表 / 筛选 / 合并 / 导出」一起带走，改成吸顶：
+     滚到列表深处时这一行仍在，条目从它下面滚过。 */
+  .list-head { position: sticky; top: 0; z-index: 3; background: var(--bg0); }
   .list-head-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
   .list-head-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
   .list-head-label svg { display: block; color: currentColor; flex: none; }
@@ -118,7 +121,10 @@ const logCSS = `
   .day-chip svg { display: block; flex: none; }
   .day-chip::after { content: ''; position: absolute; inset: -7px -2px; }
   .day-chip { position: relative; }
-  .log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
+  /* D3：趋势卡 + 记录表单 + 列表头 + 列表放进同一个滚动区，整页只有一条滚动条；
+     趋势展开后不再自己滚（列表也不再独立滚），一路往下能连续看到列表。 */
+  .page-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+  .log-list { flex: 0 0 auto; min-height: 0; overflow: visible; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   .log-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-list); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
   .log-info { flex: 1; min-width: 0; }
   .log-title { display: block; font-size: var(--fs-sub); font-weight: 700; color: var(--heading); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -164,7 +170,7 @@ const logCSS = `
   .seg-btn.active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
   /* T-03：范围组退中性选中，主色只锚定视图组 */
   .seg.neutral .seg-btn.active { background: var(--surface-active); color: var(--heading); }
-  .trend-body { max-height: 56vh; overflow-y: auto; padding: 0 16px 16px; }
+  .trend-body { padding: 0 16px 16px; }
   .trend-box.collapsed .trend-body { display: none; }
   .trend-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 8px; }
   .trend-controls .seg { flex: 0 0 auto; }
@@ -225,6 +231,7 @@ const logCSS = `
 `;
 
 const logHTML = `
+  <div class="page-scroll" id="pageScroll">
   <div class="trend-box collapsed" id="trendBox">
     <div class="trend-head">
       <button class="trend-toggle-row" id="trendToggle" type="button" aria-expanded="false">
@@ -304,6 +311,7 @@ const logHTML = `
     </div>
   </div>
   <div class="log-list" id="logList"><div class="empty-tip">还没有打卡记录，开始你的第一次练习吧！</div></div>
+  </div>
   <div class="toast" id="toast"></div>
 `;
 
@@ -354,6 +362,9 @@ class GuitarPracticeLog extends HTMLElement {
     const btnShare = $('btnShare');
     const btnExport = $('btnExport');
     const btnMerge = $('btnMerge');
+
+    // D3 说明：整页只有一个滚动容器（趋势卡 + 记录表单 + 列表头 + 列表），列表头 sticky 吸顶，
+    // 所以切筛选 / 切合并 / 清日期 / 切趋势范围后不需要手动复位滚动位置——筛选控件始终可见。
 
     // ==================== 练习趋势（手写 SVG，不引库） ====================
     const DAY = 86400000;
