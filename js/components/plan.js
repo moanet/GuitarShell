@@ -16,7 +16,7 @@ import {
 } from '../services/plan/model.js';
 import { TEMPLATES, findTpl, tplDesc } from '../services/plan/templates.js';
 import { listLibrary, addLibraryItem, updateLibraryItem, removeLibraryItem, ensureSeeded } from '../services/plan/library.js';
-import { loadPlans, savePlanAsCurrent, removePlan, hasTemplate } from '../services/plan/store.js';
+import { loadPlans, savePlan, savePlanAsCurrent, removePlan, hasTemplate } from '../services/plan/store.js';
 import { createRun, currentEntry, elapsedSec, fmtClock, finishCurrent, skipCurrent, runProgress } from '../services/plan/run.js';
 import { isGpScore, isGpLiteScore, fileExtension } from '../services/score/score-format.js';
 
@@ -222,6 +222,15 @@ const planCSS = `
 .items { display: block; }
 .item { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; border-bottom: 1px solid var(--line); }
 .items .item:last-child { border-bottom: 0; }
+/* F4：条目拖拽抓手（只在编辑态出现）。整行高、24 宽，起手即抓，touch-action 关掉滚动让位移跟手 */
+.it-grip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 100%; margin-left: -6px; color: var(--muted-soft);
+  touch-action: none; cursor: grab; user-select: none;
+}
+.it-grip:active { cursor: grabbing; color: var(--accent-text); }
+/* 拖拽中：被拖行浮起来，底色不透明，避免下面行透过来看不清落点 */
+.item.dragging { position: relative; z-index: 4; background: var(--bg1); border-radius: var(--r-list); }
 .dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: var(--r-pill); }
 .dot.t-fitness { background: var(--t-fitness); }
 .dot.t-technique { background: var(--t-technique); }
@@ -378,6 +387,10 @@ const planCSS = `
 .chip.on.t-rhythm { background: var(--t-rhythm); color: var(--t-rhythm-on); }
 .chip.on.t-repertoire { background: var(--t-repertoire); color: var(--t-repertoire-on); }
 .chip.on.t-theory { background: var(--t-theory); color: var(--t-theory-on); }
+/* 板块由内容库决定时（F5）：选中项照旧显实心类型色，其余只做「不可点」的弱化，不给按压反馈 */
+.chip.locked { cursor: default; }
+.chip.locked:not(.on) { opacity: .55; }
+.hint.tight { margin-bottom: 0; padding-top: 6px; }
 
 .lib-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 8px; }
 /* 内容库行：并入 48 裸行 + 细分隔线，与模块内条目同一形态（拍板 D③） */
@@ -571,6 +584,7 @@ class GuitarPlan extends HTMLElement {
     this.wrap.innerHTML = html;
     this.restoreScroll();
     this.bindSheetGesture();
+    this.bindItemDrag();
     // 标题点击进入编辑态后接管焦点，光标落到末尾；失焦即退出（只换回文本节点，不整页重绘，避免吞掉紧随的点击）
     if (st.view === 'edit' && st.nameEdit) {
       const nameIn = this.wrap.querySelector('[data-field="plan-name"]');
@@ -656,6 +670,125 @@ class GuitarPlan extends HTMLElement {
       sheet.addEventListener('pointerup', finish);
       sheet.addEventListener('pointercancel', finish);
     });
+  }
+
+  // ============================================================
+  // 条目拖拽排序（F4）
+  // 只在编辑态绑定；起手点是行首抓手（data-act="item-grip"）。
+  // 拖动期间直接搬 DOM（不重绘，捕获不会断），松手时按 DOM 顺序回写 mod.items；
+  // 支持同模块内换位与跨模块搬移（落到某张卡片的行中点以上插到它前面，否则进该模块末尾）。
+  // ============================================================
+  bindItemDrag() {
+    if (this.state.view !== 'edit') return;
+    const grips = Array.from(this.wrap.querySelectorAll('.it-grip'));
+    if (!grips.length) return;
+    const scroll = this.wrap.querySelector('.sub-scroll');
+    let drag = null;   // { row, grip, pointerId, startY, lastY, active }
+    let raf = 0;
+
+    const rowsOf = (card) => Array.from(card.querySelectorAll('.items .item'));
+
+    const placeRow = (row, y) => {
+      const cards = Array.from(this.wrap.querySelectorAll('.mod-card'));
+      let target = null;
+      let best = Infinity;
+      for (const card of cards) {
+        const rect = card.getBoundingClientRect();
+        const dist = y < rect.top ? rect.top - y : (y > rect.bottom ? y - rect.bottom : 0);
+        if (dist < best) { best = dist; target = card; }
+        if (!dist) break;
+      }
+      if (!target) return;
+      const body = target.querySelector('.items');
+      if (!body) return;   // 折叠的模块没有条目容器，跳过
+      const rows = rowsOf(target).filter((r) => r !== row);
+      let before = null;
+      for (const r of rows) {
+        const rect = r.getBoundingClientRect();
+        if (y < rect.top + rect.height / 2) { before = r; break; }
+      }
+      if (before) body.insertBefore(row, before);
+      else body.appendChild(row);
+    };
+
+    const tick = () => {
+      raf = 0;
+      if (!drag || !drag.active || !scroll) return;
+      const rect = scroll.getBoundingClientRect();
+      const edge = 56;
+      const y = drag.lastY;
+      if (y < rect.top + edge) scroll.scrollTop -= Math.ceil((rect.top + edge - y) / 3);
+      else if (y > rect.bottom - edge) scroll.scrollTop += Math.ceil((y - (rect.bottom - edge)) / 3);
+      raf = requestAnimationFrame(tick);
+    };
+
+    const onMove = (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      drag.lastY = event.clientY;
+      if (!drag.active) {
+        if (Math.abs(event.clientY - drag.startY) < 6) return;
+        drag.active = true;
+        drag.row.classList.add('dragging');
+        raf = requestAnimationFrame(tick);
+      }
+      if (event.cancelable) event.preventDefault();
+      placeRow(drag.row, event.clientY);
+    };
+
+    const onEnd = (event) => {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      const grip = drag.grip;
+      const moved = drag.active;
+      const row = drag.row;
+      grip.removeEventListener('pointermove', onMove);
+      grip.removeEventListener('pointerup', onEnd);
+      grip.removeEventListener('pointercancel', onEnd);
+      try { grip.releasePointerCapture(drag.pointerId); } catch (err) { /* 无捕获时忽略 */ }
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      drag = null;
+      row.classList.remove('dragging');
+      if (moved) this.commitDragOrder();
+    };
+
+    for (const grip of grips) {
+      grip.addEventListener('pointerdown', (event) => {
+        if (event.pointerType === 'mouse' && event.button !== 0) return;
+        if (drag) return;
+        const row = grip.closest('.item');
+        if (!row) return;
+        drag = { row, grip, pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, active: false };
+        try { grip.setPointerCapture(event.pointerId); } catch (err) { /* 老 WebView 无捕获也能跑 */ }
+        grip.addEventListener('pointermove', onMove);
+        grip.addEventListener('pointerup', onEnd);
+        grip.addEventListener('pointercancel', onEnd);
+        // 抓手不参与编辑弹层的打开：阻止聚焦/选区，点击由 data-act 自成一项吃掉
+        if (event.cancelable) event.preventDefault();
+      });
+    }
+  }
+
+  // 松手：按各卡片的 DOM 顺序重排 mod.items（同一份 draft 内，跨模块一并处理）
+  commitDragOrder() {
+    const plan = this.state.draft;
+    if (!plan) return;
+    const map = new Map();
+    for (const m of plan.modules || []) for (const it of (m.items || [])) map.set(it.id, it);
+    let moved = false;
+    for (const card of Array.from(this.wrap.querySelectorAll('.mod-card'))) {
+      const head = card.querySelector('.mod-head');
+      const mod = head ? plan.modules.find((m) => m.id === head.getAttribute('data-id')) : null;
+      const body = card.querySelector('.items');
+      if (!mod || !body) continue;
+      const ids = Array.from(body.querySelectorAll('.item')).map((el) => el.getAttribute('data-id'));
+      const before = (mod.items || []).map((it) => it.id).join(',');
+      if (before === ids.join(',')) continue;
+      mod.items = ids.map((id) => map.get(id)).filter(Boolean);
+      moved = true;
+    }
+    if (!moved) return;
+    this.state.dirty = true;
+    this.render();
+    showToast('已调整条目顺序');
   }
 
   // ---------- 首页 ----------
@@ -811,7 +944,12 @@ class GuitarPlan extends HTMLElement {
     const scoreBadge = item.refHash
       ? `<button class="it-score" type="button" data-act="item-score" data-id="${item.id}" data-mod="${moduleId}" aria-label="打开绑定乐谱" title="打开绑定乐谱">谱</button>`
       : '';
+    // F4：编辑态行首给拖拽抓手；点它不打开编辑弹层（data-act 自成一项，closest 先命中它）
+    const grip = editable
+      ? `<span class="it-grip" data-act="item-grip" data-id="${item.id}" aria-hidden="true">${icon('grip', 16)}</span>`
+      : '';
     return `<div class="item"${editable ? ` data-act="item-edit" data-id="${item.id}" data-mod="${moduleId}"` : ''}>
+      ${grip}
       <span class="dot${typeCls}"></span>
       <span class="it-name">${esc(item.name)}</span>
       ${item.must ? '' : '<span class="it-opt">选做</span>'}
@@ -998,9 +1136,14 @@ class GuitarPlan extends HTMLElement {
   }
 
   itemDialogHTML(d) {
+    // F5：板块归内容库管——计划里的条目只是在库条目的副本上改时长 / BPM 等，
+    // 所以「源自内容库」的条目（id 与库条目一致）不给改板块，只能回内容库改，改完同步回来
+    const locked = !!d.typeLock;
     const chips = TYPE_KEYS.map((key) => {
       const on = d.type === key ? ` on t-${key}` : '';
-      return `<button class="chip${on}" type="button" data-act="dlg-type" data-type="${key}">${TYPES[key]}</button>`;
+      return locked
+        ? `<span class="chip${on} locked" aria-disabled="true">${TYPES[key]}</span>`
+        : `<button class="chip${on}" type="button" data-act="dlg-type" data-type="${key}">${TYPES[key]}</button>`;
     }).join('');
     // 计划内条目（itemId）与内容库条目（libId）都算编辑态：标题「编辑条目」、按钮「保存」
     const isEdit = !!d.itemId || !!d.libId;
@@ -1022,6 +1165,7 @@ class GuitarPlan extends HTMLElement {
         <div class="fld">
           <span class="fld-label">板块</span>
           <div class="type-chips" style="padding:0">${chips}</div>
+          ${locked ? '<div class="hint tight">板块由内容库决定（改板块请到「内容库」里改，所有计划里的这条会一起变）。</div>' : ''}
         </div>
         <div class="prop-row">
           <span class="prop-label">性质</span>
@@ -1389,6 +1533,8 @@ class GuitarPlan extends HTMLElement {
       case 'mod-done':
         this.closeDialog();
         return;
+      case 'item-grip':
+        return;   // F4：抓手只负责拖拽，点击不打开编辑弹层
       case 'item-edit': {
         const plan = st.draft;
         if (!plan) return;
@@ -1412,6 +1558,8 @@ class GuitarPlan extends HTMLElement {
           page: item.page,
           gpRange: item.gpRange,
           must: item.must,
+          // F5：这条在内容库里还有原件（计划条目是从库拷贝来的，沿用库条目 id）→ 板块只读
+          typeLock: this.state.lib.some((it) => it.id === item.id),
           toLib: false
         });
         return;
@@ -1544,6 +1692,7 @@ class GuitarPlan extends HTMLElement {
         this.closeDialog();
         return;
       case 'dlg-type': {
+        if (st.dialog.typeLock) return;   // F5：源自内容库的条目，板块只能回内容库改
         st.dialog.type = hit.getAttribute('data-type');
         this.render();
         return;
@@ -1760,12 +1909,18 @@ class GuitarPlan extends HTMLElement {
       gpRange: (d.refHash || '').trim() && d.bindKind === 'gp' && gpRaw ? gpRaw : null
     };
     if (d.toLib) {
-      if (d.libId) await updateLibraryItem(d.libId, payload, this.state.lib.find((it) => it.id === d.libId));
+      const base = d.libId ? this.state.lib.find((it) => it.id === d.libId) : null;
+      const typeChanged = !!(base && base.type !== payload.type);
+      if (d.libId) await updateLibraryItem(d.libId, payload, base);
       else await addLibraryItem(payload);
       this.state.lib = await listLibrary();
+      // F5：库里的板块改了，所有计划里同一条目的副本跟着改（否则「库里曲目、计划里机能」两边对不上）
+      const synced = typeChanged ? await this.syncPlanItemType(d.libId, payload.type) : 0;
       this.closeDialog();
       this.render();
-      showToast(d.libId ? '条目已更新' : `已写入内容库（${this.state.lib.length} 条）`);
+      showToast(d.libId
+        ? (synced ? `条目已更新 · ${synced} 条计划条目同步板块` : '条目已更新')
+        : `已写入内容库（${this.state.lib.length} 条）`);
       return;
     }
     const plan = this.state.draft;
@@ -1781,6 +1936,33 @@ class GuitarPlan extends HTMLElement {
     this.state.dirty = true;
     this.closeDialog();
     this.render();
+  }
+
+  // F5：内容库改了板块后，把各计划里同一 id 的副本一起改掉（只动 type，不动其它字段）
+  // 计划条目是从库拷贝来的并沿用库条目 id，所以能按 id 精确对上；模板条目 / 自建条目 id 不同，不受影响
+  async syncPlanItemType(libId, type) {
+    if (!libId || !TYPE_KEYS.includes(type)) return 0;
+    let count = 0;
+    const touch = (plan) => {
+      if (!plan || !Array.isArray(plan.modules)) return false;
+      let hit = false;
+      for (const mod of plan.modules) {
+        for (const it of (mod.items || [])) {
+          if (it.id === libId && it.type !== type) {
+            it.type = type;
+            hit = true;
+            count += 1;
+          }
+        }
+      }
+      return hit;
+    };
+    for (const plan of this.state.plans) {
+      if (touch(plan)) await savePlan(plan);
+    }
+    if (touch(this.state.detail)) { /* 只读详情是内存副本，不落库 */ }
+    if (touch(this.state.draft)) this.state.dirty = true;
+    return count;
   }
 
   // ============================================================

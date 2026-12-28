@@ -191,6 +191,14 @@ const ICON_PATHS = {
   chevronDown: `
     <path d="m6 9 6 6 6-6"/>
   `,
+  grip: `
+    <circle cx="9" cy="7" r="1.5" fill="currentColor" stroke="none"/>
+    <circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+    <circle cx="9" cy="17" r="1.5" fill="currentColor" stroke="none"/>
+    <circle cx="15" cy="7" r="1.5" fill="currentColor" stroke="none"/>
+    <circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"/>
+    <circle cx="15" cy="17" r="1.5" fill="currentColor" stroke="none"/>
+  `,
 };
 
 export function icon(name, size = 18) {
