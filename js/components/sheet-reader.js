@@ -1634,6 +1634,10 @@ class SheetReader extends HTMLElement {
       this.closingReader = false;
       // B2：换到这份谱时对齐计时浮条（同一谱接着上次的计时，换谱丢弃旧计时）
       this.syncReaderTimer?.();
+      // D1：计划内打开的谱不另起计时（计时账由执行台记）——隐藏计时入口并收起浮条，计时状态本身保留
+      const planTimerBtn = $('btnTimer');
+      if (planTimerBtn) planTimerBtn.style.display = opts.keepPlanRun ? 'none' : '';
+      if (opts.keepPlanRun) this.hideReaderTimer?.();
       const format = detectScoreFormat(fileName, fileBlob && fileBlob.type, scoreData && scoreData.format);
       const isPdf = format === SCORE_FORMAT.PDF;
       const isText = format === SCORE_FORMAT.TEXT;

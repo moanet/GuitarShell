@@ -888,6 +888,7 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="bottom">
         <button class="btn btn-main tone-ghost" type="button" data-act="run-skip">跳过</button>
+        ${it.refHash ? '<button class="btn btn-main tone-quiet" type="button" data-act="run-score" aria-label="打开绑定乐谱">开谱</button>' : ''}
         <button class="btn btn-main tone-solid" type="button" data-act="run-done">完成</button>
       </div>
     </div>`;
@@ -1594,6 +1595,13 @@ class GuitarPlan extends HTMLElement {
       case 'run-skip':
         await this.runNext(true);
         return;
+      case 'run-score': {
+        // D1：执行台当前条目绑了谱 → 一键跳到谱面；计时账仍由执行台记，谱面按「计划内」不另起计时
+        const run = st.run;
+        const entry = run ? currentEntry(run) : null;
+        if (entry && entry.item) await this.openItemScore(entry.item);
+        return;
+      }
       case 'run-quit':
         this.openDialog({ kind: 'run-quit' });
         return;
@@ -1802,9 +1810,11 @@ class GuitarPlan extends HTMLElement {
     const score = await this.findScoreByRef(item.refHash);
     if (!score) { showToast('绑定的乐谱已不在书架'); return; }
     const plan = this.state.view === 'detail' ? this.state.detail : this.state.draft;
+    // D1：执行台里「开谱」时没有 draft/detail 语境，planId 取当前运行态
+    const planId = (this.state.view === 'run' && this.state.run) ? this.state.run.planId : (plan ? plan.id : '');
     try {
       localStorage.setItem(PLAN_RUN_KEY, JSON.stringify({
-        planId: plan ? plan.id : '',
+        planId: planId || '',
         itemId: item.id,
         scoreRef: item.refHash,
         at: Date.now()

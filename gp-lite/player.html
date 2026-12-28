@@ -15390,7 +15390,14 @@ timerEndEl.onclick = () => {
   }
 };
 
-syncPageTimer();
+// D1：计划内打开的谱不另起计时（这一遍的时间由计划执行台记），隐藏计时入口并收起浮条
+if (PLAN_RUN_LOCK) {
+  timerOpenBtn.style.display = 'none';
+  timerBarEl.hidden = true;
+  timerBarEl.classList.remove('show');
+} else {
+  syncPageTimer();
+}
 
 function currentTotalTicks() {
   if (playMode === 'chordpro') return currentChordPro?.total || 0;
