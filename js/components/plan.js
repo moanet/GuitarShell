@@ -222,12 +222,15 @@ const planCSS = `
 .items { display: block; }
 .item { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 8px; border-bottom: 1px solid var(--line); }
 .items .item:last-child { border-bottom: 0; }
-/* F4：条目拖拽抓手（只在编辑态出现）。整行高、24 宽，起手即抓，touch-action 关掉滚动让位移跟手 */
+/* F4：条目拖拽抓手（只在编辑态出现）。整行高、24 宽，起手即抓，touch-action 关掉滚动让位移跟手
+   F6：本体只有 24 宽，真机手指很难戳准 → ::after 横向放大热区到 40（行内还有 8px 间距，不会盖住名称） */
 .it-grip {
+  position: relative;
   flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
   width: 24px; height: 100%; margin-left: -6px; color: var(--muted-soft);
   touch-action: none; cursor: grab; user-select: none;
 }
+.it-grip::after { content: ''; position: absolute; inset: -2px -8px; }
 .it-grip:active { cursor: grabbing; color: var(--accent-text); }
 /* 拖拽中：被拖行浮起来，底色不透明，避免下面行透过来看不清落点 */
 .item.dragging { position: relative; z-index: 4; background: var(--bg1); border-radius: var(--r-list); }
@@ -374,9 +377,12 @@ const planCSS = `
 .s-tag { flex: 0 0 auto; font-size: var(--fs-aux); font-weight: 400; color: var(--muted); }
 .type-chips { flex: 0 0 auto; display: flex; gap: 8px; padding: 0 16px 12px; }
 
-/* 类型标签：方块 32 / 圆角 8 / 11px；仅选中显实心类型色（禁止半透明叠色） */
+/* 类型标签：方块 32 / 圆角 8 / 11px；仅选中显实心类型色（禁止半透明叠色）
+   F7：chip 在锁态曾用 span 渲，span 是行内元素 → 文字落在框左上、不居中；
+   这里统一给 inline-flex 居中，button / span 两种载体表现一致 */
 .chip {
-  position: relative; flex: 1 1 0; min-width: 0; height: var(--ctl-h-chip); padding: 0 12px;
+  position: relative; display: inline-flex; align-items: center; justify-content: center;
+  flex: 1 1 0; min-width: 0; height: var(--ctl-h-chip); padding: 0 12px;
   border-radius: var(--r-chip); border: 1px solid var(--line-strong); background: var(--bg1);
   color: var(--muted); font-size: var(--fs-aux); font-weight: 600; white-space: nowrap;
 }
@@ -387,10 +393,7 @@ const planCSS = `
 .chip.on.t-rhythm { background: var(--t-rhythm); color: var(--t-rhythm-on); }
 .chip.on.t-repertoire { background: var(--t-repertoire); color: var(--t-repertoire-on); }
 .chip.on.t-theory { background: var(--t-theory); color: var(--t-theory-on); }
-/* 板块由内容库决定时（F5）：选中项照旧显实心类型色，其余只做「不可点」的弱化，不给按压反馈 */
-.chip.locked { cursor: default; }
-.chip.locked:not(.on) { opacity: .55; }
-.hint.tight { margin-bottom: 0; padding-top: 6px; }
+/* F7：板块在计划与内容库两处都可改（改一边同步另一边），原先 F5 的只读 chip 样式已撤 */
 
 .lib-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 16px 8px; }
 /* 内容库行：并入 48 裸行 + 细分隔线，与模块内条目同一形态（拍板 D③） */
@@ -680,10 +683,8 @@ class GuitarPlan extends HTMLElement {
   // ============================================================
   bindItemDrag() {
     if (this.state.view !== 'edit') return;
-    const grips = Array.from(this.wrap.querySelectorAll('.it-grip'));
-    if (!grips.length) return;
     const scroll = this.wrap.querySelector('.sub-scroll');
-    let drag = null;   // { row, grip, pointerId, startY, lastY, active }
+    let drag = null;   // { row, pointerId, startY, startX, lastY, active, timer }
     let raf = 0;
 
     const rowsOf = (card) => Array.from(card.querySelectorAll('.items .item'));
@@ -722,49 +723,85 @@ class GuitarPlan extends HTMLElement {
       raf = requestAnimationFrame(tick);
     };
 
-    const onMove = (event) => {
+    // 长按生效后手指再移动，浏览器还想滚列表 → 在这一层把 touchmove 的默认行为拦掉
+    // （touch-action 在 .item 上是 auto，列表要能正常滚，所以只能在成立之后动态拦）
+    const blockScroll = (event) => {
+      if (drag && drag.active && event.cancelable) event.preventDefault();
+    };
+
+    const activate = () => {
+      if (!drag || drag.active) return;
+      drag.active = true;
+      if (drag.timer) { clearTimeout(drag.timer); drag.timer = 0; }
+      drag.row.classList.add('dragging');
+      drag.row.addEventListener('touchmove', blockScroll, { passive: false });
+      try { drag.row.setPointerCapture(drag.pointerId); } catch (err) { /* 无捕获也能跑 */ }
+      this._dragPopped = true;   // 松手后紧跟的那次 click 不打开编辑弹层
+      raf = requestAnimationFrame(tick);
+    };
+
+    const cleanup = (commit) => {
+      const d = drag;
+      if (!d) return;
+      drag = null;
+      if (d.timer) clearTimeout(d.timer);
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', onEnd, true);
+      window.removeEventListener('pointercancel', onEnd, true);
+      d.row.removeEventListener('touchmove', blockScroll);
+      try { d.row.releasePointerCapture(d.pointerId); } catch (err) { /* 已释放忽略 */ }
+      d.row.classList.remove('dragging');
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (commit) this.commitDragOrder();
+    };
+
+    function onMove(event) {
       if (!drag || event.pointerId !== drag.pointerId) return;
       drag.lastY = event.clientY;
       if (!drag.active) {
-        if (Math.abs(event.clientY - drag.startY) < 6) return;
-        drag.active = true;
-        drag.row.classList.add('dragging');
-        raf = requestAnimationFrame(tick);
+        // 长按还没成立：手指先动了（可能只是想滚列表）→ 放弃这次拖拽，把手势还给列表
+        if (Math.abs(event.clientY - drag.startY) > 8 || Math.abs(event.clientX - drag.startX) > 8) cleanup(false);
+        return;
       }
       if (event.cancelable) event.preventDefault();
       placeRow(drag.row, event.clientY);
-    };
-
-    const onEnd = (event) => {
-      if (!drag || event.pointerId !== drag.pointerId) return;
-      const grip = drag.grip;
-      const moved = drag.active;
-      const row = drag.row;
-      grip.removeEventListener('pointermove', onMove);
-      grip.removeEventListener('pointerup', onEnd);
-      grip.removeEventListener('pointercancel', onEnd);
-      try { grip.releasePointerCapture(drag.pointerId); } catch (err) { /* 无捕获时忽略 */ }
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-      drag = null;
-      row.classList.remove('dragging');
-      if (moved) this.commitDragOrder();
-    };
-
-    for (const grip of grips) {
-      grip.addEventListener('pointerdown', (event) => {
-        if (event.pointerType === 'mouse' && event.button !== 0) return;
-        if (drag) return;
-        const row = grip.closest('.item');
-        if (!row) return;
-        drag = { row, grip, pointerId: event.pointerId, startY: event.clientY, lastY: event.clientY, active: false };
-        try { grip.setPointerCapture(event.pointerId); } catch (err) { /* 老 WebView 无捕获也能跑 */ }
-        grip.addEventListener('pointermove', onMove);
-        grip.addEventListener('pointerup', onEnd);
-        grip.addEventListener('pointercancel', onEnd);
-        // 抓手不参与编辑弹层的打开：阻止聚焦/选区，点击由 data-act 自成一项吃掉
-        if (event.cancelable) event.preventDefault();
-      });
     }
+
+    function onEnd(event) {
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      cleanup(drag.active);
+    }
+
+    // 统一在容器上起手：命中抓手 → 立刻拖；命中条目行（触屏）→ 长按 380ms 后拖
+    this.wrap.addEventListener('pointerdown', (event) => {
+      if (drag) return;
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      const target = event.target;
+      if (!target || !target.closest) return;
+      const row = target.closest('.item');
+      if (!row) return;
+      // 行内的「谱」标记是独立按钮，交给它自己的跳转
+      if (target.closest('[data-act="item-score"]')) return;
+      const grip = target.closest('.it-grip');
+      if (!grip && event.pointerType === 'mouse') return;   // 鼠标只认抓手，行其余部位照旧是点击
+      this._dragPopped = false;
+      drag = {
+        row, pointerId: event.pointerId, startY: event.clientY, startX: event.clientX,
+        lastY: event.clientY, active: false, timer: 0
+      };
+      // 位移 / 松手挂在 window 捕获阶段：手指移出行外（或长按后指针被重定向）也照样收得到
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', onEnd, true);
+      window.addEventListener('pointercancel', onEnd, true);
+      if (grip) {
+        // 抓手：戳到就抓，不等长按；不参与聚焦 / 选区，也不打开编辑弹层
+        activate();
+        if (event.cancelable) event.preventDefault();
+        return;
+      }
+      // 条目行：长按成立才拖（提前动了就放弃，见 onMove）
+      drag.timer = setTimeout(() => { if (drag && !drag.active) activate(); }, 380);
+    });
   }
 
   // 松手：按各卡片的 DOM 顺序重排 mod.items（同一份 draft 内，跨模块一并处理）
@@ -1136,14 +1173,11 @@ class GuitarPlan extends HTMLElement {
   }
 
   itemDialogHTML(d) {
-    // F5：板块归内容库管——计划里的条目只是在库条目的副本上改时长 / BPM 等，
-    // 所以「源自内容库」的条目（id 与库条目一致）不给改板块，只能回内容库改，改完同步回来
-    const locked = !!d.typeLock;
+    // F7：板块在两个入口都开放编辑——计划里改会写回内容库同 id 的原件（见 dialogItemOk），
+    // 内容库里改会同步所有计划里的副本（见 syncPlanItemType）
     const chips = TYPE_KEYS.map((key) => {
       const on = d.type === key ? ` on t-${key}` : '';
-      return locked
-        ? `<span class="chip${on} locked" aria-disabled="true">${TYPES[key]}</span>`
-        : `<button class="chip${on}" type="button" data-act="dlg-type" data-type="${key}">${TYPES[key]}</button>`;
+      return `<button class="chip${on}" type="button" data-act="dlg-type" data-type="${key}">${TYPES[key]}</button>`;
     }).join('');
     // 计划内条目（itemId）与内容库条目（libId）都算编辑态：标题「编辑条目」、按钮「保存」
     const isEdit = !!d.itemId || !!d.libId;
@@ -1165,7 +1199,6 @@ class GuitarPlan extends HTMLElement {
         <div class="fld">
           <span class="fld-label">板块</span>
           <div class="type-chips" style="padding:0">${chips}</div>
-          ${locked ? '<div class="hint tight">板块由内容库决定（改板块请到「内容库」里改，所有计划里的这条会一起变）。</div>' : ''}
         </div>
         <div class="prop-row">
           <span class="prop-label">性质</span>
@@ -1536,6 +1569,8 @@ class GuitarPlan extends HTMLElement {
       case 'item-grip':
         return;   // F4：抓手只负责拖拽，点击不打开编辑弹层
       case 'item-edit': {
+        // F6：刚在这行拖拽过，松手那次 click 只吞掉，不打开编辑弹层
+        if (this._dragPopped) { this._dragPopped = false; return; }
         const plan = st.draft;
         if (!plan) return;
         const modId = hit.getAttribute('data-mod');
@@ -1558,8 +1593,7 @@ class GuitarPlan extends HTMLElement {
           page: item.page,
           gpRange: item.gpRange,
           must: item.must,
-          // F5：这条在内容库里还有原件（计划条目是从库拷贝来的，沿用库条目 id）→ 板块只读
-          typeLock: this.state.lib.some((it) => it.id === item.id),
+          // F7：板块编辑重新开放（原先 F5 锁成只读）；保存时会写回内容库同 id 的原件
           toLib: false
         });
         return;
@@ -1692,7 +1726,6 @@ class GuitarPlan extends HTMLElement {
         this.closeDialog();
         return;
       case 'dlg-type': {
-        if (st.dialog.typeLock) return;   // F5：源自内容库的条目，板块只能回内容库改
         st.dialog.type = hit.getAttribute('data-type');
         this.render();
         return;
@@ -1927,19 +1960,35 @@ class GuitarPlan extends HTMLElement {
     if (!plan) { this.closeDialog(); return; }
     const mod = plan.modules.find((m) => m.id === d.moduleId);
     if (!mod) { this.closeDialog(); return; }
+    let typeSynced = 0;
+    let libHit = false;
     if (d.itemId) {
       const item = mod.items.find((it) => it.id === d.itemId);
-      if (item) Object.assign(item, payload);
+      if (item) {
+        const typeChanged = item.type !== payload.type;
+        Object.assign(item, payload);
+        // F7：板块在计划里也能改 —— 这条在内容库有原件（计划条目沿用库 id）就把板块写回库，
+        // 再让其余计划里的副本一起改；模板 / 自建条目库里没有原件，只改这一份副本
+        if (typeChanged) {
+          const base = this.state.lib.find((it) => it.id === item.id);
+          if (base) {
+            await updateLibraryItem(item.id, { type: payload.type }, base);
+            this.state.lib = await listLibrary();
+            typeSynced = await this.syncPlanItemType(item.id, payload.type);
+            libHit = true;
+          }
+        }
+      }
     } else {
       mod.items.push(mkItem(payload));
     }
     this.state.dirty = true;
     this.closeDialog();
     this.render();
+    if (libHit) showToast(typeSynced ? `条目已更新 · 内容库已改 · ${typeSynced} 条计划条目同步板块` : '条目已更新 · 内容库已改');
   }
 
-  // F5：内容库改了板块后，把各计划里同一 id 的副本一起改掉（只动 type，不动其它字段）
-  // 计划条目是从库拷贝来的并沿用库条目 id，所以能按 id 精确对上；模板条目 / 自建条目 id 不同，不受影响
+  // F7：改板块（内容库改 or 计划里改）后，把所有计划里同一 id 的副本一起改掉（只动 type，不动其它字段）
   async syncPlanItemType(libId, type) {
     if (!libId || !TYPE_KEYS.includes(type)) return 0;
     let count = 0;
