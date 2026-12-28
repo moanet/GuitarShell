@@ -383,6 +383,9 @@ html[data-theme="light"] {
     mask-image: linear-gradient(90deg, black 0, black calc(100% - 16px), transparent 100%);
   }
   .meta::-webkit-scrollbar { display: none; }
+  /* E2：顶栏第二行（BPM −/+ 与拍号）整行收进「更多」——BPM 用「更多」里的精确输入与 ±，拍号并进「谱面」区块，
+     竖屏谱面可再吃一行（360×900 实测 #viewer 108/786）。折叠态本来也隐藏该行，故与折叠互不冲突。 */
+  #meta { display: none; }
   .meta-chips { display: inline-flex; align-items: center; gap: 6px; flex: none; }
   /* D2：低频谱面信息（Key / 小节数 / 单·双轨 / Capo / 变拍）收进「更多」面板，meta 行只留练习相关 */
   .more-info-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -15897,8 +15900,8 @@ function scrollToPlayheadSystem() {
 }
 
 
-// D2：meta 行只放「练习时随手要调 / 要看」的项；Key、小节数、单·双轨、Capo、变拍这类看一眼就够的
-// 收进「更多」面板的「谱面」区块，减少顶栏横向噪音与横向滚动。
+// D2/E2：顶栏 meta 行整行已收进「更多」的「谱面」区块（BPM 走「更多」里的精确输入与 ±）。
+// 这里仍走 setMetaChips 双参：主体传空（#meta 已 display:none），全部信息进 infoItems。
 function setMetaChips(items, infoItems = []) {
   if (!metaChipsEl) return;
   metaChipsEl.textContent = '';
@@ -15945,9 +15948,8 @@ function updateMeta() {
     if (!currentChordPro) return;
     const time = currentTimeSignature();
     const meta = currentChordPro.meta || {};
-    setMetaChips([
-      time ? `${time.numerator}/${time.denominator}` : ''
-    ], [
+    setMetaChips([], [
+      time ? `${time.numerator}/${time.denominator}` : '',
       meta.key ? `Key ${meta.key}` : '',
       `${currentChordPro.barCount} 小节`,
       meta.capo ? `Capo ${meta.capo}` : '',
@@ -15970,10 +15972,9 @@ function updateMeta() {
       : [pairTunings[0], pairTunings[1]].filter(Boolean).length
         ? `A ${pairTunings[0] || '标准'} · B ${pairTunings[1] || '标准'}`
         : '';
-    setMetaChips([
+    setMetaChips([], [
       tuningChip,
-      `${time.numerator}/${time.denominator}`
-    ], [
+      `${time.numerator}/${time.denominator}`,
       key ? `Key ${key}` : '',
       `${currentTab.measures} 小节`,
       '双轨同屏'
@@ -15982,12 +15983,11 @@ function updateMeta() {
   }
   const tuning = currentTab.score?.tracks?.[0]?.tuning;
   const tuningName = tuningDisplayName(tuning?.strings, tuning?.name);
-  setMetaChips([
+  setMetaChips([], [
     currentCapo ? `Capo ${capoText()}` : '',
     tuningName,
     `${time.numerator}/${time.denominator}`,
-    tabMeterChangeLabel(currentTab.score, time)
-  ], [
+    tabMeterChangeLabel(currentTab.score, time),
     key ? `Key ${key}` : '',
     `${currentTab.measures} 小节`,
     '单轨'
@@ -17486,7 +17486,9 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
   const time = fullScore.metadata?.time_signature || { numerator: 4, denominator: 4 };
 
   setPlayMode('tab');
-  setTransportCollapsed(false);
+  // E2：打开谱子默认收起控制条（竖屏折叠态只剩 音轨/播放/停止/节拍器/倍速/⌄，谱面直接到 786）；
+  // 横屏矮视口保持原展开态——那里是悬浮条形态，折叠反而少一层入口，回归口径也不变。
+  setTransportCollapsed(!isCompactLandscape());
   currentChordPro = null;
   cpSheet.innerHTML = '';
   currentSource = sourceKey;
@@ -17938,7 +17940,8 @@ function buildChordPro(text, name = '', { resetSpeed = true, restore = true } = 
   const chordSpans = buildChordProSpans(bars, barTicks);
 
   setPlayMode('chordpro');
-  setTransportCollapsed(false);
+  // E2：同 tab 分支，打开即折叠（横屏矮视口保持展开）
+  setTransportCollapsed(!isCompactLandscape());
   currentTab = null;
   currentFingerprint = fingerprintFor(currentScoreId, text);
   currentChordPro = {
