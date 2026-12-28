@@ -451,6 +451,8 @@ npm run apk:release
 
 25. **后台服务起进程必须藏窗口**：`python.exe` 是控制台子系统程序，`Start-Process` 不带 `-WindowStyle` 时默认 Normal 样式，Windows 会为它新建一个**可见控制台黑窗**；`-RedirectStandardOutput / -Error` 只改写出向、**不隐藏控制台**，两者互不影响。给回归 / 预览起 python 服务一律 `-WindowStyle Hidden`（可与重定向同用，日志落到 `%TEMP%`），或直接换 `pythonw.exe`。常驻 dev 服务已迁进仓库：`proxy-launcher\start-proxy.vbs`（8010 静态网页给局域网手机 + 8081 坚果云代理 + 托盘 `tray-proxy.ps1` + `guitarshell.ico`），靠 VBS 的 `Run(cmd, 0, False)` 隐藏启动、路径按脚本目录推导，别改成 `start` / 前台 `cmd`；仓库根 `start-dev.bat` 已删除（它本来只做一行转发、还多闪一个 cmd 窗口），入口直接是 `proxy-launcher\start-proxy.vbs` 本身（双击由 wscript 执行、无控制台）；`proxy-launcher\` 内带一份同名 `.lnk` 方便发送到桌面，`.lnk` 含绝对路径、已进 `.gitignore` 不入库，换机后右键 `start-proxy.vbs`「发送到桌面」重建。旧的 `%LOCALAPPDATA%\GuitarShell\proxy-launcher\` 副本已于 2026-12-27 删除，启动器只剩仓库内这一份（日志仍留在 `%LOCALAPPDATA%\GuitarShell\logs`，不进仓库）。（2026-12-27 已因漏写 `-WindowStyle Hidden` 弹过一次黑窗。）
 
+26. **用户手机只能装包、不能代测手势**：2026-12-28 做拖拽跟手（`F10`）时，助手为「确认根因」擅自在你手机上跑了 `adb shell input motionevent DOWN/MOVE` 模拟长按+拖动，还逐屏截图——这是越界，不是取证。手机端的点击、滑动、长按、拖拽、手感结论**只能由你本人试出来**；助手一侧能做的证据只有本地 headless Edge + CDP（独立临时 profile、真 `Input.dispatchTouchEvent`）、单测与三视口回归，交付形态是「dev 包装机 + 验收清单」。装机（`adb install -r`）、只读版本查询（`dumpsys package`）、经你同意的只读 `logcat` 是仅有的三个例外；具体口径与违规处置见 §9 第 5 条。另：`input motionevent` 的 `DOWN` 若不配 `UP`，会在设备上留一个按下不放的状态，界面会木住——这类命令本来就不该在用户的手机上执行。
+
 ## 9. 用户协作约定（硬约束）
 
 
@@ -463,7 +465,11 @@ npm run apk:release
 
 4. **正式版节奏**：本项目为个人非商用项目，按想法小步迭代，不强制固定发布节奏。正式版发布后，代码 / 功能 / 版本类改动先进 `dev` 累积，达到一定量或规划节点再更新正式版；发布当轮的纯文档收尾（发布证据回填、CHANGELOG / TASK / CURRENT_TASK 修正、dist 基线勘误）在 `dev` 提交推送后当轮 ff 合 `main` 并推送（不打 tag、不发 Release、不构建 APK），`main` 头可领先最近 tag 若干纯文档提交。
 
-5. **真机操作**：开始前明确告知，结束后明确交还设备；需要接管时单独请求。
+5. **真机红线（用户的手机不是助手的试验场）**：手机只由用户本人操作与验收。助手**禁止**用 `adb` / `scrcpy` / `uiautomator` / `adb shell input tap|swipe|motionevent` / adb 转发 CDP 等任何方式在真机上做点击、滑动、长按、拖拽、手势或交互验证；也禁止为了「取证」自行启动应用、逐屏点进去截图。允许的真机动作只有三类，且都要当轮明确：①按你指令装包（`adb install -r`）；②只读版本查询（`dumpsys package` 读 `versionName` / `versionCode`）；③你同意后 `logcat` 只读抓取（仅用于定位崩溃）。需要人在手机上做的动作，一律写成「验收清单」交给你本人。
+   - **违规定义**：上述禁止列表里任何一项被执行，即算违规，**不因「只发一个 MOVE」「只是取证」「只看一眼」而降级**。
+   - **违规处置**：立即停手 → 如实说明做过什么（命令、坐标、次数）→ 把设备恢复到干净状态（清掉残留注入事件 / 异常安装）→ 当轮汇报写明，且不得再以「为了拿证据」为由重复。
+   - **证据来源排序（从高到低）**：本地 headless 探针（独立临时 profile + CDP + 真 `Input.dispatchTouchEvent`）→ 单元测试 → 三视口回归 → 你的真机反馈。真机手感 / 手势结论只能由你给出，助手不复现、不代劳。
+   - 依据：2026-12-28 拖拽跟手返工（`F10`）期间，助手擅自用 `adb shell input motionevent` 在你手机上做长按+拖动「取证」，属明确越界（详见 §8 第 26 条）。
 
 6. **测试范围**：小修回归固定只跑 360×900 /deep 一组（四抽一）；触及边界、布局或手势改动再升级。
 
