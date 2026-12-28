@@ -90,14 +90,18 @@ const logCSS = `
   .log-filter-check svg { display: block; }
   /* 合并开关：沿用 .log-filter 的高度 / 边框 / 圆角规格，只覆盖内边距与启用态 */
   .log-merge { padding: 0 9px; }
-  .log-merge[aria-pressed="true"] { border-color: rgba(var(--primary-rgb), .42); background: rgba(var(--primary-rgb), .12); color: var(--accent-text); }
+  /* F2：按下只变字色——边框与底色一律不跟随，避免整块发亮像「被选中」 */
+  .log-merge[aria-pressed="true"] { color: var(--accent-text); }
   /* 合并组：头部整行可点展开（button 内不用 div，靠 display 补齐原来 div 的行为）
      .log-card 自带 display:flex，这条必须提高特异性压过它 */
   .log-card.log-group { display: block; padding: 0; }
+  /* F1：组头是纯点击区域（div），里面两个真按钮——删除独占一格、箭头按钮承载键盘与
+     aria-expanded（button 里不能再嵌 button，所以展开动作挂在外层 div 的 click 上）。 */
   .group-head { box-sizing: border-box; width: 100%; padding: 12px 16px; border: 0; border-radius: var(--r-list); background: transparent; color: inherit; font: inherit; text-align: left; display: flex; align-items: center; gap: 8px; cursor: pointer; }
   .group-head:active { background: rgba(var(--primary-rgb), .06); }
   .group-head .log-info { flex: 1; min-width: 0; }
-  .group-chevron { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--muted); transition: transform .2s; }
+  .group-chevron { flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 0; background: transparent; color: var(--muted); cursor: pointer; display: grid; place-items: center; transition: transform .2s; }
+  .group-chevron:focus-visible { outline: 2px solid rgba(var(--primary-rgb), .45); outline-offset: 2px; border-radius: var(--r-input); }
   .group-chevron svg { display: block; }
   .log-group.expanded .group-chevron { transform: rotate(90deg); }
   .group-badge { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: var(--r-chip); background: var(--surface-sunken); color: var(--txt-soft); font-size: var(--fs-micro); font-weight: 700; vertical-align: 2px; }
@@ -141,6 +145,9 @@ const logCSS = `
   }
   .btn-del { position: relative; min-width: 44px; min-height: var(--ctl-h-sub); background: transparent; border: 0; color: var(--danger-text); padding: 0 4px; font-size: var(--fs-row); font-weight: 700; cursor: pointer; margin-left: 8px; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; }
   .btn-del:active { background: rgba(var(--danger-rgb), 0.08); border-radius: var(--r-input); }
+  /* F1：删除按钮统一落在「距卡片右边缘 42px」这一列（内边距 16 + 箭头 18 + 间距 8）。
+     单条卡没有箭头位，自己补出这 26px，纵向上下才对齐；组卡靠 [删除][箭头] 在头里自然对齐 */
+  .log-card:not(.log-group) .btn-del { margin-right: 26px; }
   .empty-tip { text-align: center; color: var(--muted); font-size: var(--fs-sub); margin-top: 28px; }
   .toast { position: absolute; left: 50%; bottom: 30px; transform: translate(-50%, 10px); background: rgba(var(--accent-rgb), 0.92); color: var(--on-accent); padding: 10px 20px; border-radius: var(--r-pill); font-size: var(--fs-sub); font-weight: 700; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 100; }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -575,6 +582,29 @@ class GuitarPracticeLog extends HTMLElement {
       if (ok) { await dbService.deleteLog(log.id); this.loadLogs(); }
     };
 
+    // F1：合并卡上的删除作用于「这一次练习」，把这一组的记录一次删掉
+    const removeGroup = async (group) => {
+      const count = group.logs.length;
+      const stamps = group.logs.map(log => Number(log.createdAt)).filter(ts => Number.isFinite(ts) && ts > 0);
+      const span = stamps.length
+        ? `${new Date(Math.min(...stamps)).getMonth() + 1}月${new Date(Math.min(...stamps)).getDate()}日 ${clockOf(Math.min(...stamps))}`
+        : '';
+      const ok = await showConfirm({
+        title: '删除这次练习的记录',
+        message: `这次练习的 ${count} 条记录会从本机删除，且无法撤销。`,
+        details: [
+          { label: '计划', value: group.planName || '计划' },
+          { label: '条数', value: `${count} 条` },
+          ...(span ? [{ label: '开始时间', value: span }] : [])
+        ],
+        confirmText: '删除',
+        danger: true
+      });
+      if (!ok) return;
+      for (const log of group.logs) await dbService.deleteLog(log.id);
+      this.loadLogs();
+    };
+
     const renderOneCard = (log, host) => {
       const card = document.createElement('div');
       card.className = 'log-card';
@@ -605,38 +635,39 @@ class GuitarPracticeLog extends HTMLElement {
       card.className = `log-card log-group${expanded ? ' expanded' : ''}`;
       card.dataset.group = group.key;
       card.innerHTML = `
-        <button class="group-head" type="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="groupBody${index}">
+        <div class="group-head">
           <span class="log-info">
             <span class="log-title">${escapeHtml(group.planName)}<span class="group-badge">${group.logs.length} 项</span></span>
             <span class="log-detail"><span>${icon('clock', 13)} ${formatMinutes(sumMinutes(group.logs))} 分钟</span><span style="color:var(--muted)">${dayStr}${span ? ` ${span}` : ''}</span></span>
           </span>
-          <span class="group-chevron" aria-hidden="true">${icon('chevronRight', 18)}</span>
-        </button>
+          <button class="btn-del group-del" type="button">删除</button>
+          <button class="group-chevron" type="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="groupBody${index}" aria-label="${expanded ? '收起这次练习的记录' : '展开这次练习的记录'}">${icon('chevronRight', 18)}</button>
+        </div>
         <div class="group-body" id="groupBody${index}"${expanded ? '' : ' hidden'}></div>
       `;
       const body = card.querySelector('.group-body');
+      // F1：展开体只读——条目不再各带删除按钮，删除统一收到组头那一格
       sorted.forEach((log) => {
         const row = document.createElement('div');
         row.className = 'group-row';
         row.innerHTML = `<span class="group-name">${escapeHtml(log.name)}</span>`
           + `<span class="group-min">${formatMinutes(logMinutes(log))} 分钟</span>`
           + `<span class="group-time">${clockOf(log.createdAt)}</span>`;
-        const del = document.createElement('button');
-        del.className = 'btn-del';
-        del.dataset.id = String(log.id);
-        del.textContent = '删除';
-        del.onclick = (event) => { event.stopPropagation(); removeLog(log); };
-        row.appendChild(del);
         body.appendChild(row);
       });
       const head = card.querySelector('.group-head');
-      head.onclick = () => {
+      const chevron = card.querySelector('.group-chevron');
+      const toggle = () => {
         const next = !this.expandedGroups.has(group.key);
         if (next) this.expandedGroups.add(group.key); else this.expandedGroups.delete(group.key);
         card.classList.toggle('expanded', next);
         body.hidden = !next;
-        head.setAttribute('aria-expanded', next ? 'true' : 'false');
+        chevron.setAttribute('aria-expanded', next ? 'true' : 'false');
+        chevron.setAttribute('aria-label', next ? '收起这次练习的记录' : '展开这次练习的记录');
       };
+      // 整行（含箭头、含空白）点哪里都展开；删除按钮自己 stopPropagation，不连带展开
+      head.onclick = toggle;
+      head.querySelector('.group-del').onclick = (event) => { event.stopPropagation(); removeGroup(group); };
       host.appendChild(card);
     };
 
