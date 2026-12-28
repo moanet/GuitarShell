@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.2 · 记录页收口 + 计划↔谱面闭环）
 
-- **状态**：**进行中**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）已完成（2026-12-28），下一批 `A3` 未开工（2026-12-27 立项，路线甲 → 丙 → 乙）。七批按 `A1` → `A2` → `A3` → `C1` → `C2` → `B1` → `B2` 推进。
+- **状态**：**进行中**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1` 已完成（2026-12-28），下一批 `C2` 未开工（2026-12-27 立项，路线甲 → 丙 → 乙）。七批按 `A1` → `A2` → `A3` → `C1` → `C2` → `B1` → `B2` 推进。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：`0.4.2` / `168`——七批全部完成并经你本人真机验收后才 bump 与发布（TASK §6.1）。
 - **上一档**：`UI 收敛 U1`（2026-12-27 收口，全档无代码变更，归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`）；`0.4.1` 整改九批已随版发布（tag `v0.4.1` → `8e96b90`）。
@@ -19,8 +19,8 @@
 | --- | --- | --- | --- | --- | --- |
 | `A1` | 记录页五维度分布 + 随手练箭头 | P2 | `practice-log.js` 加「类型分布」：按 `TYPES` 五类各一条横向条形（类型色 + 分钟 + 占比），无 `type` 的记录归「未分类」单列小字；按当前筛选区间聚合。`plan.js:547` 的 `quick-card` 右端补 `icon('chevronRight', 18)`，与 `lib-entry` 同尺寸同位置 | 造 5 类数据后五条占比合计 100%（允许 ±1 舍入）；空区间显示「暂无记录」且不画空条；合并视图下分布不变；随手练右侧箭头与内容库入口视觉一致 | 已完成（`739cc3e`，占比合计 100 / 空态与箭头已核；「合并视图下分布不变」已于 A2 复验） |
 | `A2` | 记录「按计划合并」呈现 | P2 | 同一天同一 `planId` 的记录在列表折成一行「计划名 · X 项 · Y 分钟」，点开展开明细；筛选区（`log-filter` 同排）加合并开关，默认合并、状态持久化到 localStorage | 造一天同计划 5 项 → 列表 1 行，展开 5 行；切回逐条恢复 5 行；跨天不合并；历史数据自动按 `planId` 归并；关闭开关后与现状完全一致 | 已完成（`dbb48b9`，5 项折 1 组、展开 5 行、关开关回 9 条、跨天不并、分布不变全部实测） |
-| `A3` | 底部弹层拖拽关闭 | P2 | `plan.js` 的 `.sheet`（内容库 manage / add 两个入口共用）绑 pointer 手势：从 `.sheet-grab` / `.sheet-head` 起手，`translateY` 跟手，位移 > 96px 或 1/3 高度关闭，否则回弹；关闭复用 `closeSheet()` | 两个入口都能下拉关闭；`.lib-scroll` 内部滚动不误触；回弹动画 < 300ms；`.dlg` 居中弹窗保持点遮罩关闭；真机手感确认（阈值、回弹） | 未开工 |
-| `C1` | R13 收口三小项 | P3 | `.github/workflows/ci.yml:104` 注释「17 支」→「18 支」，并明写「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径；可选补 `.github/ISSUE_TEMPLATE/feature_request.yml` | 注释与 matrix 实际支数一致（18）；口径句可被读到；`feature_request.yml` 补或不补都在执行记录写明 | 未开工 |
+| `A3` | 底部弹层拖拽关闭 | P2 | `plan.js` 的 `.sheet`（内容库 manage / add 两个入口共用）绑 pointer 手势：从 `.sheet-grab` / `.sheet-head` 起手，`translateY` 跟手，位移 > 96px 或 1/3 高度关闭，否则回弹；关闭复用 `closeSheet()` | 两个入口都能下拉关闭；`.lib-scroll` 内部滚动不误触；回弹动画 < 300ms；`.dlg` 居中弹窗保持点遮罩关闭；真机手感确认（阈值、回弹） | 已完成（`14889de`，两入口都能拖关、列表内不误触、回弹 200ms、`.dlg` 不受影响；真机手感待验收） |
+| `C1` | R13 收口三小项 | P3 | `.github/workflows/ci.yml:104` 注释「17 支」→「18 支」，并明写「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径；可选补 `.github/ISSUE_TEMPLATE/feature_request.yml` | 注释与 matrix 实际支数一致（18）；口径句可被读到；`feature_request.yml` 补或不补都在执行记录写明 | 已完成（`ci.yml` 注释改 18 支 + 三段显式口径；`feature_request.yml` 已补） |
 | `C2` | 横屏双轨纵向度量收紧 | P3 | 收紧 stringGap / 技术行 / 歌词 / laneGap / pairGap（`player-landscape-plan` 残留可选顶）；不做 fit-height 等比缩塞、不做左右分栏 | 横屏双轨 360×900 与 320×720 下末行谱表底对齐视口底、不被裁；一段与两段谱面都不拥挤；真机横屏目视确认 | 未开工 |
 | `B1` | 绑谱条目跳转 + GP 抑制自记 | P1 | `item.refHash` / `page` / `gpRange` 填值；条目行右侧「谱」标记可点，打开对应谱并落到 PDF 页级 / GP 小节；GP-lite 计划内抑制自记（localStorage 键 `gs-plan-run-v1`，仅计划内生效，手动开谱照常自记） | 从计划条目点开 → 落到指定谱 / 页 / 小节（实际谱面位置与 `gpRange` 一致）；该次 GP 播放不写自动记录，回到普通开谱恢复自记；无谱条目点击仍只显示文字，不报错 | 未开工 |
 | `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 未开工 |
@@ -98,6 +98,13 @@
   - 断言（CDP 造数 9 条：今天计划 A 5 项、今天计划 B 2 项、昨天计划 A 1 项、手动打卡 1 条）：默认合并下 **4 张卡**（2 组 + 昨日单卡 + 随手练），组卡标题「晚间基础功 5 项」、摘要「20 分钟 12月28日 10:00–10:40」；点组头展开 **5 行**明细、`aria-expanded=true`；关开关回 **9 张卡**（`gs_log_merge=0`），重开恢复 4 张（`=1`）；昨天同 `planId` 仍单卡（**跨天不并**）；两种视图下类型分布读数完全相同（机能 7% / 技巧 11% / 节奏 9% / 曲目 13% / 乐理 4% / 未分类 56%）。
   - 断言（视口）：320×720 下列表头五项（标题 / 计数 / 导出 / 合并 / 筛选）全部落在 320 内（最右 308），`html.scrollWidth = 320`；计数文案「4 行 · 9 条」。
   - 异常：首轮截图发现 `.log-group{display:block}` 被后面的 `.log-card{display:flex}` 压过、展开时头部与明细被并排分成左右两栏 —— 选择器提到 `.log-card.log-group` 修复；320 下标题被挤成两行 —— 补 `list-head-label` 的 `nowrap` 与 `max-width:340px` 时收紧 `list-head` 内边距，复测恢复单行。
+- **A3**（`14889de`，2026-12-28）：`plan.js` 新增 `bindSheetGesture()`（render 后挂载，只在 `.sheet` 上；`.sheet-grab` / `.sheet-head` 起手，头部按钮除外）；`.sheet-grab` 补 `touch-action: none` 与 `::after` 热区（-10px/-80px）、`.sheet-head` 补 `touch-action: none`；`openSheet` / `closeSheet` 清理滑出计时器。
+  - 门禁：`npm run check` 通过（规则 1/2/3 全 0、豁免 4 条不变）→ `npm test` 335/335 → `npm run regress:ui -- --serve` 全矩阵 0 failure / 0 runtime-error。
+  - 断言（CDP 鼠标事件模拟拖拽，360×900）：弹层高 636，阈值 = min(96, 212) = **96**；从 grab 拖 40px 松手 → `translate(-50%, 0px)`、弹层仍在；拖 130px → 250ms 内 `.sheet` 消失；拖到中途（60px）读到 `translate(-50%, 60px)`（跟手）；从 `.sheet-head`（标题区）拖 130px 也关闭；「添加条目」add 入口拖 130px 关闭、head 拖 40px 回弹；`.lib-scroll` 内拖 130px 弹层不动（transform 仍 auto、不关闭）；居中 `.dlg` 高 700 且 transform 非 none（不受手势影响）。
+  - 异常：无运行时异常。真机手感（阈值 / 回弹）待用户验收。
+- **C1**（2026-12-28）：`ci.yml:104` 注释「17 支」→「18 支」，并写成三条显式触发口径（PR 只跑 smoke 三支 / 本层只在非 PR 跑（push + workflow_dispatch，手动触发两套都跑）/ 不做改动路径过滤）；补 `.github/ISSUE_TEMPLATE/feature_request.yml`（模块下拉 + 现状 / 期望 / 理由三段，风格对齐 `bug_report.yml`）。
+  - 断言：`yaml@2` 解析三个文件均通过；解析出的 `browser-full` matrix 支数 = **18**、`full if` = `github.event_name != 'pull_request'`、`smoke if` 含 `pull_request || workflow_dispatch`，与注释一致。
+  - 异常：无。C1 只改 CI 配置与 issue 模板，产品代码零改动，UI 门禁沿用同批 A3 结果（push 后由 CI 复核 YAML）。
 
 ## 风险与回退
 

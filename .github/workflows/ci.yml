@@ -101,7 +101,11 @@ jobs:
           if-no-files-found: warn
 
   browser-full:
-    # 全量层：17 支脚本各占一个 matrix 分支，单支失败不影响其它（fail-fast: false）
+    # 全量层：18 支脚本各占一个 matrix 分支，单支失败不影响其它（fail-fast: false）
+    # 触发口径（显式，勿再靠猜）：
+    #   - PR 一律只跑上面的 browser-smoke，三支（gs_028 / gs_030 / gs_032），本层不跑；
+    #   - 本层只在非 PR 时跑：push main/dev 与 workflow_dispatch（手动触发会同时跑 smoke + 全量）；
+    #   - 不做改动路径过滤——任何一次 push 都跑全量，PR 阶段的覆盖面由合并后的 push 兜住。
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     strategy:
