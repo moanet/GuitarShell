@@ -16,6 +16,8 @@
 
 - 发布工具链三项 P1 收口（0.4.1 实战遗留）：①`scripts/release-publish.mjs` 的 dry-run 也把「工作区不干净」列为硬阻断（原先只警告、0.4.1 靠人工 `git stash` 绕开），并直接打印 stash 处理命令；②`scripts/release-finalize.mjs` 的归档目录从硬编码 `docs/archive/0.3.X` 改为按 `--ver` 推导 `docs/archive/<major.minor>.X` 并做存在性检查（目录不存在即失败、提示先建目录或核对版本主线），同时把空闲入口 H1（`CURRENT_TASK（空闲 · 待下一阶段立项）`）判定为 idle，不再误打印可直接复制的归档 Copy；③`regress:ui` 新增 `--serve`：自起 8123 静态服务与 9422 headless Edge（`spawn` + `windowsHide`，等价隐藏窗口；退出按 PID `taskkill /T /F`；profile 固定复用 `%TEMP%\guitarshell\ui-regress-edge`），不带参数时行为不变。验证：`npm run check` 通过、`npm test` 335/335、`regress:ui -- --serve` 连跑两遍 0/0、跑完 8123 / 9422 均释放；dry-run 在脏工作区实测 exit 1、`finalize --ver 0.4.1` 实测打印 `docs/archive/0.4.X`。
 - `gp-lite/player.html` 补齐 0.4.0 的类型色与遮罩 token（原先只在 `css/layout.css` 落地，GP 播放壳漏提交）：深色抬升面 `#2E2922 → #262220`（差 16 偏褐显脏，收到差 9、靠边框与投影表达抬升）、机能 `#D29C56 → #D9CD7D`（浅色 `#A8691A → #856F14`）、曲目 `#E4735E → #D98CB9`（浅色 `#B4402B → #8C3661`，均避开 `--primary` / `--danger` 撞色）、浅色遮罩 `rgba(42,37,32,.38) → rgba(0,0,0,.38)`（暖褐遮罩让整屏泛肉色）。壳内配色与主工程一致；`player.html` 在缓存清单内，`sw.js` 的 `CACHE_HASH` 同批按内容重算。
+- 记录页「练习趋势」新增**类型分布**（0.4.2 A1）：趋势框底部按内容库五维标签（机能 / 技巧 / 节奏 / 曲目 / 乐理）各画一条横向占比条，颜色沿用 `--t-*` 类型色，无 `type` 的记录归「未分类」（灰 `--muted-soft`，仅在有条目时出现）。聚合区间与上面的趋势一致——「近 7 天」取今天起回推 7 天、「近 12 月」取当月首日回推 12 个月；百分比按 `Math.round` 取整，行末 `title` 带分钟数与精确占比。区间内无记录时只显示「近 7 天 / 近 12 月暂无记录」，不画空条。
+- 计划页「随手练」卡片右端补 `chevronRight` 箭头（0.4.2 A1），与下方「内容库」入口的箭头同尺寸（18）、同右边界、同色，点开语义一眼可见。
 
 ## [0.4.1] — 2026-12-27
 

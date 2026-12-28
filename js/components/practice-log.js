@@ -183,6 +183,22 @@ const logCSS = `
   .top-track { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
   .top-fill { height: 100%; background: linear-gradient(90deg, var(--line-warm), var(--accent)); border-radius: 3px; }
   .top-min { width: 52px; text-align: right; color: var(--txt-soft); font-weight: 700; flex-shrink: 0; }
+  /* A1：类型分布（五维度横条）。零值不画填充、不画 0 柱，与 T-01 同一语言；整段无记录只留一行提示 */
+  .dist-block { margin-top: 12px; }
+  .dist-sub { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); margin-bottom: 6px; }
+  .dist-rows { display: flex; flex-direction: column; gap: 6px; }
+  .dist-row { display: flex; align-items: center; gap: 8px; font-size: var(--fs-aux); }
+  .dist-name { width: 52px; flex-shrink: 0; color: var(--txt-soft); white-space: nowrap; }
+  .dist-track { flex: 1; height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; }
+  .dist-fill { display: block; height: 100%; border-radius: 3px; }
+  .dist-fill.t-fitness { background: var(--t-fitness); }
+  .dist-fill.t-technique { background: var(--t-technique); }
+  .dist-fill.t-rhythm { background: var(--t-rhythm); }
+  .dist-fill.t-repertoire { background: var(--t-repertoire); }
+  .dist-fill.t-theory { background: var(--t-theory); }
+  .dist-fill.t-none { background: var(--muted-soft); }
+  .dist-pct { width: 44px; flex-shrink: 0; text-align: right; color: var(--txt-soft); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .dist-empty { font-size: var(--fs-aux); color: var(--muted); }
 `;
 
 const logHTML = `
@@ -210,6 +226,7 @@ const logHTML = `
       <div class="chart-wrap" id="chartWrap"></div>
       <div class="heat-wrap" id="heatWrap"></div>
       <div class="top-list" id="topList"></div>
+      <div class="dist-block" id="distBlock"></div>
       <div class="stats-line">
         <span>累计打卡</span><span class="stat-val" id="statCount">0</span><span>次</span>
         <span class="stats-sep">·</span>
@@ -306,6 +323,7 @@ class GuitarPracticeLog extends HTMLElement {
     const logFilterOptions = Array.from(logFilterMenu.querySelectorAll('.log-filter-option'));
     const formBox = $('formBox'), formToggle = $('formToggle'), formPeek = $('formPeek');
     const chartWrap = $('chartWrap'), topList = $('topList'), trendSummary = $('trendSummary');
+    const distBlock = $('distBlock');
     const heatWrap = $('heatWrap');
     const segBtns = $('segBtns'), trendBox = $('trendBox'), trendToggle = $('trendToggle');
     const viewSeg = $('viewSeg');
@@ -644,6 +662,45 @@ class GuitarPracticeLog extends HTMLElement {
               <div class="top-min">${formatMinutes(min)} 分</div>
             </div>`).join('')
         : '';
+
+      // A1：类型分布（五维度）。口径与趋势摘要同窗（近 7 天 / 近 12 月），
+      // 按 logs.type 聚合；无 type 的记录（随手练 / 手动打卡 / 历史数据）归「未分类」，有值才出这一行。
+      const TYPE_ROWS = [
+        ['fitness', '机能'], ['technique', '技巧'], ['rhythm', '节奏'],
+        ['repertoire', '曲目'], ['theory', '乐理']
+      ];
+      const nowRef = new Date();
+      const windowStart = this.rangeMode === 'week'
+        ? startOfDay(nowRef.getTime()) - 6 * DAY
+        : new Date(nowRef.getFullYear(), nowRef.getMonth() - 11, 1).getTime();
+      const inWindow = logs.filter(l => Number(l.createdAt) >= windowStart);
+      const windowTotal = sumMinutes(inWindow);
+      const typeMin = new Map();
+      let unclassifiedMin = 0;
+      inWindow.forEach(l => {
+        const m = logMinutes(l);
+        if (!m) return;
+        if (TYPE_ROWS.some(([key]) => key === l.type)) {
+          typeMin.set(l.type, (typeMin.get(l.type) || 0) + m);
+        } else {
+          unclassifiedMin += m;
+        }
+      });
+      const distRows = TYPE_ROWS.map(([key, label]) => ({ key, label, value: typeMin.get(key) || 0 }));
+      if (unclassifiedMin > 0) distRows.push({ key: '', label: '未分类', value: unclassifiedMin });
+      const rangeLabel = this.rangeMode === 'week' ? '近 7 天' : '近 12 月';
+      distBlock.innerHTML = windowTotal > 0
+        ? `<div class="dist-sub">类型分布 · ${rangeLabel}</div><div class="dist-rows">`
+          + distRows.map(r => {
+            const pct = Math.round(r.value / windowTotal * 100);
+            return `<div class="dist-row" title="${r.label}：${formatMinutes(r.value)} 分钟 · ${pct}%">
+              <span class="dist-name">${r.label}</span>
+              <span class="dist-track"><span class="dist-fill ${r.key ? 't-' + r.key : 't-none'}" style="width:${pct}%"></span></span>
+              <span class="dist-pct">${pct}%</span>
+            </div>`;
+          }).join('')
+          + '</div>'
+        : `<div class="dist-sub">类型分布</div><div class="dist-empty">${rangeLabel}暂无记录</div>`;
     };
 
     const showToast = (msg) => {

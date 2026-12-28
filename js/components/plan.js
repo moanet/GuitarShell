@@ -546,6 +546,7 @@ class GuitarPlan extends HTMLElement {
       <div class="home-scroll">
         <button class="quick-card" type="button" data-act="quick-open">
           <span class="q-txt"><span class="q-title">随手练</span><span class="q-note">不绑计划 · 只记一条</span></span>
+          ${icon('chevronRight', 18)}
         </button>
         ${seg}
         <div class="panel">${panel}</div>
