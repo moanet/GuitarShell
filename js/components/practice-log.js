@@ -290,7 +290,7 @@ const logHTML = `
     </span>
     <div class="list-head-right">
       <button class="log-export" id="btnExport" type="button" aria-label="导出练习记录、计划与内容库" title="导出练习记录、计划与内容库（CSV）">${icon('download', 13)}</button>
-      <button class="log-filter log-merge" id="btnMerge" type="button" aria-pressed="true" aria-label="合并同一天同一计划的练习记录" title="合并同一天同一计划的记录">合并</button>
+      <button class="log-filter log-merge" id="btnMerge" type="button" aria-pressed="true" aria-label="按一次练习合并练习记录" title="按一次练习合并记录">合并</button>
       <div class="log-filter-wrap" id="logFilterWrap">
         <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
           <span class="log-filter-label" id="logFilterLabel">全部</span>
@@ -492,8 +492,8 @@ class GuitarPracticeLog extends HTMLElement {
       this.renderLogList(this.currentLogs || []);
     };
 
-    // ==================== 按计划合并呈现（A2） ====================
-    // 只改列表呈现、不动 dbService.addLog 写入链路：同一天同一 planId 的记录折成一组，
+    // ==================== 按一次练习合并呈现（A2 起，E3 改粒度） ====================
+    // 只改列表呈现、不动 dbService.addLog 写入链路：一次执行（同一个 runId）的记录折成一组，
     // 组内明细按时间倒序（与列表「最新在上」一致）；默认合并，开关状态持久化到 localStorage。
     const MERGE_KEY = 'gs_log_merge';
     let mergeMode = localStorage.getItem(MERGE_KEY) !== '0';
@@ -509,13 +509,38 @@ class GuitarPracticeLog extends HTMLElement {
         ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
         : '';
     };
-    // 分组键带日期：跨天一定分开；单条的组退化为单条卡片，不留「1 项」空壳
+    // E3：分组单位从「一天一个计划」改成「一次执行」——每练一次计划，列表里就出现一张组卡，
+    // 该次练的条目收在卡里；新记录靠 runId（执行台每轮生成）精确分组。
+    // 老记录没有 runId：同一天同一计划内按 30 分钟空档聚成一轮（一次练习内条目间隔一般在几分钟内），
+    // 超过空档就断开算另一轮——这样历史记录也能按「练了几次」拆开看。
+    const LEGACY_GAP_MS = 30 * 60 * 1000;
+    const legacyKeys = (logs) => {
+      const buckets = new Map();
+      logs.forEach((log) => {
+        if (!log || !log.planId || log.runId) return;
+        const base = `${dayKeyOf(log.createdAt)}#${log.planId}`;
+        if (!buckets.has(base)) buckets.set(base, []);
+        buckets.get(base).push(log);
+      });
+      const keys = new Map();
+      buckets.forEach((arr, base) => {
+        arr.sort((a, b) => Number(a.createdAt) - Number(b.createdAt));
+        let round = 0;
+        arr.forEach((log, i) => {
+          if (i > 0 && Number(log.createdAt) - Number(arr[i - 1].createdAt) > LEGACY_GAP_MS) round += 1;
+          keys.set(log, `${base}#${round}`);
+        });
+      });
+      return keys;
+    };
     const buildListRows = (logs) => {
       if (!mergeMode) return logs.map(log => ({ kind: 'one', log }));
       const rows = [];
       const groups = new Map();
+      const legacy = legacyKeys(logs);
       logs.forEach((log) => {
-        const key = log && log.planId ? `${dayKeyOf(log.createdAt)}#${log.planId}` : '';
+        let key = '';
+        if (log && log.planId) key = log.runId ? `run#${log.runId}` : (legacy.get(log) || '');
         if (!key) { rows.push({ kind: 'one', log }); return; }
         let group = groups.get(key);
         if (!group) {
@@ -529,7 +554,7 @@ class GuitarPracticeLog extends HTMLElement {
     };
     const updateMergeUI = () => {
       btnMerge.setAttribute('aria-pressed', mergeMode ? 'true' : 'false');
-      btnMerge.title = mergeMode ? '同一天同一计划已合并，点击改为逐条' : '逐条显示，点击合并同一天同一计划的记录';
+      btnMerge.title = mergeMode ? '同一次练习已合并，点击改为逐条' : '逐条显示，点击按「一次练习」合并记录';
     };
     updateMergeUI();
     btnMerge.onclick = () => {

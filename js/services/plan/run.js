@@ -17,6 +17,9 @@ export function createRun(plan) {
   });
   const now = Date.now();
   return {
+    // E3：每开一轮执行台生成一个 runId，练习记录按它归组——「练一次计划」在记录页就是一张卡，
+    // 而不是把同一天同一计划的所有练习并成一坨（分组键在 practice-log.js 的 buildListRows）。
+    runId: `${plan.id || 'plan'}-${now}-${Math.random().toString(36).slice(2, 7)}`,
     planId: plan.id,
     planName: plan.name,
     items,

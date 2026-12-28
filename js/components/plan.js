@@ -1907,6 +1907,7 @@ class GuitarPlan extends HTMLElement {
           must: entry.item.must,
           planId: run.planId,
           planName: run.planName,
+          runId: run.runId,
           moduleName: entry.modName,
           itemId: entry.item.id,
           source: 'plan'
