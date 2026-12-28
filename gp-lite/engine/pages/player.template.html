@@ -65,6 +65,8 @@
   [hidden] { display: none !important; }
   body { overflow: hidden; }
   .shell {
+    /* D2：计时浮条以绝对定位浮在谱面顶部，需要 shell 作为定位父级 */
+    position: relative;
     /* F1：顶部安全区 / 左右内边距抽成变量，供 #topbar 负 margin 出血与顶部渐变共用 */
     --shell-top-pad: max(8px, env(safe-area-inset-top, 0px));
     --shell-pad-x: 10px;
@@ -129,6 +131,8 @@
   }
   .meta::-webkit-scrollbar { display: none; }
   .meta-chips { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+  /* D2：低频谱面信息（Key / 小节数 / 单·双轨 / Capo / 变拍）收进「更多」面板，meta 行只留练习相关 */
+  .more-info-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .meta-chip {
     position: relative;
     flex: none;
@@ -1336,7 +1340,25 @@
   }
 
   /* B2：单段计时浮条——顶栏下方一行胶囊，与阅读器同款；只占一行高度，不盖谱面 */
-  .timer-bar { display: none; align-items: center; gap: 8px; padding: 2px 2px 4px; }
+  /* D2：计时浮条改成悬浮层——浮在谱面右上角（宽度随内容、不横跨整行），不再占文档流，
+     计时中也不压缩 #viewer（原占 31px）。top 由 placePageTimerBar() 按 #viewer 顶端精确写入。 */
+  .timer-bar {
+    position: absolute;
+    z-index: 35;
+    top: calc(var(--shell-top-pad) + 50px);
+    right: var(--shell-pad-x);
+    left: auto;
+    max-width: calc(100% - var(--shell-pad-x) * 2);
+    display: none;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-raised);
+    box-shadow: 0 8px 24px var(--shadow-color);
+    white-space: nowrap;
+  }
   .timer-bar[hidden] { display: none; }
   .timer-bar.show { display: flex; }
   .timer-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
@@ -1426,6 +1448,10 @@
     <strong id="more-title">更多</strong>
   </div>
   <div class="sheet-body">
+  <div class="more-section" id="more-info-section" hidden>
+    <span class="more-label">谱面</span>
+    <div class="more-info-chips" id="more-info-chips"></div>
+  </div>
   <div class="more-section">
     <span class="more-label">速度</span>
     <div class="control bpm-control" role="group" aria-label="练习速度精确输入">
@@ -1771,6 +1797,8 @@ function createChoice(id, config = {}) {
 const titleEl = $('title');
 const metaEl = $('meta');
 const metaChipsEl = $('meta-chips');
+const moreInfoSectionEl = $('more-info-section');
+const moreInfoChipsEl = $('more-info-chips');
 const metaBpmTextEl = $('meta-bpm-text');
 const metaBpmDown = $('meta-bpm-down');
 const metaBpmUp = $('meta-bpm-up');
@@ -2088,6 +2116,8 @@ function setTransportCollapsed(collapsed) {
   // P1.1：折叠态会隐藏整行 #meta（竖屏还会改变控制条高度），viewer/stage 高度随之变化；
   // 下一帧按新视口重算窗口化渲染，避免底部留白 / 可见行数不更新。
   requestAnimationFrame(() => { try { renderWindow(); } catch { /* 谱面未就绪时忽略 */ } });
+  // D2：折叠 / 展开会改变 #viewer 顶端，悬浮计时条要跟着重定位
+  requestAnimationFrame(() => { try { placePageTimerBar(); } catch { /* 未就绪时忽略 */ } });
   if (!next) armAutoCollapse();
 }
 // P1：是否命中横屏矮视口悬浮断点（与 CSS @media (orientation: landscape) and (max-height: 520px) 保持一致）
@@ -2657,6 +2687,19 @@ const timerOpenBtn = $('timer');
 let pageTimer = readPageTimer();
 let pageTimerTick = 0;
 
+// D2：浮条改成悬浮层后要跟着 #viewer 顶端走（竖屏展开 / 折叠、横竖屏切换都会变）
+function placePageTimerBar() {
+  if (!timerBarEl || timerBarEl.hidden) return;
+  const shellEl = document.querySelector('.shell');
+  const viewerEl = $('viewer');
+  if (!shellEl || !viewerEl) return;
+  const shellRect = shellEl.getBoundingClientRect();
+  const viewerRect = viewerEl.getBoundingClientRect();
+  timerBarEl.style.top = `${Math.round(viewerRect.top - shellRect.top + 4)}px`;
+}
+window.addEventListener('resize', placePageTimerBar);
+window.addEventListener('orientationchange', placePageTimerBar);
+
 function paintPageTimer() {
   if (!pageTimer) {
     timerBarEl.hidden = true;
@@ -2665,6 +2708,7 @@ function paintPageTimer() {
   }
   timerBarEl.hidden = false;
   timerBarEl.classList.add('show');
+  placePageTimerBar();
   timerClockEl.textContent = fmtPageTimer(pageTimerSecondsOf(pageTimer));
   timerDotEl.classList.toggle('paused', !pageTimer.running);
   timerStateEl.textContent = pageTimer.running ? '计时中' : '已暂停';
@@ -3223,7 +3267,9 @@ function scrollToPlayheadSystem() {
 }
 
 
-function setMetaChips(items) {
+// D2：meta 行只放「练习时随手要调 / 要看」的项；Key、小节数、单·双轨、Capo、变拍这类看一眼就够的
+// 收进「更多」面板的「谱面」区块，减少顶栏横向噪音与横向滚动。
+function setMetaChips(items, infoItems = []) {
   if (!metaChipsEl) return;
   metaChipsEl.textContent = '';
   items.filter(Boolean).forEach((text) => {
@@ -3232,6 +3278,17 @@ function setMetaChips(items) {
     chip.textContent = text;
     metaChipsEl.appendChild(chip);
   });
+  if (moreInfoChipsEl) {
+    moreInfoChipsEl.textContent = '';
+    const info = (infoItems || []).filter(Boolean);
+    info.forEach((text) => {
+      const chip = document.createElement('span');
+      chip.className = 'meta-chip';
+      chip.textContent = text;
+      moreInfoChipsEl.appendChild(chip);
+    });
+    if (moreInfoSectionEl) moreInfoSectionEl.hidden = info.length === 0;
+  }
 }
 
 function tabMeterChangeLabel(score, initial) {
@@ -3259,7 +3316,8 @@ function updateMeta() {
     const time = currentTimeSignature();
     const meta = currentChordPro.meta || {};
     setMetaChips([
-      time ? `${time.numerator}/${time.denominator}` : '',
+      time ? `${time.numerator}/${time.denominator}` : ''
+    ], [
       meta.key ? `Key ${meta.key}` : '',
       `${currentChordPro.barCount} 小节`,
       meta.capo ? `Capo ${meta.capo}` : '',
@@ -3284,7 +3342,8 @@ function updateMeta() {
         : '';
     setMetaChips([
       tuningChip,
-      `${time.numerator}/${time.denominator}`,
+      `${time.numerator}/${time.denominator}`
+    ], [
       key ? `Key ${key}` : '',
       `${currentTab.measures} 小节`,
       '双轨同屏'
@@ -3297,7 +3356,8 @@ function updateMeta() {
     currentCapo ? `Capo ${capoText()}` : '',
     tuningName,
     `${time.numerator}/${time.denominator}`,
-    tabMeterChangeLabel(currentTab.score, time),
+    tabMeterChangeLabel(currentTab.score, time)
+  ], [
     key ? `Key ${key}` : '',
     `${currentTab.measures} 小节`,
     '单轨'
