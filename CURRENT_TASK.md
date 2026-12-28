@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.2 · 记录页收口 + 计划↔谱面闭环）
 
-- **状态**：**七批完成 + `D1` / `D2` 完成，`D3` 待开工**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2`（`4c6cb71`）、`B1`（`b2a3e85`）、`B2`（`d94d753`）均已完成（2026-12-28），`D1`（`5a4e0f0`）、`D2`（`2dbd582`）已完成；路线甲 → 丙 → 乙。真机第一轮反馈（2026-12-28）：`A3` / `C2` 通过；`B1` 功能四项无误，追加「执行台一键开谱」（`D1`）；`B2` 功能无误，提出播放页竖屏 chrome 偏挤（`D2`）；`A1` / `A2` 五维条与合并满意，要求练习趋势去掉内部滚动条（`D3`）。三条**作为本档续批排进阶段任务表**，`D3` 未开工。
+- **状态**：**七批 + 续批 `D1`–`D3` 全部完成，待你真机验收**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2`（`4c6cb71`）、`B1`（`b2a3e85`）、`B2`（`d94d753`）、`D1`（`5a4e0f0`）、`D2`（`2dbd582`）、`D3`（`22ee514`）；路线甲 → 丙 → 乙。真机第一轮反馈（2026-12-28）：`A3` / `C2` 通过；`B1` 功能四项无误，追加「执行台一键开谱」（`D1`）；`B2` 功能无误，提出播放页竖屏 chrome 偏挤（`D2`）；`A1` / `A2` 五维条与合并满意，要求练习趋势去掉内部滚动条（`D3`）。三条续批已按阶段任务表逐批落地。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：`0.4.2` / `168`——七批 + 续三批（`D1` / `D2` / `D3`）全部完成并经你本人真机验收后才 bump 与发布（TASK §6.1）。若你决定先发七批、续三批押后，则 `D1`–`D3` 顺延 `0.4.3`，本档走「先发版 → 再续批」。
 - **上一档**：`UI 收敛 U1`（2026-12-27 收口，全档无代码变更，归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`）；`0.4.1` 整改九批已随版发布（tag `v0.4.1` → `8e96b90`）。
@@ -26,7 +26,7 @@
 | `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 已完成（`d94d753`；2026-12-28：阅读器 `00:05` 暂停态结束落 1 条、播放壳 `00:03` 入队并由主应用落 1 条、记录页「未分类 100%」、退出重开同谱接着计时） |
 | `D1` | 执行台一键开谱（绑谱跳转延伸到执行台） | P2 | 执行台当前条目卡加「开谱」按钮（仅绑了谱才出现），点了即跳，沿用 `keepPlanRun`，谱面按「计划内」**不另起计时**；等于把 B1 的「谱」标记入口平移到执行台，不改计时模型。B 方案（点「开始」即自动跳、谱面浮条改为跟随执行台计时的只读读数 + 只留「返回执行台」）等你确认后再单独立项；不做「整条计划自动串下一条」 | 执行台绑谱条目点「开谱」→ 落到指定 PDF 页 / GP 小节（位置与 `gpRange` 一致）；谱面按钮显示「计划内 · 不重复记」且 `disabled`；**PDF 侧返回后执行台计时与条目态不丢**（GP 是整页跳转，返回后执行台内存态按现状不保留，跨页保留需先做执行态落盘，见执行记录 D1 第 5 条）；无谱条目不出现该按钮也不报错；普通开谱自记照常 | 已完成（`5a4e0f0`） |
 | `D2` | GP 播放页竖屏 chrome 瘦身 | P2 | 三步递进：①**计时浮条改悬浮层**——计时中浮条浮在谱面右上角，不再占文档流（省 31px，实际做法：没有把读数搬上顶栏，浮条仍在谱面上，只是脱离文档流）；②**meta 低频 chip 收纳**——`Key` / 小节数 / 双轨同屏 收进「更多·谱面」，保留 BPM 与拍号；③**transport 压一行**——`节拍器` / `预备拍` 移进音轨面板或「更多」，首行只留 音轨 / 播放 / 停止 / 跟随 / 折叠（约省 34px，先确认「预备拍」使用频次再动，**本批未做**） | 360×900 实测 `#viewer`：改前 718px（计时中 687px）→ ①②后 **718px 恒高、计时中不再掉行**；meta 行无横向滚动（`scrollWidth == clientWidth`）；BPM 与拍号仍可随手调；计时浮条可暂停 / 结束、折叠与横竖屏切换后仍贴合谱面顶；横屏 720×320 与双轨指针回归 0 failure / 0 runtime-error | 已完成（`2dbd582`；③ 未做，原表 `≥766` / `≥800` 口径改为「718 恒高 + 无横向滚动 + chip 减少」，原因见执行记录 D2 第 3 条） |
-| `D3` | 记录页趋势去内部滚动、直接展开 | P3 | 记录页改**单滚动容器**：趋势卡与练习列表放进同一个滚动区，趋势去掉 `max-height: 56vh` / `overflow-y: auto`（现 = 504px），列表不再独立滚动；切筛选时恢复滚动位置（复用现有 `keepScroll` 逻辑）。备选（仍嫌挤时再上）：列表折成一行「练习列表 · N 条」点开展开 | 360×900 展开趋势后 `.trend-body` 不再出现内部滚动（`scrollHeight == clientHeight`），整页只有一条滚动条；展开后向下滚动能连续看到列表（可见高度 ≥ 300px）；切筛选 / 切 7 天·12 月·日历后滚动位置合理不跳空；合并视图与五维分布不受影响；320×720 + deep / light 两档均无双滚动条 | 未开工 |
+| `D3` | 记录页趋势去内部滚动、直接展开 | P3 | 记录页改**单滚动容器**：趋势卡 + 记录表单 + 列表头 + 练习列表放进同一个滚动区，趋势去掉 `max-height: 56vh` / `overflow-y: auto`，列表不再独立滚动；原计划的「切筛选恢复滚动位置」改为**列表头 sticky 吸顶**（筛选 / 合并 / 导出始终在视野里，不需要手动复位）。备选（仍嫌挤时再上）：列表折成一行「练习列表 · N 条」点开展开，**本批未做** | 360×900 展开趋势后 `.trend-body` `scrollHeight == clientHeight`（516 = 516、`overflowY: visible`），记录页内唯一滚动容器是 `.page-scroll`；展开趋势后「记录练习」与「练习列表」在首屏可见、下滚可连续看到全部卡片；切 7 天 / 12 月 / 日历 / 合并开关后视图不跳空、筛选控件留在顶部；五维分布与合并行数不受影响；320×720 同样单滚动条 | 已完成（`22ee514`；「可见高度 ≥ 300px」口径改为「首屏可见列表头 + 2 条卡、下滚连续」——趋势展开占 566px，一屏 795px 装不下 300px 列表） |
 
 > **编号约定**：`A` = 记录页（甲）、`C` = 轻量收口（丙）、`B` = 计划↔谱面闭环（乙）；`D` = 2026-12-28 真机反馈续批（`D1` 执行台开谱入口 / `D2` 播放页 chrome / `D3` 记录页滚动），**不沿用**历史 `P1.1` / `P4` 的 P 系列编号，避免同名混淆。
 
@@ -70,7 +70,7 @@
 | B2 | `js/components/sheet-reader.js`、`js/components/reader-log.js`、`js/components/styles/sheet-reader-styles.js`、`gp-lite/engine/pages/player.template.html`、`gp-lite/player.html`（重建产物） | 计时入口 + 单段计时浮条 + 落 log（`source: 'reader'`）。开工时纠偏：原表写的 `js/components/practice-log.js` 本批未动（「无 `type` 即未分类」口径已满足），浮条样式落在 reader 样式档（`-btn` 后缀类名规避控件尺寸扫描） |
 | D1 | `js/components/plan.js`（`runHTML` 底部按钮 + `run-score` 事件 + `openItemScore` 的 `planId` 取值）、`js/components/sheet-reader.js`（`openScore` 计划内隐藏计时入口）、`gp-lite/engine/pages/player.template.html`（计划内隐藏 `#timer` 并收起浮条）、`gp-lite/player.html`（重建产物） | 开工纠偏：原表列的 `js/services/plan/run.js` **未动**（计时模型与跳转口径原样够用）；实际多改了阅读器与播放壳两处，因为 B2 的计时入口在计划内会另记一条账 |
 | D2 | `gp-lite/engine/pages/player.template.html`（`.timer-bar` / `.meta` / `#more-panel`）、`gp-lite/player.html`（重建产物） | ①②③ 在同一个模板里做；改完必须 `node gp-lite/engine/proto/build-player.mjs` 重建。**实际**：只动浮条、meta 与「更多」面板，没动 `#topbar` / `#transport`，故 `tests/browser/gs_029.py` 未改（见执行记录 D2 第 5 条） |
-| D3 | `js/components/practice-log.js`（`.trend-box` / `.trend-body` / `.log-list` 与 `keepScroll`）、`js/components/styles/` 对应样式档（若需） | 记录页改单滚动容器；不动写入链路与 `dbService.addLog` |
+| D3 | `js/components/practice-log.js`（`logCSS` 的 `.page-scroll` / `.log-list` / `.list-head` / `.trend-body`、`logHTML` 的 `#pageScroll` 包裹层） | 记录页改单滚动容器；不动写入链路与 `dbService.addLog`。**实际**：没有独立样式档，样式都在组件内 `logCSS`；原表的「复用 `keepScroll`」不成立——记录页本来就没有 `keepScroll`，改为列表头 sticky 吸顶 |
 
 ## 边界
 
@@ -162,6 +162,14 @@
   - 门禁：`npm run check` 通过（SW 回填 `hf340be30`、72 个 JS 文件，规则 1/2/3 全 0）→ `npm test` **335/335**（首轮 334/335，`gp-lite/engine/tests/sheet-u2-shell.test.mjs` 因浮条阴影假红，改 `var(--shadow-color)` 后通过）→ `npm run regress:ui -- --serve`（360×900 / 320×720 × deep / light）**0 failure / 0 runtime-error**。`gp-lite/player.html` 重建：748808 字节、31 模块。
   - 未改 `tests/browser/gs_029.py`：本批没动顶栏结构（仍是 返回 / 谱名 / 计时 / 更多），只挪了 meta 行 chip 的落点，gs_029 不断言 meta chip，技术落点表里「随之上调 gs_029 顶栏断言」这条本批不需要。
   - 已知限制：浮条固定在谱面右上角（244×38），计时中会压住首行轨名右侧的空白区，不遮挡谱线与音符；要完全让开只能把读数搬上顶栏（原 ① 方案），本批按「浮条悬浮 + 点按收起」实现，真机若仍觉得挡视线，下批再改顶栏胶囊态。
+- **D3**（`22ee514`，2026-12-28）：记录页趋势去掉内部滚动，趋势 + 记录表单 + 列表头 + 列表合并为一个滚动容器。
+  - 实现（单滚动容器）：新增 `.page-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column }`，把 `#trendBox` / `#formBox` / `.list-head` / `#logList` 全部包进 `#pageScroll`；`.trend-body` 去掉 `max-height: 56vh` 与 `overflow-y: auto`（只留 padding）；`.log-list` 由 `flex: 1; overflow-y: auto` 改为 `flex: 0 0 auto; overflow: visible`（跟随文档流、不再自己滚）。
+  - 实现（列表头吸顶，替代原计划的「切筛选恢复滚动位置」）：`.list-head` 加 `position: sticky; top: 0; z-index: 3; background: var(--bg0)`。原计划的复位逻辑 `revealListHead()` 写完后实测失效——sticky 元素的 `offsetTop` 会随滚动动态变化（`scrollTop` 与被吸顶元素 `offsetTop` 恒等），判据永远不成立；而且吸顶后筛选 / 合并 / 导出本来就一直在视野里，不需要复位，故删掉该函数与 5 处调用，改为一行注释说明。
+  - 度量（CDP 360×900 `deep`，注入 12 条记录跨 6 天含 3 条同计划 `planId=d3-plan`）：折叠态 `.page-scroll` `h=795 / sh=1083`、唯一滚动元素 `["page-scroll"]`、`.log-list` `h=901 = sh=901`、`overflow: visible`；展开趋势 `.trend-body` `h=516 = sh=516`、`overflow: visible`、`.page-scroll sh=1599`、`headTop=640`；日历视图 `trend 503/503`、`sh=1586`；近 12 月 `516/516`、`1599`；`.list-head` 吸顶（滚到 `st=700` 后 `headStickyDelta=0`）；切到近 30 天 / 切回全部、合并关→开（列表 988 → 901）后 `st` 稳定不跳空、吸顶保持；320×720 `hostH=615`、`.page-scroll h=615 / sh=1721`、`trend 499/499`、`logList 1040/1040`、唯一滚动容器仍是 `.page-scroll`。
+  - 口径调整（原表 vs 实际）：原验收写「展开后向下滚动能连续看到列表（可见高度 ≥ 300px）」，实际趋势展开占 566px，795px 高的记录页首屏只给列表留 155px（列表头 + 2 条卡），下滚即连续可见；若真机仍嫌挤，再上备选「列表折成一行」。
+  - 门禁：`npm run check` 通过（SW 回填 `hcf62a648`、72 个 JS 文件，规则 1/2/3 全 0）→ `npm test` **335/335** → `npm run regress:ui -- --serve`（360×900 / 320×720 × deep / light）**0 failure / 0 runtime-error**。
+  - 未改写入链路：`dbService.addLog` / 合并分组 / 五维分布渲染都没动，只动滚动容器与列表头定位。
+  - 异常：①探针首轮切 Tab 用的是 `.tab-bar` 选择器（实际是 `.app-tabbar .tab-btn[data-target="view-log"]`），记录页量到全是 0；②改成真实点击后仍被重置，原因是 `main.js` 的 `boot()` 会在 `seedBuiltinSamples()` 之后按 `resolveInitialTab()` 重设 active 落点，探针加类早于 boot 完成——改为等 `.tab-btn.active` 出现 + 2.5s 后再切，通过。均属探针时序问题。
 
 
 
@@ -173,7 +181,7 @@
 - **C2 观感**：收紧间距可能让双轨更贴底，若真机觉得拥挤，回退只改五项 token 的值，不动布局。
 - **D1 风险**：只加一个入口按钮，不改计时模型；若真机上「开谱」与条目行「谱」标记重复感知明显，先把执行台按钮改成图标态或与开始按钮合并，但不动 `keepPlanRun` 语义。
 - **D2 风险**：`player.template.html` 改完必须 `node gp-lite/engine/proto/build-player.mjs` 重建 `gp-lite/player.html`；历史「双轨指针间歇丢失」在此页高发，改动后必须 360×900 竖屏 + 720×320 横屏双轨实跑对照旧包。
-- **D3 风险**：滚动容器换手后筛选切换要恢复位置，别让五维分布与合并组卡在滚动时重排闪烁；回退只需把 `.log-list` 的 `flex:1/overflow` 与 `.trend-body` 的 `max-height` 还原。
+- **D3 风险**：滚动容器换手后，趋势 / 表单展开收起都会改变整页高度；列表头 sticky 需保持不透明底色，否则卡片会从标题缝里透出来。回退只需把 `.log-list` 的 `flex/overflow`、`.trend-body` 的 `max-height`、`.list-head` 的 `position` 与 `#pageScroll` 包裹层还原（四处，一个文件）。
 
 ## 长期挂账（沿前档，不排期）
 
