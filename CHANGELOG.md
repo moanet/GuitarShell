@@ -5,9 +5,27 @@
 
 > **历史说明**：0.1.21a–c、0.1.22、0.1.23、0.1.25 为未发布的中间记录；其中 0.1.25 有本地验收 APK，无 tag/Release。0.1.26 为稳定快照（tag v0.1.26，Release 460687203）。从 0.1.27 起使用 [Unreleased] + ## [x] 格式。
 
+## [Unreleased]
+
+> 基线 `0.4.2` / `versionCode 168`。
+
+**新增**
+
+**修复**
+
+**变更**
+
+- 发布工具链四项自愈（0.4.2 实战暴露，均按实际踩坑改）：
+  - **TLS 自动重跑**：本机 Node 不认系统证书库（代理 / 杀软中间人证书），`release-publish.mjs` 与 `release-finalize.mjs` 的 `fetch` 原本直接失败、要人工记得加 `--use-system-ca`。现在两个脚本都识别 `UNABLE_TO_VERIFY_LEAF_SIGNATURE` 后**带 `--use-system-ca` 自动重跑自己一次**（`GS_CA_RETRY=1` 防死循环），只留一行提示；仍失败才退回提示设置 `NODE_EXTRA_CA_CERTS`。0.4.2 实战验证：不加任何参数直接跑，自动重跑后 API 预检通过。
+  - **工作区脏判定改按内容**：原来用 `git status --porcelain`，只要行尾（CRLF↔LF）不一致就报 M，0.4.2 真被 `gp-lite/editor.html` / `player.html` 的纯行尾差异挡住过一次 dry-run。改为 `git diff` + `git diff --cached` + 未跟踪文件（不含 `.gitignore` 忽略项）取并集，纯行尾差异不计；脏了仍硬阻断并列出文件名。0.4.2 实战验证：真改两个脚本时报出且仅报出这两个文件，恢复行尾后放行。
+  - **token 兜底取 git 凭据**：`GS_GH_TOKEN` 未设时，原脚本直接没 token（publish 会被拦），而本机 token 只在 git 凭据管理器里，每次手工 `git credential fill` 再注入环境变量容易漏。现在两个脚本在环境变量缺失时自动读 `git credential fill`（`protocol=https / host=github.com`），只在本机读、不落盘不打印，预检里注明「未设环境变量，已从 git 凭据管理器取得」。0.4.2 实战验证：全程没设环境变量，dry-run 与 `--publish` 都直接跑通。
+  - **收口档 idle 判定收紧**：`release-finalize.mjs` 原判定把 `# CURRENT_TASK（阶段：0.4.2 …）` 也当成空闲模板，于是把归档 Copy 判成「已执行」而拒打。现在只认 H1 正好是 `# CURRENT_TASK`、或括号里写明「空闲」两种；带阶段说明的一律当任务档，正常打印 Copy 与重建提示。0.4.2 实战验证：同一条命令改前报「根已是空闲模板」，改后正常打印 `Copy-Item … CURRENT_TASK-0.4.2-dev-log-plan-sheet-A1-F10.md`。
+
 ## [0.4.2] — 2026-12-29
 
-> 基线 `0.4.1` / `versionCode 167`。本段为 0.4.2 的 dev 累积（记录页收口 → 轻量收口 → 计划↔谱面闭环，含续批 `D1`–`D3`、补丁批 `E1`–`E3`、真机反馈批 `F1`–`F10`）；分类以「相对 0.4.1 用户可感知的变化」为准：新能力归**新增**，缺陷 / 断言过期归**修复**，既有行为与观感的调整归**变更**。
+> 版本号 `0.4.2` / `versionCode 168`。本版为 `0.4.1` 发布后的 dev 累积（`0.4.2` 阶段：记录页收口 → 轻量收口 → 计划↔谱面闭环，含续批 `D1`–`D3`、补丁批 `E1`–`E3`、真机反馈批 `F1`–`F10`），按 `0.4.1 → 0.4.2` 净变化归纳为 **8 项新增 / 7 项修复 / 8 项变更**（已发布内容仅此三段；收口期的发布工具链自愈改进属代码改动，留在 `[Unreleased]` 跨版）。
+> 发布：tag `v0.4.2`（指向版本提交 `e0a32bf`），Release ID `501178237`，asset `GuitarShell-0.4.2.apk`（asset ID `959689545`），本地 `dist/GuitarShell-0.4.2.apk`（`5,360,991` 字节，SHA-256 `7F9831184A9AA99E1C8E967891D7F749D6D65163A686C11ACEDF51F48396A65D`）；GitHub API 上传一次成功，远端 digest 与本地一致。
+> 验证：`npm run check` 通过（v0.4.2，72 个 JS 文件，SW 缓存与版本一致）；`npm test` **336/336**；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**；正式包已装机 `ca14b16` 核对 `versionName=0.4.2 / versionCode=168`，`apksigner` v1 + v2 均通过、证书 SHA-256 与历史一致。功能面以你本人对 0.4.2 dev 包的逐批真机验收为准（`F10` 通过后本版仅版本号与文档变更），发布按你当轮「可以发布，出正式版」指令执行。
 
 **新增**
 

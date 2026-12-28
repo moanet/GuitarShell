@@ -62,6 +62,39 @@ const git = (gargs) => {
   return { code: r.status, stdout: (r.stdout || '').trim(), stderr: (r.stderr || '').trim() };
 };
 
+// TLS 中间人证书（公司代理 / 杀软 HTTPS 扫描）会让 Node 自带 CA 校验失败：不再只打印办法，
+// 直接带 --use-system-ca 重跑一次自己；GS_CA_RETRY 防死循环。release-finalize.mjs 有同名逻辑，改一处请同步另一处。
+function relaunchWithSystemCa(why) {
+  if (process.env.GS_CA_RETRY === '1') return false;
+  console.log(`ℹ️ GitHub API TLS 证书校验失败（${why}）：本机存在代理 / 抓包中间人证书，Node 自带 CA 不认。`);
+  console.log('   → 自动带 --use-system-ca 重跑一次（读系统证书库），无需手工加参数。');
+  const r = spawnSync(process.execPath, ['--use-system-ca', ...process.argv.slice(1)], {
+    stdio: 'inherit',
+    env: { ...process.env, GS_CA_RETRY: '1' }
+  });
+  process.exit(r.status === null ? 1 : r.status);
+}
+
+// GS_GH_TOKEN 未设置时的兜底：读 git 凭据管理器里同一把 github.com 凭据（GCM 存的 PAT / OAuth token）。
+// 只在本机读，不落盘、不打印。0.4.2 实战本机就没设环境变量，每次手工取一次容易漏。
+function tokenFromGitCredential() {
+  const r = spawnSync('git', ['credential', 'fill'], {
+    cwd: ROOT, encoding: 'utf8', input: 'protocol=https\nhost=github.com\n\n'
+  });
+  if (r.status !== 0 || !r.stdout) return '';
+  const m = /^password=(.+)$/m.exec(r.stdout);
+  return m ? m[1].trim() : '';
+}
+
+// 工作区干净判定改按「内容」而不是「stat」：git 只差行尾（CRLF/LF）时 status 会报 M，diff 却是空。
+// 0.4.2 实战 dry-run 就被 gp-lite/editor.html、player.html 的纯行尾差异挡住过一次。
+function worktreeChanges() {
+  const list = (g) => git(g).stdout.split('\n').filter(Boolean);
+  const tracked = [...list(['diff', '--name-only']), ...list(['diff', '--cached', '--name-only'])];
+  const untracked = list(['ls-files', '--others', '--exclude-standard']);
+  return [...new Set([...tracked, ...untracked])];
+}
+
 // ---------- 1. 版本 / code / 路径 ----------
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const ver = args.ver || pkg.version;
@@ -80,7 +113,7 @@ const apiBase = `https://api.github.com/repos/${args.repo}`;
 const head = git(['rev-parse', 'HEAD']).stdout;
 if (!/^[0-9a-f]{40}$/.test(head)) fail('无法读取 HEAD 完整 hash');
 const branch = git(['rev-parse', '--abbrev-ref', 'HEAD']).stdout;
-const status = git(['status', '--porcelain']).stdout;
+const status = worktreeChanges().join('\n'); // 内容级脏改动（行尾差异不算，见 worktreeChanges）
 const mainHead = git(['rev-parse', 'main']).stdout;
 const localTag = git(['tag', '-l', tag]).stdout.split(/\s+/).filter(Boolean);
 const remoteTag = git(['ls-remote', '--tags', 'origin', tag]).stdout;
@@ -116,7 +149,8 @@ const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
 const notes = extractNotes(changelog, ver);
 
 // ---------- 5. token / GitHub 现有 release（只读预检） ----------
-const token = process.env.GS_GH_TOKEN || '';
+const token = process.env.GS_GH_TOKEN || tokenFromGitCredential();
+const tokenSource = process.env.GS_GH_TOKEN ? 'env' : (token ? 'git-credential' : 'none');
 const headers = {
   Accept: 'application/vnd.github+json',
   'X-GitHub-Api-Version': '2022-11-28',
@@ -152,6 +186,10 @@ try {
   const releases = await api('/releases?per_page=100');
   existingRelease = (releases || []).find((r) => r.tag_name === tag) || null;
 } catch (e) {
+  const cause = (e && e.cause) || {};
+  const certLike = (cause.code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE')
+    || /certificate|unable to verify|self.?signed/i.test(`${e.message} ${cause.message || ''}`);
+  if (certLike) relaunchWithSystemCa(cause.code || e.message);
   ghError = e;
 }
 
@@ -164,12 +202,14 @@ console.log(`仓库        : ${args.repo}`);
 console.log(`当前分支    : ${branch}${branch !== 'main' && !args.allowBranch ? '  ⚠️ 不在 main（发布要求在 main）' : ''}`);
 console.log(`HEAD        : ${head}`);
 console.log(`main 指向   : ${mainHead || '(无本地 main)'}${mainHead === head ? '  ✅ main=HEAD' : '  ⚠️ main 与 HEAD 不一致'}`);
-console.log(`工作区      : ${status ? '⚠️ 有未提交改动：\n' + status.split('\n').map((l) => '    ' + l).join('\n') : '✅ 干净'}`);
+console.log(`工作区      : ${status ? '⚠️ 有未提交改动：\n' + status.split('\n').map((l) => '    ' + l).join('\n') : '✅ 干净（忽略纯行尾差异）'}`);
 console.log(`APK         : ${apkRel}`);
 console.log(`              size=${apkSize}  sha256=${apkSha}`);
 console.log(`本地 tag    : ${localTag.length ? localTag.join(', ') : '（无）'}`);
 console.log(`远端 tag    : ${remoteTag ? remoteTag.split('\n').filter(Boolean).join('; ') : '（无）'}`);
-console.log(`GS_GH_TOKEN : ${token ? '已设置（不显示）' : '⚠️ 未设置（publish 必需；dry-run 可匿名查公开仓库）'}`);
+console.log(`GS_GH_TOKEN : ${token
+  ? (tokenSource === 'env' ? '已设置（不显示）' : '未设环境变量，已从 git 凭据管理器取得（不显示）')
+  : '⚠️ 未设置（publish 必需；dry-run 可匿名查公开仓库）'}`);
 if (ghError) {
   console.log(`GitHub 预检 : ⚠️ 查询失败：${ghError.message.split('\n')[0]}`);
   if (/UNABLE_TO_VERIFY_LEAF_SIGNATURE|certificate|self.?signed/i.test(ghError.message)) {
@@ -190,6 +230,7 @@ console.log('-'.repeat(72));
 // 0.4.1 实战答案是靠人工 git stash 绕过去的（脚本只警告不阻断），这里改成一次说清。
 if (status) {
   console.log('❌ 工作区不干净：dry-run 与 --publish 都要求干净工作区（脏改动会让快照不可复现、也无法确认发布内容）。');
+  console.log('   判定口径：git diff / diff --cached / 未跟踪文件（不含 .gitignore 忽略项）；纯行尾差异（CRLF↔LF）不计。');
   console.log('   处理：git stash push -- <脏文件>，发布收口后再 git stash pop；或先把改动提交。');
   console.log('   当前改动：');
   status.split('\n').forEach((l) => console.log('     ' + l));

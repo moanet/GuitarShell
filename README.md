@@ -178,7 +178,7 @@ Guitar Shell
 ## 文档
 
 - [TASK.md](TASK.md)：长期工程维护手册：当前基线、路线、活跃待办、风险、发布门禁与避坑指南。
-- [CURRENT_TASK.md](CURRENT_TASK.md)：唯一的任务书入口；当前为空闲档（上一阶段「整改剩余 R7–R10 · 追加 R11 / R12.x」已随 `0.4.1` 发布并归档到 `docs/archive/0.4.X/`），立项时在本文件写阶段任务表，完成后整份归档再重建。
+- [CURRENT_TASK.md](CURRENT_TASK.md)：唯一的任务书入口；当前为空闲档（上一阶段「0.4.2 记录页收口 + 计划↔谱面闭环」已随 `0.4.2` 发布并归档到 `docs/archive/0.4.X/`），立项时在本文件写阶段任务表，完成后整份归档再重建。
 - [CHANGELOG.md](CHANGELOG.md)：逐版本交付内容、测试与历史决策。
 
 

@@ -71,6 +71,31 @@ function fail(msg) {
   process.exit(1);
 }
 
+// TLS 中间人证书（公司代理 / 杀软 HTTPS 扫描）会让 Node 自带 CA 校验失败。
+// 这里不再只打印解决办法，而是直接带 --use-system-ca 重跑一次自己；GS_CA_RETRY 防死循环。
+// 需要注意：本机 Node 默认不信任系统证书库，release-publish.mjs 里有同名逻辑，改动请同步两处。
+function relaunchWithSystemCa(why) {
+  if (process.env.GS_CA_RETRY === '1') return false;
+  console.log(`ℹ️ GitHub API TLS 证书校验失败（${why}）：本机存在代理 / 抓包中间人证书，Node 自带 CA 不认。`);
+  console.log('   → 自动带 --use-system-ca 重跑一次（读系统证书库），无需手工加参数。');
+  const r = spawnSync(process.execPath, ['--use-system-ca', ...process.argv.slice(1)], {
+    stdio: 'inherit',
+    env: { ...process.env, GS_CA_RETRY: '1' }
+  });
+  process.exit(r.status === null ? 1 : r.status);
+}
+
+// GS_GH_TOKEN 未设置时的兜底：从 git 凭据管理器取同一把 github.com 凭据（GCM 存的 PAT / OAuth token）。
+// 只在本机读，不落盘、不打印；取不到就返回空串，继续走匿名访问。
+function tokenFromGitCredential() {
+  const r = spawnSync('git', ['credential', 'fill'], {
+    cwd: ROOT, encoding: 'utf8', input: 'protocol=https\nhost=github.com\n\n'
+  });
+  if (r.status !== 0 || !r.stdout) return '';
+  const m = /^password=(.+)$/m.exec(r.stdout);
+  return m ? m[1].trim() : '';
+}
+
 function escRe(s) {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -207,9 +232,11 @@ const headShort = git(['rev-parse', '--short', 'HEAD']).stdout;
 
 // ---------------- 4. GitHub Release（ID / asset / digest / 发布日期） ----------------
 
-const token = process.env.GS_GH_TOKEN || '';
+const token = process.env.GS_GH_TOKEN || tokenFromGitCredential();
 if (!token) {
-  console.log('ℹ️ 未设置 GS_GH_TOKEN，使用匿名访问 GitHub API（公开仓库限额 60 次/小时）。');
+  console.log('ℹ️ 未设置 GS_GH_TOKEN，匿名访问 GitHub API（公开仓库限额 60 次/小时）。');
+} else if (!process.env.GS_GH_TOKEN) {
+  console.log('ℹ️ GS_GH_TOKEN 未设置，已从 git 凭据管理器取得 github.com 凭据（不显示）。');
 }
 const apiHeaders = {
   Accept: 'application/vnd.github+json',
@@ -226,11 +253,10 @@ async function api(path) {
     const causeMsg = (e && e.cause && e.cause.message) || '';
     const code = (e && e.cause && e.cause.code) || '';
     if (code === 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' || /certificate|self.?signed|unable to verify/i.test(`${e.message} ${causeMsg}`)) {
+      relaunchWithSystemCa(code || e.message);
       fail(
-        `GitHub API TLS 证书校验失败（${code || e.message}）。当前网络可能存在代理 / 抓包的中间人证书，` +
-        `Node 自带 CA 不信任系统证书库。\n` +
-        `  解决一（推荐）：用系统证书库运行：node --use-system-ca scripts/release-finalize.mjs --ver ${ver} ...\n` +
-        `  解决二：设置 NODE_EXTRA_CA_CERTS 指向代理根证书 PEM 后重跑。`
+        `GitHub API TLS 证书校验失败（${code || e.message}），且已用系统证书库重跑过一次仍失败。\n` +
+        `  兜底：设置 NODE_EXTRA_CA_CERTS 指向代理根证书 PEM 后重跑。`
       );
     }
     throw e;
@@ -345,9 +371,13 @@ const h1Line = ctText.split(/\r?\n/).find((l) => /^#\s+/.test(l)) || '';
 const h1Name = h1Line.replace(/^#\s+/, '').trim();
 // 归档目录跟着版本主线走（推导 + 存在性检查，见档案函数 archiveDirFor）
 const ARCHIVE_DIR = archiveDirFor(ver);
-// idle：H1 形如 CURRENT_TASK 或 CURRENT_TASK（空闲 · 待下一阶段立项）——根是空闲入口，无档可归档
-// active：H1 仍是具体任务档名（发布当时待归档）
-const ctState = /^CURRENT_TASK(?:\s*（.*）)?\s*$/.test(h1Name) ? 'idle' : (h1Name ? 'active' : 'unknown');
+// idle：H1 正好是 CURRENT_TASK（无后缀），或括号后缀里明确写「空闲」——根是空闲入口，无档可归档
+// active：H1 仍是具体任务档名（可能是「CURRENT_TASK（阶段：…）」这种带阶段说明的标题）
+// 0.4.1 实战曾把「CURRENT_TASK（阶段：0.4.2 …）」误判成 idle，导致归档 Copy 被当成「已执行」而拒打，故收紧为下面两条。
+const ctState = (
+  /^CURRENT_TASK$/.test(h1Name) ||
+  /^CURRENT_TASK\s*（[^）]*空闲[^）]*）$/.test(h1Name)
+) ? 'idle' : (h1Name ? 'active' : 'unknown');
 // 归档名：显式 --archive-name 优先；否则仅在根仍是任务档（active）时取 H1；idle 时缺省为空（无法从模板反推归档名）。
 const archiveName = args.archiveName || (ctState === 'active' ? h1Name : '');
 // 显式给了归档名、但根已是空闲模板：说明归档 + 重建在脚本运行前已完成（典型回放场景）。
@@ -454,7 +484,7 @@ if (archiveAlreadyDone) {
   if (archiveTargetExists) {
     console.log(`  ✅ 该归档文件已存在（${statSync(join(ROOT, archiveTargetRel)).size} 字节），与「已归档」判断吻合。`);
   } else {
-    console.log('  ❌ 但该归档目标文件不存在：可能尚未归档、归档名不同，或归档后被移动；请人工核对 docs/archive/0.3.X/ 后再决定，切勿直接复制当前根文件。');
+    console.log(`  ❌ 但该归档目标文件不存在：可能尚未归档、归档名不同，或归档后被移动；请人工核对 ${ARCHIVE_DIR}/ 后再决定，切勿直接复制当前根文件。`);
   }
   console.log('  下面的 Copy 命令仅为发布当时的历史命令留档，【请勿再执行】（当前根是空模板，复制会覆盖已归档任务档）：');
   console.log(`  # [已执行·勿重复] Copy-Item -LiteralPath "CURRENT_TASK.md" -Destination "${archiveTargetRel}" -Force`);
