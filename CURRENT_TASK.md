@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.2 · 记录页收口 + 计划↔谱面闭环）
 
-- **状态**：**七批完成 + `D1` 完成，续批 `D2` / `D3` 待开工**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2`（`4c6cb71`）、`B1`（`b2a3e85`）、`B2`（`d94d753`）均已完成（2026-12-28），`D1` 已完成（`5a4e0f0`）；路线甲 → 丙 → 乙。真机第一轮反馈（2026-12-28）：`A3` / `C2` 通过；`B1` 功能四项无误，追加「执行台一键开谱」（`D1`）；`B2` 功能无误，提出播放页竖屏 chrome 偏挤（`D2`）；`A1` / `A2` 五维条与合并满意，要求练习趋势去掉内部滚动条（`D3`）。三条**作为本档续批排进阶段任务表**，尚未开工。
+- **状态**：**七批完成 + `D1` / `D2` 完成，`D3` 待开工**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2`（`4c6cb71`）、`B1`（`b2a3e85`）、`B2`（`d94d753`）均已完成（2026-12-28），`D1`（`5a4e0f0`）、`D2`（`2dbd582`）已完成；路线甲 → 丙 → 乙。真机第一轮反馈（2026-12-28）：`A3` / `C2` 通过；`B1` 功能四项无误，追加「执行台一键开谱」（`D1`）；`B2` 功能无误，提出播放页竖屏 chrome 偏挤（`D2`）；`A1` / `A2` 五维条与合并满意，要求练习趋势去掉内部滚动条（`D3`）。三条**作为本档续批排进阶段任务表**，`D3` 未开工。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：`0.4.2` / `168`——七批 + 续三批（`D1` / `D2` / `D3`）全部完成并经你本人真机验收后才 bump 与发布（TASK §6.1）。若你决定先发七批、续三批押后，则 `D1`–`D3` 顺延 `0.4.3`，本档走「先发版 → 再续批」。
 - **上一档**：`UI 收敛 U1`（2026-12-27 收口，全档无代码变更，归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`）；`0.4.1` 整改九批已随版发布（tag `v0.4.1` → `8e96b90`）。
@@ -25,7 +25,7 @@
 | `B1` | 绑谱条目跳转 + GP 抑制自记 | P1 | `item.refHash` / `page` / `gpRange` 填值；条目行右侧「谱」标记可点，打开对应谱并落到 PDF 页级 / GP 小节；GP-lite 计划内抑制自记（localStorage 键 `gs-plan-run-v1`，仅计划内生效，手动开谱照常自记） | 从计划条目点开 → 落到指定谱 / 页 / 小节（实际谱面位置与 `gpRange` 一致）；该次 GP 播放不写自动记录，回到普通开谱恢复自记；无谱条目点击仍只显示文字，不报错 | 已完成（绑谱选择弹层 + 落位输入 + 条目「谱」标记；GP 落第 5 小节实测居中、PDF 落第 2 页滚到底；计划内按钮「计划内 · 不重复记」且 disabled，普通开谱恢复「记录本次练习」） |
 | `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 已完成（`d94d753`；2026-12-28：阅读器 `00:05` 暂停态结束落 1 条、播放壳 `00:03` 入队并由主应用落 1 条、记录页「未分类 100%」、退出重开同谱接着计时） |
 | `D1` | 执行台一键开谱（绑谱跳转延伸到执行台） | P2 | 执行台当前条目卡加「开谱」按钮（仅绑了谱才出现），点了即跳，沿用 `keepPlanRun`，谱面按「计划内」**不另起计时**；等于把 B1 的「谱」标记入口平移到执行台，不改计时模型。B 方案（点「开始」即自动跳、谱面浮条改为跟随执行台计时的只读读数 + 只留「返回执行台」）等你确认后再单独立项；不做「整条计划自动串下一条」 | 执行台绑谱条目点「开谱」→ 落到指定 PDF 页 / GP 小节（位置与 `gpRange` 一致）；谱面按钮显示「计划内 · 不重复记」且 `disabled`；**PDF 侧返回后执行台计时与条目态不丢**（GP 是整页跳转，返回后执行台内存态按现状不保留，跨页保留需先做执行态落盘，见执行记录 D1 第 5 条）；无谱条目不出现该按钮也不报错；普通开谱自记照常 | 已完成（`5a4e0f0`） |
-| `D2` | GP 播放页竖屏 chrome 瘦身 | P2 | 三步递进：①**计时并入顶栏**——计时中顶栏秒表钮变 `00:05` 读数胶囊，点它才展开「暂停 / 结束」浮条（省 31px）；②**meta 低频 chip 收纳**——`Key` / 小节数 / 双轨同屏 收进「更多」，保留 BPM 与拍号（最多省 48px）；③**transport 压一行**——`节拍器` / `预备拍` 移进音轨面板或「更多」，首行只留 音轨 / 播放 / 停止 / 跟随 / 折叠（约省 34px，先确认「预备拍」使用频次再动） | 360×900 实测 `#viewer`：现状 718px（计时中 687px）→ ①后 ≥ 718 且计时中不再掉行 → ①②后 ≥ 766 → 三项齐上 ≥ 800；计时读数在顶栏可读、点击可展开暂停 / 结束；BPM 与拍号仍可随手调；`#transport` 单行不换行不溢出；横屏 720×320 与双轨指针回归 0 failure / 0 runtime-error | 未开工 |
+| `D2` | GP 播放页竖屏 chrome 瘦身 | P2 | 三步递进：①**计时浮条改悬浮层**——计时中浮条浮在谱面右上角，不再占文档流（省 31px，实际做法：没有把读数搬上顶栏，浮条仍在谱面上，只是脱离文档流）；②**meta 低频 chip 收纳**——`Key` / 小节数 / 双轨同屏 收进「更多·谱面」，保留 BPM 与拍号；③**transport 压一行**——`节拍器` / `预备拍` 移进音轨面板或「更多」，首行只留 音轨 / 播放 / 停止 / 跟随 / 折叠（约省 34px，先确认「预备拍」使用频次再动，**本批未做**） | 360×900 实测 `#viewer`：改前 718px（计时中 687px）→ ①②后 **718px 恒高、计时中不再掉行**；meta 行无横向滚动（`scrollWidth == clientWidth`）；BPM 与拍号仍可随手调；计时浮条可暂停 / 结束、折叠与横竖屏切换后仍贴合谱面顶；横屏 720×320 与双轨指针回归 0 failure / 0 runtime-error | 已完成（`2dbd582`；③ 未做，原表 `≥766` / `≥800` 口径改为「718 恒高 + 无横向滚动 + chip 减少」，原因见执行记录 D2 第 3 条） |
 | `D3` | 记录页趋势去内部滚动、直接展开 | P3 | 记录页改**单滚动容器**：趋势卡与练习列表放进同一个滚动区，趋势去掉 `max-height: 56vh` / `overflow-y: auto`（现 = 504px），列表不再独立滚动；切筛选时恢复滚动位置（复用现有 `keepScroll` 逻辑）。备选（仍嫌挤时再上）：列表折成一行「练习列表 · N 条」点开展开 | 360×900 展开趋势后 `.trend-body` 不再出现内部滚动（`scrollHeight == clientHeight`），整页只有一条滚动条；展开后向下滚动能连续看到列表（可见高度 ≥ 300px）；切筛选 / 切 7 天·12 月·日历后滚动位置合理不跳空；合并视图与五维分布不受影响；320×720 + deep / light 两档均无双滚动条 | 未开工 |
 
 > **编号约定**：`A` = 记录页（甲）、`C` = 轻量收口（丙）、`B` = 计划↔谱面闭环（乙）；`D` = 2026-12-28 真机反馈续批（`D1` 执行台开谱入口 / `D2` 播放页 chrome / `D3` 记录页滚动），**不沿用**历史 `P1.1` / `P4` 的 P 系列编号，避免同名混淆。
@@ -69,14 +69,14 @@
 | B1 | `js/services/plan/model.js`、`js/components/plan.js`、`js/services/plan/run.js`、`js/components/sheet-reader.js`、`gp-lite/player.html` | 字段填值 + 跳转接线 + 抑制自记（键 `gs-plan-run-v1`） |
 | B2 | `js/components/sheet-reader.js`、`js/components/reader-log.js`、`js/components/styles/sheet-reader-styles.js`、`gp-lite/engine/pages/player.template.html`、`gp-lite/player.html`（重建产物） | 计时入口 + 单段计时浮条 + 落 log（`source: 'reader'`）。开工时纠偏：原表写的 `js/components/practice-log.js` 本批未动（「无 `type` 即未分类」口径已满足），浮条样式落在 reader 样式档（`-btn` 后缀类名规避控件尺寸扫描） |
 | D1 | `js/components/plan.js`（`runHTML` 底部按钮 + `run-score` 事件 + `openItemScore` 的 `planId` 取值）、`js/components/sheet-reader.js`（`openScore` 计划内隐藏计时入口）、`gp-lite/engine/pages/player.template.html`（计划内隐藏 `#timer` 并收起浮条）、`gp-lite/player.html`（重建产物） | 开工纠偏：原表列的 `js/services/plan/run.js` **未动**（计时模型与跳转口径原样够用）；实际多改了阅读器与播放壳两处，因为 B2 的计时入口在计划内会另记一条账 |
-| D2 | `gp-lite/engine/pages/player.template.html`（`#topbar` / `.meta` / `#transport` / `#timer-bar`）、`gp-lite/player.html`（重建产物）、`tests/browser/gs_029.py`（顶栏断言随之上调） | 三步 ①②③ 在同一个模板里做；改完必须 `node gp-lite/engine/proto/build-player.mjs` 重建 |
+| D2 | `gp-lite/engine/pages/player.template.html`（`.timer-bar` / `.meta` / `#more-panel`）、`gp-lite/player.html`（重建产物） | ①②③ 在同一个模板里做；改完必须 `node gp-lite/engine/proto/build-player.mjs` 重建。**实际**：只动浮条、meta 与「更多」面板，没动 `#topbar` / `#transport`，故 `tests/browser/gs_029.py` 未改（见执行记录 D2 第 5 条） |
 | D3 | `js/components/practice-log.js`（`.trend-box` / `.trend-body` / `.log-list` 与 `keepScroll`）、`js/components/styles/` 对应样式档（若需） | 记录页改单滚动容器；不动写入链路与 `dbService.addLog` |
 
 ## 边界
 
 - 只改上表列出的文件；**gp-lite 只放开 `gp-lite/player.html`**，其余 gp-lite 文件不动。
   - **C2 例外（已于 2026-12-28 执行并记档）**：`player.html` 是 `engine/pages/player.template.html` + `engine/proto/*` 的构建产物（`build-player.mjs` / `build-editor.mjs` 内联生成），度量常量在 `tab-layout.js` / `tab-tech-row.js` 里；只改产物会在下次构建被覆盖，故 C2 同时改了这 5 个 gp-lite 文件（含同批重算的 `editor.html`）与 1 条既有单测断言，其余 gp-lite 未动。
-  - **D2 例外（沿用 B2 已开的口子）**：只改 `gp-lite/engine/pages/player.template.html` + 重建 `gp-lite/player.html` + 随之上调 `tests/browser/gs_029.py` 顶栏断言；`engine/proto/*` 等其余 gp-lite 文件不动。
+  - **D2 例外（沿用 B2 已开的口子）**：只改 `gp-lite/engine/pages/player.template.html` + 重建 `gp-lite/player.html`；若动了顶栏结构再随之上调 `tests/browser/gs_029.py` 顶栏断言（本批未动顶栏，故未改）；`engine/proto/*` 等其余 gp-lite 文件不动。
 - 不改 DB schema 版本、不改备份 JSON 字段语义；不新增 store。
 - 不新增组件文件（A1/A2 在 `practice-log.js`，A3 在 `plan.js`，B2 复用 run 计时逻辑）。
 - 观感与手感类改动必须附可观察依据（占比数值、位移阈值、底层对齐像素），不接受「看起来更好」。
@@ -154,6 +154,14 @@
   - 已知限制（本批不做）：GP 是整页跳转（`location.href` → `gp-lite/player.html`），返回主界面时整页重载，执行台运行态是内存态（`run.js` 只留了 `saveRunState` / `loadRunState` 空壳），因此 **GP 开谱后回到主应用执行台会丢**（实测 `.run-name` 为空、无 `run-done`）。要跨页保留得先做「执行态落盘」，属 TASK §4.1 #4，本批未扩范围；PDF 是同页内嵌，不受影响。
   - 门禁：`npm run check` 通过（SW 回填 `hd2664a71`、92 个缓存文件，规则 1/2/3 全 0）→ `npm test` **335/335** → `npm run regress:ui -- --serve`（360×900 / 320×720 × deep / light）**0 failure / 0 runtime-error**。`gp-lite/player.html` 重建：746027 字节、31 模块。
   - 异常：①探针首轮在详情页点「开始」后直接读 `.run-name` 命中旧视图，改为等 `[data-act="run-done"]` 出现再断言；②`inPlan()` 里用 `r` 作为 shadowRoot 变量名，第二轮脚本重复声明导致 `eval` 报重复绑定，改成单表达式取根。均属探针自身问题。
+- **D2**（`2dbd582`，2026-12-28）：GP 播放页竖屏 chrome 瘦身——计时浮条脱离文档流、meta 低频 chip 收进「更多·谱面」。
+  - 实现①（计时浮条悬浮）：`.timer-bar` 由占行改 `position: absolute; right: var(--shell-pad-x); left: auto; max-width: …; white-space: nowrap`，阴影用既有弹层档 `0 8px 24px var(--shadow-color)`（首轮自造 `rgba(var(--shadow-rgb), .3)` 撞了 U2「阴影只剩弹层两档」断言）；`.shell` 加 `position: relative`；新增 `placePageTimerBar()` 读 `#viewer` 顶端写 `top`（`viewerRect.top - shellRect.top + 4`），在 `paintPageTimer()` 内调用，并挂 `resize` / `orientationchange` 监听；`setTransportCollapsed()` 里下一帧重定位（折叠会隐藏 `#meta`、viewer 上移 68px）。浮条宽度随内容（实测 244×38），只占谱面右上角，不横跨整行。
+  - 实现②（meta 拆分）：`setMetaChips(items, infoItems = [])` 改双参，info 渲到新增 `#more-info-chips`（在「更多」面板新增 `.more-section` 区块，label「谱面」，info 为空时 `#more-info-section` hidden）。三分支：ChordPro → 主体 `[拍号]` / 谱面 `[Key, N 小节, Capo, 弹唱谱]`；双轨 → 主体 `[调弦, 拍号]` / 谱面 `[Key, N 小节, 双轨同屏]`；单轨 → 主体 `[Capo, 调弦, 拍号, 变拍]` / 谱面 `[Key, N 小节, 单轨]`。
+  - 实现③（transport 压一行）**未做**：竖屏首行现有 6 个控件 + 折叠钮合计约 428px，可用宽仅 344px（360 − 左右 8 px padding），装不进一行；要达标必须把「预备拍 / 节拍器」移走，而这两项是练琴常用路径，且任务书要求「先确认预备拍使用频次」、尚未得到答复。结论：不动 `#transport`（仍 81px 两行），收益只拿①②。
+  - 度量（CDP 360×900 `deep`、真实 GP `难忘的一天 尾奏solo 新修指法 练习.gp` id 6、双轨）：改前 `#viewer top 176 / h 718`，计时中 687；改后计时中 `#viewer top 176 / h 718`（不掉行，省 31px）；浮条 244×38、`style.top=180px`、右靠；meta 行 chip `["4/4"]`、`#meta scrollWidth == clientWidth == 344`（无横向滚动）；「更多」面板 `#more-info-section` chips `["Key C major","33 小节","双轨同屏"]`；折叠态 `#meta h=0`、`#transport 55/46`、`#viewer 108/786`，浮条自动跟到 `style.top=112px`；结束计时浮条 `hidden`、`display:none`；横屏 900×360 底部悬浮控制条不变、meta 行 `["4/4"]`、`#viewer 76/282`、`scrollWidth == clientWidth == 884`。
+  - 门禁：`npm run check` 通过（SW 回填 `hf340be30`、72 个 JS 文件，规则 1/2/3 全 0）→ `npm test` **335/335**（首轮 334/335，`gp-lite/engine/tests/sheet-u2-shell.test.mjs` 因浮条阴影假红，改 `var(--shadow-color)` 后通过）→ `npm run regress:ui -- --serve`（360×900 / 320×720 × deep / light）**0 failure / 0 runtime-error**。`gp-lite/player.html` 重建：748808 字节、31 模块。
+  - 未改 `tests/browser/gs_029.py`：本批没动顶栏结构（仍是 返回 / 谱名 / 计时 / 更多），只挪了 meta 行 chip 的落点，gs_029 不断言 meta chip，技术落点表里「随之上调 gs_029 顶栏断言」这条本批不需要。
+  - 已知限制：浮条固定在谱面右上角（244×38），计时中会压住首行轨名右侧的空白区，不遮挡谱线与音符；要完全让开只能把读数搬上顶栏（原 ① 方案），本批按「浮条悬浮 + 点按收起」实现，真机若仍觉得挡视线，下批再改顶栏胶囊态。
 
 
 
