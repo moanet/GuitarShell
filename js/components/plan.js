@@ -18,6 +18,28 @@ import { TEMPLATES, findTpl, tplDesc } from '../services/plan/templates.js';
 import { listLibrary, addLibraryItem, updateLibraryItem, removeLibraryItem, ensureSeeded } from '../services/plan/library.js';
 import { loadPlans, savePlanAsCurrent, removePlan, hasTemplate } from '../services/plan/store.js';
 import { createRun, currentEntry, elapsedSec, fmtClock, finishCurrent, skipCurrent, runProgress } from '../services/plan/run.js';
+import { isGpScore, isGpLiteScore, fileExtension } from '../services/score/score-format.js';
+
+// B1 绑谱：计划内打开 GP 时的抑制键（gp-lite 播放页同名读取，避免与计划执行台重复记账）
+const PLAN_RUN_KEY = 'gs-plan-run-v1';
+const IMAGE_EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif'];
+
+// 绑定弹层右侧的类型小字：GP / PDF / 图片 / 文本，决定绑定额外要求落小节还是落页码
+const scoreKindLabel = (score) => {
+  const name = (score && score.name) || '';
+  if (isGpScore(name) || isGpLiteScore(name)) return 'GP';
+  const ext = fileExtension(name);
+  if (ext === 'pdf') return 'PDF';
+  if (IMAGE_EXTS.includes(ext)) return '图片';
+  return '文本';
+};
+
+const scoreBindKind = (score) => {
+  const kind = scoreKindLabel(score);
+  if (kind === 'GP') return 'gp';
+  if (kind === 'PDF') return 'page';
+  return '';
+};
 
 const esc = (value) => String(value === undefined || value === null ? '' : value)
   .replace(/&/g, '&amp;')
@@ -219,6 +241,36 @@ const planCSS = `
 .it-bpm {
   flex: 0 0 auto; max-width: 5.5em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+/* B1 绑谱：条目行「谱」标记。视觉尺寸压小不挤行，热区用伪元素外扩（不撑行高） */
+.it-score {
+  position: relative; flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  height: 22px; padding: 0 6px; border-radius: var(--r-chip); border: 1px solid var(--line-strong);
+  background: var(--bg1); color: var(--muted); font-size: var(--fs-micro); font-weight: 700;
+}
+.it-score::after { content: ''; position: absolute; inset: -11px -8px; }
+/* B1 绑谱：条目弹层里的绑谱行与选择弹层列表 */
+.bind-row { display: flex; align-items: center; gap: 8px; min-height: var(--ctl-h-sub); }
+.bind-name {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--fs-sub); font-weight: 600; color: var(--txt);
+}
+.bind-name.off { color: var(--muted); font-weight: 400; }
+.bind-do {
+  flex: 0 0 auto; height: var(--ctl-h-sub); padding: 0 12px; border-radius: var(--r-input);
+  border: 1px solid var(--line-strong); background: var(--bg1); color: var(--txt);
+  font-size: var(--fs-sub); font-weight: 600;
+}
+.pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 46vh; overflow-y: auto; }
+.pick-row {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--ctl-h-sub); padding: 0 12px;
+  border-radius: var(--r-list); border: 1px solid var(--line); background: var(--bg1); text-align: left;
+}
+.pick-name {
+  flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: var(--fs-sub); font-weight: 600; color: var(--txt);
+}
+.pick-kind { flex: 0 0 auto; font-size: var(--fs-micro); font-weight: 700; color: var(--muted); }
+.pick-empty { padding: 18px 4px; text-align: center; font-size: var(--fs-aux); color: var(--muted); }
 /* base-override: 必做/选做状态标 18 高是已验收观感（档位无 18，且它是行内标记、不是点击目标）；圆角与字号已引 --r-chip / --fs-micro */
 .it-opt {
   flex: 0 0 auto; height: 18px; padding: 0 8px; border-radius: var(--r-chip); line-height: 18px;
@@ -472,6 +524,8 @@ class GuitarPlan extends HTMLElement {
   // 不在计划 tab 时只清需重读的旗标，切回来时由 app-tab-changed 触发 boot。
   onDataChanged() {
     this._loaded = false;
+    // 书架乐谱可能被导入/删除，绑谱用的缓存一并作废，下次点「谱」重读
+    this._scores = null;
     if (!this.sectionActive()) return;
     this.stopTimer();
     Object.assign(this.state, {
@@ -753,10 +807,15 @@ class GuitarPlan extends HTMLElement {
 
   itemRow(item, moduleId, editable) {
     const typeCls = TYPE_KEYS.includes(item.type) ? ` t-${item.type}` : '';
+    // B1：绑了谱的条目在行尾多一个「谱」标记，点它直接打开对应谱面（落页 / 落小节）
+    const scoreBadge = item.refHash
+      ? `<button class="it-score" type="button" data-act="item-score" data-id="${item.id}" data-mod="${moduleId}" aria-label="打开绑定乐谱" title="打开绑定乐谱">谱</button>`
+      : '';
     return `<div class="item"${editable ? ` data-act="item-edit" data-id="${item.id}" data-mod="${moduleId}"` : ''}>
       <span class="dot${typeCls}"></span>
       <span class="it-name">${esc(item.name)}</span>
       ${item.must ? '' : '<span class="it-opt">选做</span>'}
+      ${scoreBadge}
       <span class="it-right">
         <span class="it-meta">${Number(item.minutes) || 0}′</span>
         ${item.bpm ? `<span class="it-bpm">${esc(item.bpm)}</span>` : ''}
@@ -893,6 +952,7 @@ class GuitarPlan extends HTMLElement {
     if (!d) return '';
     if (d.kind === 'item') return this.itemDialogHTML(d);
     if (d.kind === 'mod') return this.modDialogHTML(d);
+    if (d.kind === 'score') return this.scorePickHTML(d);
     if (d.kind === 'dirty') {
       return `<div class="scrim scrim-over" data-act="dlg-mask-none"></div>
       <div class="dlg" role="dialog" aria-label="计划还没保存">
@@ -992,6 +1052,20 @@ class GuitarPlan extends HTMLElement {
         </div>
         <div class="fld">
           <span class="fld-label">绑谱</span>
+          <div class="bind-row">
+            <span class="bind-name${d.refHash ? '' : ' off'}">${esc(d.refHash ? (d.bindName || d.book || '已绑定乐谱') : '未绑定乐谱')}</span>
+            <button class="bind-do" type="button" data-act="dlg-bind">${d.refHash ? '更换' : '选择乐谱'}</button>
+            ${d.refHash ? '<button class="bind-do" type="button" data-act="dlg-unbind">解除</button>' : ''}
+          </div>
+          ${d.refHash && d.bindKind === 'page'
+    ? `<input class="txt-in" type="number" inputmode="numeric" min="1" data-field="dlg-page" value="${Number(d.page) > 0 ? Number(d.page) : ''}" placeholder="第几页（可留空，留空按上次阅读位置）">`
+    : ''}
+          ${d.refHash && d.bindKind === 'gp'
+    ? `<input class="txt-in" type="text" data-field="dlg-range" maxlength="20" value="${esc(d.gpRange || '')}" placeholder="起小节，如 3 或 3-8（可留空）">`
+    : ''}
+        </div>
+        <div class="fld">
+          <span class="fld-label">备注</span>
           <input class="txt-in" type="text" data-field="dlg-book" maxlength="40" value="${esc(d.book)}" placeholder="书名 / 页码，可留空">
         </div>
       </div>
@@ -999,6 +1073,28 @@ class GuitarPlan extends HTMLElement {
         <div class="dlg-row">
           ${isEdit ? '<button class="btn btn-main tone-quiet-danger" type="button" data-act="dlg-item-del">删除</button>' : ''}
           <button class="btn btn-main tone-quiet" type="button" data-act="dlg-ok">保存</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  // B1：绑谱选择弹层（从条目弹层里「选择乐谱」进入，选完回到条目弹层）
+  scorePickHTML(d) {
+    const list = (d.scores || []).filter((s) => s && (s.fileHash || s.uid));
+    const rows = list.length
+      ? list.map((s) => `<button class="pick-row" type="button" data-act="pick-score" data-ref="${esc(s.fileHash || s.uid)}">
+          <span class="pick-name">${esc((s.name || '未命名').replace(/\.(pdf|png|jpe?g|webp|gif|bmp|avif|gtm|cho|chordpro|pro|gp|gpx|gp3|gp4|gp5)$/i, ''))}</span>
+          <span class="pick-kind">${scoreKindLabel(s)}</span>
+        </button>`).join('')
+      : '<div class="pick-empty">书架里还没有乐谱，先去「乐谱」页导入。</div>';
+    return `<div class="scrim scrim-over" data-act="pick-cancel"></div>
+    <div class="dlg" role="dialog" aria-label="选择乐谱">
+      <div class="dlg-head">选择乐谱</div>
+      <div class="dlg-sub">绑定后条目行会出现「谱」标记：GP 落到你填的小节，PDF 落到你填的页码。</div>
+      <div class="dlg-body"><div class="pick-list">${rows}</div></div>
+      <div class="dlg-acts">
+        <div class="dlg-row">
+          <button class="btn btn-main tone-ghost" type="button" data-act="pick-cancel">返回</button>
         </div>
       </div>
     </div>`;
@@ -1309,6 +1405,11 @@ class GuitarPlan extends HTMLElement {
           ...splitBpm(item.bpm),
           req: item.req,
           book: item.book,
+          refHash: item.refHash || '',
+          bindKind: item.bindKind || '',
+          bindName: '',
+          page: item.page,
+          gpRange: item.gpRange,
           must: item.must,
           toLib: false
         });
@@ -1354,6 +1455,11 @@ class GuitarPlan extends HTMLElement {
           ...splitBpm(item.bpm),
           req: item.req,
           book: item.book,
+          refHash: item.refHash || '',
+          bindKind: item.bindKind || '',
+          bindName: '',
+          page: item.page,
+          gpRange: item.gpRange,
           must: item.must,
           toLib: true
         });
@@ -1369,11 +1475,68 @@ class GuitarPlan extends HTMLElement {
           ...splitBpm('60'),
           req: '',
           book: '',
+          refHash: '',
+          bindKind: '',
+          bindName: '',
+          page: null,
+          gpRange: null,
           must: true,
           toLib: true,
           fromSheet: true
         });
         return;
+
+      // ---------- B1 绑谱 ----------
+      case 'item-score': {
+        const plan = st.view === 'detail' ? st.detail : st.draft;
+        const modId = hit.getAttribute('data-mod');
+        const mod = plan ? plan.modules.find((m) => m.id === modId) : null;
+        const item = mod ? mod.items.find((it) => it.id === id) : null;
+        if (!item) return;
+        await this.openItemScore(item);
+        return;
+      }
+      case 'dlg-bind': {
+        const d = st.dialog;
+        if (!d || d.kind !== 'item') return;
+        const scores = await this.loadScores();
+        st.dialog = { kind: 'score', back: d, scores };
+        this.render();
+        return;
+      }
+      case 'dlg-unbind': {
+        const d = st.dialog;
+        if (!d) return;
+        d.refHash = ''; d.bindKind = ''; d.bindName = ''; d.page = null; d.gpRange = null;
+        this.render();
+        return;
+      }
+      case 'pick-score': {
+        const d = st.dialog;
+        const back = d && d.kind === 'score' ? d.back : null;
+        if (!back) { this.closeDialog(); return; }
+        const ref = hit.getAttribute('data-ref');
+        const picked = (d.scores || []).find((s) => (s.fileHash || s.uid) === ref);
+        if (!picked) { st.dialog = back; this.render(); return; }
+        const name = picked.name || '';
+        const kind = scoreBindKind(picked);
+        st.dialog = Object.assign({}, back, {
+          refHash: picked.fileHash || picked.uid || '',
+          bindKind: kind,
+          bindName: name,
+          book: String(back.book || '').trim() ? back.book : name.replace(/\.[^/.]+$/, ''),
+          page: kind === 'page' ? (back.page || null) : null,
+          gpRange: kind === 'gp' ? (back.gpRange || '') : null
+        });
+        this.render();
+        return;
+      }
+      case 'pick-cancel': {
+        const d = st.dialog;
+        if (d && d.kind === 'score' && d.back) { st.dialog = d.back; this.render(); return; }
+        this.closeDialog();
+        return;
+      }
 
       // ---------- 对话框通用 ----------
       case 'dlg-cancel':
@@ -1497,6 +1660,8 @@ class GuitarPlan extends HTMLElement {
     } else if (field === 'dlg-bpm-max') st.dialog.bpmMax = value;
     else if (field === 'dlg-req') st.dialog.req = value;
     else if (field === 'dlg-book') st.dialog.book = value;
+    else if (field === 'dlg-page') st.dialog.page = value;
+    else if (field === 'dlg-range') st.dialog.gpRange = value;
   }
 
   // 标题编辑态：失焦即退出（输入已实时写进 draft）。只把输入框换回文本按钮，不整页重绘
@@ -1570,6 +1735,8 @@ class GuitarPlan extends HTMLElement {
   async dialogItemOk() {
     const d = this.state.dialog;
     if (!d) return;
+    const gpRaw = String(d.gpRange || '').trim();
+    const pageNum = Math.floor(Number(d.page) || 0);
     const payload = {
       name: (d.name || '').trim() || '未命名条目',
       type: TYPE_KEYS.includes(d.type) ? d.type : 'fitness',
@@ -1577,7 +1744,12 @@ class GuitarPlan extends HTMLElement {
       bpm: bpmText(d.bpmMin, d.bpmMax) || '谱面',
       req: (d.req || '').trim(),
       book: (d.book || '').trim(),
-      must: !!d.must
+      must: !!d.must,
+      // B1：绑定乐谱引用与落位（无绑定则三字段清空，避免留旧引用指向已换掉的谱）
+      refHash: (d.refHash || '').trim(),
+      bindKind: (d.refHash || '').trim() ? (d.bindKind || '') : '',
+      page: (d.refHash || '').trim() && d.bindKind === 'page' && pageNum > 0 ? pageNum : null,
+      gpRange: (d.refHash || '').trim() && d.bindKind === 'gp' && gpRaw ? gpRaw : null
     };
     if (d.toLib) {
       if (d.libId) await updateLibraryItem(d.libId, payload, this.state.lib.find((it) => it.id === d.libId));
@@ -1601,6 +1773,54 @@ class GuitarPlan extends HTMLElement {
     this.state.dirty = true;
     this.closeDialog();
     this.render();
+  }
+
+  // ============================================================
+  // B1 绑谱：书架乐谱读取 + 条目「谱」标记跳转
+  // ============================================================
+  async loadScores() {
+    if (this._scores) return this._scores;
+    try {
+      this._scores = await dbService.getAllScores();
+    } catch (err) {
+      console.error('读取书架乐谱失败', err);
+      this._scores = [];
+    }
+    return this._scores;
+  }
+
+  async findScoreByRef(ref) {
+    const key = String(ref || '').trim();
+    if (!key) return null;
+    const list = await this.loadScores();
+    return list.find((s) => s && (s.fileHash === key || s.uid === key)) || null;
+  }
+
+  // 条目行「谱」标记：先写计划内抑制键，再交给阅读器按格式分派（GP 落小节 / PDF 落页码）
+  async openItemScore(item) {
+    if (!item || !item.refHash) return;
+    const score = await this.findScoreByRef(item.refHash);
+    if (!score) { showToast('绑定的乐谱已不在书架'); return; }
+    const plan = this.state.view === 'detail' ? this.state.detail : this.state.draft;
+    try {
+      localStorage.setItem(PLAN_RUN_KEY, JSON.stringify({
+        planId: plan ? plan.id : '',
+        itemId: item.id,
+        scoreRef: item.refHash,
+        at: Date.now()
+      }));
+    } catch (err) { /* 隐私模式忽略 */ }
+    const reader = document.querySelector('guitar-sheet-reader');
+    if (!reader || typeof reader.openBoundScore !== 'function') {
+      showToast('阅读器还没准备好，稍后再试');
+      return;
+    }
+    const head = String(item.gpRange || '').split(/[-–—~～]/)[0];
+    await reader.openBoundScore(score, {
+      keepPlanRun: true,
+      startBar: Math.floor(Number(head) || 0),
+      startPage: Math.floor(Number(item.page) || 0)
+    });
   }
 
   async dialogItemDelete() {

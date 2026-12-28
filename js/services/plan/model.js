@@ -49,6 +49,8 @@ export function mkItem(overrides = {}) {
     book: '',
     page: null,
     gpRange: null,
+    // 绑谱落位类型：'page'（PDF 落页）/ 'gp'（GP 落小节）/ ''（无额外落位或未绑定）
+    bindKind: '',
     block: null,
     groupId: null,
     refHash: ''

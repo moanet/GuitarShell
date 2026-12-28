@@ -1539,13 +1539,20 @@ class SheetReader extends HTMLElement {
       if (native) params.set('app', '1');
     };
 
-    const openGpLiteDraft = async (text, name, format, scoreId = '') => {
+    // B1：计划条目绑谱跳转的抑制键（与 gp-lite 播放页同名），普通开谱一律清掉，保证「手动开谱照常自记」
+    const clearPlanRunLock = () => {
+      try { localStorage.removeItem('gs-plan-run-v1'); } catch (err) { /* 隐私模式忽略 */ }
+    };
+
+    const openGpLiteDraft = async (text, name, format, scoreId = '', opts = {}) => {
       localStorage.setItem('gs-gp-lite-source', text);
       localStorage.setItem('gs-gp-lite-name', name);
       localStorage.setItem('gs-gp-lite-format', format);
       const params = new URLSearchParams({ draft: '1' });
       appendNativeAppParam(params);
       if (scoreId !== '' && scoreId != null) params.set('scoreId', String(scoreId));
+      const startBar = Math.floor(Number(opts.startBar) || 0);
+      if (startBar > 0) params.set('startBar', String(startBar));
       appendGpLiteBuildHint(params);
       saveShelfSession();
       // 整页跳转前先落「最近阅读」时间，否则页面卸载会丢未完成的 IndexedDB 写
@@ -1553,35 +1560,62 @@ class SheetReader extends HTMLElement {
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
-    const openGpLiteRecord = async (score) => {
+    const openGpLiteRecord = async (score, opts = {}) => {
       const id = score?.id || score?.scoreId || '';
       if (id === '' || id == null) { showToast('乐谱记录不可用'); return; }
       const params = new URLSearchParams({ scoreId: String(id), format: 'gp' });
       appendNativeAppParam(params);
+      const startBar = Math.floor(Number(opts.startBar) || 0);
+      if (startBar > 0) params.set('startBar', String(startBar));
       appendGpLiteBuildHint(params);
       saveShelfSession();
       await touchScoreRead(id);
       location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
     };
 
-    this.openGpLiteFromScore = async (score) => {
+    this.openGpLiteFromScore = async (score, opts = {}) => {
       if (!score || !score.fileBlob) { showToast('乐谱文件不可用'); return; }
+      if (!opts.keepPlanRun) clearPlanRunLock();
       const rawName = score.name || score.fileBlob.name || '';
       if (isGpScore(rawName)) {
-        await openGpLiteRecord(score);
+        await openGpLiteRecord(score, opts);
         return;
       }
       try {
         const text = await readTextBlob(score.fileBlob);
         const format = gpLiteFormat(rawName);
-        await openGpLiteDraft(text, rawName || `未命名.${format}`, format, score.id || score.scoreId || '');
+        await openGpLiteDraft(text, rawName || `未命名.${format}`, format, score.id || score.scoreId || '', opts);
       } catch (err) {
         console.error('GP-lite 打开失败', err);
         showToast('GP-lite 打开失败');
       }
     };
 
+    // B1：计划条目「谱」标记的统一入口——先切到乐谱 Tab，再按格式分派（GP 落小节 / PDF 落页）
+    this.openBoundScore = async (score, opts = {}) => {
+      if (!score) { showToast('绑定的乐谱已不在书架'); return; }
+      try {
+        if (score.fileBlob) {
+          const tab = document.querySelector('.tab-btn[data-target="view-reader"]');
+          if (tab && !tab.classList.contains('active')) tab.click();
+        }
+        const name = score.name || (score.fileBlob && score.fileBlob.name) || '';
+        if (isGpScore(name) || isGpLiteScore(name)) {
+          await this.openGpLiteFromScore(score, opts);
+          return;
+        }
+        await this.openScore(score.fileBlob, name, score.id, score.tags, score, {
+          keepPlanRun: opts.keepPlanRun,
+          startPage: Number(opts.startPage) || 0
+        });
+      } catch (err) {
+        console.error('绑谱打开失败', err);
+        showToast('绑谱打开失败');
+      }
+    };
+
     this.openScore = async (fileBlob, fileName, fileId, tags, scoreData, opts = {}) => {
+      if (!opts.keepPlanRun) clearPlanRunLock();
       this.currentFileName = fileName.replace(/\.[^/.]+$/, ""); 
       this.currentFileNameWithExt = fileName;
       this.currentScoreId = fileId;
@@ -1680,7 +1714,11 @@ class SheetReader extends HTMLElement {
       const savedScrollY = fresh ? (fresh.lastReadScrollY || 0) : 0;
       const savedAt = fresh ? (fresh.lastReadAt || 0) : 0;
 
-      if (savedPage > 0) {
+      // B1：从计划条目「谱」标记进来时直接落到绑定的页码，优先于上次阅读进度
+      const startPage = Math.floor(Number(opts.startPage) || 0);
+      if (startPage > 0) {
+        scrollToPage(startPage, 0);
+      } else if (savedPage > 0) {
         if (opts.autoRestore) {
           // 翻页切换（上一本/下一本）：直接回到上次位置，不再弹提示条
           scrollToPage(savedPage, savedRatio);

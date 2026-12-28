@@ -14908,6 +14908,12 @@ const DEV_DIAGNOSTICS = (() => {
   return /-dev\./.test(params.get('v') || '');
 })();
 
+// B1 绑谱：从计划条目「谱」标记进来的落位小节 + 计划内抑制自记标记
+let pendingStartBar = Math.max(0, Math.floor(Number(new URLSearchParams(location.search).get('startBar')) || 0));
+const PLAN_RUN_LOCK = (() => {
+  try { return Boolean(localStorage.getItem('gs-plan-run-v1')); } catch (err) { return false; }
+})();
+
 let announcedIssuesKey = null;
 let pageToastTimer = 0;
 
@@ -15150,6 +15156,12 @@ function practiceDurationText(sec) {
 
 function setLogSaveState() {
   if (!logSaveBtn) return;
+  if (PLAN_RUN_LOCK) {
+    // 计划内打开：这一遍的时间已在计划执行台里记，播放页不再重复落一条
+    logSaveBtn.textContent = '计划内 · 不重复记';
+    logSaveBtn.disabled = true;
+    return;
+  }
   if (practiceLogged) {
     logSaveBtn.textContent = '已记录本次';
     logSaveBtn.disabled = true;
@@ -15182,6 +15194,10 @@ function practiceRecordSnapshot() {
 }
 
 function savePracticeRecordFromPage() {
+  if (PLAN_RUN_LOCK) {
+    setStatus('计划内练习，已在计划里记录');
+    return { ok: false, reason: 'plan-run', durationSec: practiceSeconds() };
+  }
   if (practiceLogged) return { ok: false, reason: 'already', durationSec: practiceSeconds() };
   const durationSec = practiceSeconds();
   if (durationSec < PRACTICE_MIN_SECONDS) {
@@ -16590,6 +16606,38 @@ function scrollChordProBar(bar) {
   stage.scrollTop = Math.max(0, top);
 }
 
+// B1 绑谱落位：按小节号找所在的 system（双轨时 A/B 行 measures 相同，取第一行即可，
+// 整段跟随由 followSpanTarget 按 pairIndex 合并）
+function systemForBar(bar) {
+  if (!currentTab) return null;
+  const want = Math.max(1, Math.floor(Number(bar) || 0)) - 1;
+  const systems = currentTab.layout?.systems || [];
+  for (const sys of systems) {
+    const boxes = sys.measures || [];
+    if (!boxes.length) continue;
+    const first = Number(boxes[0].index);
+    const last = Number(boxes[boxes.length - 1].index);
+    if (want >= first && want <= last) return sys;
+  }
+  return null;
+}
+
+function jumpToBar(bar) {
+  const want = Math.floor(Number(bar) || 0);
+  if (want <= 0) return false;
+  if (playMode === 'chordpro') {
+    scrollChordProBar(want);
+    return true;
+  }
+  const system = systemForBar(want);
+  if (!system) return false;
+  const target = followSpanTarget(system);
+  if (target == null) return false;
+  lastAutoScrollAt = performance.now();
+  stage.scrollTop = target;
+  return true;
+}
+
 function followSpanTarget(system) {
   if (!currentTab || !system) return null;
   const span = spanForSystem(currentTab.layout, system);
@@ -17253,6 +17301,14 @@ function applyTabScore(score, name = '', baseIssues = [], sourceKey = '', { rese
     playBtn.disabled = !currentTab.measures;
     setStatus(currentTab.measures ? `${sourceKey.startsWith('gp:') ? '就绪 · 只读 · ' : '就绪 · '}点击播放` : '没有可显示的小节');
     if (currentTab.measures && restore) restorePracticeSession();
+    if (pendingStartBar > 0) {
+      const bar = pendingStartBar;
+      pendingStartBar = 0;
+      // 进度恢复与首屏排版可能晚一帧落位，跳小节延后两帧，避免被恢复的 scrollTop 覆盖
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        if (jumpToBar(bar)) setStatus(`已跳到第 ${bar} 小节`);
+      }));
+    }
   }
   return { score: selectedScore, issues };
 }
@@ -17676,6 +17732,13 @@ function buildChordPro(text, name = '', { resetSpeed = true, restore = true } = 
   playBtn.disabled = !bars.length;
   setStatus(bars.length ? '就绪 · 弹唱谱 · 点击播放' : '没有可播放的正文行');
   if (bars.length && restore) restorePracticeSession();
+  if (bars.length && pendingStartBar > 0) {
+    const bar = pendingStartBar;
+    pendingStartBar = 0;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (jumpToBar(bar)) setStatus(`已跳到第 ${bar} 小节`);
+    }));
+  }
   return parsed;
 }
 

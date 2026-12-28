@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.2 · 记录页收口 + 计划↔谱面闭环）
 
-- **状态**：**进行中**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2` 已完成（2026-12-28），下一批 `B1` 未开工（2026-12-27 立项，路线甲 → 丙 → 乙）。七批按 `A1` → `A2` → `A3` → `C1` → `C2` → `B1` → `B2` 推进。
+- **状态**：**进行中**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2`、`B1` 已完成（2026-12-28），下一批 `B2` 未开工（2026-12-27 立项，路线甲 → 丙 → 乙）。七批按 `A1` → `A2` → `A3` → `C1` → `C2` → `B1` → `B2` 推进。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：`0.4.2` / `168`——七批全部完成并经你本人真机验收后才 bump 与发布（TASK §6.1）。
 - **上一档**：`UI 收敛 U1`（2026-12-27 收口，全档无代码变更，归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`）；`0.4.1` 整改九批已随版发布（tag `v0.4.1` → `8e96b90`）。
@@ -22,7 +22,7 @@
 | `A3` | 底部弹层拖拽关闭 | P2 | `plan.js` 的 `.sheet`（内容库 manage / add 两个入口共用）绑 pointer 手势：从 `.sheet-grab` / `.sheet-head` 起手，`translateY` 跟手，位移 > 96px 或 1/3 高度关闭，否则回弹；关闭复用 `closeSheet()` | 两个入口都能下拉关闭；`.lib-scroll` 内部滚动不误触；回弹动画 < 300ms；`.dlg` 居中弹窗保持点遮罩关闭；真机手感确认（阈值、回弹） | 已完成（`14889de`，两入口都能拖关、列表内不误触、回弹 200ms、`.dlg` 不受影响；真机手感待验收） |
 | `C1` | R13 收口三小项 | P3 | `.github/workflows/ci.yml:104` 注释「17 支」→「18 支」，并明写「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径；可选补 `.github/ISSUE_TEMPLATE/feature_request.yml` | 注释与 matrix 实际支数一致（18）；口径句可被读到；`feature_request.yml` 补或不补都在执行记录写明 | 已完成（`ci.yml` 注释改 18 支 + 三段显式口径；`feature_request.yml` 已补） |
 | `C2` | 横屏双轨纵向度量收紧 | P3 | 收紧 stringGap / 技术行 / 歌词 / laneGap / pairGap（`player-landscape-plan` 残留可选顶）；不做 fit-height 等比缩塞、不做左右分栏 | 横屏双轨 360×900 与 320×720 下末行谱表底对齐视口底、不被裁；一段与两段谱面都不拥挤；真机横屏目视确认 | 已完成（`gp-lite` 紧凑档 `compact`；真实双轨 33 小节 × 2 轨总高 15470→12730（−17.7%）、900×360 与 720×320 末行留 54px 预留不被裁、无横向溢出；真机横屏目视待验收） |
-| `B1` | 绑谱条目跳转 + GP 抑制自记 | P1 | `item.refHash` / `page` / `gpRange` 填值；条目行右侧「谱」标记可点，打开对应谱并落到 PDF 页级 / GP 小节；GP-lite 计划内抑制自记（localStorage 键 `gs-plan-run-v1`，仅计划内生效，手动开谱照常自记） | 从计划条目点开 → 落到指定谱 / 页 / 小节（实际谱面位置与 `gpRange` 一致）；该次 GP 播放不写自动记录，回到普通开谱恢复自记；无谱条目点击仍只显示文字，不报错 | 未开工 |
+| `B1` | 绑谱条目跳转 + GP 抑制自记 | P1 | `item.refHash` / `page` / `gpRange` 填值；条目行右侧「谱」标记可点，打开对应谱并落到 PDF 页级 / GP 小节；GP-lite 计划内抑制自记（localStorage 键 `gs-plan-run-v1`，仅计划内生效，手动开谱照常自记） | 从计划条目点开 → 落到指定谱 / 页 / 小节（实际谱面位置与 `gpRange` 一致）；该次 GP 播放不写自动记录，回到普通开谱恢复自记；无谱条目点击仍只显示文字，不报错 | 已完成（绑谱选择弹层 + 落位输入 + 条目「谱」标记；GP 落第 5 小节实测居中、PDF 落第 2 页滚到底；计划内按钮「计划内 · 不重复记」且 disabled，普通开谱恢复「记录本次练习」） |
 | `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 未开工 |
 
 ## 拍板记录（2026-12-27）
@@ -112,6 +112,12 @@
   - 断言（几何，Node 直调模块）：`tabMetricsFor(720/900)` systemHeight 204→169（−17.2%）、(360) 194→164（−15.5%）；`techRowHeight(1)` 15→12、(2) 24→20；`layoutTabPair(2 小节双轨)` 522→448、单 system 218→181；未传 `compact` 时 720 宽读数仍为 stringGap 16 / systemHeight 204 / pad 8（与改动前一致）。
   - 断言（浏览器，CDP + 真实双轨 `难忘的一天 尾奏solo`（33 小节 × 2 轨，`viewMode=pair`、`laneSystems=[33,33]`））：900×360 总高 **12730** vs 900×521（>520 不命中紧凑档）**15470**，差 2740px（**−17.7%**）；900×360 与 720×320 滚到底 `scrollTop == maxScroll`，谱面元素最大底距 `#stage` 底 **54px**（既有底部预留值，末行完整不被裁）；`document.documentElement.scrollWidth` 分别 900 / 720，无横向溢出；复测同态总高稳定（12730 两次一致）。
   - 异常：①首轮探针把视口切到 720×320 后截图见空白，复查是「切换后停在系统间隙 + 未重渲染」探针自身读数位置问题，轻推/滚到底后谱面正常（`inView` 41–44），非代码缺陷，也未观察到 `Runtime` 异常；②`layoutTabPair` 返回的 `lanes[]` 不含 `height`（内部 `laneA/B.height` 未回传），与本批无关，未改。真机横屏目视待用户验收。
+
+- **B1**（待提交 hash，2026-12-28）：`model.js` 的 `mkItem` 新增 `bindKind`（`''` / `'page'` / `'gp'`）；`plan.js` 条目弹层把原自由文本「书名 / 页码」改成**绑谱**区（「未绑定乐谱 / 选择乐谱」+ 选定后「更换 / 解除」+ 按类型出现「第几页」或「起小节」输入，备注独立保留），新增 `scorePickHTML()` 选择弹层（列出全部书架谱、右侧标 GP / PDF / 图片 / 文本）+ `loadScores` / `findScoreByRef` / `openItemScore`；条目行尾加「谱」标记（`22` 高、`::after` 把热区外扩 `-11px/-8px`、`aria-label="打开绑定乐谱"`），点击写 `gs-plan-run-v1` 后交阅读器。`sheet-reader.js` 新增统一入口 `openBoundScore(score, { startPage, startBar, keepPlanRun })`（先切乐谱 Tab 再按格式分派），`openGpLiteRecord` / `openGpLiteDraft` 透传 `startBar`，`openScore` 新增 `opts.startPage`（优先于上次阅读进度），并在**所有普通开谱入口**清 `gs-plan-run-v1`。`player.template.html` 新增 `PLAN_RUN_LOCK` 与 `pendingStartBar`、`systemForBar` / `jumpToBar`（双轨按 `pairIndex` 合并、末行贴底、横屏中间行按视觉中心），落位延后两帧避免被进度恢复覆盖；`setLogSaveState` 在计划内把按钮改「计划内 · 不重复记」并 `disabled`，`savePracticeRecordFromPage` 计划内直接返回 `reason:'plan-run'`。
+  - 门禁：`npm run check` 通过（v0.4.1，72 个 JS 文件，SW 缓存回填 `h61ee28da`、92 个缓存文件，规则 1/2/3 全 0、`base-override` 仍 4 条）→ `npm test` **335/335** → `npm run regress:ui -- --serve` 全矩阵（360×900 / 320×720 × deep / light）**0 failure / 0 runtime-error**。
+  - 断言（CDP + 真实 GP `难忘的一天 尾奏solo 新修指法 练习.gp`，33 小节 × 2 轨）：条目弹层初始「未绑定乐谱」/「选择乐谱」；选择弹层 6 条谱、类型标签 GP / GP / GP / 文本 / PDF / 图片 全对；选中 GP 后 `refHash=sha256:1e99…`、`bindKind=gp`、`gpRange=5`、备注自动填谱名；条目落盘 `gpRange=5`、`page=null`，行尾 `.it-score` 文案「谱」；点「谱」→ URL `?scoreId=6&format=gp&startBar=5`，状态栏「已跳到第 5 小节」、`#stage.scrollTop=1630`、第 5 小节 `measurePoint.y=451` 落在视口 176–894（垂直居中），双轨 A/B 同显、指针未丢；抑制键已写（含 `planId` / `itemId` / `scoreRef`），按钮「计划内 · 不重复记」`disabled=true`。
+  - 断言（恢复自记 + 无谱条目）：返回主界面后键仍在（计划内那遍不清），走书架同一入口 `openGpLiteFromScore` 普通开谱 → 键**清空**、按钮「记录本次练习」`disabled=false`、URL 无 `startBar`。PDF 侧（`示例-两页和弦图.pdf`）：绑第 2 页 → `bindKind=page`、`page=2`、占位「第几页（可留空，留空按上次阅读位置）」；点「谱」→ `viewer.scrollTop=232 / scrollHeight 1088 / clientHeight 856`（滚到底 = 末页 2/2）、`totalPages=2`、抑制键已写；同模块未绑谱条目 `refHash=''`、`.it-score` 计数仍为 **1**（无标记，点击只进编辑弹层不报错）。
+  - 异常：①探针首轮 `DOM.querySelector` 不穿透 shadow DOM，改为 `Runtime.evaluate` 取 `objectId` + `DOM.requestNode`（先 `DOM.getDocument`）后导入正常；②首版流程「新增内容 → 加入模块」按名字 `includes('新条目')` 选行，命中种子库旧条目导致「谱」标记缺席，改为条目唯一命名（`B1-PDF` / `B1-NOBIND`）后复测通过 —— 属探针自身选行缺陷、非产品问题。真机手感（点「谱」跳转、计划内不自记）待用户验收。
 
 ## 风险与回退
 
