@@ -38,9 +38,11 @@
 | `F4` | 计划编辑页条目**拖拽排序** | P2 | 编辑态条目行首加抓手（`span.it-grip`，24 宽 / 整行高 / `touch-action: none`，自带 `data-act="item-grip"` 所以点它不打开编辑弹层）；`pointerdown` 起手，位移 > 6px 才进拖拽；拖动期间**直接搬 DOM**（不重绘、捕获不断），按指针 Y 与各卡片行中点比较决定插到哪一行前，指针在某卡片范围内则落到该模块（落在行中点以下进末尾）；贴上下边 56px 自动滚动（rAF）；松手按各卡片 DOM 顺序回写 `mod.items`（同模块换位 + 跨模块搬移一起处理），置 `dirty` 并提示「已调整条目顺序」 | 360×900 编辑态：每条都有抓手、点抓手不弹编辑层；同模块把第 1 条拖到第 2 条后面 → DOM 与 `draft.modules[].items` 同步变 `[B,A]`；把一条拖到另一模块首行 → 源模块少一条、目标模块变 `[C,D]`；松手后 `.dragging` 消失、`dirty=true`、保存后重开顺序不变 | 已落地 `9e4eafb` |
 | `F5` | 板块归内容库管（计划内只读 + 库改同步） | P2 | 计划条目是内容库条目的副本且沿用库条目 id：`item-edit` 打开时若 `state.lib` 里有同 id 条目，弹层置 `typeLock`，板块渲成 5 个不可点的 `span.chip`（`aria-disabled="true"`）+ 一行提示「板块由内容库决定…」；模板条目 / 自建条目（id 不撞库）仍可改板块。内容库改板块保存后调 `syncPlanItemType()` 把 `state.plans` / `detail` / `draft` 里同 id 副本的 `type` 一起改并 `savePlan` 落库，toast 报同步条数 | 库来源条目弹层：`[data-act="dlg-type"]` 数量 0、5 个 chip 全是 span 且 `aria-disabled=true`、提示文案在、点 chip 后 type 不变；自建条目弹层仍有 5 个可点 chip、无提示；内容库把该条改成「技巧」→ 库（内存 + IDB）与计划副本（内存 + IDB）的 `type` 全变 `technique`、toast 带同步条数；回计划页该行点色变 `t-technique` | **已被 `F7` 取代**（`9e4eafb` 落地，第四轮验收时你反馈「预设计划条目没变灰、计划里该能改」→ 见 F7） |
 | `F6` | 条目拖拽真机可用（`F4` 返工） | P1 | 根因两条：①真机上只做了 24px 抓手的即时拖，手指基本戳不准，行内拖动被列表当成滚动、以为「点了进编辑」；②`pointermove` 只挂在抓手 / 行上，长按后指针被重定向就收不到位移。改法：起手统一挂到容器（`pointerdown` 委托），**抓手戳到即拖**（`::after` 把热区横向放大到 40），**条目行长按 380ms 也可拖**（长按成立前位移超 8px 就放弃，把手势还给列表；成立后拦 `touchmove` 默认行为防滚动），位移 / 松手挂 `window` 捕获阶段；松手后紧跟那次 click 用 `_dragPopped` 吞掉，不打开编辑弹层 | 真 touch 事件（CDP `dispatchTouchEvent`）：行上长按 500ms 后 `dragging=1`，上移两格 → DOM 变 `[B,A,C,D]`、`modules[0].items` 落 `[B,A,C]`、`.dragging` 归零、`dirty=true`、toast「已调整条目顺序」、**未打开编辑弹层**；跨模块把 C 拖到模块二首位 → `m1[B,A] / m2[C,D]`；单点行（无位移）照旧打开「编辑条目」；鼠标走抓手仍可拖（D 拖到模块一首位 → `m1[D,B,A] / m2[C]`） | 已落地 |
-| `F7` | 板块改为两处都能改、双向同步 | P2 | 撤掉 `F5` 的只读：`typeLock` / 锁定 chip / 提示文案全删，两个入口的 5 个 chip 一律可点。计划里改板块保存时，若这条在内容库有同 id 原件 → `updateLibraryItem` 写回库 + `syncPlanItemType` 同步所有计划副本，toast「条目已更新 · 内容库已改（· N 条计划条目同步板块）」；模板 / 自建条目库里没有原件，只改这一份副本。顺带修 chip 文字不居中：`.chip` 补 `display:inline-flex; align-items:center; justify-content:center`（锁态用 `span` 时它是行内元素，文字落左上、框高也撑不起） | 库来源条目弹层 `typeLock=false`、5 个 chip 全 `BUTTON`、`[data-act="dlg-type"]` 5 个；chip `alignItems/justifyContent = center/center`，文字上下留白各 9px；计划里把该条改成「技巧」保存 → `draft.type / lib 内存 / planLib IDB` 全为 `technique`、toast 见上；点行不拖仍打开编辑弹层 | 已落地 |
+| `F7` | 板块改为两处都能改、双向同步 | P2 | 撤掉 `F5` 的只读：`typeLock` / 锁定 chip / 提示文案全删，两个入口的 5 个 chip 一律可点。计划里改板块保存时，若这条在内容库有同 id 原件 → `updateLibraryItem` 写回库 + `syncPlanItemType` 同步所有计划副本，toast「条目已更新 · 内容库已改（· N 条计划条目同步板块）」；模板 / 自建条目库里没有原件，只改这一份副本。顺带修 chip 文字不居中：`.chip` 补 `display:inline-flex; align-items:center; justify-content:center`（锁态用 `span` 时它是行内元素，文字落左上、框高也撑不起） | 库来源条目弹层 `typeLock=false`、5 个 chip 全 `BUTTON`、`[data-act="dlg-type"]` 5 个；chip `alignItems/justifyContent = center/center`，文字上下留白各 9px；计划里把该条改成「技巧」保存 → `draft.type / lib 内存 / planLib IDB` 全为 `technique`、toast 见上；点行不拖仍打开编辑弹层 | 已落地 `75ded1a` |
+| `F8` | 拖拽「抓住那一条」的视觉反馈 | P2 | 只做浮起态，不动手势与落点：`.item.dragging` 加 `transform: scale(1.02)` + 双层阴影（`0 10px 24px` 浮起 + `0 0 0 1px` 描边）+ 名称加粗、抓手转主色，`transform/box-shadow` 120ms 过渡；拖拽期间给 `.sub-scroll` 挂 `is-dragging`，其余条目降到 `opacity .45`、抓手 `.4`，让落点看得清；`activate()` 里加一次 `navigator.vibrate(12)` 轻震（WebView 有 `VIBRATE` 权限，无实现则静默跳过），`cleanup()` 一并撤类 | 长按成立后实测：`.item.dragging` 计算值 `transform≈scale(1.0197)`（过渡中）、阴影非 none、名称 `fontWeight 700`、抓手 `rgb(158,58,20)`；其余条目 `opacity 0.484`；松手后 `.dragging` / `is-dragging` 双归零、其余条目 `opacity 1`、顺序与 toast 正常 | 已落地 |
+| `F9` | 幽灵跟手浮层（**排下一批**） | P3 | 拿起的瞬间把该行换成「占位符 + 浮层」：原行留虚线占位（提示落点），另建 fixed 定位克隆层用 `transform: translate3d` 跟手指走（`pointer-events:none`）；模块卡 `overflow: hidden` 会裁掉行内阴影与缩放，浮层必须挂到容器最外层；松手按落点定序、收浮层 | 待开工定：拖拽期间克隆层与手指位移 1:1、原位置显示占位、松手后顺序与现在一致、`.mod-card` 边缘阴影不被裁 | 不做（等 `F8` 真机验收后开工） |
 
-> **编号约定**：`A` = 记录页（甲）、`C` = 轻量收口（丙）、`B` = 计划↔谱面闭环（乙）；`D` = 2026-12-28 真机第一轮反馈续批（`D1` 执行台开谱入口 / `D2` 播放页 chrome / `D3` 记录页滚动）；`E` = 同日真机第二轮反馈补丁批（`E1` 进度起算 / `E2` 顶栏第二行与默认折叠 / `E3` 合并粒度）；`F` = 同日真机第三轮反馈补丁批（`F1` 合并卡删除上移与删除列对齐 / `F2` 合并开关只改字色 / `F3` 记录区文字格式，只记录不排期；`F4` 条目拖拽排序 / `F5` 板块归内容库管，为第四轮前追加的两项）；`F6` / `F7` = 同日真机第四轮反馈补丁（`F6` 拖拽真机可用 / `F7` 板块两处可改双向同步，`F5` 被 `F7` 取代）。**不沿用**历史 `P1.1` / `P4` 的 P 系列编号，避免同名混淆。
+> **编号约定**：`A` = 记录页（甲）、`C` = 轻量收口（丙）、`B` = 计划↔谱面闭环（乙）；`D` = 2026-12-28 真机第一轮反馈续批（`D1` 执行台开谱入口 / `D2` 播放页 chrome / `D3` 记录页滚动）；`E` = 同日真机第二轮反馈补丁批（`E1` 进度起算 / `E2` 顶栏第二行与默认折叠 / `E3` 合并粒度）；`F` = 同日真机第三轮反馈补丁批（`F1` 合并卡删除上移与删除列对齐 / `F2` 合并开关只改字色 / `F3` 记录区文字格式，只记录不排期；`F4` 条目拖拽排序 / `F5` 板块归内容库管，为第四轮前追加的两项）；`F6` / `F7` = 同日真机第四轮反馈补丁（`F6` 拖拽真机可用 / `F7` 板块两处可改双向同步，`F5` 被 `F7` 取代）；`F8` / `F9` = 同日真机第四轮验收后追加（`F8` 抓取浮起反馈 / `F9` 幽灵跟手浮层，`F9` 排下一批）。**不沿用**历史 `P1.1` / `P4` 的 P 系列编号，避免同名混淆。
 
 ## 拍板记录（2026-12-27 / 12-28）
 
@@ -80,9 +82,13 @@
 19. 拖拽不能只靠 24px 抓手：`F4` 真机上等于不可用。**抓手戳到即拖 + 条目行长按 380ms 也能拖**，两路都保留；长按成立前手指先动就把手势还给列表滚动，成立后才拦滚动；拖完吞掉那次 click，不弹编辑层。
 20. chip 文字必须真正居中（锁定态曾经用 `span` 渲，行内元素撑不起框高、字贴在左上）——统一 `inline-flex` 居中，不再靠载体是 `button` 才对齐。
 
+**2026-12-28（第四轮验收后追加：拖拽手感）**
+
+21. 拖拽分两步走：**先补「抓住那一条」的视觉反馈**（`F8`，本批做，只动样式与一次轻震，不动手势和落点），**幽灵跟手浮层另排 `F9`**（等 `F8` 真机验收后再开工）。理由：幽灵跟手要碰落点判定与滚动自动滚那套逻辑，和刚修好的长按起手同批改会互相掩盖问题；先给反馈也能立刻消掉「深按没反应」的误判。
+
 ## 本档口径
 
-1. **顺序**：A1 → A2 → A3 → C1 → C2 → B1 → B2（以上已完成）→ **续批 `D1` → `D2` → `D3`** → **补丁批 `E1` → `E2` → `E3`** → **`F1` → `F2`** → **`F4` → `F5`** → **`F6` → `F7`**（以上全部已完成；E1 最小先做、E2 要重建播放页、E3 改动面最大放最后；`F1` 动结构先做、`F2` 一行 CSS 后做；`F6` 是 `F4` 的返工、`F7` 取代 `F5`）。C1 可插在任意批前（半小时）；B 批、`D2` / `E2` 开始前先跑一遍 gp-lite 现状基线，便于之后区分新旧问题。
+1. **顺序**：A1 → A2 → A3 → C1 → C2 → B1 → B2（以上已完成）→ **续批 `D1` → `D2` → `D3`** → **补丁批 `E1` → `E2` → `E3`** → **`F1` → `F2`** → **`F4` → `F5`** → **`F6` → `F7`** → **`F8`**（以上全部已完成；E1 最小先做、E2 要重建播放页、E3 改动面最大放最后；`F1` 动结构先做、`F2` 一行 CSS 后做；`F6` 是 `F4` 的返工，`F7` 取代 `F5`，`F8` 只补反馈、`F9` 排下一批）。C1 可插在任意批前（半小时）；B 批、`D2` / `E2` 开始前先跑一遍 gp-lite 现状基线，便于之后区分新旧问题。
 2. **A2 不改写入链路**：`plan.js:1596` 的 `dbService.addLog` 逐条写入保持原样，五维度统计不受合并影响。
 3. **A1/A2 都在 `practice-log.js` 内完成**，不新建组件、不加 DB 表；空数据与筛选空区间都要有兜底。
 4. **A3 只在 `plan.js` 的 `.sheet` 上实现**，不做全局手势框架；对 `app-dialog` / 其他板块弹层零影响。
@@ -116,6 +122,8 @@
 | F5 | `js/components/plan.js`（`itemDialogHTML` 的 `typeLock` 分支、`item-edit` 置 `typeLock`、`dlg-type` 守卫、`dialogItemOk` 的 toLib 分支、新增 `syncPlanItemType`）、`js/services/plan/store.js` 的 `savePlan`（只在组件侧调用，未改签名） | 计划条目的 id 沿用了内容库条目 id（`mkItem(item)` 覆盖 id），所以能按 id 精确对副本；不新增字段、不升 schema；模板 / 自建条目 id 不同，不受同步影响。**已被 F7 取代** |
 | F6 | `js/components/plan.js`（`bindItemDrag` 整体重写：`pointerdown` 委托到容器、抓手 / 行两路起手、`window` 捕获收位移与松手、`blockScroll` 拦滚动、`_dragPopped` 吞 click；`.it-grip::after` 热区） | 不引第三方拖拽库；`.item` 的 `touch-action` 保持 `auto`（列表还得能滚），滚动只在长按成立后拦；不新增文件、不动 DB |
 | F7 | `js/components/plan.js`（`itemDialogHTML` 去掉锁定分支、`item-edit` 去掉 `typeLock`、`dlg-type` 去掉守卫、`dialogItemOk` 计划分支补写回库 + 同步、`.chip` 补 `inline-flex` 居中、删 `.chip.locked` 与提示样式）、`js/services/plan/library.js` 的 `updateLibraryItem`（只在组件侧调用） | 不改 `syncPlanItemType` 签名与语义（双向共用一份）；计划里改只写回 `type` 一个字段，其它字段仍只属于计划副本 |
+| F8 | `js/components/plan.js`（`.item.dragging` 样式整段、`.sub-scroll.is-dragging` 三行、`activate()` 挂 `is-dragging` 与轻震、`cleanup()` 撤类） | 只动表现层：手势、落点判定、`mod.items` 回写一律不碰；轻震走 `navigator.vibrate` 且用 `try` 包住（无实现的环境静默 |
+| F9 | 预估 `js/components/plan.js`（`bindItemDrag` 新增占位符 + 浮层构造、`placeRow` 落点高亮、`cleanup` 收浮层）、可能给 `icons.js` 加占位样式用不到新图标 | 未开工，先不定文件清单；已知坑：`.mod-card` 的 `overflow: hidden` 会裁浮层，浮层必须挂容器最外层 |
 
 ## 边界
 
@@ -147,7 +155,8 @@
   - 补丁批沿用：`E1`（一行公式 + 单测）走**两组**；`E2`（播放页模板）走**两组**并额外用真实双轨实跑 360×900 / 900×360 / 720×320 三点视口（折叠态、`#meta` 高 0、指针存在）；`E3`（记录分组）走**两组**，另需端到端跑两轮同计划 + 无 `runId` 老数据种子各断言一次。
   - `F1`（组头结构 + 删除列对齐）走**两组**，另需断言：单条卡与组卡 `.btn-del` 的 `getBoundingClientRect().right` 相等、点 `.btn-del` 后 `aria-expanded` 不变（未连带展开）、组删除后组内条数归零；`F2`（一处 CSS）走**两组**，断言按下前后 `borderColor` / `backgroundColor` 取值相同、`color` 变。
   - `F6`（拖拽返工）走**两组**，断言必须用**真 touch 事件**（CDP `Input.dispatchTouchEvent`，不能只发合成的 PointerEvent 冒充鼠标）：行上长按后能拖动、`.dragging` 出现又归零、位移与 `mod.items` 顺序一致、拖完不弹编辑层、单点行仍弹编辑层；`F7`（板块双向）走**两组**，断言两处 chip 都是 `BUTTON` 且 `alignItems/justifyContent = center/center`，计划里改板块后 `draft / lib 内存 / planLib IDB` 三处 `type` 一致。
-- 真机复核（F 批）：`F1` 看合并模式下删除是否只在计划那一行、和小箭头同一水平线右边一位，单条记录的删除与它上下对齐；`F2` 看「合并」按下只有字变色；`F4`/`F6` 看编辑页能否**长按条目行**上下拖动换位（不必非得戳行首小抓手）、跨模块拖、松手后顺序落定且没弹出编辑层；`F5`/`F7` 看计划条目里的板块能不能点、改完去内容库看是不是也跟着变了。
+  - `F8`（浮起反馈）走**两组**，断言：拖拽期间 `.item.dragging` 计算值 `transform` 为 `matrix(≈1.02…)`、`boxShadow` 非 `none`、名称 `fontWeight 700`、抓手为主色，其余条目 `opacity < 0.5`；松手后 `.dragging` / `.is-dragging` 双归零、其余条目 `opacity` 回 `1`。`F9`（幽灵跟手）未开工，口径等开工时定（至少要求「克隆层与手指 1:1、原位置留占位、顺序同现在」）。
+- 真机复核（F 批）：`F1` 看合并模式下删除是否只在计划那一行、和小箭头同一水平线右边一位，单条记录的删除与它上下对齐；`F2` 看「合并」按下只有字变色；`F4`/`F6` 看编辑页能否**长按条目行**上下拖动换位（不必非得戳行首小抓手）、跨模块拖、松手后顺序落定且没弹出编辑层；`F8` 看长按一下那一条是否**明显「抬起来」**（略放大 + 阴影 + 名字变粗）、其余条目是否变淡、松手后恢复原样，手上有无一下轻震；`F5`/`F7` 看计划条目里的板块能不能点、改完去内容库看是不是也跟着变了。
 - 真机复核：`E1` 看执行台「X / N 条」是否第几条就显示第几（站第 2 条显示 `2 / N`）；`E2` 看打开谱面是否直接落在紧凑控制条、谱面比之前多出一行，「更多 · 谱面」里能否看到拍号、BPM 能否在「更多」里调；`E3` 看同一天同计划练两次是否出现两张卡、每张只收这一次的条目。
 - 真机复核（续批）：`D1` 看「执行台点开谱落到指定页 / 小节、返回计时不丢」；`D2` 看竖屏谱面是否多出一行、计时读数是否在顶栏可读；`D3` 看趋势展开后能否一路滚到列表、有没有双滚动条。
 - B1 / B2 / C2 与 A3 必须你真机复核：B 看「计划条目 → 落到谱 / 页 / 小节」「计划内不自记」「谱页计时落记录」；A3 看下拉手感；C2 看横屏双轨底对齐。
@@ -262,6 +271,11 @@
   - 现状问题（你的反馈）：锁灰在「预设计划」的条目上不生效（那批条目是模板 `mkItem` 自带 `it_` id，库里没有同 id 原件，`typeLock` 为 false）；非库来源条目的锁定 chip 文字没在框里居中（锁定态把 chip 渲成 `span`，`span` 是行内元素，`height` 撑不起、文字贴左上）。
   - 改法：删掉 `typeLock` 整套（`itemDialogHTML` 锁定分支、`item-edit` 置位、`dlg-type` 守卫、`.chip.locked` 与提示样式），两个入口 5 个 chip 一律可点；`dialogItemOk` 的计划分支里，若这条在 `state.lib` 有同 id 原件且板块变了 → `updateLibraryItem(id, {type}, base)` 写回库 + `listLibrary()` 刷新 + `syncPlanItemType` 同步其余计划副本，toast「条目已更新 · 内容库已改 · N 条计划条目同步板块」；模板 / 自建条目库里没有原件，只改这一份副本（不打扰、不弹 toast）。`.chip` 补 `display:inline-flex; align-items:center; justify-content:center`。
   - 实测（同一探针）：库来源条目弹层 `typeLock=false`、5 个 chip 全 `BUTTON`、`[data-act="dlg-type"]` 5 个；chip 计算值 `alignItems/justifyContent = center/center`，文字上下留白各 9px（`textTopGap 9 / textBottomGap 9`）；计划里把「条目A」改成「技巧」保存 → `draftType=technique`、`libMemoryType=technique`、`planLib IDB=technique`、toast「条目已更新 · 内容库已改」。
+  - 门禁：`npm run check` 通过（72 个 JS 文件、规则 1/2/3 全 0、SW 回填）→ `npm test` **336/336**。
+- **F8**（2026-12-28，拖拽手感第一步）：只补「抓住那一条」的视觉反馈，不碰手势与落点。
+  - 改法：`.item.dragging` 从「只换底色 + z-index」升级为 `transform: scale(1.02)` + 双层阴影（`0 10px 24px rgba(shadow-float,.22)` 浮起 + `0 0 0 1px var(--line-strong)` 描边），名称 `font-weight 700`、抓手转 `--accent-text`，`transform/box-shadow` 走 `.12s` 过渡；拖拽期间 `.sub-scroll` 挂 `is-dragging`，其余条目 `opacity .45`、抓手 `.4`（`opacity .12s` 过渡）；`activate()` 里 `navigator.vibrate(12)` 轻震一次（`AndroidManifest` 已有 `VIBRATE`，桌面 / 无实现环境静默跳过）；`cleanup()` 一并撤 `dragging` / `is-dragging`。
+  - 实测（`D:\guitarshell-tmp\F7\probe.py`，真 touch）：长按成立瞬间 `.item.dragging` 1 个、`is-dragging=true`、`transform matrix(1.01967…)`（过渡中向 1.02）、`boxShadow` 为 `rgba(0,0,0,.216) 0 9.83 23.59…`、名称 `fontWeight 700`、抓手 `rgb(158,58,20)`、其余条目 `opacity 0.484`；`touchEnd` 后 `dragging 0`、`is-dragging false`、四条 `opacity` 全回 `1`，顺序 `[B,A,C]` 与 toast「已调整条目顺序」不受影响。
+  - 说明：`F8` 只是「有反应」，不是真跟手——浮层跟手指走留给 `F9`；另外 `.mod-card` 是 `overflow: hidden`，行贴卡边时缩放与阴影会被裁一点，这也是 `F9` 要把浮层挪到容器外层的原因。
   - 门禁：`npm run check` 通过（72 个 JS 文件、规则 1/2/3 全 0、SW 回填）→ `npm test` **336/336**。
 - **收口时补一句**（下次收口项）：`regress-ui-cdp.mjs` 的弹层段缺等待（切 Tab 后立即读元素），建议给 `clickTab` 或弹层段补 1 帧 `sleep` 重跑稳定性；该文件属红线，需你点头才动。
 

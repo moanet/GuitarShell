@@ -232,8 +232,20 @@ const planCSS = `
 }
 .it-grip::after { content: ''; position: absolute; inset: -2px -8px; }
 .it-grip:active { cursor: grabbing; color: var(--accent-text); }
-/* 拖拽中：被拖行浮起来，底色不透明，避免下面行透过来看不清落点 */
-.item.dragging { position: relative; z-index: 4; background: var(--bg1); border-radius: var(--r-list); }
+/* 拖拽中：被拖行浮起来（F8）——轻微放大 + 阴影 + 主色竖条 + 字重加粗，
+   让「已经抓住这一条」一眼可见；其余行在原位置变淡，落点看得清 */
+.item.dragging {
+  position: relative; z-index: 4; background: var(--bg1); border-radius: var(--r-list);
+  transform: scale(1.02);
+  box-shadow: 0 10px 24px rgba(var(--shadow-float-rgb), .22), 0 0 0 1px var(--line-strong);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.item.dragging .it-name { font-weight: 700; }
+.item.dragging .it-grip { color: var(--accent-text); }
+/* 其余条目在拖拽期间让位：变淡 + 去掉分隔线的突兀感 */
+.sub-scroll.is-dragging .item:not(.dragging) { opacity: .45; }
+.sub-scroll.is-dragging .item:not(.dragging) .it-grip { opacity: .4; }
+.sub-scroll .item:not(.dragging) { transition: opacity .12s ease; }
 .dot { flex: 0 0 auto; width: 6px; height: 6px; border-radius: var(--r-pill); }
 .dot.t-fitness { background: var(--t-fitness); }
 .dot.t-technique { background: var(--t-technique); }
@@ -734,9 +746,12 @@ class GuitarPlan extends HTMLElement {
       drag.active = true;
       if (drag.timer) { clearTimeout(drag.timer); drag.timer = 0; }
       drag.row.classList.add('dragging');
+      if (scroll) scroll.classList.add('is-dragging');
       drag.row.addEventListener('touchmove', blockScroll, { passive: false });
       try { drag.row.setPointerCapture(drag.pointerId); } catch (err) { /* 无捕获也能跑 */ }
       this._dragPopped = true;   // 松手后紧跟的那次 click 不打开编辑弹层
+      // 抓住那一下给个轻震（Android 有 VIBRATE 权限；桌面 / 无实现则静默跳过）
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (err) { /* 忽略 */ }
       raf = requestAnimationFrame(tick);
     };
 
@@ -751,6 +766,7 @@ class GuitarPlan extends HTMLElement {
       d.row.removeEventListener('touchmove', blockScroll);
       try { d.row.releasePointerCapture(d.pointerId); } catch (err) { /* 已释放忽略 */ }
       d.row.classList.remove('dragging');
+      if (scroll) scroll.classList.remove('is-dragging');
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       if (commit) this.commitDragOrder();
     };
