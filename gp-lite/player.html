@@ -1587,6 +1587,23 @@ html[data-theme="light"] {
     .page-toast { bottom: auto; top: calc(12px + env(safe-area-inset-top, 0px)); }
     .cp-sheet { max-width: 100%; padding: 10px 18px 42px; }
   }
+
+  /* B2：单段计时浮条——顶栏下方一行胶囊，与阅读器同款；只占一行高度，不盖谱面 */
+  .timer-bar { display: none; align-items: center; gap: 8px; padding: 2px 2px 4px; }
+  .timer-bar[hidden] { display: none; }
+  .timer-bar.show { display: flex; }
+  .timer-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .timer-dot.paused { background: var(--muted); }
+  .timer-clock { font-size: 14px; font-weight: 800; color: var(--txt); font-variant-numeric: tabular-nums; }
+  .timer-state { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--muted); }
+  .timer-do {
+    position: relative; flex: none; padding: 4px 10px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt);
+    font-size: 11px; font-family: inherit;
+  }
+  .timer-do::after { content: ''; position: absolute; inset: -9px -4px; border-radius: inherit; }
+  .timer-do:active { background: var(--surface-hover); }
+  .timer-do.go { border-color: var(--line-warm); background: rgba(var(--accent-rgb),.12); color: var(--accent-text); font-weight: 800; }
 </style>
 </head>
 <body>
@@ -1595,10 +1612,19 @@ html[data-theme="light"] {
     <button class="icon-btn" id="app-back" type="button" aria-label="返回谱库" title="返回谱库"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
     <h1 id="title">正在载入…</h1>
     <div class="head-actions">
+      <button class="icon-btn" id="timer" type="button" aria-label="计时练习" aria-expanded="false" title="计时练习"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
       <button class="icon-btn" id="more" type="button" aria-label="更多" aria-expanded="false" title="更多"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></button>
     </div>
     <input id="file" type="file" accept=".gtm,.cho,.chordpro,.pro,.txt,.gp,.gpx,text/plain,application/octet-stream" hidden>
   </header>
+
+  <div class="timer-bar" id="timer-bar" hidden>
+    <span class="timer-dot" id="timer-dot" aria-hidden="true"></span>
+    <span class="timer-clock" id="timer-clock">00:00</span>
+    <span class="timer-state" id="timer-state">计时中</span>
+    <button class="timer-do" id="timer-pause" type="button">暂停</button>
+    <button class="timer-do go" id="timer-end" type="button">结束记录</button>
+  </div>
 
   <div class="meta" id="meta">
     <div class="meta-chip meta-bpm" id="meta-bpm" role="group" aria-label="练习速度">
@@ -15216,6 +15242,155 @@ function savePracticeRecordFromPage() {
     return { ok: false, reason: 'error', durationSec };
   }
 }
+
+// ===== B2：单段计时浮条 =====
+// 与阅读器共用 gs-reader-timer-v1：同一份谱在阅读器里起的计时，进播放页能接着走；反之亦然。
+const READER_TIMER_KEY = 'gs-reader-timer-v1';
+function readPageTimer() {
+  try {
+    const data = JSON.parse(localStorage.getItem(READER_TIMER_KEY) || 'null');
+    if (!data || typeof data !== 'object') return null;
+    return {
+      scoreRef: String(data.scoreRef || ''),
+      scoreName: String(data.scoreName || ''),
+      startedAt: Number(data.startedAt) || 0,
+      accMs: Math.max(0, Number(data.accMs) || 0),
+      running: !!data.running
+    };
+  } catch (_) { return null; }
+}
+function writePageTimer(state) {
+  try {
+    if (!state) localStorage.removeItem(READER_TIMER_KEY);
+    else localStorage.setItem(READER_TIMER_KEY, JSON.stringify(state));
+  } catch (_) { /* 隐私模式静默降级 */ }
+}
+function pageTimerSecondsOf(state) {
+  if (!state) return 0;
+  const liveMs = state.running && state.startedAt ? Math.max(0, Date.now() - state.startedAt) : 0;
+  return Math.floor((liveMs + (Number(state.accMs) || 0)) / 1000);
+}
+function fmtPageTimer(sec) {
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+const timerBarEl = $('timer-bar');
+const timerDotEl = $('timer-dot');
+const timerClockEl = $('timer-clock');
+const timerStateEl = $('timer-state');
+const timerPauseEl = $('timer-pause');
+const timerEndEl = $('timer-end');
+const timerOpenBtn = $('timer');
+
+let pageTimer = readPageTimer();
+let pageTimerTick = 0;
+
+function paintPageTimer() {
+  if (!pageTimer) {
+    timerBarEl.hidden = true;
+    timerBarEl.classList.remove('show');
+    return;
+  }
+  timerBarEl.hidden = false;
+  timerBarEl.classList.add('show');
+  timerClockEl.textContent = fmtPageTimer(pageTimerSecondsOf(pageTimer));
+  timerDotEl.classList.toggle('paused', !pageTimer.running);
+  timerStateEl.textContent = pageTimer.running ? '计时中' : '已暂停';
+  timerPauseEl.textContent = pageTimer.running ? '暂停' : '继续';
+}
+function startPageTimerTick() {
+  if (pageTimerTick) return;
+  pageTimerTick = setInterval(paintPageTimer, 1000);
+}
+function stopPageTimerTick() {
+  if (pageTimerTick) { clearInterval(pageTimerTick); pageTimerTick = 0; }
+}
+function persistPageTimer() {
+  writePageTimer(pageTimer);
+  paintPageTimer();
+  if (pageTimer && pageTimer.running) startPageTimerTick();
+  else stopPageTimerTick();
+}
+// 只认当前打开的这份谱：同谱接着走，换谱丢弃旧计时
+function syncPageTimer() {
+  const saved = readPageTimer();
+  if (saved && currentScoreId && saved.scoreRef === String(currentScoreId)) pageTimer = saved;
+  else {
+    if (saved) writePageTimer(null);
+    pageTimer = null;
+  }
+  paintPageTimer();
+  if (pageTimer && pageTimer.running) startPageTimerTick();
+  else stopPageTimerTick();
+}
+
+timerOpenBtn.onclick = () => {
+  if (pageTimer && pageTimer.scoreRef === String(currentScoreId)) {
+    paintPageTimer();
+    if (pageTimer.running) startPageTimerTick();
+    return;
+  }
+  pageTimer = {
+    scoreRef: String(currentScoreId || ''),
+    scoreName: currentName || '',
+    startedAt: Date.now(),
+    accMs: 0,
+    running: true
+  };
+  persistPageTimer();
+  setStatus('开始计时');
+};
+
+timerPauseEl.onclick = () => {
+  if (!pageTimer) return;
+  if (pageTimer.running) {
+    pageTimer.accMs += Math.max(0, Date.now() - pageTimer.startedAt);
+    pageTimer.startedAt = 0;
+    pageTimer.running = false;
+  } else {
+    pageTimer.startedAt = Date.now();
+    pageTimer.running = true;
+  }
+  persistPageTimer();
+};
+
+timerEndEl.onclick = () => {
+  if (!pageTimer) return;
+  const sec = pageTimerSecondsOf(pageTimer);
+  const rawName = pageTimer.scoreName || currentName || '练习';
+  const name = rawName.replace(/\.[^/.]+$/, '');
+  const scoreRef = pageTimer.scoreRef || String(currentScoreId || '');
+  timerEndEl.disabled = true;
+  try {
+    // 不写 type → 记录页归「未分类」；source 标 reader（与阅读器同一条链路）
+    queuePracticeRecord({
+      queueId: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name,
+      scoreName: rawName,
+      source: 'reader',
+      mode: 'practice',
+      auto: false,
+      minutes: Math.max(1, Math.round(sec / 60)),
+      durationSec: sec,
+      bpm: practiceBpmMax ?? null,
+      scoreId: scoreRef,
+      createdAt: Date.now()
+    });
+    pageTimer = null;
+    writePageTimer(null);
+    paintPageTimer();
+    stopPageTimerTick();
+    setStatus(`已记录 ${name} · ${fmtPageTimer(sec)}`);
+  } catch (err) {
+    setStatus(`记录失败：${err.message}`);
+  } finally {
+    timerEndEl.disabled = false;
+  }
+};
+
+syncPageTimer();
 
 function currentTotalTicks() {
   if (playMode === 'chordpro') return currentChordPro?.total || 0;

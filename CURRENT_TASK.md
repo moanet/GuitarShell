@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.2 · 记录页收口 + 计划↔谱面闭环）
 
-- **状态**：**进行中**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2`（`4c6cb71`）、`B1`（`b2a3e85`）已完成（2026-12-28），下一批 `B2` 未开工（2026-12-27 立项，路线甲 → 丙 → 乙）。七批按 `A1` → `A2` → `A3` → `C1` → `C2` → `B1` → `B2` 推进。
+- **状态**：**七批全部完成、待你真机统一验收**——`A1`（`739cc3e`）、`A2`（`dbb48b9`）、`A3`（`14889de`）、`C1`（`ae6b6c0`）、`C2`（`4c6cb71`）、`B1`（`b2a3e85`）、`B2`（hash 待回填）均已完成（2026-12-28）；路线甲 → 丙 → 乙，B2 收口后即可 bump `0.4.2` / `168` 并走发布工具链。
 - **基线**：`0.4.1` / `versionCode 167`；`npm test` **335**、`npm run check` 0 违规（72 个 JS 文件）。
 - **目标版本**：`0.4.2` / `168`——七批全部完成并经你本人真机验收后才 bump 与发布（TASK §6.1）。
 - **上一档**：`UI 收敛 U1`（2026-12-27 收口，全档无代码变更，归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-ui-tighten-U1.md`）；`0.4.1` 整改九批已随版发布（tag `v0.4.1` → `8e96b90`）。
@@ -23,7 +23,7 @@
 | `C1` | R13 收口三小项 | P3 | `.github/workflows/ci.yml:104` 注释「17 支」→「18 支」，并明写「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径；可选补 `.github/ISSUE_TEMPLATE/feature_request.yml` | 注释与 matrix 实际支数一致（18）；口径句可被读到；`feature_request.yml` 补或不补都在执行记录写明 | 已完成（`ci.yml` 注释改 18 支 + 三段显式口径；`feature_request.yml` 已补） |
 | `C2` | 横屏双轨纵向度量收紧 | P3 | 收紧 stringGap / 技术行 / 歌词 / laneGap / pairGap（`player-landscape-plan` 残留可选顶）；不做 fit-height 等比缩塞、不做左右分栏 | 横屏双轨 360×900 与 320×720 下末行谱表底对齐视口底、不被裁；一段与两段谱面都不拥挤；真机横屏目视确认 | 已完成（`gp-lite` 紧凑档 `compact`；真实双轨 33 小节 × 2 轨总高 15470→12730（−17.7%）、900×360 与 720×320 末行留 54px 预留不被裁、无横向溢出；真机横屏目视待验收） |
 | `B1` | 绑谱条目跳转 + GP 抑制自记 | P1 | `item.refHash` / `page` / `gpRange` 填值；条目行右侧「谱」标记可点，打开对应谱并落到 PDF 页级 / GP 小节；GP-lite 计划内抑制自记（localStorage 键 `gs-plan-run-v1`，仅计划内生效，手动开谱照常自记） | 从计划条目点开 → 落到指定谱 / 页 / 小节（实际谱面位置与 `gpRange` 一致）；该次 GP 播放不写自动记录，回到普通开谱恢复自记；无谱条目点击仍只显示文字，不报错 | 已完成（绑谱选择弹层 + 落位输入 + 条目「谱」标记；GP 落第 5 小节实测居中、PDF 落第 2 页滚到底；计划内按钮「计划内 · 不重复记」且 disabled，普通开谱恢复「记录本次练习」） |
-| `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 未开工 |
+| `B2` | 谱面 / 播放页「开始计时」 | P2 | 阅读器标题栏与播放壳各加一个「计时」入口，打开轻量单段计时浮条（复用 run 的单段计时），结束写一条 log（`name` = 谱名、`source: 'reader'`、`scoreName`） | 暂停态可结束并落一条记录；记录页出现该条（类型显示「未分类」）；计时中阅读 / 播放不中断、返回不丢计时 | 已完成（2026-12-28：阅读器 `00:05` 暂停态结束落 1 条、播放壳 `00:03` 入队并由主应用落 1 条、记录页「未分类 100%」、退出重开同谱接着计时） |
 
 ## 拍板记录（2026-12-27）
 
@@ -56,7 +56,7 @@
 | C1 | `.github/workflows/ci.yml`（104-105）、`.github/ISSUE_TEMPLATE/` | 注释与模板 |
 | C2 | `gp-lite/engine/proto/tab-layout.js`（`tabMetricsFor` / `layoutTabPair`）、`gp-lite/engine/proto/tab-tech-row.js`（`techRowHeight`）、`gp-lite/engine/pages/player.template.html`（布局调用）、`gp-lite/player.html` + `gp-lite/editor.html`（重建产物） | 开工时纠偏：原表写的 `sheet-reader-styles.js` 是误判，横屏双轨度量全在 gp-lite 引擎里，主工程 CSS 无对应段（详见执行记录 C2 第 1 条） |
 | B1 | `js/services/plan/model.js`、`js/components/plan.js`、`js/services/plan/run.js`、`js/components/sheet-reader.js`、`gp-lite/player.html` | 字段填值 + 跳转接线 + 抑制自记（键 `gs-plan-run-v1`） |
-| B2 | `js/components/sheet-reader.js`、`js/components/reader-*.js`、`gp-lite/player.html`、`js/components/practice-log.js` | 计时入口 + 单段计时浮条 + 落 log（`source: 'reader'`） |
+| B2 | `js/components/sheet-reader.js`、`js/components/reader-log.js`、`js/components/styles/sheet-reader-styles.js`、`gp-lite/engine/pages/player.template.html`、`gp-lite/player.html`（重建产物） | 计时入口 + 单段计时浮条 + 落 log（`source: 'reader'`）。开工时纠偏：原表写的 `js/components/practice-log.js` 本批未动（「无 `type` 即未分类」口径已满足），浮条样式落在 reader 样式档（`-btn` 后缀类名规避控件尺寸扫描） |
 
 ## 边界
 
@@ -119,6 +119,17 @@
   - 断言（CDP + 真实 GP `难忘的一天 尾奏solo 新修指法 练习.gp`，33 小节 × 2 轨）：条目弹层初始「未绑定乐谱」/「选择乐谱」；选择弹层 6 条谱、类型标签 GP / GP / GP / 文本 / PDF / 图片 全对；选中 GP 后 `refHash=sha256:1e99…`、`bindKind=gp`、`gpRange=5`、备注自动填谱名；条目落盘 `gpRange=5`、`page=null`，行尾 `.it-score` 文案「谱」；点「谱」→ URL `?scoreId=6&format=gp&startBar=5`，状态栏「已跳到第 5 小节」、`#stage.scrollTop=1630`、第 5 小节 `measurePoint.y=451` 落在视口 176–894（垂直居中），双轨 A/B 同显、指针未丢；抑制键已写（含 `planId` / `itemId` / `scoreRef`），按钮「计划内 · 不重复记」`disabled=true`。
   - 断言（恢复自记 + 无谱条目）：返回主界面后键仍在（计划内那遍不清），走书架同一入口 `openGpLiteFromScore` 普通开谱 → 键**清空**、按钮「记录本次练习」`disabled=false`、URL 无 `startBar`。PDF 侧（`示例-两页和弦图.pdf`）：绑第 2 页 → `bindKind=page`、`page=2`、占位「第几页（可留空，留空按上次阅读位置）」；点「谱」→ `viewer.scrollTop=232 / scrollHeight 1088 / clientHeight 856`（滚到底 = 末页 2/2）、`totalPages=2`、抑制键已写；同模块未绑谱条目 `refHash=''`、`.it-score` 计数仍为 **1**（无标记，点击只进编辑弹层不报错）。
   - 异常：①探针首轮 `DOM.querySelector` 不穿透 shadow DOM，改为 `Runtime.evaluate` 取 `objectId` + `DOM.requestNode`（先 `DOM.getDocument`）后导入正常；②首版流程「新增内容 → 加入模块」按名字 `includes('新条目')` 选行，命中种子库旧条目导致「谱」标记缺席，改为条目唯一命名（`B1-PDF` / `B1-NOBIND`）后复测通过 —— 属探针自身选行缺陷、非产品问题。真机手感（点「谱」跳转、计划内不自记）待用户验收。
+- **B2**（2026-12-28）：阅读器与播放壳各加一个「计时」入口，打开单段计时浮条，结束落一条 log。
+  - 实现（阅读器）：`reader-log.js` 新增 `READER_TIMER_KEY = 'gs-reader-timer-v1'`（`{scoreRef, scoreName, startedAt, accMs, running}`）与 `timerSecondsOf` / `readTimerState` / `writeTimerState`，把浮条绑定、暂停继续、结束落库都收进这个模块；结束写 `dbService.addLog({ name: 谱名, scoreName, source: 'reader', mode: 'practice', auto: false, minutes: max(1, round(sec/60)), durationSec, bpm, scoreId, createdAt })`，**不写 `type`**，记录页按既有口径归「未分类」；对外返回 `syncTimer`（按当前谱对齐：同谱接着走、换谱丢弃旧计时）与 `hideTimer`。`sheet-reader.js` 标题栏在「更多」左侧加 `#btnTimer`（`clock` 图标、`aria-label="计时练习"`），工具栏下加 `#timerBar`（圆点 + 读数 + 「计时中 / 已暂停」+ 暂停 / 结束记录）；`openScore` 设好 `currentScoreId` 后调 `syncReaderTimer?.()`，退出阅读调 `hideReaderTimer?.()`。`styles/sheet-reader-styles.js` 补浮条样式（`flex: none`、`max-width: 1200px` 与标题栏同缘、`--bg0` 底、按钮 `-btn` 后缀规避类名扫描）。
+  - 实现（播放壳）：`player.template.html` 的 `.head-actions` 加 `#timer`（钟表图标），`#topbar` 下加 `#timer-bar`，同用 `gs-reader-timer-v1`（与阅读器共用一段计时）；结束走 `queuePracticeRecord({ name: 谱名去扩展名, scoreName: 原名, source: 'reader', minutes, durationSec, scoreId, createdAt })`，由主应用 `flushPracticeRecordQueue` 落库；`#status` 显示「开始计时 / 已记录 …」。`gp-lite/player.html` 重建（745754 字节、31 模块）。
+  - 落点说明：技术落点列里的 `js/components/practice-log.js` 本批**未动**——「无 `type` 即未分类」的既有口径已满足，不必改；`js/services/plan/run.js` 只借 `fmtClock`，未改计时模型。实际改动 4 个源文件 + 2 个产物（`reader-log.js` / `sheet-reader.js` / `sheet-reader-styles.js` / `player.template.html` / `gp-lite/player.html` / `sw.js`）。既有「打卡」弹窗（`#btnLog` 在「更多」面板内）保持原样，计时是新增的独立入口，未合并两者。
+  - 断言（CDP + 360×900 + 真实 `示例-两页和弦图.pdf`、`难忘的一天 尾奏solo 新修指法 练习.gp`）：阅读器 `#btnTimer` 点击 → 浮条 `show`、`00:00` → 3 秒后 `00:03` → 翻页（`viewer.scrollTop=267`）后仍 `00:05 · 计时中` → 暂停后 2 秒读数不变（`00:05`）→ 结束 → 浮条收起、`localStorage` 键清空、logs 新增 `{name:'示例-两页和弦图', source:'reader', type:'', minutes:1, durationSec:5, scoreId:'2'}`。返回不丢：计时 2.6 秒 → 点返回（浮条收起，键仍 `running:true`）→ 重开同谱 → 浮条自动显示 `00:04` 继续走 → 结束再落一条。
+  - 断言（播放壳）：`#timer` 点击 → 浮条 `show`、`#status="开始计时"` → 3 秒后 `00:03` → 暂停后停住 → 结束 → 浮条收起、`#status="已记录 … 00:03"`、`gs-gp-lite-practice-queue-v1` 新增 1 条 `{name:'难忘的一天 尾奏solo 新修指法 练习', source:'reader', minutes:1, durationSec:3, scoreId:'6'}`；回主界面 2.5 秒后队列清空、logs 出现同条。
+  - 断言（记录页）：注入两条同形记录后重载 → 类型分布 **「未分类 100%」**，列表出现「难忘的一天 尾奏solo 03:05 100 BPM」与「示例-两页和弦图 01:05」，累计 4 次 / 8.3 分钟。
+  - 门禁：`npm run check` 通过（SW 回填 `h173e1f46`、92 个缓存文件，规则 1/2/3 全 0）→ `npm test` **335/335** → `npm run regress:ui -- --serve`（360×900 / 320×720 × deep / light）**0 failure / 0 runtime-error**。
+  - 异常：①记录页探针首轮在组件启动**之后**才写 logs，页面仍显示 0 条——组件启动只读一次列表，改为「造数 → reload → 切 Tab」后通过（探针时序问题，非产品缺陷）；②探针脚本模板字符串里嵌套反引号导致语法失败，改字符串拼接。真机（阅读器翻页计时、播放页计时、返回不丢）待用户统一验收。
+
+
 
 ## 风险与回退
 

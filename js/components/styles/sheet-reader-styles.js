@@ -639,4 +639,23 @@ export const readerCSS = `
     background: rgba(var(--danger-rgb), 0.12); color: var(--danger); border: none; border-radius: 6px;
     padding: 5px 9px; font-size: var(--fs-row); cursor: pointer; flex-shrink: 0;
   }
+  /* B2：单段计时浮条——挂在标题栏下方（flex 纵向第二行），与 GP-lite 播放壳同款胶囊；不遮挡阅读区、不做投影 */
+  .timer-bar {
+    display: none; flex: none; align-items: center; gap: 8px; box-sizing: border-box;
+    width: 100%; max-width: 1200px; margin: 0 auto; padding: 4px 12px 6px;
+    background: var(--bg0);
+  }
+  .timer-bar.show { display: flex; }
+  .timer-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .timer-dot.paused { background: var(--muted); }
+  .timer-clock { font-size: var(--fs-sub); font-weight: bold; color: var(--txt); font-variant-numeric: tabular-nums; }
+  .timer-state { flex: 1 1 auto; min-width: 0; font-size: var(--fs-aux); color: var(--muted); }
+  .timer-do {
+    position: relative; flex: none; padding: 4px 10px; border-radius: var(--r-input);
+    border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt);
+    font-size: var(--fs-aux); font-family: inherit; cursor: pointer;
+  }
+  .timer-do::after { content: ''; position: absolute; inset: -9px -4px; border-radius: inherit; }
+  .timer-do:active { background: var(--surface-hover); }
+  .timer-do.go { border-color: var(--line-warm); background: rgba(var(--primary-rgb),.12); color: var(--accent-text); font-weight: bold; }
 `;

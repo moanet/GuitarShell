@@ -6,6 +6,40 @@
 
 import { dbService } from '../services/storage/db.js';
 import { SCORE_FORMAT } from '../services/score/score-format.js';
+import { fmtClock } from '../services/plan/run.js';
+
+// B2：阅读器单段计时。整条计时状态落在 localStorage，跟着「谱」走——
+// 退出阅读（甚至切到别的 Tab）不丢，再开同一份谱接着计时；换谱才丢弃。与 GP-lite 播放壳共用同一个键。
+export const READER_TIMER_KEY = 'gs-reader-timer-v1';
+
+const readTimerState = () => {
+  try {
+    const raw = localStorage.getItem(READER_TIMER_KEY);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return null;
+    return {
+      scoreRef: String(data.scoreRef || ''),
+      scoreName: String(data.scoreName || ''),
+      startedAt: Number(data.startedAt) || 0,
+      accMs: Math.max(0, Number(data.accMs) || 0),
+      running: !!data.running
+    };
+  } catch { return null; }
+};
+
+const writeTimerState = (state) => {
+  try {
+    if (!state) localStorage.removeItem(READER_TIMER_KEY);
+    else localStorage.setItem(READER_TIMER_KEY, JSON.stringify(state));
+  } catch { /* 隐私模式等场景静默降级 */ }
+};
+
+export function timerSecondsOf(state) {
+  if (!state) return 0;
+  const liveMs = state.running && state.startedAt ? Math.max(0, Date.now() - state.startedAt) : 0;
+  return Math.floor((liveMs + (Number(state.accMs) || 0)) / 1000);
+}
 
 export function createReaderLog(ctx) {
   const {
@@ -94,4 +128,123 @@ export function createReaderLog(ctx) {
     }
   };
 
+  // ================= B2：单段计时浮条 =================
+  const btnTimer = $('btnTimer');
+  const timerBar = $('timerBar');
+  const timerClock = $('timerClock');
+  const timerDot = $('timerDot');
+  const timerStateText = $('timerState');
+  const timerPause = $('timerPause');
+  const timerEnd = $('timerEnd');
+
+  let timer = readTimerState();
+  let tickId = 0;
+  const seconds = () => timerSecondsOf(timer);
+
+  const paintTimer = () => {
+    if (!timer) { timerBar.classList.remove('show'); timerClock.textContent = '00:00'; return; }
+    timerBar.classList.add('show');
+    timerClock.textContent = fmtClock(seconds());
+    timerDot.classList.toggle('paused', !timer.running);
+    timerStateText.textContent = timer.running ? '计时中' : '已暂停';
+    timerPause.textContent = timer.running ? '暂停' : '继续';
+  };
+  const startTick = () => {
+    if (tickId) return;
+    tickId = setInterval(paintTimer, 1000);
+  };
+  const stopTick = () => { if (tickId) { clearInterval(tickId); tickId = 0; } };
+
+  const persistTimer = () => {
+    writeTimerState(timer);
+    paintTimer();
+    if (timer && timer.running) startTick();
+    else stopTick();
+  };
+
+  const startTimer = () => {
+    const scoreRef = String(R.currentScoreId || '');
+    if (!scoreRef) return showToast('还没有打开的谱子');
+    timer = { scoreRef, scoreName: R.currentFileName || '', startedAt: Date.now(), accMs: 0, running: true };
+    persistTimer();
+  };
+
+  // 浮条只认「当前这份谱」：同谱接着走（哪怕中途退出过），换谱丢掉旧计时
+  const syncTimer = () => {
+    const saved = readTimerState();
+    const scoreRef = String(R.currentScoreId || '');
+    if (saved && scoreRef && saved.scoreRef === scoreRef) timer = saved;
+    else {
+      if (saved) writeTimerState(null);
+      timer = null;
+    }
+    paintTimer();
+    if (timer && timer.running) startTick();
+    else stopTick();
+  };
+
+  const hideTimer = () => {
+    stopTick();
+    timerBar.classList.remove('show');
+  };
+
+  btnTimer.onclick = () => {
+    if (timer && String(timer.scoreRef) === String(R.currentScoreId || '')) {
+      paintTimer();
+      if (timer.running) startTick();
+      return;
+    }
+    startTimer();
+  };
+
+  timerPause.onclick = () => {
+    if (!timer) return;
+    if (timer.running) {
+      timer.accMs += Math.max(0, Date.now() - timer.startedAt);
+      timer.startedAt = 0;
+      timer.running = false;
+    } else {
+      timer.startedAt = Date.now();
+      timer.running = true;
+    }
+    persistTimer();
+  };
+
+  timerEnd.onclick = async () => {
+    if (!timer) return;
+    const sec = seconds();
+    const name = timer.scoreName || R.currentFileName || '练习';
+    const scoreRef = timer.scoreRef || String(R.currentScoreId || '');
+    timerEnd.disabled = true;
+    try {
+      // 不写 type → 记录页按「未分类」归档；name 取谱名，source 标 reader 方便日后按来源筛
+      await dbService.addLog({
+        name,
+        scoreName: name,
+        source: 'reader',
+        mode: 'practice',
+        auto: false,
+        minutes: Math.max(1, Math.round(sec / 60)),
+        durationSec: sec,
+        bpm: R.mmBpm || null,
+        scoreId: scoreRef,
+        createdAt: Date.now()
+      });
+      window.dispatchEvent(new CustomEvent('log-updated'));
+      timer = null;
+      writeTimerState(null);
+      hideTimer();
+      showToast(`已记录 ${fmtClock(sec)}`);
+    } catch (err) {
+      console.error('计时落库失败', err);
+      showToast('记录失败，请重试');
+    } finally {
+      timerEnd.disabled = false;
+    }
+  };
+
+  // 创建时不显示浮条：等 openScore 后由 syncTimer 按「当前这份谱」决定露不露
+  hideTimer();
+
+  return { syncTimer, hideTimer };
 }

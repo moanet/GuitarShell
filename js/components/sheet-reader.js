@@ -67,9 +67,19 @@ const readerHTML = `
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></span>
     </button>
     <span class="reader-title" id="readerTitle"></span>
+    <button class="tool-btn icon-only" id="btnTimer" type="button" aria-label="计时练习" title="计时练习">
+      <span class="ti" aria-hidden="true">${icon('clock', 18)}</span>
+    </button>
     <button class="tool-btn icon-only" id="btnMore" type="button" aria-label="更多阅读操作" aria-expanded="false">
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg></span>
     </button>
+  </div>
+  <div class="timer-bar" id="timerBar">
+    <span class="timer-dot" id="timerDot" aria-hidden="true"></span>
+    <span class="timer-clock" id="timerClock">00:00</span>
+    <span class="timer-state" id="timerState">计时中</span>
+    <button class="timer-do" id="timerPause" type="button">暂停</button>
+    <button class="timer-do go" id="timerEnd" type="button">结束记录</button>
   </div>
   <div class="reader-more" id="readerMore" hidden>
     <button class="tool-btn" id="btnLog" type="button" aria-label="记录本次练习">
@@ -1622,6 +1632,8 @@ class SheetReader extends HTMLElement {
       this.currentFileBlob = fileBlob;
       this.currentTags = Array.isArray(tags) ? tags.slice() : [];
       this.closingReader = false;
+      // B2：换到这份谱时对齐计时浮条（同一谱接着上次的计时，换谱丢弃旧计时）
+      this.syncReaderTimer?.();
       const format = detectScoreFormat(fileName, fileBlob && fileBlob.type, scoreData && scoreData.format);
       const isPdf = format === SCORE_FORMAT.PDF;
       const isText = format === SCORE_FORMAT.TEXT;
@@ -1791,6 +1803,8 @@ class SheetReader extends HTMLElement {
         this.shelfScrollBeforeReader = 0;
       }
       setReaderMoreOpen(false);
+      // B2：退出阅读时收起计时浮条（计时本身留在 localStorage，再开同一份谱接着走）
+      if (this.hideReaderTimer) this.hideReaderTimer();
       if (this.observer) this.observer.disconnect();
       if (this.destroyPdf) this.destroyPdf();
       this.currentFileBlob = null;
@@ -1819,10 +1833,12 @@ class SheetReader extends HTMLElement {
     };
 
     // 练习记录弹窗全在 reader-log.js，这里只创建模块（绑定在模块内完成）
-    createReaderLog({
+    const readerLog = createReaderLog({
       reader: this, showToast, saveReadingProgress, getReadingPosition, untrackLayer, trackLayer, formChanged, confirmDiscard,
       bindBackdrop
     });
+    this.syncReaderTimer = readerLog.syncTimer;
+    this.hideReaderTimer = readerLog.hideTimer;
 
     // 手动档：一键存进度（与「打卡」互补——只想存位置时不用编练习时长）
     $('btnSavePos').onclick = async () => {
