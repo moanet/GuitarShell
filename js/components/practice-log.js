@@ -36,7 +36,7 @@ const logCSS = `
   .btn-submit { width: 100%; height: var(--ctl-h-main); padding: 0 18px; background: var(--primary); color: var(--on-primary); border: 0; border-radius: var(--r-card); font-size: var(--fs-main); font-weight: 700; cursor: pointer; transition: 0.2s; box-shadow: 0 6px 16px rgba(var(--primary-rgb),.18); display: flex; align-items: center; justify-content: center; gap: 6px; }
   .list-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 18px 16px 10px 32px; font-size: var(--fs-sub); font-weight: 700; color: var(--heading); flex-shrink: 0; }
   .list-head-left { display: inline-flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
-  .list-head-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .list-head-label { display: inline-flex; align-items: center; gap: 6px; min-width: 0; white-space: nowrap; }
   .list-head-label svg { display: block; color: currentColor; flex: none; }
   .list-count { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); white-space: nowrap; }
   .log-filter-wrap { position: relative; display: inline-flex; align-items: center; flex: 0 0 auto; }
@@ -85,6 +85,25 @@ const logCSS = `
   .log-filter-check { display: inline-flex; color: var(--primary); opacity: 0; }
   .log-filter-option[aria-selected="true"] .log-filter-check { opacity: 1; }
   .log-filter-check svg { display: block; }
+  /* 合并开关：沿用 .log-filter 的高度 / 边框 / 圆角规格，只覆盖内边距与启用态 */
+  .log-merge { padding: 0 9px; }
+  .log-merge[aria-pressed="true"] { border-color: rgba(var(--primary-rgb), .42); background: rgba(var(--primary-rgb), .12); color: var(--accent-text); }
+  /* 合并组：头部整行可点展开（button 内不用 div，靠 display 补齐原来 div 的行为）
+     .log-card 自带 display:flex，这条必须提高特异性压过它 */
+  .log-card.log-group { display: block; padding: 0; }
+  .group-head { box-sizing: border-box; width: 100%; padding: 12px 16px; border: 0; border-radius: var(--r-list); background: transparent; color: inherit; font: inherit; text-align: left; display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .group-head:active { background: rgba(var(--primary-rgb), .06); }
+  .group-head .log-info { flex: 1; min-width: 0; }
+  .group-chevron { flex: none; width: 18px; height: 18px; display: grid; place-items: center; color: var(--muted); transition: transform .2s; }
+  .group-chevron svg { display: block; }
+  .log-group.expanded .group-chevron { transform: rotate(90deg); }
+  .group-badge { display: inline-block; margin-left: 6px; padding: 1px 5px; border-radius: var(--r-chip); background: var(--surface-sunken); color: var(--txt-soft); font-size: var(--fs-micro); font-weight: 700; vertical-align: 2px; }
+  .group-body { border-top: 1px solid var(--line); padding: 4px 16px 8px; display: flex; flex-direction: column; }
+  .group-body[hidden] { display: none; }
+  .group-row { display: flex; align-items: center; gap: 8px; min-height: var(--ctl-h-sub); font-size: var(--fs-aux); color: var(--muted); }
+  .group-row .group-name { flex: 1; min-width: 0; color: var(--txt-soft); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .group-row .group-min { flex: none; color: var(--txt-soft); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .group-row .group-time { flex: none; font-variant-numeric: tabular-nums; }
   /* base-override: 趋势日期胶囊 30 高属 §6 已验收例外（B① 原值不动），圆角/字号已引 --r-chip / --fs-aux；::after 已补热区 */
 .day-chip {
     box-sizing: border-box; height: 30px; max-width: 96px; padding: 0 7px;
@@ -102,13 +121,17 @@ const logCSS = `
   .log-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 16px 16px; display: flex; flex-direction: column; gap: 12px; }
   .log-card { background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-list); padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
   .log-info { flex: 1; min-width: 0; }
-  .log-title { font-size: var(--fs-sub); font-weight: 700; color: var(--heading); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .log-title { display: block; font-size: var(--fs-sub); font-weight: 700; color: var(--heading); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .auto-badge { display:inline-block; margin-left:6px; padding:1px 5px; border-radius: var(--r-chip); background:var(--surface-sunken); color:var(--txt-soft); font-size: var(--fs-micro); font-weight:700; vertical-align:2px; }
   .log-detail { font-size: var(--fs-aux); color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; line-height: 1.45; }
   .log-detail span { color: var(--muted); font-weight: 600; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex: 0 0 auto; }
   @media (max-width: 360px) {
     .log-detail { font-size: var(--fs-aux); gap: 3px 8px; }
     .log-detail span { gap: 3px; }
+  }
+  /* 320 窄屏：列表头多了「合并」开关后标题会被挤到换行，收紧左右内边距 */
+  @media (max-width: 340px) {
+    .list-head { padding-left: 24px; padding-right: 12px; }
   }
   .btn-del { position: relative; min-width: 44px; min-height: var(--ctl-h-sub); background: transparent; border: 0; color: var(--danger-text); padding: 0 4px; font-size: var(--fs-row); font-weight: 700; cursor: pointer; margin-left: 8px; display: inline-flex; align-items: center; justify-content: center; font-family: inherit; }
   .btn-del:active { background: rgba(var(--danger-rgb), 0.08); border-radius: var(--r-input); }
@@ -260,6 +283,7 @@ const logHTML = `
     </span>
     <div class="list-head-right">
       <button class="log-export" id="btnExport" type="button" aria-label="导出练习记录、计划与内容库" title="导出练习记录、计划与内容库（CSV）">${icon('download', 13)}</button>
+      <button class="log-filter log-merge" id="btnMerge" type="button" aria-pressed="true" aria-label="合并同一天同一计划的练习记录" title="合并同一天同一计划的记录">合并</button>
       <div class="log-filter-wrap" id="logFilterWrap">
         <button class="log-filter" id="logFilterBtn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="logFilterMenu" aria-label="按时间范围筛选练习记录">
           <span class="log-filter-label" id="logFilterLabel">全部</span>
@@ -329,6 +353,7 @@ class GuitarPracticeLog extends HTMLElement {
     const viewSeg = $('viewSeg');
     const btnShare = $('btnShare');
     const btnExport = $('btnExport');
+    const btnMerge = $('btnMerge');
 
     // ==================== 练习趋势（手写 SVG，不引库） ====================
     const DAY = 86400000;
@@ -454,6 +479,129 @@ class GuitarPracticeLog extends HTMLElement {
       this.dayFilter = null;
       this.renderTrend(this.currentLogs || []);
       this.renderLogList(this.currentLogs || []);
+    };
+
+    // ==================== 按计划合并呈现（A2） ====================
+    // 只改列表呈现、不动 dbService.addLog 写入链路：同一天同一 planId 的记录折成一组，
+    // 组内明细按时间倒序（与列表「最新在上」一致）；默认合并，开关状态持久化到 localStorage。
+    const MERGE_KEY = 'gs_log_merge';
+    let mergeMode = localStorage.getItem(MERGE_KEY) !== '0';
+    this.expandedGroups = this.expandedGroups || new Set();
+    const dayKeyOf = (ts) => {
+      const d = new Date(Number(ts));
+      if (!Number.isFinite(d.getTime())) return '';
+      return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+    };
+    const clockOf = (ts) => {
+      const d = new Date(Number(ts));
+      return Number.isFinite(d.getTime())
+        ? `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+        : '';
+    };
+    // 分组键带日期：跨天一定分开；单条的组退化为单条卡片，不留「1 项」空壳
+    const buildListRows = (logs) => {
+      if (!mergeMode) return logs.map(log => ({ kind: 'one', log }));
+      const rows = [];
+      const groups = new Map();
+      logs.forEach((log) => {
+        const key = log && log.planId ? `${dayKeyOf(log.createdAt)}#${log.planId}` : '';
+        if (!key) { rows.push({ kind: 'one', log }); return; }
+        let group = groups.get(key);
+        if (!group) {
+          group = { kind: 'group', key, planName: log.planName || log.name || '计划', logs: [] };
+          groups.set(key, group);
+          rows.push(group);
+        }
+        group.logs.push(log);
+      });
+      return rows.map((row) => (row.kind === 'group' && row.logs.length < 2 ? { kind: 'one', log: row.logs[0] } : row));
+    };
+    const updateMergeUI = () => {
+      btnMerge.setAttribute('aria-pressed', mergeMode ? 'true' : 'false');
+      btnMerge.title = mergeMode ? '同一天同一计划已合并，点击改为逐条' : '逐条显示，点击合并同一天同一计划的记录';
+    };
+    updateMergeUI();
+    btnMerge.onclick = () => {
+      mergeMode = !mergeMode;
+      localStorage.setItem(MERGE_KEY, mergeMode ? '1' : '0');
+      updateMergeUI();
+      this.renderLogList(this.currentLogs || []);
+    };
+
+    const removeLog = async (log) => {
+      const ok = await showConfirm({
+        title: '删除练习记录',
+        message: '这条记录会从本机删除，且无法撤销。',
+        details: [{ label: '记录', value: log.name || '未命名练习' }],
+        confirmText: '删除',
+        danger: true
+      });
+      if (ok) { await dbService.deleteLog(log.id); this.loadLogs(); }
+    };
+
+    const renderOneCard = (log, host) => {
+      const card = document.createElement('div');
+      card.className = 'log-card';
+      card.dataset.id = String(log.id);
+      const d = new Date(log.createdAt);
+      const timeStr = `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      const bpmText = bpmRange(log);
+      card.innerHTML = `
+        <div class="log-info">
+          <div class="log-title">${escapeHtml(log.name)}${log.auto ? '<span class="auto-badge">自动</span>' : ''}</div>
+          <div class="log-detail"><span>${icon('clock', 13)} ${fmtDuration(log)}</span>${bpmText ? `<span>${icon('gauge', 13)} ${bpmText}</span>` : ''}${log.page ? `<span>${icon('book', 13)} 第 ${log.page} 页</span>` : ''}<span style="color:var(--muted)">${timeStr}</span></div>
+        </div>
+        <button class="btn-del" data-id="${log.id}">删除</button>
+      `;
+      card.querySelector('.btn-del').onclick = (e) => { e.stopPropagation(); removeLog(log); };
+      host.appendChild(card);
+    };
+
+    const renderGroupCard = (group, index, host) => {
+      const sorted = [...group.logs].sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+      const stamps = group.logs.map(log => Number(log.createdAt)).filter(ts => Number.isFinite(ts) && ts > 0);
+      const first = stamps.length ? Math.min(...stamps) : 0;
+      const last = stamps.length ? Math.max(...stamps) : 0;
+      const dayStr = first ? `${new Date(first).getMonth() + 1}月${new Date(first).getDate()}日` : '';
+      const span = !first ? '' : (first === last ? clockOf(first) : `${clockOf(first)}–${clockOf(last)}`);
+      const expanded = this.expandedGroups.has(group.key);
+      const card = document.createElement('div');
+      card.className = `log-card log-group${expanded ? ' expanded' : ''}`;
+      card.dataset.group = group.key;
+      card.innerHTML = `
+        <button class="group-head" type="button" aria-expanded="${expanded ? 'true' : 'false'}" aria-controls="groupBody${index}">
+          <span class="log-info">
+            <span class="log-title">${escapeHtml(group.planName)}<span class="group-badge">${group.logs.length} 项</span></span>
+            <span class="log-detail"><span>${icon('clock', 13)} ${formatMinutes(sumMinutes(group.logs))} 分钟</span><span style="color:var(--muted)">${dayStr}${span ? ` ${span}` : ''}</span></span>
+          </span>
+          <span class="group-chevron" aria-hidden="true">${icon('chevronRight', 18)}</span>
+        </button>
+        <div class="group-body" id="groupBody${index}"${expanded ? '' : ' hidden'}></div>
+      `;
+      const body = card.querySelector('.group-body');
+      sorted.forEach((log) => {
+        const row = document.createElement('div');
+        row.className = 'group-row';
+        row.innerHTML = `<span class="group-name">${escapeHtml(log.name)}</span>`
+          + `<span class="group-min">${formatMinutes(logMinutes(log))} 分钟</span>`
+          + `<span class="group-time">${clockOf(log.createdAt)}</span>`;
+        const del = document.createElement('button');
+        del.className = 'btn-del';
+        del.dataset.id = String(log.id);
+        del.textContent = '删除';
+        del.onclick = (event) => { event.stopPropagation(); removeLog(log); };
+        row.appendChild(del);
+        body.appendChild(row);
+      });
+      const head = card.querySelector('.group-head');
+      head.onclick = () => {
+        const next = !this.expandedGroups.has(group.key);
+        if (next) this.expandedGroups.add(group.key); else this.expandedGroups.delete(group.key);
+        card.classList.toggle('expanded', next);
+        body.hidden = !next;
+        head.setAttribute('aria-expanded', next ? 'true' : 'false');
+      };
+      host.appendChild(card);
     };
 
     const svgBars = (items) => {
@@ -712,11 +860,16 @@ class GuitarPracticeLog extends HTMLElement {
 
     this.renderLogList = (logs) => {
       const filtered = filterLogs(logs);
+      const rows = buildListRows(filtered);
       const total = logs.length;
       updateDayChip();
-      listCount.textContent = (!total || (this.filterMode === 'all' && !this.dayFilter))
-        ? `${total} 条`
-        : `${filtered.length} / ${total} 条`;
+      const scope = (!total || (this.filterMode === 'all' && !this.dayFilter))
+        ? `${total}`
+        : `${filtered.length} / ${total}`;
+      const hasGroup = rows.some(row => row.kind === 'group');
+      listCount.textContent = hasGroup && rows.length < filtered.length
+        ? `${rows.length} 行 · ${scope} 条`
+        : `${scope} 条`;
       logList.innerHTML = '';
       if (!total) {
         logList.innerHTML = `<div class="empty-tip">还没有打卡记录，开始你的第一次练习吧！</div>`;
@@ -726,32 +879,9 @@ class GuitarPracticeLog extends HTMLElement {
         logList.innerHTML = `<div class="empty-tip">这个范围内没有记录，换个范围看看</div>`;
         return;
       }
-      filtered.forEach(log => {
-        const card = document.createElement('div');
-        card.className = 'log-card';
-        card.dataset.id = String(log.id);
-        const d = new Date(log.createdAt);
-        const timeStr = `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-        const bpmText = bpmRange(log);
-        card.innerHTML = `
-          <div class="log-info">
-            <div class="log-title">${escapeHtml(log.name)}${log.auto ? '<span class="auto-badge">自动</span>' : ''}</div>
-            <div class="log-detail"><span>${icon('clock', 13)} ${fmtDuration(log)}</span>${bpmText ? `<span>${icon('gauge', 13)} ${bpmText}</span>` : ''}${log.page ? `<span>${icon('book', 13)} 第 ${log.page} 页</span>` : ''}<span style="color:var(--muted)">${timeStr}</span></div>
-          </div>
-          <button class="btn-del" data-id="${log.id}">删除</button>
-        `;
-        card.querySelector('.btn-del').onclick = async (e) => {
-          e.stopPropagation();
-          const ok = await showConfirm({
-            title: '删除练习记录',
-            message: '这条记录会从本机删除，且无法撤销。',
-            details: [{ label: '记录', value: log.name || '未命名练习' }],
-            confirmText: '删除',
-            danger: true
-          });
-          if (ok) { await dbService.deleteLog(log.id); this.loadLogs(); }
-        };
-        logList.appendChild(card);
+      rows.forEach((row, index) => {
+        if (row.kind === 'group') renderGroupCard(row, index, logList);
+        else renderOneCard(row.log, logList);
       });
     };
 
