@@ -56,7 +56,13 @@ export function skipCurrent(run) {
   return currentEntry(run);
 }
 
-export const runProgress = (run) => `${Math.min(run.index, run.items.length)} / ${run.items.length}`;
+// 进度按「人话」1 起算：站第 1 条显示「1 / N」、站第 2 条「2 / N」，走到末尾恒为「N / N」。
+// （原来直接用 0 起的 index，站第 2 条会显示「1 / 3」，见 E1 真机反馈。）
+export const runProgress = (run) => {
+  const total = (run?.items || []).length;
+  const pos = Math.min((run?.index || 0) + 1, total);
+  return `${pos} / ${total}`;
+};
 
 // 预留接口（本期空实现，见文件头说明）
 export function saveRunState() { /* 预留：执行态落盘，见 TASK.md §4.1 */ }
