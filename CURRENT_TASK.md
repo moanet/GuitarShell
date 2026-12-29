@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.3 · 执行台续跑 + GP 嵌入式无缝跳转）
 
-- **状态**：**刚立项，未开工**。本档四批 `4.3-01` / `4.3-02` / `4.3-03` / `4.3-04` 均未开始；开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
+- **状态**：**`4.3-01` 已完成（`0ea2257`，本机 headless 端到端通过），`4.3-02` 待开工**。`4.3-03` / `4.3-04` 未开始。开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
 - **基线**：`0.4.2` / `versionCode 168`（已发布，tag `v0.4.2` → `e0a32bf`，Release `501178237`）；`dev` 头含 `a715d46`（探针落点）、`0fa0c60`（TASK §4.2 收口）；`npm test` **336**、`npm run check` 0 违规（72 个 JS 文件）、`regress:ui -- --serve` 0/0。
 - **目标版本**：`0.4.3` / `169`。本档只在 `dev` 累积，`package.json` / `build.gradle` 保持 `0.4.2` / `168` 不动；bump、合 `main`、打 tag、发 Release 一律等我说「发布」并完成本人真机验收（TASK §6.1）。
 - **上一档**：`0.4.2 · 记录页收口 + 计划↔谱面闭环`（`0.4.2 · A1`–`0.4.2 · F10` 全档验收通过并随版发布；该档为字母系列，已冻结不重编）；归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.2-dev-log-plan-sheet-A1-F10.md`。
@@ -39,7 +39,7 @@
 
 | 批 | 批名 | 项数 | 一句话 | 状态 |
 | --- | --- | --- | --- | --- |
-| `4.3-01` | 执行台续跑 | 3 | 练到第 2 条切谱，回来还是第 2 条、计时不重来 | 未开始 |
+| `4.3-01` | 执行台续跑 | 3 | 练到第 2 条切谱，回来还是第 2 条、计时不重来 | 已完成（`0ea2257`） |
 | `4.3-02` | GP 嵌入跳转 | 4 | 主文档不卸载；保留完整播放页直达入口做逃生 | 未开始 |
 | `4.3-03` | 观感与文档 | 3 | 浮条不压谱面 + 执行台信息排版 + TASK 状态回写 | 未开始 |
 | `4.3-04` | 绑谱跳转入口 | 1 | 「自动开谱」开关，默认关；依赖 01、02 稳定 | 未开始 |
@@ -48,9 +48,9 @@
 
 | ID | 任务 | 优先级 | 目标 | 验收 | 状态 |
 | --- | --- | --- | --- | --- | --- |
-| `4.3-01.01` | 执行态落盘与恢复 | P1 | 实装 `js/services/plan/run.js` 里预留的 `saveRunState()` / `loadRunState()`（`RUN_STATE_KEY = 'gs-plan-run'`）：序列化 `{runId, planId, planName, items, index, startedAt, itemStartedAt, done, savedAt}`；`js/components/plan.js` 在四个落点写：`startRun` 新建、每条 `runNext` / 跳过、计时 tick（≤ 1 次/5s 节流）、页面隐藏与卸载（`visibilitychange` / `beforeunload`），离开执行台视图时也补一次；应用启动进计划视图或回到执行台时检测未结束态并恢复（含计时继续走） | 计划 1–3、第 2 条绑 PDF：执行台 → 开谱 → 阅读器返回，读 `2 / 3`、计时连续、当前条目正确；GP 整页路径同样读 `2 / 3`；杀进程后重开应用 → 执行台回到原条目且计时补上退出期间时长；恢复后 `done` 数组与记录页落库条数一致，不重复写 | 未开始 |
-| `4.3-01.02` | 序号与进度恢复口径 | P2 | `runProgress()` 保持「1 起算」（`0.4.2 · E1` 已修，勿回退）；恢复后的分母取 `run.items.length`、分子取 `run.index + 1` 并封顶；空执行态返回 `0 / 0` 不抛错 | 站第 1 条 `1 / 3`、第 2 条 `2 / 3`、末条 `3 / 3`；恢复态与新建态两路径同口径；补单测（新建 → 跳序 → 恢复 → 序列化往返） | 未开始 |
-| `4.3-01.03` | 过期执行态清理 | P2 | `loadRunState()` 读到的态若 `savedAt` 超过 24h、或该计划条目数已变（条目增删）、或 `done.length >= items.length`（已收工），一律丢弃并清键，不弹「恢复上次」 | 三种过期场景各造一次：重开应用不进执行台、键被清、无残留 toast；正常态（24h 内、条目数一致）仍恢复 | 未开始 |
+| `4.3-01.01` | 执行态落盘与恢复 | P1 | 实装 `js/services/plan/run.js` 里预留的 `saveRunState()` / `loadRunState()`（`RUN_STATE_KEY = 'gs-plan-run'`）：序列化 `{runId, planId, planName, items, index, startedAt, itemStartedAt, done, savedAt}`；`js/components/plan.js` 在四个落点写：`startRun` 新建、每条 `runNext` / 跳过、计时 tick（≤ 1 次/5s 节流）、页面隐藏与卸载（`visibilitychange` / `beforeunload`），离开执行台视图时也补一次；应用启动进计划视图或回到执行台时检测未结束态并恢复（含计时继续走） | 计划 1–3、第 2 条绑 PDF：执行台 → 开谱 → 阅读器返回，读 `2 / 3`、计时连续、当前条目正确；GP 整页路径同样读 `2 / 3`；杀进程后重开应用 → 执行台回到原条目且计时补上退出期间时长；恢复后 `done` 数组与记录页落库条数一致，不重复写 | 已完成（`0ea2257`） |
+| `4.3-01.02` | 序号与进度恢复口径 | P2 | `runProgress()` 保持「1 起算」（`0.4.2 · E1` 已修，勿回退）；恢复后的分母取 `run.items.length`、分子取 `run.index + 1` 并封顶；空执行态返回 `0 / 0` 不抛错 | 站第 1 条 `1 / 3`、第 2 条 `2 / 3`、末条 `3 / 3`；恢复态与新建态两路径同口径；补单测（新建 → 跳序 → 恢复 → 序列化往返） | 已完成（`0ea2257`） |
+| `4.3-01.03` | 过期执行态清理 | P2 | `loadRunState()` 读到的态若 `savedAt` 超过 24h、或该计划条目数已变（条目增删）、或 `done.length >= items.length`（已收工），一律丢弃并清键，不弹「恢复上次」 | 三种过期场景各造一次：重开应用不进执行台、键被清、无残留 toast；正常态（24h 内、条目数一致）仍恢复 | 已完成（`0ea2257`） |
 | `4.3-02.01` | 播放页 `?embed=1` 双模式 | P1 | 在 `gp-lite/engine/pages/player.template.html` 加 embed 分支（经 `npm run build:gp-lite` 重新生成 `gp-lite/player.html`）：`embed=1` 时隐藏自带返回顶栏与「返回书架」入口、尺寸跟随容器（去掉整页 100vh 锁定）、`postMessage` 上报 `{type:'gs-gp-ready'}` / `{type:'gs-gp-request-close'}` / `{type:'gs-gp-timer', ms}`；非 embed（现网直达 URL）行为一行不变 | 同一条 GP 谱：`player.html?scoreId=x` 直达仍全屏可用、顶栏与返回照旧；`?scoreId=x&embed=1` 时无返回栏、容器尺寸自适应、`postMessage` 三类消息可被外层收到；两种模式解析出的谱面内容（小节数 / 轨数）一致 | 未开始 |
 | `4.3-02.02` | 阅读器与执行台改用浮层嵌入 | P1 | `js/components/sheet-reader.js:1570 / 1583` 两处 `location.href` 改为打开浮层（`<div class="gp-embed">` + `<iframe>`，同源加载 `gp-lite/player.html?…&embed=1`）；浮层内保留「打开完整播放页」（走原直达 URL）作为逃生入口；PDF 路径不动（本来就是应用内打开） | 从执行台点「开谱」/ 书架点谱 → 浮层展开、主文档不卸载、执行台计时与条目位置在后台连续；浮层关闭后执行台读 `2 / 3` 且计时无跳变；「打开完整播放页」能进直达模式；PDF 走原路径行为不变 | 未开始 |
 | `4.3-02.03` | 返回贯通（浮层关闭 / 硬件返回 / BackGuard） | P1 | 浮层内「关闭」、Android 硬件返回、`BackGuard` 三路都先关浮层再退出视图；关浮层时向 iframe 派 `postMessage` 让其停音频与计时（复用 `gs-plan-run-v1` 抑制口径），避免后台继续出声 | 浮层打开时按硬件返回 → 只关浮层、应用不退出、执行台仍在；连按两次返回 → 第二次才退到计划列表；关浮层后 3 秒内无残留音频（计时不上涨）；`BackGuard` 拦截次数与实际返回层级一致 | 未开始 |
@@ -119,7 +119,14 @@
 
 ## 执行记录
 
-（开工后逐批回填：批号 `4.3-0x` / 提交 hash / 验收数据 / 偏差与改口径原因。）
+### `4.3-01` 执行台续跑（`0ea2257`，2026-12-29）
+
+- **落点**：`js/services/plan/run.js` 实装 `saveRunState` / `loadRunState` / `clearRunState` / `isRunStateStale`（原为预留空实现）；`js/components/plan.js` 接五处——`startRun` 新建即写、`runNext` 每条完成或跳过写、计时 tick 每 5s 节流写、`pagehide` 与 `visibilitychange` 补写、`boot` 里 `restoreRun` 恢复；`endRun` 与 `onDataChanged`（数据整体替换）清盘。
+- **关键断言**（本地 headless 端到端，探针 `D:\guitarshell-tmp\4.3-01\probe-run-restore.mjs`）：新建后落盘 `index=0 / items=3`；完成第 1 条后落盘 `index=1`；**整页重开再切计划页 → 自动回执行台，读 `2 / 3 条`、当前条目「条目二」、计时 `00:02` 继续走**；收工后键已清；`runtime-error` 0。
+- **过期与降级**：三判据（>24h / 条目数变 / 已收工）命中即清键、不弹提示；坏 JSON、空结构同样清；`localStorage` 不可用或配额满时静默降级。
+- **门禁**：`npm run check` 通过（v0.4.2 / 72 个 JS 文件 / 规则 1–3 全 0）；`npm test` **337/337**（新增 `tests/plan-run-state.test.mjs` 11 项）；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**（360×900 与 320×720 × 深 / 浅四组全跑）。
+- **异常**：无。
+
 
 ## 风险与回退
 
