@@ -50,7 +50,7 @@
 
 11. **dev 批次先写任务书，根目录只许一个任务书**。任何 dev 批次，不论是否立项版本，动代码前先把阶段任务表、目标、边界、代码落点与验收标准写进 [CURRENT_TASK.md](CURRENT_TASK.md)；**执行期间文件名不改、不复制副本**，根目录永远只有 `CURRENT_TASK.md` 这一个任务书文件，禁止把 `CURRENT_TASK-*.md` 并排堆在根目录；提交前核对状态与真实进度。
 
-12. **归档文件沿用历史命名**。归档统一写 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>-<项号>.md`（例 `CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md`、`CURRENT_TASK-0.4.0-dev-cloud-overwrite-R5.1.md`）：**`dev` 必须在、主题在中间、项号在末尾**。项号用项目自己的编号（整改 `R<n>`、UI `U<n>`、计划 `M<n>`），一批多项并做时并列（`-R4-R6`），无项号就只写到主题；`sN` 后缀只用于**同一专项内部**的连续批次（如 `-audio-s2`、`-audio-s3`），换专项必须换主题，不得续号。目标版本不写进文件名，发布信息放文档头。未启动的预制任务书与专项规划统一放 `docs/plan/`（本地不入库）；已在 `docs/dev/` 的早期预制档保持原位、不回溯移动。
+12. **归档文件沿用历史命名**。归档统一写 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>-<项号>.md`（例 `CURRENT_TASK-0.2.2-dev-gp-import-mapping-M1.md`、`CURRENT_TASK-0.4.0-dev-cloud-overwrite-R5.1.md`）：**`dev` 必须在、主题在中间、项号在末尾**。项号用项目自己的编号（整改 `R<n>`、UI `U<n>`、计划 `M<n>`），一批多项并做时并列（`-R4-R6`），无项号就只写到主题；`sN` 后缀只用于**同一专项内部**的连续批次（如 `-audio-s2`、`-audio-s3`），换专项必须换主题，不得续号。目标版本不写进文件名，发布信息放文档头。未启动的预制任务书与专项规划统一放 `docs/plan/`（本地不入库）；已在 `docs/dev/` 的早期预制档保持原位、不回溯移动。**2026-12-30 全量核对**：0.4.x 归档里两处误用目标版本命名的已按起始稳定版本改正（`0.4.2-dev-log-plan-sheet-A1-F10` → `0.4.1-dev-log-plan-sheet-A1-F10`、`0.4.1-dev-remediation-R7-R10-R11-R12` → `0.4.0-dev-remediation-R7-R10-R11-R12`），引用同步；0.1–0.3 旧命名样本不动。
 
 13. **改动同批写 CHANGELOG**。任何用户可见代码改动，在同批提交前写入 `CHANGELOG.md` 的 `[Unreleased]`；任务书验收和收尾都必须核对，不等到发版前补账。
 

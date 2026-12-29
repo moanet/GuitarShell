@@ -34,6 +34,6 @@
 
 ## 四、当前状态
 
-- **`0.4.2` 已发布**（2026-12-29，tag `v0.4.2` → 版本提交 `e0a32bf`，Release `501178237`，asset `959689545`，`dist/GuitarShell-0.4.2.apk` 5,360,991 字节 / SHA-256 `7F983118…96A65D`）：七批 + 续三批 + 补丁三批 + 真机反馈批 `F1`–`F10` 全档清空并已过我本人真机验收；任务档归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.2-dev-log-plan-sheet-A1-F10.md`，根 `CURRENT_TASK.md` 已重建为空闲入口。
+- **`0.4.2` 已发布**（2026-12-29，tag `v0.4.2` → 版本提交 `e0a32bf`，Release `501178237`，asset `959689545`，`dist/GuitarShell-0.4.2.apk` 5,360,991 字节 / SHA-256 `7F983118…96A65D`）：七批 + 续三批 + 补丁三批 + 真机反馈批 `F1`–`F10` 全档清空并已过我本人真机验收；任务档归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-log-plan-sheet-A1-F10.md`，根 `CURRENT_TASK.md` 已重建为空闲入口。
 - **当前无在办批次**：下一版候选只有空闲档「下一版待办入口」那几项（`D1-a` / `D1-b` / `D2-6` / `B1-a` 挂账四条 + `F3` + `P4`），等我在讨论里点名才立项。
 - **发布工具链**：`release-publish.mjs` / `release-finalize.mjs` 在 0.4.2 实战后加了 TLS 自动重跑、token 兜底取 git 凭据、内容级脏判定、收口 idle 判定收紧（细节在 `CHANGELOG.md` `[Unreleased]`），下一版发版沿用即可。
