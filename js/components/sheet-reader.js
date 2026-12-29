@@ -62,6 +62,19 @@ function writeShelfViewPref(mode) {
 
 
 const readerHTML = `
+  <div class="gp-embed" id="gpEmbed" hidden>
+    <div class="gp-embed-bar">
+      <button class="tool-btn icon-only" id="gpEmbedClose" type="button" aria-label="关闭谱面返回">
+        <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></span>
+      </button>
+      <span class="reader-title gp-embed-title" id="gpEmbedTitle"></span>
+      <button class="tool-btn" id="gpEmbedFull" type="button" aria-label="打开完整播放页">
+        <span class="tl">完整播放页</span>
+      </button>
+    </div>
+    <iframe id="gpEmbedFrame" class="gp-embed-frame" title="GP 谱面播放" allow="autoplay; fullscreen"></iframe>
+  </div>
+
   <div class="toolbar" id="readerToolbar">
     <button class="tool-btn icon-only" id="btnBack" type="button" aria-label="返回书架">
       <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></span>
@@ -456,6 +469,9 @@ class SheetReader extends HTMLElement {
     if (this.stopMiniMetronome) this.stopMiniMetronome();
     if (this.setZenLock) this.setZenLock(false);
     if (this.revokeCoverUrls) this.revokeCoverUrls();
+    // 4.3-02.03：卸载时收掉 GP 浮层（清 iframe 顺带停掉播放页里的音频）与消息监听
+    if (this.closeGpEmbed) this.closeGpEmbed();
+    if (this._gpEmbedMsgOff) { this._gpEmbedMsgOff(); this._gpEmbedMsgOff = null; }
     if (this.handleReaderKeydown) window.removeEventListener('keydown', this.handleReaderKeydown);
     if (this.handleReaderKeyup) window.removeEventListener('keyup', this.handleReaderKeyup);
     if (this.cancelZenKeyHold) window.removeEventListener('blur', this.cancelZenKeyHold);
@@ -576,6 +592,77 @@ class SheetReader extends HTMLElement {
       const off = layerOffs.get(id);
       if (off) { off(); layerOffs.delete(id); }
     };
+
+    // ==================== GP 浮层嵌入（4.3-02.02 / .03） ====================
+    // 目的：GP 播放页不再用 location.href 整页跳转——主文档一卸载，执行台内存态就丢，
+    // 回来还得从第 1 条重开。改成同源 iframe 浮层后主文档不卸载，关闭即回原视图；
+    // 直达 URL 留在「完整播放页」按钮上作为逃生入口，直达模式行为一行未改。
+    const gpEmbed = $('gpEmbed');
+    const gpEmbedFrame = $('gpEmbedFrame');
+    const gpEmbedTitleEl = $('gpEmbedTitle');
+    let gpEmbedDirectUrl = '';
+    let gpEmbedReturnTab = '';
+
+    const tearDownGpEmbed = () => {
+      if (!gpEmbed || gpEmbed.hidden) return false;
+      untrackLayer('gp-embed');
+      try { gpEmbedFrame.src = 'about:blank'; } catch (err) { /* 忽略 */ }
+      gpEmbed.hidden = true;
+      gpEmbedDirectUrl = '';
+      // 计划内开谱是临时借「乐谱」Tab 渲染浮层，关掉就切回原来那个 Tab
+      // （执行台 state 一行没动，切回计划页看到的还是同一轮 run）
+      const back = gpEmbedReturnTab;
+      gpEmbedReturnTab = '';
+      if (back && back !== 'view-reader') {
+        const tab = document.querySelector(`.tab-btn[data-target="${back}"]`);
+        if (tab && !tab.classList.contains('active')) tab.click();
+      }
+      return true;
+    };
+    const closeGpEmbed = (opts = {}) => {
+      const closed = tearDownGpEmbed();
+      if (closed && opts.toast) showToast(opts.toast);
+      return closed;
+    };
+    this.closeGpEmbed = closeGpEmbed;
+
+    const openGpEmbed = (embedUrl, name, directUrl) => {
+      if (!gpEmbed || !gpEmbedFrame) { location.href = directUrl; return; } // 兜底：节点缺失退回直达
+      const active = document.querySelector('.view-section.active');
+      gpEmbedReturnTab = active ? active.id : '';
+      // 浮层挂在阅读器 shadow DOM 里，宿主所在 section 必须可见才会渲染：
+      // 执行台里开谱时先借「乐谱」Tab，关掉浮层再切回计划 Tab
+      if (gpEmbedReturnTab !== 'view-reader') {
+        const tab = document.querySelector('.tab-btn[data-target="view-reader"]');
+        if (tab && !tab.classList.contains('active')) tab.click();
+      }
+      gpEmbedDirectUrl = directUrl || '';
+      gpEmbedTitleEl.textContent = name || '谱面';
+      gpEmbed.hidden = false;
+      gpEmbedFrame.src = embedUrl;
+      trackLayer('gp-embed', () => { closeGpEmbed(); }, { blocksNavigation: true });
+    };
+
+    const onGpEmbedMessage = (event) => {
+      if (!gpEmbed || gpEmbed.hidden || !gpEmbedFrame.contentWindow) return;
+      if (event.source !== gpEmbedFrame.contentWindow) return;
+      const data = event.data || {};
+      // 载入失败时播放页里没有「返回谱库」可点，由它请求外层关浮层并说明原因
+      if (data.type === 'gs-gp-request-close') {
+        closeGpEmbed({ toast: data.reason === 'load-failed' ? 'GP 谱面载入失败，已回到原页面' : '' });
+      }
+      // gs-gp-ready / gs-gp-timer 只作存在性信号：计时账仍归执行台 / 阅读器，不在这里消费
+    };
+    window.addEventListener('message', onGpEmbedMessage);
+    this._gpEmbedMsgOff = () => window.removeEventListener('message', onGpEmbedMessage);
+
+    if ($('gpEmbedClose')) $('gpEmbedClose').addEventListener('click', () => closeGpEmbed());
+    if ($('gpEmbedFull')) {
+      $('gpEmbedFull').addEventListener('click', () => {
+        // 逃生入口：整页打开直达模式（会离开主文档，执行态由 4.3-01 的落盘保证回来能续）
+        if (gpEmbedDirectUrl) location.href = gpEmbedDirectUrl;
+      });
+    }
     const formChanged = (before, now) => {
       if (!before) return false;
       return Object.keys(before).some((key) => String(before[key] ?? '') !== String(now[key] ?? ''));
@@ -1565,9 +1652,11 @@ class SheetReader extends HTMLElement {
       if (startBar > 0) params.set('startBar', String(startBar));
       appendGpLiteBuildHint(params);
       saveShelfSession();
-      // 整页跳转前先落「最近阅读」时间，否则页面卸载会丢未完成的 IndexedDB 写
+      // 打开谱面之前先落「最近阅读」时间（浮层不再卸载主文档，但这本书的阅读时间要照记）
       await touchScoreRead(scoreId);
-      location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
+      const direct = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
+      params.set('embed', '1');
+      openGpEmbed(new URL(`gp-lite/player.html?${params.toString()}`, location.href).href, name, direct);
     };
 
     const openGpLiteRecord = async (score, opts = {}) => {
@@ -1580,7 +1669,9 @@ class SheetReader extends HTMLElement {
       appendGpLiteBuildHint(params);
       saveShelfSession();
       await touchScoreRead(id);
-      location.href = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
+      const direct = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
+      params.set('embed', '1');
+      openGpEmbed(new URL(`gp-lite/player.html?${params.toString()}`, location.href).href, score.name || '谱面', direct);
     };
 
     this.openGpLiteFromScore = async (score, opts = {}) => {
@@ -1605,14 +1696,15 @@ class SheetReader extends HTMLElement {
     this.openBoundScore = async (score, opts = {}) => {
       if (!score) { showToast('绑定的乐谱已不在书架'); return; }
       try {
+        const name = score.name || (score.fileBlob && score.fileBlob.name) || '';
+        if (isGpScore(name) || isGpLiteScore(name)) {
+          // 4.3-02.02：GP 走浮层嵌入、不再整页跳转，也就不用先把主视图切到乐谱 Tab
+          await this.openGpLiteFromScore(score, opts);
+          return;
+        }
         if (score.fileBlob) {
           const tab = document.querySelector('.tab-btn[data-target="view-reader"]');
           if (tab && !tab.classList.contains('active')) tab.click();
-        }
-        const name = score.name || (score.fileBlob && score.fileBlob.name) || '';
-        if (isGpScore(name) || isGpLiteScore(name)) {
-          await this.openGpLiteFromScore(score, opts);
-          return;
         }
         await this.openScore(score.fileBlob, name, score.id, score.tags, score, {
           keepPlanRun: opts.keepPlanRun,

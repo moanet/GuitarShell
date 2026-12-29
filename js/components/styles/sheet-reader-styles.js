@@ -658,4 +658,19 @@ export const readerCSS = `
   .timer-do::after { content: ''; position: absolute; inset: -9px -4px; border-radius: inherit; }
   .timer-do:active { background: var(--surface-hover); }
   .timer-do.go { border-color: var(--line-warm); background: rgba(var(--primary-rgb),.12); color: var(--accent-text); font-weight: bold; }
+  /* 4.3-02.02：GP 浮层嵌入——整屏覆盖、主文档不卸载，关掉即回原视图（执行台 / 阅读页）。
+     钉在视口上而不是跟滚动走，避免与阅读区滚动容器抢手势。 */
+  .gp-embed {
+    position: fixed; inset: 0; z-index: 1200;
+    display: flex; flex-direction: column;
+    background: var(--bg0);
+  }
+  .gp-embed[hidden] { display: none; }
+  .gp-embed-bar {
+    flex: none; display: flex; align-items: center; gap: 8px; box-sizing: border-box;
+    min-height: 44px; padding: 0 10px; padding-top: env(safe-area-inset-top, 0px);
+    background: var(--bg0);
+  }
+  .gp-embed-title { flex: 1 1 auto; min-width: 0; }
+  .gp-embed-frame { flex: 1 1 auto; width: 100%; height: 100%; min-height: 0; border: 0; display: block; background: var(--bg0); }
 `;

@@ -1376,9 +1376,41 @@
   .timer-do::after { content: ''; position: absolute; inset: -9px -4px; border-radius: inherit; }
   .timer-do:active { background: var(--surface-hover); }
   .timer-do.go { border-color: var(--line-warm); background: rgba(var(--accent-rgb),.12); color: var(--accent-text); font-weight: 800; }
+
+  /* 4.3-02.01 嵌入模式（?embed=1）：尺寸交给容器、不带系统安全区、不显示自带返回入口。
+     直达模式（不带 embed）完全不受影响，两套样式互斥。 */
+  html[data-embed="1"] body { height: 100%; }
+  html[data-embed="1"] .shell {
+    height: 100%;
+    max-width: none;
+    --shell-top-pad: 8px;
+    padding-bottom: 8px;
+  }
+  html[data-embed="1"] #app-back { display: none; }
 </style>
 </head>
 <body>
+<script>
+  // 4.3-02.01：嵌入模式（主程序用浮层 iframe 打开时带 ?embed=1）。
+  // 与直达模式共用同一份构建产物：只改容器尺寸与返回入口，解析 / 音频路径一行不动。
+  // 向外层上报三类消息：gs-gp-ready（挂载完成）/ gs-gp-request-close（载入失败请外层关浮层）/
+  // gs-gp-timer（自带计时浮条的状态，外层目前只预留不消费）。
+  (function () {
+    var embed = false;
+    try { embed = new URLSearchParams(location.search).get('embed') === '1'; } catch (err) { embed = false; }
+    window.__GS_GP_EMBED = embed;
+    if (!embed) return;
+    document.documentElement.setAttribute('data-embed', '1');
+    window.__GS_GP_POST = function (type, extra) {
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage(Object.assign({ type: type }, extra || {}), '*');
+        }
+      } catch (err) { /* 父窗口已关 / 跨域：忽略 */ }
+    };
+    window.__GS_GP_POST('gs-gp-ready');
+  })();
+</script>
 <div class="shell">
   <header id="topbar">
     <button class="icon-btn" id="app-back" type="button" aria-label="返回谱库" title="返回谱库"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></button>
@@ -2716,6 +2748,10 @@ function paintPageTimer() {
   timerDotEl.classList.toggle('paused', !pageTimer.running);
   timerStateEl.textContent = pageTimer.running ? '计时中' : '已暂停';
   timerPauseEl.textContent = pageTimer.running ? '暂停' : '继续';
+  // 4.3-02.01：把自带计时状态捎给外层（嵌入模式），外层当前只预留不消费
+  if (window.__GS_GP_POST) {
+    window.__GS_GP_POST('gs-gp-timer', { ms: pageTimerSecondsOf(pageTimer) * 1000, running: !!pageTimer.running });
+  }
 }
 function startPageTimerTick() {
   if (pageTimerTick) return;
@@ -5445,6 +5481,8 @@ async function loadGpScore(scoreId) {
     spacer.style.height = 'auto';
     announceIssues(setIssues([{ level: 'Error', code: 'GP_IMPORT', message: err.message || String(err) }]), 'gp-error:' + Date.now());
     setStatus(`载入失败：${err.message || err}`);
+    // 4.3-02.01：嵌入模式里载入失败没有「返回谱库」可点，请外层关掉浮层并提示
+    if (window.__GS_GP_POST) window.__GS_GP_POST('gs-gp-request-close', { reason: 'load-failed' });
     return null;
   }
 }
