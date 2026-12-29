@@ -2,8 +2,8 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tmpRoot } from './_tmp.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = path.dirname(fileURLToPath(import.meta.url));
@@ -359,7 +359,7 @@ async function auditResetOnLoad(cdp) {
 }
 
 async function main() {
-  const profile = mkdtempSync(path.join(os.tmpdir(), 'gs-v3-04-'));
+  const profile = mkdtempSync(path.join(tmpRoot(), 'gs-v3-04-'));
   const edge = spawn(EDGE, [
     '--headless=new',
     `--remote-debugging-port=${PORT}`,

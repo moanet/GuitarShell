@@ -2,8 +2,8 @@
 import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tmpRoot } from './_tmp.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -104,7 +104,7 @@ const cho = `{title: 音量探针}
 [C]五行 [G]六行 [Am]七行 [F]八行`;
 
 async function main() {
-  const profile = mkdtempSync(path.join(os.tmpdir(), 'gs-v4-03-'));
+  const profile = mkdtempSync(path.join(tmpRoot(), 'gs-v4-03-'));
   const edge = spawn(EDGE, [
     '--headless=new',
     `--remote-debugging-port=${PORT}`,
@@ -156,7 +156,7 @@ async function main() {
     expect('GTM 暗色无残留蓝黑', darkTab.hasBlueBlack === false, JSON.stringify(darkTab));
 
     const darkShot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-    const darkShotPath = path.join(os.tmpdir(), `probe-v4-03-${VIEW_W}-dark-tab.png`);
+    const darkShotPath = path.join(tmpRoot(), `probe-v4-03-${VIEW_W}-dark-tab.png`);
     writeFileSync(darkShotPath, Buffer.from(darkShot.data, 'base64'));
 
 
@@ -263,7 +263,7 @@ async function main() {
 
     await evaluate(cdp, `__m1.load(${JSON.stringify(eight)}, 'probe-v4-03.gtm', 'gtm'); __m1.setNoteVolume(75); 'restored'`);
     const shot = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
-    const out = path.join(os.tmpdir(), `probe-v4-03-${VIEW_W}.png`);
+    const out = path.join(tmpRoot(), `probe-v4-03-${VIEW_W}.png`);
     writeFileSync(out, Buffer.from(shot.data, 'base64'));
     expect('运行期无异常', errors === 0, `errors=${errors}`);
     console.log(`\nA 音量探针通过，截图 ${out}`);

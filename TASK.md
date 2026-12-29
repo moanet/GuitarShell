@@ -58,7 +58,7 @@
 
 15. **任务书不跨阶段滞留**。当前批次发布后，或 dev 批次明确结束 / 转入下一版时，必须立即把 [CURRENT\_TASK.md](CURRENT_TASK.md) 的内容移入 `docs/archive/<起始版本>/CURRENT_TASK-<起始稳定版本>-dev-<主题>-<项号>.md`，并在根目录重建 `CURRENT_TASK.md` 为空闲入口；不得改名留在根目录，不得让已完成批次继续占用入口。**一个文件承载多批阶段任务表时**：每批完成把该批的任务表行 + 执行记录整理成该批项号的归档文件，本文件该行标完成并继续持有未做的批次；全部批次收口后再重建空闲入口。
 
-16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG、浏览器验证用的独立 profile 一律放 `D:\guitarshell-tmp\<任务名>\`，任务结束整目录删除，不丢回收站；**不得再落 `%TEMP%`**（Windows 登录时要枚举用户 profile 内容，`%TEMP%` 里堆文件会直接拖慢欢迎界面——2026-12-28 实测：Temp 13.9 万文件时登录 178 秒，清到 2.6k 文件后 26 秒；回归 profile 单次 5k–7k 文件，必须放 profile 外）；根目录 `D:\guitarshell-tmp` 可随时整体清空，不影响工程。测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
+16. **工作区边界**。`dist/` 只允许 APK 与 APK 备份 7z；临时截图、探针脚本、解包目录、预览 HTML / SVG、浏览器验证用的独立 profile 一律放 `D:\guitarshell-tmp\<任务名>\`，任务结束整目录删除，不丢回收站；**不得再落 `%TEMP%`**（Windows 登录时要枚举用户 profile 内容，`%TEMP%` 里堆文件会直接拖慢欢迎界面——2026-12-28 实测：Temp 13.9 万文件时登录 178 秒，清到 2.6k 文件后 26 秒；回归 profile 单次 5k–7k 文件，必须放 profile 外）；根目录 `D:\guitarshell-tmp` 可随时整体清空，不影响工程。**两套脚本已内置统一落点，不要再各自写 `os.tmpdir()` / `tempfile.gettempdir()`**：`tests/browser/_tmp.py`（Python 探针）与 `gp-lite/bench/_tmp.mjs`（bench 试验脚本）在 Windows 且有 D 盘时分别落 `D:\guitarshell-tmp\browser` / `D:\guitarshell-tmp\bench`，其它平台或 D 盘不可写时回退系统临时目录，环境变量 `GS_TMP_ROOT` 可改道；新增探针脚本必须复用其中之一，不再各写各的。测试夹具只放 `gp-lite/engine/tests/fixtures/gp/`。在项目目录内新建文件或目录前，先报绝对路径；提交前 `npm run check` 必须通过 `check-workspace`。
 
 17. **docs 只留 README 截图**。`docs/` 下只跟踪 README 直接引用的 6 张截图；其余专项、规范、归档、调色板、品牌素材与 `项目目录结构.txt` 一律 `.gitignore`，不同步 `main` / `dev`。截图一律用正式版构建取景，**不要带版本胶囊**（历史截图里出现 `v0.x.y` 胶囊是因为当时跑的是 dev 构建，正式版截图不应出现）。
 

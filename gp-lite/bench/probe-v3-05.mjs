@@ -3,8 +3,8 @@ import { spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
+import { tmpRoot } from './_tmp.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const OUT = path.dirname(fileURLToPath(import.meta.url));
@@ -229,7 +229,7 @@ async function main() {
   const gtmSource = readFileSync(path.join(GP_LITE, 'songs', 'first-study.gtm'), 'utf8');
   const choSource = readFileSync(path.join(GP_LITE, 'samples', 'chordpro-8bars.cho'), 'utf8');
   const server = await startServer();
-  const profile = mkdtempSync(path.join(os.tmpdir(), 'gs-v3-05-'));
+  const profile = mkdtempSync(path.join(tmpRoot(), 'gs-v3-05-'));
   const edge = spawn(EDGE, [
     '--headless=new',
     `--remote-debugging-port=${DEBUG_PORT}`,
