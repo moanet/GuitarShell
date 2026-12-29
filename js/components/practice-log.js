@@ -171,14 +171,10 @@ const logCSS = `
   .trend-box:not(.collapsed) .trend-peek { display: none; }
   .seg { display: flex; background: var(--surface-raised); border: 1px solid var(--line); border-radius: var(--r-chip); padding: 2px; box-sizing: border-box; }
   /* base-override: 范围分段内段 30 高 / r6 属 §6 已验收例外（B① 原值不动），字号已引 --fs-row */
-.seg-btn { position: relative; box-sizing: border-box; height: 30px; min-height: 30px; border: none; background: transparent; color: var(--muted); font-size: var(--fs-row); padding: 0 9px; border-radius: 6px; cursor: pointer; }
-  /* 4.3-06.04：选中不再铺实心底，改「字色 + 700 + 22×3 主色短杠」（抄底栏 Tab 写法，::before 不占流、不撑高） */
-  /* base-override: 选中态短杠指示器 22×3 照底栏 .tab-btn::before 写法，不是控件尺寸 */
-  .seg-btn::before { content: ''; position: absolute; left: 50%; bottom: 3px; transform: translateX(-50%); width: 22px; height: 3px; border-radius: 2px; background: var(--primary); visibility: hidden; pointer-events: none; }
-  .seg-btn.active { color: var(--accent-text); font-weight: 700; }
-  .seg-btn.active::before { visibility: visible; }
-  /* T-03：范围组与视图组同形态（accent 字 + 主色短杠），不再铺底 */
-  .seg.neutral .seg-btn.active { color: var(--accent-text); }
+.seg-btn { box-sizing: border-box; height: 30px; min-height: 30px; border: none; background: transparent; color: var(--muted); font-size: var(--fs-row); padding: 0 9px; border-radius: 6px; cursor: pointer; }
+  .seg-btn.active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+  /* T-03：范围组退中性选中，主色只锚定视图组 */
+  .seg.neutral .seg-btn.active { background: var(--surface-active); color: var(--heading); }
   .trend-body { padding: 0 16px 16px; }
   .trend-box.collapsed .trend-body { display: none; }
   .trend-controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 8px; }
