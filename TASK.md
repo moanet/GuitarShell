@@ -397,6 +397,19 @@ npm run apk:release
 
 发布前必须同步四处版本号：`package.json` / `package-lock.json`、`js/services/app/version.js`、`sw.js` 与 `android/app/build.gradle`，避免线上继续使用旧缓存。完整门禁与冒烟清单见 §6 与 [docs/Standard/RELEASE\_CHECKLIST.md](docs/Standard/RELEASE_CHECKLIST.md)。
 
+**发布工具链：每版只跑两条零写入动作，不做「工具链测试」**
+
+1. **发布前**（`main`、工作区干净）：`node scripts/release-publish.mjs`（不加 `--publish`）跑 dry-run。它一次把分支 / `main` 是否等于 HEAD / 工作区脏否（内容级，纯行尾不算）/ tag 与 Release 是否已存在 / APK 是否存在 / CHANGELOG notes 全检一遍，零写入。
+2. **发布后**：`node scripts/release-finalize.mjs --ver x.y.z --code N --archive-name <归档名>` 出草稿，再跑一次确认进入「回放校验」且 TASK 基线行与磁盘逐字一致。同样零写入。
+
+只有三种情况才值得做一轮深测（完整跑一遍各分支）：脚本自身改动、换机器或换网络（代理变了 TLS 行为就变）、token 换代。日常发版重复跑同样路径只是重复确认已确认过的事。
+
+三个环境前提（脚本已尽量自愈，仍要知道）：
+
+* **TLS**：本机 Node 不认系统证书库（代理 / 杀软中间人证书），两个脚本识别 `UNABLE_TO_VERIFY_LEAF_SIGNATURE` 后自动带 `--use-system-ca` 重跑一次，不必手工加参数。
+* **token**：`GS_GH_TOKEN` 未设时自动读 `git credential fill`（不落盘不打印）。凭据管理器里那把 `gho_` 过期那天 `--publish` 会被拦，需重新登录 GCM 或另设 PAT。
+* **aapt**：脚本按 `GS_AAPT` → PATH → `ANDROID_HOME` / `ANDROID_SDK_ROOT` 下 `build-tools` 最新一档找 aapt，找到即核 APK 的 `versionName` / `versionCode`（不符硬失败），找不到则跳过并在预检里说明。本机已设用户级 `ANDROID_HOME` / `ANDROID_SDK_ROOT` = `D:\Android\Sdk`（完整 SDK，含 emulator / platform-tools / build-tools 34 与 36）；**Gradle 构建实际用的 SDK 是 `android/local.properties` 里 `sdk.dir` 指向的 `I:\Tools\android-sdk`**，`local.properties` 优先级高于 `ANDROID_HOME`，两者不冲突。
+
 ## 8. 避坑指南
 
 
