@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.3 · 执行台续跑 + GP 嵌入式无缝跳转）
 
-- **状态**：**`4.3-01`–`4.3-05` 五批全部完成（`0ea2257` / `0e17c86` / `37b0db6`+`e2d0f44` / `32c2112` / `8bde5bd`）；`4.3-07` 三项已改完（`743e064`+`677c6a8`）并经 dev 包 `20261229-1824` 真机复验通过；复验带回的两条已拆成 `4.3-08`（`14a5480`+`40869a5`）改完，dev 包 `20261229-2157` 真机验收 1–8 项全部通过；`4.3-06.01` 普查清单第二轮已对齐并定案（以「去底留框」为主），四批 `.02`–`.05` 已排进任务表；**批一 `.02` 已改完（`c420ba8`）待真机验收**。开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
+- **状态**：**`4.3-01`–`4.3-05` 五批全部完成（`0ea2257` / `0e17c86` / `37b0db6`+`e2d0f44` / `32c2112` / `8bde5bd`）；`4.3-07` 三项已改完（`743e064`+`677c6a8`）并经 dev 包 `20261229-1824` 真机复验通过；复验带回的两条已拆成 `4.3-08`（`14a5480`+`40869a5`）改完，dev 包 `20261229-2157` 真机验收 1–8 项全部通过；`4.3-06.01` 普查清单第二轮已对齐并定案（以「去底留框」为主），四批 `.02`–`.05` 已排进任务表；**四批 `.02`–`.05` 全部改完（`c420ba8` / `90c1c7c` / `c56989d` / `5fca4bd`）待真机验收**。开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
 - **基线**：`0.4.2` / `versionCode 168`（已发布，tag `v0.4.2` → `e0a32bf`，Release `501178237`）；`dev` 头含 `a715d46`（探针落点）、`0fa0c60`（TASK §4.2 收口）；`npm test` **338**、`npm run check` 0 违规（72 个 JS 文件）、`regress:ui -- --serve` 0/0。
 - **目标版本**：`0.4.3` / `169`。本档只在 `dev` 累积，`package.json` / `build.gradle` 保持 `0.4.2` / `168` 不动；bump、合 `main`、打 tag、发 Release 一律等我说「发布」并完成本人真机验收（TASK §6.1）。
 - **上一档**：`0.4.2 · 记录页收口 + 计划↔谱面闭环`（`0.4.2 · A1`–`0.4.2 · F10` 全档验收通过并随版发布；该档为字母系列，已冻结不重编）；归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.2-dev-log-plan-sheet-A1-F10.md`。
@@ -48,7 +48,7 @@
 | `4.3-03` | 观感与文档 | 3 | 浮条不压谱面 + 执行台信息排版 + TASK 状态回写 | 已完成（`37b0db6` / `e2d0f44`） |
 | `4.3-04` | 绑谱跳转入口 | 1 | 「自动开谱」开关，默认关；依赖 01、02 稳定 | 已完成（`32c2112`） |
 | `4.3-05` | 验收反馈修复 | 7 | PDF 返回来处、书架进 GP 走整页、逃生入口进「更多」、执行台字号与开谱角标、三处交互态只改字色、计时浮条挪到工具行下 | 已完成（`8bde5bd`） |
-| `4.3-06` | 交互态观感统一 | 5 | 普查（`.01`）+ 四批改（`.02`–`.05`），一批一验 | 批一 `.02` 已改完（`c420ba8`）；`.03`–`.05` 未开工 |
+| `4.3-06` | 交互态观感统一 | 5 | 普查（`.01`）+ 四批改（`.02`–`.05`），一批一验 | 四批全部改完（`c420ba8` / `90c1c7c` / `c56989d` / `5fca4bd`），待真机验收 |
 | `4.3-07` | 二轮真机反馈 | 3 | 撤掉浮层「完整播放页」出口、执行台左右内收、播放页按钮去底色块与细线 | 已完成（`743e064`，dev 包 `20261229-1824` 复验） |
 | `4.3-08` | 三轮真机反馈 | 2 | 浮层撤掉多出来的那行标题栏、播放页计时并入「更多」 | 已完成（`14a5480`，dev 包 `20261229-2157` 真机验收通过） |
 
@@ -81,9 +81,9 @@
 | `4.3-08.01` | 浮层撤掉重复标题栏 | P1 | 浮层比书架直达的完整播放页多出一行「关闭钮 + 谱名」：`js/components/sheet-reader.js` 删 `.gp-embed-bar` DOM（含 `#gpEmbedClose` / `#gpEmbedTitle`）、`gpEmbedTitleEl`、`openGpEmbed` 里的标题赋值、`#gpEmbedClose` 事件绑定；`js/components/styles/sheet-reader-styles.js` 删 `.gp-embed-bar` / `.gp-embed-title` 两条样式，iframe 直接铺满整屏。关闭入口改由播放页自己的返回钮承担：embed 下不再隐藏 `#app-back`，点击发 `gs-gp-request-close`（`closeGpEmbedFromPlayer()`），直达页仍是 `goBackToApp`；顶部安全区改由播放页 `--shell-top-pad` 的 `max(8px, env(safe-area-inset-top))` 承担 | 浮层内 `.gp-embed-bar` / `.gp-embed-title` / `#gpEmbedClose` 均不存在；iframe 高度 = 视口高（误差 ≤2px）、外层无内边距；embed 下 `#app-back` 可见、热区 ≥30px、标签含「关闭」，点它浮层关闭；直达页 `#app-back` 标签仍为「返回谱库」；浮层关闭后仍回原视图（执行台 / 阅读器） | 已完成（`14a5480`，dev 包 `20261229-2157` 复验通过） | 2026-12-29 · 4.3-07 dev 包真机验收第 2 条 |
 | `4.3-08.02` | 播放页计时并入「更多」 | P1 | 播放页原本有两套计时：顶栏「计时练习」→ 浮条 →「结束记录」写一条 practice log（`pageTimer`），「更多」里的「记录本次练习」也写一条（`practiceTimer`）——两者语义重叠，且浮条的暂停 / 继续易与播放暂停混淆。整体撤掉 `pageTimer`：删顶栏 `#timer` 入口、`#timer-bar` DOM、计时样式块、`pageTimer` 全套逻辑与 `gs-gp-timer` 上报；时长改由 `practiceTimer`（跟播放自动累计）统计，秒数只挂在「更多」里的记录按钮文案上（`记录本次练习 · m:ss` / `已记录本次 · m:ss` / `计划内 · 不重复记`），打开「更多」时刷一次；谱面页不再出现任何计时 UI | embed 与直达两种模式下 `#timer` / `#timer-bar` / `#timer-pause` / `#timer-end` / `#timer-clock` / `#timer-dot` 全不存在，页面文字里搜不到「计时 / 已暂停 / 计时中 / 结束记录」；「更多」里 `#log-save` 文案形如 `记录本次练习 · 0:00`；记录成功后变 `已记录本次 · m:ss` 且置灰；阅读器（PDF / 图片）的计时链路一行未动 | 已完成（`14a5480`，dev 包 `20261229-2157` 复验通过） | 2026-12-29 · 4.3-07 dev 包真机验收第 3 条 |
 | `4.3-06.02` | 批一 · 节拍器 + 调音器去底留框 | P2 | 15 处。节拍器：`.ts-btn.on`(L157)、`.sub-btn.on`(L180)、`.timbre-btn.on`(L185)、`.timer-chip.on`(L303)、`.accent-btn.t-accent` / `.t-sub`(L345/346)、`.ts-apply`(L169) 只删 `background`，1px 框与字色照留；`.prebeat-option.active`(L272) 本无框，只留 accent 字 + ✓；按下态 `.knob-step:active`(L85)、`.tap-btn:active` / `.pulse`(L101)、`.bottom-settings:active`(L104) 不再覆盖 `background`，只留 `transform: scale(.95)`——**测速钮的渐变底必须保住**。调音器：`.string-btn.active`(L94) 去底留框并删 glow、`.ref-btn:not(:disabled)`(L122)、`.preset-field[aria-expanded="true"]`(L194)、`.custom-entry.active`(L209)、`.mini-chip.active`(L224) 去底留框；`.preset-option.active`(L203) 本无框，只留 accent 字 + ✓；`.settings-btn:active`(L152) 只留缩放 | 选中态 `background` 不再出现 `rgba(var(--primary-rgb)` / `rgba(var(--accent-rgb)`，`border-width` 仍为 1px；`.tap-btn.pulse` 的 `background-image` 仍是原渐变；`.knob-step:active` 背景与常态一致；360×900 与 320×720 各一张截图；`npm run check` 规则 1/2/3 全绿 | 已完成（`c420ba8`） | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批一 |
-| `4.3-06.03` | 批二 · 书架 / 阅读器去底留框 | P2 | 13 处。菜单项三处只留字色 + ✓：`.sort-opt.active`(L129)、`.view-opt.active`(L141)、`.mm-ts-opt.active`(L462)。按钮族九处去底留框：`.tag-chip.active`(L156，框染 primary、字 accent + 700，不再实心)、`.manage-btn.active`(L165)、`.card-edit-btn` 及 `:hover`(L235–241)、`.batch-btn.tag`(L315)、`.quick-tag.active`(L504)、`.tag-mode-btn.active`(L513)、`.split-page-btn.selected`(L602)、`.bm-add`(L627)、`.timer-do.go`(L660)。卡片多选 `.score-card.selected`(L194) 删 inset 与外发光，留 primary 框与左上 `.select-mark` | 书架筛选 chip 选中无填充、框仍在；卡片多选无 3px 外发光；阅读器计时条「结束」无底色；`npm run check` / `npm test` / `npm run regress:ui -- --serve` 全绿；两档截图 | 未开始 | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批二 |
-| `4.3-06.04` | 批三 · 分段切换换形态 | P2 | 6 处。`.log-filter-option[aria-selected="true"]`(practice-log L87) 去底，只留 accent 字 + ✓；`.log-filter-option:active`(L86)、`.group-head:active`(L101) 按下不再铺底。三组分段切换改「字色 + 700 + 22×3 主色短杠」（抄底栏 tab 的 `::before`）：记录页视图组 `.seg-btn.active`(L177)、范围组 `.seg.neutral .seg-btn.active`(L179)、计划三段 `.seg-btn.on`(plan.js L113)；短杠绝对定位在段钮下缘，`bottom` 按 `--ctl-h-row` 档位算，不撑高。类型色不动（见 `4.3-06.01` C2：五色按内容库标签色核定，是口径例外） | 三组切换选中可见且无实心底，短杠不压字不撑高；深浅两组 × 360×900 / 320×720 回归 0 failure / 0 runtime-error；`check` 全绿 | 未开始 | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批三 |
-| `4.3-06.05` | 批四 · hover 浅底清理 | P3 | 3 处：设置外观选项 `.theme-option:hover`(settings.js L267)、顶栏设置 chip `.settings-chip:hover`(css/layout.css L365)、通用弹层「更多」`.extra:hover`(app-dialog.js L45)——删 hover 浅底，只改字色（`.version-chip:hover` 的框色保留不动） | hover 时三者 `background` 均为透明或原常态底；`npm run check` 全绿；桌面 Edge 悬停截图各一张 | 未开始 | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批四 |
+| `4.3-06.03` | 批二 · 书架 / 阅读器去底留框 | P2 | 13 处。菜单项三处只留字色 + ✓：`.sort-opt.active`(L129)、`.view-opt.active`(L141)、`.mm-ts-opt.active`(L462)。按钮族九处去底留框：`.tag-chip.active`(L156，框染 primary、字 accent + 700，不再实心)、`.manage-btn.active`(L165)、`.card-edit-btn` 及 `:hover`(L235–241)、`.batch-btn.tag`(L315)、`.quick-tag.active`(L504)、`.tag-mode-btn.active`(L513)、`.split-page-btn.selected`(L602)、`.bm-add`(L627)、`.timer-do.go`(L660)。卡片多选 `.score-card.selected`(L194) 删 inset 与外发光，留 primary 框与左上 `.select-mark` | 书架筛选 chip 选中无填充、框仍在；卡片多选无 3px 外发光；阅读器计时条「结束」无底色；`npm run check` / `npm test` / `npm run regress:ui -- --serve` 全绿；两档截图 | 已完成（`90c1c7c`） | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批二 |
+| `4.3-06.04` | 批三 · 分段切换换形态 | P2 | 6 处。`.log-filter-option[aria-selected="true"]`(practice-log L87) 去底，只留 accent 字 + ✓；`.log-filter-option:active`(L86)、`.group-head:active`(L101) 按下不再铺底。三组分段切换改「字色 + 700 + 22×3 主色短杠」（抄底栏 tab 的 `::before`）：记录页视图组 `.seg-btn.active`(L177)、范围组 `.seg.neutral .seg-btn.active`(L179)、计划三段 `.seg-btn.on`(plan.js L113)；短杠绝对定位在段钮下缘，`bottom` 按 `--ctl-h-row` 档位算，不撑高。类型色不动（见 `4.3-06.01` C2：五色按内容库标签色核定，是口径例外） | 三组切换选中可见且无实心底，短杠不压字不撑高；深浅两组 × 360×900 / 320×720 回归 0 failure / 0 runtime-error；`check` 全绿 | 已完成（`c56989d`） | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批三 |
+| `4.3-06.05` | 批四 · hover 浅底清理 | P3 | 3 处：设置外观选项 `.theme-option:hover`(settings.js L267)、顶栏设置 chip `.settings-chip:hover`(css/layout.css L365)、通用弹层「更多」`.extra:hover`(app-dialog.js L45)——删 hover 浅底，只改字色（`.version-chip:hover` 的框色保留不动） | hover 时三者 `background` 均为透明或原常态底；`npm run check` 全绿；桌面 Edge 悬停截图各一张 | 已完成（`5fca4bd`） | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批四 |
 
 ## 待办池（挂账，不占项号）
 
@@ -435,6 +435,49 @@
 - **门禁**：`npm run check` 通过（v0.4.2 / 72 个 JS 文件 / 规则 1–3 全 0，SW 缓存键 `h5c3cb362 → h8abb2605` 随提交）；`npm test` **338/338**。
 - **异常**：① `.ts-apply` 删底后掉回 UA 灰底，已补 `var(--surface-raised)`；② 探针二次跑时 SW 旧缓存把改前模块喂回来（`rgb(240,240,240)` 假红），删掉探针 profile 目录重建缓存后转 PASS——以后改完 CSS 重跑探针要先清 `edge-*` profile。
 - **留给真机**：按下态只剩缩放后手感（尤其测速钮 TAP 连点是否还有反馈感）需真机确认；`.ref-btn` 在 headless 静默态下不渲染，只做了规则文本断言，真机点一次「开始调音」后看标准音钮是否只剩 warm 框 + accent 字。
+
+### `4.3-06.03` 批二 · 书架 / 阅读器去底留框（2026-12-29）
+
+- **落点**：`js/components/styles/sheet-reader-styles.js` 13 条规则。
+- **菜单项三处**（本无框）→ 删 `.14` 底，改 accent 字 + 700，✓ 沿用原有显隐规则：`.sort-opt.active`、`.view-opt.active`、`.mm-ts-opt.active`。
+- **按钮族去底留框**（只删 `background`，1px 框与字色保留）：
+  - `.tag-chip.active` 由「实心 primary 底 + `border-color: transparent` + 白字」改为「框染 primary + accent 字 + 700」，不再实心（框色从无到有，是这批判定的唯一变框处）；
+  - `.manage-btn.active`、`.batch-btn.tag`、`.quick-tag.active`、`.tag-mode-btn.active`、`.split-page-btn.selected`、`.timer-do.go` 删底，底色回到各母规则（`surface-raised` / `surface-deep`）；
+  - `.card-edit-btn` 删 `.16` 底并补 `background: var(--surface-raised)`（母规则无底色，直接删会掉 UA 灰），`:hover` 由 `.26` 底改为 `color: var(--accent-text)`；
+  - `.bm-add` 删 `.12` 底并补 `background: var(--surface-raised)`（同上防 UA 灰）。
+- **卡片多选**：`.score-card.selected` 删 `box-shadow: inset 0 0 0 1px … , 0 0 0 3px rgba(…)` 整条，只留 `border-color: var(--primary)` 与左上 `.select-mark`。
+- **断言**（探针 `D:\guitarshell-tmp\4.3-06\probe-4.3-06-rest.mjs`，CDP + 独立 Edge profile，360×900 / 320×720）：各组件 shadowRoot 里挂合成 DOM 读 computed——7 个按钮 / chip 的 `backgroundColor` 与各自非选中态同值；`.tag-chip.active` 边框 `1px` 且框色异于常态；`.score-card.selected` `boxShadow = none`；`.card-edit-btn` / `.bm-add` 底色 `rgb(253,251,246)`；三组菜单项底透明、字色与未选不同、✓ `visibility` 为 visible/hidden；`.card-edit-btn:hover` 规则文本无 `background`。
+- **异常**：无。
+
+### `4.3-06.04` 批三 · 分段切换换形态（2026-12-29）
+
+- **记录页（`js/components/practice-log.js`）**：
+  - 删按下浅底两条规则：`.log-filter-option:active`（`.08`）、`.group-head:active`（`.06`）；
+  - `.log-filter-option[aria-selected="true"]` 删 `rgba(var(--accent-rgb), .10)` 底，只留 accent 字 + 700（✓ 显隐规则不变）；
+  - `.seg-btn` 加 `position: relative` + `::before` 22×3 主色短杠（`bottom: 3px`、`visibility: hidden`，不占流不撑高）；`.seg-btn.active` 与 `.seg.neutral .seg-btn.active` 均改为「透明底 + `color: var(--accent-text)` + 700 + 短杠可见」（原视图组实心 primary 底 / 范围组 `surface-active` 底一并删）。
+- **计划首页（`js/components/plan.js`）**：`.seg-btn.on` 删实心 primary 底改 accent 字 + 700；同一 `::before` 22×3 短杠（`bottom: 4px`，`--ctl-h-row` 按钮高 36 下留 7px 净空）；注释由「只靠实心底区分」改为短杠口径。
+- **规则 3 豁免**：`.seg-btn::before` 的选择器以 `-btn` 结尾且写死 `height: 3px / border-radius: 2px`，被「控件尺寸写死」拦下，两处均加 `/* base-override: 选中态短杠指示器 22×3 照底栏 .tab-btn::before 写法，不是控件尺寸 */`。
+- **关联回归脚本**：`scripts/regress-ui-cdp.mjs` 原断言「三段选中为实心填充」随本批作废，改为三条新口径——选中不铺底（与未选同为透明）、选中字色 accent、选中 `::before` 22×3 且可见 / 未选 hidden。
+- **断言**（同一探针）：记录页视图组 / 范围组、计划三段（含计划首页真实 `.seg-btn.on`）`backgroundColor = rgba(0,0,0,0)`、选中字色 `rgb(158,58,20)` 异于未选、`::before` `visibility` visible/hidden 且 `22px × 3px`；两个按下态规则文本命中数 0；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**（四组深浅两档全跑）。
+- **异常**：首轮回归 2 条 fail 即上述「三段选中为实心填充」旧断言，按新口径改写后转绿；首轮探针取值报错（脚本侧字段路径写错），修正后 PASS。
+
+### `4.3-06.05` 批四 · hover 浅底清理（2026-12-29）
+
+- **落点**：`js/components/settings.js`、`css/layout.css`、`js/components/app-dialog.js`。
+- **改法**（三处都只删 `background`，改字色）：
+  - `.theme-option:hover:not(.is-disabled)` 删 `.08` 底 → 改 `color: var(--accent-text)`，并把 `.theme-option-name` 一并点名（它自带 `color: var(--heading)` 会挡住继承）；
+  - `.settings-chip:hover` 删 `.08` 底，只留 `color: var(--accent-text)`，上方注释同步改成「hover 只变字色不铺底」；
+  - `.extra:hover` 删 `.12` 底 → `.extra:hover:not(:disabled) { color: var(--heading); }`。
+- **断言**：探针读 `layout.css` 的 `document.styleSheets` 与 settings / app-dialog 的 shadowRoot 样式表，三条 hover 规则文本均无 `background`；`runtime-error 0`。
+- **异常**：`guitar-app-dialog` 组件平时不挂在 DOM，探针临时 `import('/js/components/app-dialog.js')` 调 `showAlert('probe')` 取出样式表后关掉；批四没有真 hover 截图（headless 不悬停），改为规则文本断言。
+
+**四批收口门禁（2026-12-29）**：`npm run check` 通过（v0.4.2 / 72 个 JS 文件 / 规则 1–3 全 0，SW 缓存键 `h8abb2605 → hea13b9fa` 随提交）；`npm test` **338/338**；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**。
+
+**留给真机**：
+- 批二多数状态（管理态多选、打标签弹层、拆分页选择格、书签面板、阅读器计时条、排序 / 视图 / 拍号菜单）在 headless 无数据，样式是合成 DOM 量的——需真机走一遍看实际观感，尤其 `.tag-chip.active` 由实心白字改成 primary 框 + accent 字是否够醒目。
+- 批三短杠：需在 320 窄屏下看三组短杠会不会压到文字；范围组「周 / 月」与视图组「柱状 / 日历」要先有记录数据、展开练习趋势才看得到。
+- 阅读器计时条「暂停 / 结束」按清单判定留框（与播放页 `4.3-07.07` 去框不一致，见 `4.3-06.01` 提醒 1）——本批照此执行，如要统一去框另开一项。
+- 批四 hover 只在鼠标环境可见，手机端不涉及；桌面 Edge 上顺带看一眼顶栏齿轮、外观选项、弹层「更多」悬停时只剩字色变化。
 
 ## 风险与回退
 
