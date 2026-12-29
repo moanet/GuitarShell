@@ -493,20 +493,6 @@ html[data-theme="light"] {
     align-items: center;
     justify-content: center;
   }
-  /* 4.3-05.03：embed 模式专用的「完整播放页」入口——只改文字颜色，不描边、不填底色 */
-  .more-link {
-    flex: none;
-    border: 0;
-    background: none;
-    padding: 8px 0;
-    font: inherit;
-    font-size: 12px;
-    font-weight: 700;
-    color: var(--primary);
-    text-align: left;
-    cursor: pointer;
-  }
-  .more-link:active { opacity: .7; }
   .icon-btn {
     flex: none;
     display: inline-flex;
@@ -807,11 +793,13 @@ html[data-theme="light"] {
     cursor: pointer;
   }
   .ghost-btn:active { background: var(--surface-hover); }
+  /* 4.3-07.03：音轨入口同样改纯文字——不描边、不填底色，只靠字色（accent）表状态 */
   .track-entry {
     color: var(--accent-text);
-    background: var(--accent-soft);
-    border-color: var(--accent);
+    background: none;
+    border: 0;
   }
+  .track-entry:active { background: none; opacity: .7; }
   .ghost-btn::after {
     content: '';
     position: absolute;
@@ -1613,8 +1601,8 @@ html[data-theme="light"] {
   /* 4.3-03.01：改回**一整行并回到文档流**——D2 的悬浮方案会浮在谱面右上角压住音符
      （真机反馈 D2-6「悬浮条当着谱面了」）。计时中只是让下面几行整体下移一行，
      与谱面、音符零重叠；计时不跑时带 hidden 属性，不占任何高度。
-     4.3-05.07：位置再往下挪一格——从「顶栏正下方」移到「工具行下方」，
-     去掉底色（真机反馈：不要填充块，加一圈底色/边框不好看），只留一条 1px 细线分隔。 */
+     4.3-05.07：位置再往下挪一格——从「顶栏正下方」移到「工具行下方」，去掉底色。
+     4.3-07.03：连下面那条 1px 细线也去掉（真机反馈：不要再有分隔线），整条纯文字。 */
   .timer-bar {
     position: static;
     flex: none;
@@ -1627,7 +1615,6 @@ html[data-theme="light"] {
     gap: 8px;
     padding: 4px var(--shell-pad-x) 5px;
     border: 0;
-    border-bottom: 1px solid var(--line);
     border-radius: 0;
     background: none;
     white-space: nowrap;
@@ -1644,14 +1631,16 @@ html[data-theme="light"] {
   .timer-dot.paused { background: var(--muted); }
   .timer-clock { font-size: 14px; font-weight: 800; color: var(--txt); font-variant-numeric: tabular-nums; }
   .timer-state { flex: 1 1 auto; min-width: 0; font-size: 11px; color: var(--muted); }
+  /* 4.3-07.03：暂停 / 结束记录改纯文字——不描边、不填底色，只靠字色区分（全局交互态口径）。
+     热区由 ::after 外扩补足，不影响可点范围。 */
   .timer-do {
-    position: relative; flex: none; padding: 4px 10px; border-radius: 10px; cursor: pointer;
-    border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt);
+    position: relative; flex: none; padding: 4px 2px; border-radius: 10px; cursor: pointer;
+    border: 0; background: none; color: var(--txt);
     font-size: 11px; font-family: inherit;
   }
-  .timer-do::after { content: ''; position: absolute; inset: -9px -4px; border-radius: inherit; }
-  .timer-do:active { background: var(--surface-hover); }
-  .timer-do.go { border-color: var(--line-warm); background: rgba(var(--accent-rgb),.12); color: var(--accent-text); font-weight: 800; }
+  .timer-do::after { content: ''; position: absolute; inset: -11px -8px; border-radius: inherit; }
+  .timer-do:active { opacity: .7; }
+  .timer-do.go { color: var(--accent-text); font-weight: 800; }
 
   /* 4.3-02.01 嵌入模式（?embed=1）：尺寸交给容器、不带系统安全区、不显示自带返回入口。
      直达模式（不带 embed）完全不受影响，两套样式互斥。 */
@@ -1807,10 +1796,6 @@ html[data-theme="light"] {
   <div class="more-section">
     <span class="more-label">记录</span>
     <button class="ghost-btn" id="log-save" type="button">记录本次练习</button>
-  </div>
-  <div class="more-section" id="embed-full-section" hidden>
-    <span class="more-label">窗口</span>
-    <button class="more-link" id="embed-full" type="button">完整播放页</button>
   </div>
   <div class="more-section">
     <a class="open-btn" id="edit" href="editor.html">编辑</a>
@@ -14836,19 +14821,8 @@ moreCloseBtn.addEventListener('click', () => setMoreOpen(false));
 moreMask?.addEventListener('click', () => setMoreOpen(false));
 pairMask?.addEventListener('click', () => setPairPanelOpen(false));
 enableSheetDrag(morePanel, moreMask, () => setMoreOpen(false));
-// 4.3-05.03：「完整播放页」入口只在嵌入模式出现——直达页自己就是完整页，没有这一项。
-// 点它收起「更多」并发一条请求，外层收到后整页打开直达 URL（执行态由主程序落盘保证续跑）。
-if (window.__GS_GP_EMBED) {
-  const embedFullSection = $('embed-full-section');
-  const embedFullBtn = $('embed-full');
-  if (embedFullSection) embedFullSection.hidden = false;
-  if (embedFullBtn) {
-    embedFullBtn.addEventListener('click', () => {
-      setMoreOpen(false);
-      if (window.__GS_GP_POST) window.__GS_GP_POST('gs-gp-request-full');
-    });
-  }
-}
+// 4.3-07.03：浮层里的谱面与「完整播放页」已经是同一套界面，再放一个「完整播放页」入口
+// 反而像「GP 里套 GP」——入口整个撤掉，浮层里没有任何往外跳的出口。
 trackEntry?.addEventListener('click', (event) => {
   event.stopPropagation();
   setPairPanelOpen(!pairEntry);

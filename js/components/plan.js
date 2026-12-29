@@ -389,8 +389,10 @@ const planCSS = `
 .run-req { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); line-height: 1.6; max-width: 320px; }
 /* 4.3-03.02：执行台中央信息区改「左对齐编辑稿」——进度 → 条目名 → 模块标 → 参数 → 要求 自上而下，
    计时压底右对齐、上方一条全宽细线分开。只作用于 .run-body（执行台 / 收工页），
-   随手练那一屏仍走 .center-body 的居中版，不受影响。 */
-.center-body.run-body { gap: 0; align-items: stretch; text-align: left; padding: 22px 24px; }
+   随手练那一屏仍走 .center-body 的居中版，不受影响。
+   4.3-07.04：左右内边距从 24px 加到 32px——真机反馈「文字再往中间收拢一点，
+   给左右两边留安全距离」（原稿文字几乎贴到屏边）。 */
+.center-body.run-body { gap: 0; align-items: stretch; text-align: left; padding: 22px 32px; }
 .run-body .run-prog { letter-spacing: .06em; font-size: 12px; }
 /* 4.3-05.05：条目名与「开谱」角标同一行——角标贴右，条目名两行时也不被挤断 */
 .run-body .run-title-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }

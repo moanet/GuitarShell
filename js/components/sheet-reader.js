@@ -593,11 +593,10 @@ class SheetReader extends HTMLElement {
     // ==================== GP 浮层嵌入（4.3-02.02 / .03） ====================
     // 目的：GP 播放页不再用 location.href 整页跳转——主文档一卸载，执行台内存态就丢，
     // 回来还得从第 1 条重开。改成同源 iframe 浮层后主文档不卸载，关闭即回原视图；
-    // 直达 URL 留在「完整播放页」按钮上作为逃生入口，直达模式行为一行未改。
+    // 直达 URL 只在本函数里做「节点缺失时退回整页」的兜底，不再挂给任何按钮。
     const gpEmbed = $('gpEmbed');
     const gpEmbedFrame = $('gpEmbedFrame');
     const gpEmbedTitleEl = $('gpEmbedTitle');
-    let gpEmbedDirectUrl = '';
     let gpEmbedReturnTab = '';
     // 4.3-05.01：PDF / 图片走应用内阅读器（不是浮层），同样要记「从哪个视图进来的」，
     // 返回时切回去——从执行台开就回执行台，从书架开就回书架。
@@ -608,7 +607,6 @@ class SheetReader extends HTMLElement {
       untrackLayer('gp-embed');
       try { gpEmbedFrame.src = 'about:blank'; } catch (err) { /* 忽略 */ }
       gpEmbed.hidden = true;
-      gpEmbedDirectUrl = '';
       // 计划内开谱是临时借「乐谱」Tab 渲染浮层，关掉就切回原来那个 Tab
       // （执行台 state 一行没动，切回计划页看到的还是同一轮 run）
       const back = gpEmbedReturnTab;
@@ -636,7 +634,6 @@ class SheetReader extends HTMLElement {
         const tab = document.querySelector('.tab-btn[data-target="view-reader"]');
         if (tab && !tab.classList.contains('active')) tab.click();
       }
-      gpEmbedDirectUrl = directUrl || '';
       gpEmbedTitleEl.textContent = name || '谱面';
       gpEmbed.hidden = false;
       gpEmbedFrame.src = embedUrl;
@@ -647,12 +644,8 @@ class SheetReader extends HTMLElement {
       if (!gpEmbed || gpEmbed.hidden || !gpEmbedFrame.contentWindow) return;
       if (event.source !== gpEmbedFrame.contentWindow) return;
       const data = event.data || {};
-      // 4.3-05.03：「完整播放页」不再是浮层顶栏那一行，改成播放页「更多」里的一项——
-      // 播放页发这条请求，外层整页打开直达 URL（执行态由 4.3-01 落盘保证回来能续）
-      if (data.type === 'gs-gp-request-full') {
-        if (gpEmbedDirectUrl) location.href = gpEmbedDirectUrl;
-        return;
-      }
+      // 4.3-07.03：浮层里不再有「完整播放页」出口（两侧界面已经同一套），
+      // 原先的 gs-gp-request-full 通道随之撤掉，不再有整页跳转分支。
       // 载入失败时播放页里没有「返回谱库」可点，由它请求外层关浮层并说明原因
       if (data.type === 'gs-gp-request-close') {
         closeGpEmbed({ toast: data.reason === 'load-failed' ? 'GP 谱面载入失败，已回到原页面' : '' });
@@ -663,8 +656,7 @@ class SheetReader extends HTMLElement {
     this._gpEmbedMsgOff = () => window.removeEventListener('message', onGpEmbedMessage);
 
     if ($('gpEmbedClose')) $('gpEmbedClose').addEventListener('click', () => closeGpEmbed());
-    // 4.3-05.03：「完整播放页」入口已移到播放页「更多」面板（见上面 gs-gp-request-full 分支），
-    // 浮层顶栏只留「关闭 + 谱名」，不再出现「GP 里套 GP」那一行。
+    // 4.3-07.03：浮层顶栏只有「关闭 + 谱名」，浮层内也没有往外跳的出口。
     const formChanged = (before, now) => {
       if (!before) return false;
       return Object.keys(before).some((key) => String(before[key] ?? '') !== String(now[key] ?? ''));
