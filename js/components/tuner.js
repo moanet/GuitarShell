@@ -91,7 +91,7 @@ const tunerCSS = `
   .strings-row { display: flex; gap: 10px; width: 100%; justify-content: center; }
   .string-btn { flex: 1; max-width: 60px; min-height: var(--ctl-h-sub); box-sizing: border-box; padding: 12px 0; border-radius: var(--r-list); background: var(--surface-raised); border: 1px solid var(--line-strong); color: var(--muted); font-size: var(--fs-main); font-weight: bold; cursor: pointer; transition: 0.2s; outline: none; -webkit-tap-highlight-color: transparent; }
   .string-btn:hover { background: var(--surface-hover); color: var(--heading); }
-  .string-btn.active { background: rgba(var(--primary-rgb), 0.18); border-color: var(--primary); color: var(--heading); box-shadow: var(--tuner-string-glow); }
+  .string-btn.active { border-color: var(--primary); color: var(--heading); }
 
   .string-btn.auto { max-width: 80px; font-size: var(--fs-sub); }
 
@@ -119,7 +119,7 @@ const tunerCSS = `
   .a4-val { min-width: 58px; text-align: center; font-size: 13px; color: var(--heading); font-variant-numeric: tabular-nums; }
   /* base-override: 标准音试听为密集工具钮（13px 属 13/15 例外），圆角已引 --r-float */
   .ref-btn { padding: 7px 14px; border-radius: var(--r-float); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--muted); font-size: 13px; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; display: inline-flex; align-items: center; gap: 6px; }
-  .ref-btn:not(:disabled) { color: var(--accent-text); border-color: var(--line-warm); background: rgba(var(--primary-rgb), 0.12); }
+  .ref-btn:not(:disabled) { color: var(--accent-text); border-color: var(--line-warm); }
   .ref-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 
   /* 反馈开关 */
@@ -149,7 +149,7 @@ const tunerCSS = `
   .action-row { position: relative; width: 100%; max-width: 460px; height: var(--ctl-h-main); display: flex; align-items: center; justify-content: center; flex: none; }
   .settings-btn { width: 72px; height: var(--ctl-h-sub); border-radius: var(--r-list); border: 1px solid var(--line-warm); background: var(--surface-raised); color: var(--accent-text); display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 0; font-family: inherit; font-size: var(--fs-sub); font-weight: 700; letter-spacing: 0.6px; cursor: pointer; transition: 0.2s; -webkit-tap-highlight-color: transparent; flex: 0 0 auto; }
   .settings-btn span { white-space: nowrap; }
-  .settings-btn:active { transform: scale(0.95); background: rgba(var(--primary-rgb), 0.10); }
+  .settings-btn:active { transform: scale(0.95); }
   .settings-btn:focus-visible, .string-btn:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px !important; }
   /* 任务5：设置键单独沉到左下，与节拍器底行同 x16 / 底距 44；开始调音主按钮留在原 action-row 居中不动 */
   .bottom-area { width: 100%; max-width: 460px; flex: 0 0 auto; margin-top: auto; margin-bottom: 28px; display: flex; flex-direction: column; }
@@ -191,7 +191,7 @@ const tunerCSS = `
   .preset-select { position: relative; }
   .preset-field { width: 100%; min-height: var(--ctl-h-sub); display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--txt); cursor: pointer; text-align: left; font-family: inherit; transition: 0.18s; }
   .preset-field:hover { background: var(--surface-hover); }
-  .preset-field[aria-expanded="true"] { border-color: var(--accent); background: rgba(var(--primary-rgb), 0.10); }
+  .preset-field[aria-expanded="true"] { border-color: var(--accent); }
   .preset-field-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .preset-field-name { font-size: 13px; font-weight: 600; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .preset-field-notes { font-size: var(--fs-micro); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -200,13 +200,13 @@ const tunerCSS = `
   .preset-menu { position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; gap: 2px; padding: 4px; border-radius: var(--r-icon); border: 1px solid var(--line-strong); background: var(--surface-raised); box-shadow: 0 12px 30px rgba(var(--shadow-rgb), 0.42); }
   .preset-option { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 8px; border-radius: var(--r-chip); border: 1px solid transparent; background: transparent; color: var(--txt); cursor: pointer; text-align: left; font-family: inherit; }
   .preset-option:hover, .preset-option:active { background: var(--surface-hover); }
-  .preset-option.active { border-color: var(--accent); background: rgba(var(--primary-rgb), 0.12); }
+  .preset-option.active, .preset-option.active .preset-name { color: var(--accent-text); }
   .preset-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .preset-name { font-size: 13px; font-weight: 600; color: var(--heading); }
   .preset-notes { font-size: var(--fs-micro); color: var(--muted); }
   .preset-option .preset-check { flex: none; color: var(--accent-text); display: inline-flex; }
   .custom-entry { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 9px; border-radius: var(--r-input); border: 1px dashed var(--line-strong); background: transparent; color: var(--txt); cursor: pointer; text-align: left; font-family: inherit; }
-  .custom-entry.active { border-style: solid; border-color: var(--accent); background: rgba(var(--primary-rgb), 0.13); }
+  .custom-entry.active { border-style: solid; border-color: var(--accent); }
   .custom-entry-copy { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .custom-entry-name { font-size: 13px; font-weight: 600; color: var(--heading); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .custom-entry-hint { font-size: var(--fs-micro); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -221,7 +221,7 @@ const tunerCSS = `
   .a4-quick { display: flex; gap: 4px; flex: none; margin-left: auto; }
   .a4-line .mini-chip { padding: 4px 8px; font-size: var(--fs-aux); }
   .mini-chip { padding: 4px 10px; border-radius: var(--r-pill); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--muted); font-size: var(--fs-aux); cursor: pointer; }
-  .mini-chip.active { border-color: var(--accent); color: var(--accent-text); background: rgba(var(--primary-rgb), 0.12); }
+  .mini-chip.active { border-color: var(--accent); color: var(--accent-text); }
   @media (max-width: 340px) {
     .a4-line { gap: 6px; }
     .a4-value { min-width: 46px; font-size: var(--fs-main); }

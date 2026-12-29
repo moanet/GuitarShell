@@ -82,7 +82,7 @@ export const metronomeCSS = `
   /* base-override: 步进钮视觉 28（触控热区已由 .knob-step::before inset:-8px 补到 44），档位无 28 */
   .knob-step { position:relative; width:28px;height: 28px;border-radius: 50%; border:1px solid var(--line-strong);background:var(--surface-raised);color:var(--muted); font-size: var(--fs-main);cursor:pointer; display:flex;align-items:center;justify-content:center; padding:0; touch-action:none; user-select:none; -webkit-touch-callout:none; box-sizing:border-box; }
   .knob-step::before { content:''; position:absolute; inset:-8px; border-radius: 50%; }
-  .knob-step:active{transform:scale(.9);background:rgba(var(--primary-rgb),.18)}
+  .knob-step:active{transform:scale(.9)}
   
   /* base-override: 旋钮中央 BPM 内联数字（type=text 但非表单输入），保留无边框/透明底/34px 大数字；
      选择器提升为 input.knob-num（0,1,1）以压过基线 input[type=text] 控件样式（同特异性、组件 sheet 在后），
@@ -98,10 +98,10 @@ export const metronomeCSS = `
   .bottom-row { display:flex; align-items:center; justify-content:space-between; gap:8px; height: var(--ctl-h-sub); padding:0; flex:0 0 auto; }
   .tap-btn, .bottom-settings { width:72px; height: var(--ctl-h-sub); border-radius: var(--r-list); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; flex:0 0 auto; }
   .tap-btn { border:1px solid var(--line-warm); background:linear-gradient(180deg,var(--tap-a),var(--tap-b)); color: var(--accent-text); font-size: var(--fs-sub); }
-  .tap-btn:active, .tap-btn.pulse { transform:scale(.95); background:rgba(var(--primary-rgb),.28); }
+  .tap-btn:active, .tap-btn.pulse { transform:scale(.95); }
   .bottom-settings { border:1px solid var(--line-warm); background:var(--surface-raised); color:var(--accent-text); font-family:inherit; padding:0; font-size: var(--fs-sub); font-weight:700; letter-spacing:.6px; gap:4px; flex-direction:row; }
   .bottom-settings span { white-space:nowrap; }
-  .bottom-settings:active { transform:scale(.95); background:rgba(var(--primary-rgb),.10); }
+  .bottom-settings:active { transform:scale(.95); }
 
   .settings-mask {
     position: absolute; inset: 0; /* D4-2 异名遮罩逐组件对齐基线：var(--mask)+blur2（原 shadow-rgb .6 / blur4） */ background: var(--mask); backdrop-filter: blur(2px);
@@ -154,7 +154,7 @@ export const metronomeCSS = `
   
   .ts-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
   .ts-btn { height: var(--ctl-h-row); padding: 0 4px; border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--muted); cursor: pointer; font-size: var(--fs-sub); box-sizing: border-box; }
-  .ts-btn.on { border-color: var(--primary); color: var(--heading); background: rgba(var(--primary-rgb),.18); }
+  .ts-btn.on { border-color: var(--primary); color: var(--heading); }
 
   .ts-custom { display: flex; align-items: center; gap: 6px; }
   .ts-custom input {
@@ -166,7 +166,7 @@ export const metronomeCSS = `
   .ts-custom .ts-sep { flex: 0 0 auto; color: var(--muted); font-size: var(--fs-sub); }
   .ts-custom .ts-apply {
     flex: 0 0 auto; height: var(--ctl-h-sub); padding: 0 12px; border-radius: var(--r-input); border: 1px solid var(--primary);
-    background: rgba(var(--primary-rgb),.18); color: var(--heading); font-size: var(--fs-sub); cursor: pointer; box-sizing: border-box;
+    background: var(--surface-raised); color: var(--heading); font-size: var(--fs-sub); cursor: pointer; box-sizing: border-box;
   }
 
   .sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
@@ -177,12 +177,12 @@ export const metronomeCSS = `
   }
   .sub-btn .sub-name { line-height: 1.25; }
   .sub-btn .sub-desc { font-size: var(--fs-micro); line-height: 1.25; opacity: 1; white-space: nowrap; }
-  .sub-btn.on { border-color: var(--primary); color: var(--heading); background: rgba(var(--primary-rgb),.18); }
+  .sub-btn.on { border-color: var(--primary); color: var(--heading); }
   .sub-btn.on .sub-desc { color: var(--accent-text); opacity: .9; }
 
   .timbre-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
   .timbre-btn { height: var(--ctl-h-row); padding: 0 4px; border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--surface-raised); color: var(--muted); cursor: pointer; font-size: var(--fs-sub); box-sizing: border-box; }
-  .timbre-btn.on { border-color: var(--primary); color: var(--heading); background: rgba(var(--primary-rgb),.18); }
+  .timbre-btn.on { border-color: var(--primary); color: var(--heading); }
 
   /* B 批：节奏型 / 音频跟练 / 震动 */
   .pattern-list { display: flex; flex-wrap: wrap; gap: 6px; max-height: 142px; overflow-y: auto; overscroll-behavior: contain; }
@@ -269,7 +269,7 @@ export const metronomeCSS = `
   .prebeat-option:active { background: var(--surface-hover); }
   @media (hover: hover) { .prebeat-option:hover { background: var(--surface-hover); } }
   .prebeat-option:focus-visible { outline: none; background: var(--surface-hover); }
-  .prebeat-option.active { background: rgba(var(--primary-rgb), .14); color: var(--accent-text); font-weight: 600; }
+  .prebeat-option.active { color: var(--accent-text); font-weight: 600; }
   .prebeat-option-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .prebeat-option-check { flex: 0 0 auto; display: inline-flex; color: var(--accent); }
   .prebeat-option-check.is-placeholder { visibility: hidden; }
@@ -300,7 +300,7 @@ export const metronomeCSS = `
     background: var(--surface-raised); color: var(--muted); cursor: pointer;
     font-size: var(--fs-sub); line-height: 1.2; font-variant-numeric: tabular-nums; box-sizing: border-box;
   }
-  .timer-chip.on { border-color: var(--primary); color: var(--heading); background: rgba(var(--primary-rgb),.18); }
+  .timer-chip.on { border-color: var(--primary); color: var(--heading); }
   .timer-chip.on:not(.armed) { opacity: .55; }
   .timer-chip:disabled { opacity: .4; cursor: not-allowed; }
   .timer-custom { display: flex; align-items: center; gap: 6px; font-size: var(--fs-aux); color: var(--muted); }
@@ -342,8 +342,8 @@ export const metronomeCSS = `
     height: var(--ctl-h-row); padding: 0 2px; border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--surface-raised);
     color: var(--muted); font-size: var(--fs-aux); cursor: pointer; white-space: nowrap; box-sizing: border-box;
   }
-  .accent-btn.t-accent { border-color: var(--primary); color: var(--heading); background: rgba(var(--primary-rgb),.20); }
-  .accent-btn.t-sub { border-color: var(--accent); color: var(--accent-text); background: rgba(var(--accent-rgb),.14); }
+  .accent-btn.t-accent { border-color: var(--primary); color: var(--heading); }
+  .accent-btn.t-sub { border-color: var(--accent); color: var(--accent-text); }
   .accent-btn.t-mute { border-color: var(--beat-mute-line); color: var(--muted); background: transparent; }
   .check-row { display: flex; align-items: center; gap: 8px; min-height: var(--ctl-h-sub); font-size: var(--fs-sub); color: var(--muted); cursor: pointer; box-sizing: border-box; }
   .check-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--primary); cursor: pointer; }
