@@ -1,8 +1,9 @@
 // ==========================================
 // js/services/plan/run.js
-// 执行台状态（0.4.0 本期只做内存态 + 结束时写一条练习记录）
-// 预留：saveRunState / loadRunState —— 「执行态落盘、杀进程续练」不在本期范围，
-//       接的时候把下面的 KEY 和 JSON 序列化启用即可，UI 侧只调这两个函数。
+// 执行台状态：内存态 + 跨页 / 跨进程续跑（0.4.3 · 4.3-01）
+// 落盘键 RUN_STATE_KEY = 'gs-plan-run'；它与计划内抑制键 'gs-plan-run-v1'
+// （js/components/plan.js 的 PLAN_RUN_KEY）是两件事，不要合并。
+// 写入时机由 UI 侧决定（新建 / 换条目 / 计时节流 / 页面隐藏与卸载），读写只走本文件的函数。
 // ==========================================
 import { mkItem } from './model.js';
 
@@ -67,6 +68,70 @@ export const runProgress = (run) => {
   return `${pos} / ${total}`;
 };
 
-// 预留接口（本期空实现，见文件头说明）
-export function saveRunState() { /* 预留：执行态落盘，见 TASK.md §4.1 */ }
-export function loadRunState() { return null; /* 预留：杀进程续练 */ }
+// ============================================================
+// 执行态落盘（4.3-01）：整页跳转 GP、切后台、杀进程后回来都接得上原条目与计时
+// ============================================================
+export const RUN_STATE_TTL_MS = 24 * 60 * 60 * 1000;
+
+// localStorage 在隐私模式 / 配额满 / node 单测环境下都可能不可用，一律降级为「不落盘」
+function storage() {
+  try {
+    return (typeof localStorage !== 'undefined' && localStorage) || null;
+  } catch (err) {
+    return null;
+  }
+}
+
+// 注意：只存结构，不存函数；item 里 undefined 字段序列化后会丢，读取侧按缺省值处理即可
+export function saveRunState(run) {
+  const store = storage();
+  if (!store || !run || !Array.isArray(run.items) || !run.items.length) return false;
+  try {
+    store.setItem(RUN_STATE_KEY, JSON.stringify({
+      runId: run.runId,
+      planId: run.planId,
+      planName: run.planName,
+      items: run.items,
+      index: run.index,
+      startedAt: run.startedAt,
+      itemStartedAt: run.itemStartedAt,
+      done: run.done || [],
+      savedAt: Date.now()
+    }));
+    return true;
+  } catch (err) {
+    return false; // 配额满不打断练习
+  }
+}
+
+export function clearRunState() {
+  const store = storage();
+  if (!store) return false;
+  try { store.removeItem(RUN_STATE_KEY); return true; } catch (err) { return false; }
+}
+
+// 过期三判据（4.3-01.03）：结构坏 / 超 24h / 条目数变了 / 已走完——命中任一即作废
+export function isRunStateStale(state, expectedCount) {
+  if (!state || !Array.isArray(state.items) || !state.items.length) return true;
+  const savedAt = Number(state.savedAt) || 0;
+  if (!savedAt || Date.now() - savedAt > RUN_STATE_TTL_MS) return true;
+  if (typeof expectedCount === 'number' && expectedCount !== state.items.length) return true;
+  const index = Number(state.index);
+  if (!Number.isFinite(index) || index < 0) return true;
+  const done = Array.isArray(state.done) ? state.done : [];
+  if (done.length >= state.items.length) return true;
+  return false;
+}
+
+// expectedCount 传当前计划的条目数时会把「条目增删」一并判掉；不传则只按时间与收工判
+export function loadRunState(expectedCount) {
+  const store = storage();
+  if (!store) return null;
+  let raw = null;
+  try { raw = store.getItem(RUN_STATE_KEY); } catch (err) { return null; }
+  if (!raw) return null;
+  let state = null;
+  try { state = JSON.parse(raw); } catch (err) { clearRunState(); return null; }
+  if (isRunStateStale(state, expectedCount)) { clearRunState(); return null; }
+  return state;
+}

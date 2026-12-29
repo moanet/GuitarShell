@@ -17,7 +17,7 @@ import {
 import { TEMPLATES, findTpl, tplDesc } from '../services/plan/templates.js';
 import { listLibrary, addLibraryItem, updateLibraryItem, removeLibraryItem, ensureSeeded } from '../services/plan/library.js';
 import { loadPlans, savePlan, savePlanAsCurrent, removePlan, hasTemplate } from '../services/plan/store.js';
-import { createRun, currentEntry, elapsedSec, fmtClock, finishCurrent, skipCurrent, runProgress } from '../services/plan/run.js';
+import { createRun, currentEntry, elapsedSec, fmtClock, finishCurrent, skipCurrent, runProgress, saveRunState, loadRunState, clearRunState } from '../services/plan/run.js';
 import { isGpScore, isGpLiteScore, fileExtension } from '../services/score/score-format.js';
 
 // B1 绑谱：计划内打开 GP 时的抑制键（gp-lite 播放页同名读取，避免与计划执行台重复记账）
@@ -512,6 +512,7 @@ class GuitarPlan extends HTMLElement {
     this._ready = false;
     this._overlayOffs = new Map();
     this._timer = null;
+    this._runSaveAt = 0;
     this._scrollMemo = { list: 0 };
     this._loaded = false;
     this.state = {
@@ -552,6 +553,15 @@ class GuitarPlan extends HTMLElement {
     // 缺这一条的话 boot() 的 _loaded 旗标会让计划页一直攥着替换前那份数组。
     this._onDataChanged = () => this.onDataChanged();
     window.addEventListener('gs-data-changed', this._onDataChanged);
+    // 4.3-01.01：整页跳 GP / 切后台 / 卸载前落一次盘。WebView 里 location.href 跳转前
+    // 一定会触发 pagehide，这是「回来还在原条目」的兜底，不依赖阅读器调用方记得保存。
+    this._onPageHide = () => this.persistRun();
+    window.addEventListener('pagehide', this._onPageHide);
+    this._onVisibility = () => {
+      if (document.visibilityState === 'hidden') this.persistRun();
+    };
+    document.addEventListener('visibilitychange', this._onVisibility);
+
     if (this.sectionActive()) this.boot();
     else this.render();
   }
@@ -559,6 +569,9 @@ class GuitarPlan extends HTMLElement {
   disconnectedCallback() {
     window.removeEventListener('app-tab-changed', this._onTab);
     window.removeEventListener('gs-data-changed', this._onDataChanged);
+    if (this._onPageHide) window.removeEventListener('pagehide', this._onPageHide);
+    if (this._onVisibility) document.removeEventListener('visibilitychange', this._onVisibility);
+    this.persistRun();
     this.stopTimer();
     this.dropViewLayer();
     this.dropOverlay();
@@ -587,6 +600,7 @@ class GuitarPlan extends HTMLElement {
       quick: { running: false, base: 0, startedAt: 0 },
       run: null
     });
+    clearRunState();
     this.boot();
   }
 
@@ -601,6 +615,7 @@ class GuitarPlan extends HTMLElement {
         console.error('练习计划数据加载失败', err);
       }
     }
+    this.restoreRun();
     this.render();
   }
 
@@ -1461,6 +1476,8 @@ class GuitarPlan extends HTMLElement {
       } else return;
       const clock = this.wrap.querySelector('[data-clock]');
       if (clock) clock.textContent = fmtClock(sec);
+      // 4.3-01.01：执行台计时中每 5s 落一次盘，杀进程最多丢 5s
+      if (st.view === 'run' && Date.now() - this._runSaveAt >= 5000) this.persistRun();
     }, 250);
   }
 
@@ -2175,6 +2192,34 @@ class GuitarPlan extends HTMLElement {
     return draft;
   }
 
+  // ============================================================
+  // 执行态落盘 / 恢复（4.3-01）
+  // ============================================================
+  persistRun() {
+    const run = this.state.run;
+    if (!run) return false;
+    const ok = saveRunState(run);
+    if (ok) this._runSaveAt = Date.now();
+    return ok;
+  }
+
+  // 进计划页先看有没有未完成的执行态：整页跳 GP 回来、杀进程重开、切 tab 回来都走这里。
+  // 计划被删或条目数变了（增删）一律当过期清掉，不弹「恢复上次」；恢复后计时按
+  // itemStartedAt 继续走（会补上离开期间的时长）。
+  restoreRun() {
+    if (this.state.run) return false;
+    const saved = loadRunState();
+    if (!saved) return false;
+    const plan = (this.state.plans || []).find((p) => p && p.id === saved.planId);
+    if (!plan || countItems(plan) !== saved.items.length) { clearRunState(); return false; }
+    this.state.run = saved;
+    this.state.view = 'run';
+    this.setViewLayer('plan-run', () => this.openDialog({ kind: 'run-quit' }));
+    this.startTimer();
+    showToast('继续上次练习');
+    return true;
+  }
+
   async startFromCurrentView() {
     const st = this.state;
     const plan = st.view === 'detail' ? st.detail : st.draft;
@@ -2187,6 +2232,7 @@ class GuitarPlan extends HTMLElement {
   startRun(plan) {
     this.state.run = createRun(plan);
     this.state.view = 'run';
+    this.persistRun(); // 4.3-01.01：新建即落盘，之后跳谱 / 切后台都有底
     this.setViewLayer('plan-run', () => this.openDialog({ kind: 'run-quit' }));
     this.startTimer();
     this.render();
@@ -2223,6 +2269,7 @@ class GuitarPlan extends HTMLElement {
     const next = skipped ? skipCurrent(run, sec) : finishCurrent(run, sec);
     if (!next) { this.endRun(); return; }
     run.itemStartedAt = Date.now();
+    this.persistRun();
     this.render();
   }
 
@@ -2231,6 +2278,7 @@ class GuitarPlan extends HTMLElement {
     const done = run ? run.done.filter((d) => !d.skipped) : [];
     const totalMin = done.reduce((acc, d) => acc + Math.max(1, Math.round((d.seconds || 0) / 60)), 0);
     this.state.run = null;
+    clearRunState(); // 收工即清落盘，避免下次进来「恢复」一轮已经练完的
     this.dropViewLayer();
     this.stopTimer();
     this.state.view = 'home';
