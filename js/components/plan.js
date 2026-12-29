@@ -102,16 +102,19 @@ const planCSS = `
   display: flex; gap: 4px; margin: 24px 0 24px; padding: 4px;
   border-radius: var(--r-input); border: 1px solid var(--line-strong); background: var(--bg1);
 }
-/* 三段与「随手练」「内容库」同级：两态都 14/700 + 正文色，只靠实心底区分选中（不靠加粗、不靠降灰） */
+/* 三段切换：两态正文色 + 700；选中由 22×3 主色短杠 + accent 字标记（4.3-06.04，不再铺实心底） */
 .seg-btn {
-  flex: 1 1 0; min-width: 0; height: var(--ctl-h-row); padding: 0 8px;
+  position: relative; flex: 1 1 0; min-width: 0; height: var(--ctl-h-row); padding: 0 8px;
   border: 0; border-radius: var(--r-chip); background: transparent;
   color: var(--txt); font-size: var(--fs-sub); font-weight: 700;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* base-override: 选中态短杠指示器 22×3 照底栏 .tab-btn::before 写法，不是控件尺寸 */
+.seg-btn::before { content: ''; position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); width: 22px; height: 3px; border-radius: 2px; background: var(--primary); visibility: hidden; pointer-events: none; }
 .seg-btn.on {
-  background: var(--primary); color: var(--on-primary); font-weight: 700;
+  color: var(--accent-text); font-weight: 700;
 }
+.seg-btn.on::before { visibility: visible; }
 
 .panel { padding-bottom: 4px; }
 

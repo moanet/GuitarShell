@@ -379,11 +379,16 @@ async function planSection(theme) {
   const libSegs = ['mine', 'tpl', 'new'].map((k) => libPerSeg[k]);
   ok(libSegs.every((v) => v && v.h === 48 && v.tail && v.name === '内容库' && v.w === libSegs[0].w && v.l === libSegs[0].l), `内容库入口三 tab 下都在、同级同缘且为列表尾行（${libSegs.map((v) => (v ? v.w + '@' + v.l + '/h' + v.h : 'n/a')).join(' · ')}）`);
   const segOn = await evalJs(`(()=>{const sr=${PLAN_SR};const on=sr.querySelector('.seg-btn.on');const off=[...sr.querySelectorAll('.seg-btn')].find(b=>!b.classList.contains('on'));if(!on||!off)return {missing:true};const qt=sr.querySelector('.q-title');const li=sr.querySelector('.li-name');
+    const pb=(el)=>{const s=getComputedStyle(el,'::before');return {v:s.visibility,w:s.width,h:s.height,bg:s.backgroundColor};};
     return {onBg:getComputedStyle(on).backgroundColor,offBg:getComputedStyle(off).backgroundColor,
+      onC:getComputedStyle(on).color, offC:getComputedStyle(off).color,
+      onBar:pb(on), offBar:pb(off),
       onW:getComputedStyle(on).fontWeight,offW:getComputedStyle(off).fontWeight,
-      offC:getComputedStyle(off).color,qtC:qt?getComputedStyle(qt).color:null,liC:li?getComputedStyle(li).color:null,
+      qtC:qt?getComputedStyle(qt).color:null,liC:li?getComputedStyle(li).color:null,
       qtW:qt?getComputedStyle(qt).fontWeight:null,liW:li?getComputedStyle(li).fontWeight:null};})()`);
-  ok(!segOn.missing && segOn.onBg !== segOn.offBg && segOn.onBg !== 'rgba(0, 0, 0, 0)', `三段选中为实心填充（${segOn.onBg} vs 未选 ${segOn.offBg}）`);
+  ok(!segOn.missing && segOn.onBg === 'rgba(0, 0, 0, 0)' && segOn.onBg === segOn.offBg, `三段选中不铺底（${segOn.onBg} vs 未选 ${segOn.offBg}）`);
+  ok(segOn.onC !== segOn.offC, `三段选中字色 accent（选中 ${segOn.onC} / 未选 ${segOn.offC}）`);
+  ok(segOn.onBar && segOn.onBar.v === 'visible' && segOn.onBar.w === '22px' && segOn.onBar.h === '3px' && segOn.offBar && segOn.offBar.v === 'hidden', `三段选中 22×3 主色短杠、未选隐藏（选中 ${segOn.onBar && (segOn.onBar.v + '/' + segOn.onBar.w + '×' + segOn.onBar.h)} / 未选 ${segOn.offBar && segOn.offBar.v}）`);
   ok(segOn.offW === '700' && segOn.onW === segOn.offW && segOn.qtW === '700' && segOn.liW === '700', `三段两态与「随手练」「内容库」同字重 14/700（选中 ${segOn.onW} / 未选 ${segOn.offW} / 随手练 ${segOn.qtW} / 内容库 ${segOn.liW}）`);
   ok(segOn.offC === segOn.qtC && segOn.offC === segOn.liC, `三段未选中与「随手练」「内容库」同字色（未选 ${segOn.offC} / 随手练 ${segOn.qtC} / 内容库 ${segOn.liC}）`);
 
