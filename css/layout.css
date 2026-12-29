@@ -355,14 +355,14 @@ body { display: flex; flex-direction: column; }
   width: 27px; height: 27px; flex-shrink: 0; border-radius: 50%;
   margin-left: auto;
   display: grid; place-items: center; padding: 0;
-  /* F2 方案 A：去掉描边圆框，只留纯图标；hover 用浅底反馈，44px 热区由 ::after 外扩 */
+  /* F2 方案 A：去掉描边圆框，只留纯图标；hover 只变字色不铺底，44px 热区由 ::after 外扩 */
   border: 0; background: transparent;
   color: var(--muted); font-size: 14px; line-height: 1; cursor: pointer;
   font-family: inherit; transition: color .2s, background .2s, transform .2s;
 }
 .settings-chip::after { content: ''; position: absolute; inset: -9px; border-radius: 50%; }
 .settings-chip svg { display: block; }
-.settings-chip:hover { color: var(--accent-text); background: rgba(var(--primary-rgb), 0.08); }
+.settings-chip:hover { color: var(--accent-text); }
 .settings-chip:active { transform: rotate(18deg); }
 
 .app-toast {

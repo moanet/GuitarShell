@@ -42,7 +42,7 @@ const dialogCSS = `
     width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line-warm);
     background: transparent; color: var(--accent-text); font-size: 13px; font-weight: 600;
   }
-  .extra:hover { background: rgba(var(--primary-rgb), .12); }
+  .extra:hover:not(:disabled) { color: var(--heading); }
   .extra:disabled { opacity: .55; cursor: wait; }
   .footer { display: flex; gap: 10px; margin-top: 2px; }
   /* .btn 尺寸/圆角/字号/字重/焦点环由 base-sheet 基线提供（r14/min-h44/14/700/accent 环）；此处只留并排布局与颜色变体 */

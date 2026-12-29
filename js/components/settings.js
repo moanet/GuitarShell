@@ -264,7 +264,7 @@ const settingsCSS = `
     background: transparent; color: var(--txt); font-family: inherit; text-align: left; cursor: pointer;
     transition: background .18s, border-color .18s;
   }
-  .theme-option:hover:not(.is-disabled) { background: rgba(var(--primary-rgb), .08); }
+  .theme-option:hover:not(.is-disabled), .theme-option:hover:not(.is-disabled) .theme-option-name { color: var(--accent-text); }
   .theme-option:active:not(.is-disabled) { transform: scale(.99); }
   /* 选中态只用右侧对勾标记（2026-12-24 真机反馈：去掉选中项边框与主色填充，勾成为唯一标记） */
   .theme-option.is-disabled { opacity: .42; cursor: not-allowed; }
