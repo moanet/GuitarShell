@@ -38,6 +38,7 @@ python tests/browser/gs_033.py
 - 自动探测 Edge / Chrome；也可用 `GS_BROWSER` 指定路径。
 - 本地静态服务没起时自动启动 `http.server 8123`，结束后清理。
 - 使用独立临时浏览器 profile，不碰日常浏览器数据。
+- **临时产物根目录**由 `_tmp.py` 统一决定：Windows 上落 `D:\guitarshell-tmp\browser`（独立 profile 与截图都在这里，放在用户配置文件外——登录时 Windows 要枚举配置文件内容，`%TEMP%` 里堆几千文件会直接拖慢欢迎界面）；其它平台（含 CI 的 Linux runner）与 D 盘不可用时回退系统临时目录。需要临时改道用 `GS_TMP_ROOT=<目录>`。脚本里不要再用 `tempfile.gettempdir()` 直接拼路径。
 
 可选环境变量：
 
