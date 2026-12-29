@@ -387,6 +387,22 @@ const planCSS = `
 .run-name { font-size: 20px; font-weight: 700; line-height: 1.3; max-width: 100%; }
 .run-meta { font-size: var(--fs-aux); font-weight: 600; color: var(--muted); }
 .run-req { font-size: var(--fs-aux); font-weight: 400; color: var(--muted); line-height: 1.6; max-width: 320px; }
+/* 4.3-03.02：执行台中央信息区改「左对齐编辑稿」——进度 → 条目名 → 模块标 → 参数 → 要求 自上而下，
+   计时压底右对齐、上方一条全宽细线分开。只作用于 .run-body（执行台 / 收工页），
+   随手练那一屏仍走 .center-body 的居中版，不受影响。 */
+.center-body.run-body { gap: 0; align-items: stretch; text-align: left; padding: 22px 24px; }
+.run-body .run-prog { letter-spacing: .06em; }
+.run-body .run-name { margin-top: 10px; font-size: 24px; line-height: 1.28; }
+.run-body .run-mod {
+  align-self: flex-start; margin-top: 12px; padding: 2px 8px; border-radius: var(--r-chip);
+  border: 1px solid var(--line-strong); font-size: var(--fs-micro); color: var(--muted);
+}
+.run-body .run-meta { margin-top: 10px; }
+.run-body .run-req { margin-top: 10px; max-width: none; }
+.run-body .run-clock {
+  margin-top: 22px; padding-top: 14px; width: 100%; text-align: right;
+  border-top: 1px solid var(--line); font-size: 30px;
+}
 
 /* ============================================================
    内容库抽屉（底部弹层 90% / 最大 400 / 顶部圆角 18）
@@ -1124,7 +1140,7 @@ class GuitarPlan extends HTMLElement {
           <button class="icon-btn" type="button" data-act="run-back">${icon('chevronLeft', 20)}</button>
           <span class="sheet-title">${esc(run.planName)}</span>
         </div>
-        <div class="center-body">
+        <div class="center-body run-body">
           <div class="run-name">这一轮练完了</div>
           <div class="run-meta">共 ${run.done.length} 条</div>
           <div class="run-clock" data-clock>${fmtClock(Math.round(this.runTotalSec()))}</div>
@@ -1140,10 +1156,10 @@ class GuitarPlan extends HTMLElement {
         <button class="icon-btn" type="button" data-act="run-quit">${icon('chevronLeft', 20)}</button>
         <span class="sheet-title">${esc(run.planName)}</span>
       </div>
-      <div class="center-body">
+      <div class="center-body run-body">
         <div class="run-prog">${runProgress(run)} 条</div>
-        <div class="run-mod">${esc(modLabel(entry.modIndex, entry.modName))}</div>
         <div class="run-name">${esc(it.name)}</div>
+        <div class="run-mod">${esc(modLabel(entry.modIndex, entry.modName))}</div>
         <div class="run-meta">${it.minutes}′${it.bpm ? ` · BPM ${esc(it.bpm)}` : ''}${it.must ? '' : ' · 选做'}</div>
         ${it.req ? `<div class="run-req">${esc(it.req)}</div>` : ''}
         <div class="run-clock" data-clock>${fmtClock(elapsedSec(run.itemStartedAt))}</div>
