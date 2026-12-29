@@ -23,6 +23,9 @@ import tempfile
 import time
 import urllib.request
 from pathlib import Path
+import _tmp  # 临时产物落 D:\guitarshell-tmp\browser（profile 外，见 _tmp.py）
+_tmp.redirect()
+
 
 try:
     from websocket import create_connection
