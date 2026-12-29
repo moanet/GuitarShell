@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.3 · 执行台续跑 + GP 嵌入式无缝跳转）
 
-- **状态**：**`4.3-01`–`4.3-05` 五批全部完成（`0ea2257` / `0e17c86` / `37b0db6`+`e2d0f44` / `32c2112` / `8bde5bd`）；`4.3-07` 三项已改完（`743e064`+`677c6a8`）并经 dev 包 `20261229-1824` 真机复验通过；复验带回的两条已拆成 `4.3-08`（`14a5480`+`40869a5`）改完，dev 包 `20261229-2157` 真机验收 1–8 项全部通过；`4.3-06.01` 普查清单第二轮已对齐（以「去底留框」为主，只出清单、未动代码），等你放行后按批改**。开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
+- **状态**：**`4.3-01`–`4.3-05` 五批全部完成（`0ea2257` / `0e17c86` / `37b0db6`+`e2d0f44` / `32c2112` / `8bde5bd`）；`4.3-07` 三项已改完（`743e064`+`677c6a8`）并经 dev 包 `20261229-1824` 真机复验通过；复验带回的两条已拆成 `4.3-08`（`14a5480`+`40869a5`）改完，dev 包 `20261229-2157` 真机验收 1–8 项全部通过；`4.3-06.01` 普查清单第二轮已对齐并定案（以「去底留框」为主），四批 `.02`–`.05` 已排进任务表、未开工**。开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
 - **基线**：`0.4.2` / `versionCode 168`（已发布，tag `v0.4.2` → `e0a32bf`，Release `501178237`）；`dev` 头含 `a715d46`（探针落点）、`0fa0c60`（TASK §4.2 收口）；`npm test` **338**、`npm run check` 0 违规（72 个 JS 文件）、`regress:ui -- --serve` 0/0。
 - **目标版本**：`0.4.3` / `169`。本档只在 `dev` 累积，`package.json` / `build.gradle` 保持 `0.4.2` / `168` 不动；bump、合 `main`、打 tag、发 Release 一律等我说「发布」并完成本人真机验收（TASK §6.1）。
 - **上一档**：`0.4.2 · 记录页收口 + 计划↔谱面闭环`（`0.4.2 · A1`–`0.4.2 · F10` 全档验收通过并随版发布；该档为字母系列，已冻结不重编）；归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.2-dev-log-plan-sheet-A1-F10.md`。
@@ -48,7 +48,7 @@
 | `4.3-03` | 观感与文档 | 3 | 浮条不压谱面 + 执行台信息排版 + TASK 状态回写 | 已完成（`37b0db6` / `e2d0f44`） |
 | `4.3-04` | 绑谱跳转入口 | 1 | 「自动开谱」开关，默认关；依赖 01、02 稳定 | 已完成（`32c2112`） |
 | `4.3-05` | 验收反馈修复 | 7 | PDF 返回来处、书架进 GP 走整页、逃生入口进「更多」、执行台字号与开谱角标、三处交互态只改字色、计时浮条挪到工具行下 | 已完成（`8bde5bd`） |
-| `4.3-06` | 交互态观感统一 | 待定 | 全工程「描边 + 浅底」普查后分批改，先出清单 | 清单已出（第二轮对齐，待放行） |
+| `4.3-06` | 交互态观感统一 | 5 | 普查（`.01`）+ 四批改（`.02`–`.05`），一批一验 | 清单已出，四批已立项（未开工） |
 | `4.3-07` | 二轮真机反馈 | 3 | 撤掉浮层「完整播放页」出口、执行台左右内收、播放页按钮去底色块与细线 | 已完成（`743e064`，dev 包 `20261229-1824` 复验） |
 | `4.3-08` | 三轮真机反馈 | 2 | 浮层撤掉多出来的那行标题栏、播放页计时并入「更多」 | 已完成（`14a5480`，dev 包 `20261229-2157` 真机验收通过） |
 
@@ -80,6 +80,10 @@
 | `4.3-07.07` | 播放页按钮去底色块、去细线 | P2 | 计时浮条：`.timer-bar` 去掉 `border-bottom`（整条纯文字）；`.timer-do`（暂停）与 `.timer-do.go`（结束记录）去描边、去填充底色，只留字色（结束记录 = `--accent-text` + 加粗），热区由 `::after` 外扩补足；工具行的「音轨」入口 `.track-entry` 同样去描边去底色，只留 accent 字色 | 嵌入模式与直达模式下 `.timer-bar` 的 `border-bottom-width = 0`、`background` 透明；`#timer-pause` / `#timer-end` / `#track-entry` 三者 `border-width = 0`、`background` 透明；结束记录与音轨入口字色仍为 accent，暂停键为正文色 | 已完成（`743e064`，dev 包 `20261229-1824` 复验通过。相关对象已由 `4.3-08.02` 整体撤掉，此条描述保留作历史依据） | 2026-12-29 · 4.3-05 真机验收第 7 条 |
 | `4.3-08.01` | 浮层撤掉重复标题栏 | P1 | 浮层比书架直达的完整播放页多出一行「关闭钮 + 谱名」：`js/components/sheet-reader.js` 删 `.gp-embed-bar` DOM（含 `#gpEmbedClose` / `#gpEmbedTitle`）、`gpEmbedTitleEl`、`openGpEmbed` 里的标题赋值、`#gpEmbedClose` 事件绑定；`js/components/styles/sheet-reader-styles.js` 删 `.gp-embed-bar` / `.gp-embed-title` 两条样式，iframe 直接铺满整屏。关闭入口改由播放页自己的返回钮承担：embed 下不再隐藏 `#app-back`，点击发 `gs-gp-request-close`（`closeGpEmbedFromPlayer()`），直达页仍是 `goBackToApp`；顶部安全区改由播放页 `--shell-top-pad` 的 `max(8px, env(safe-area-inset-top))` 承担 | 浮层内 `.gp-embed-bar` / `.gp-embed-title` / `#gpEmbedClose` 均不存在；iframe 高度 = 视口高（误差 ≤2px）、外层无内边距；embed 下 `#app-back` 可见、热区 ≥30px、标签含「关闭」，点它浮层关闭；直达页 `#app-back` 标签仍为「返回谱库」；浮层关闭后仍回原视图（执行台 / 阅读器） | 已完成（`14a5480`，dev 包 `20261229-2157` 复验通过） | 2026-12-29 · 4.3-07 dev 包真机验收第 2 条 |
 | `4.3-08.02` | 播放页计时并入「更多」 | P1 | 播放页原本有两套计时：顶栏「计时练习」→ 浮条 →「结束记录」写一条 practice log（`pageTimer`），「更多」里的「记录本次练习」也写一条（`practiceTimer`）——两者语义重叠，且浮条的暂停 / 继续易与播放暂停混淆。整体撤掉 `pageTimer`：删顶栏 `#timer` 入口、`#timer-bar` DOM、计时样式块、`pageTimer` 全套逻辑与 `gs-gp-timer` 上报；时长改由 `practiceTimer`（跟播放自动累计）统计，秒数只挂在「更多」里的记录按钮文案上（`记录本次练习 · m:ss` / `已记录本次 · m:ss` / `计划内 · 不重复记`），打开「更多」时刷一次；谱面页不再出现任何计时 UI | embed 与直达两种模式下 `#timer` / `#timer-bar` / `#timer-pause` / `#timer-end` / `#timer-clock` / `#timer-dot` 全不存在，页面文字里搜不到「计时 / 已暂停 / 计时中 / 结束记录」；「更多」里 `#log-save` 文案形如 `记录本次练习 · 0:00`；记录成功后变 `已记录本次 · m:ss` 且置灰；阅读器（PDF / 图片）的计时链路一行未动 | 已完成（`14a5480`，dev 包 `20261229-2157` 复验通过） | 2026-12-29 · 4.3-07 dev 包真机验收第 3 条 |
+| `4.3-06.02` | 批一 · 节拍器 + 调音器去底留框 | P2 | 15 处。节拍器：`.ts-btn.on`(L157)、`.sub-btn.on`(L180)、`.timbre-btn.on`(L185)、`.timer-chip.on`(L303)、`.accent-btn.t-accent` / `.t-sub`(L345/346)、`.ts-apply`(L169) 只删 `background`，1px 框与字色照留；`.prebeat-option.active`(L272) 本无框，只留 accent 字 + ✓；按下态 `.knob-step:active`(L85)、`.tap-btn:active` / `.pulse`(L101)、`.bottom-settings:active`(L104) 不再覆盖 `background`，只留 `transform: scale(.95)`——**测速钮的渐变底必须保住**。调音器：`.string-btn.active`(L94) 去底留框并删 glow、`.ref-btn:not(:disabled)`(L122)、`.preset-field[aria-expanded="true"]`(L194)、`.custom-entry.active`(L209)、`.mini-chip.active`(L224) 去底留框；`.preset-option.active`(L203) 本无框，只留 accent 字 + ✓；`.settings-btn:active`(L152) 只留缩放 | 选中态 `background` 不再出现 `rgba(var(--primary-rgb)` / `rgba(var(--accent-rgb)`，`border-width` 仍为 1px；`.tap-btn.pulse` 的 `background-image` 仍是原渐变；`.knob-step:active` 背景与常态一致；360×900 与 320×720 各一张截图；`npm run check` 规则 1/2/3 全绿 | 未开始 | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批一 |
+| `4.3-06.03` | 批二 · 书架 / 阅读器去底留框 | P2 | 13 处。菜单项三处只留字色 + ✓：`.sort-opt.active`(L129)、`.view-opt.active`(L141)、`.mm-ts-opt.active`(L462)。按钮族九处去底留框：`.tag-chip.active`(L156，框染 primary、字 accent + 700，不再实心)、`.manage-btn.active`(L165)、`.card-edit-btn` 及 `:hover`(L235–241)、`.batch-btn.tag`(L315)、`.quick-tag.active`(L504)、`.tag-mode-btn.active`(L513)、`.split-page-btn.selected`(L602)、`.bm-add`(L627)、`.timer-do.go`(L660)。卡片多选 `.score-card.selected`(L194) 删 inset 与外发光，留 primary 框与左上 `.select-mark` | 书架筛选 chip 选中无填充、框仍在；卡片多选无 3px 外发光；阅读器计时条「结束」无底色；`npm run check` / `npm test` / `npm run regress:ui -- --serve` 全绿；两档截图 | 未开始 | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批二 |
+| `4.3-06.04` | 批三 · 分段切换换形态 + 类型色降饱和 | P2 | 6 处。`.log-filter-option[aria-selected="true"]`(practice-log L87) 去底，只留 accent 字 + ✓；`.log-filter-option:active`(L86)、`.group-head:active`(L101) 按下不再铺底。三组分段切换改「字色 + 700 + 22×3 主色短杠」（抄底栏 tab 的 `::before`）：记录页视图组 `.seg-btn.active`(L177)、范围组 `.seg.neutral .seg-btn.active`(L179)、计划三段 `.seg-btn.on`(plan.js L113)；短杠绝对定位在段钮下缘，`bottom` 按 `--ctl-h-row` 档位算，不撑高。另把 `.chip.on` 的 5 个类型色（`--t-fitness` / `--t-technique` / `--t-rhythm` / `--t-repertoire` / `--t-theory`）降一档饱和度，**数值先出两档色卡给我选** | 三组切换选中可见且无实心底，短杠不压字不撑高；类型色色卡两档各一张；深浅两组 × 360×900 / 320×720 回归 0 failure / 0 runtime-error；`check` 全绿 | 未开始 | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批三 |
+| `4.3-06.05` | 批四 · hover 浅底清理 | P3 | 3 处：设置外观选项 `.theme-option:hover`(settings.js L267)、顶栏设置 chip `.settings-chip:hover`(css/layout.css L365)、通用弹层「更多」`.extra:hover`(app-dialog.js L45)——删 hover 浅底，只改字色（`.version-chip:hover` 的框色保留不动） | hover 时三者 `background` 均为透明或原常态底；`npm run check` 全绿；桌面 Edge 悬停截图各一张 | 未开始 | 2026-12-29 · `4.3-06.01` 第二轮清单 · 批四 |
 
 ## 待办池（挂账，不占项号）
 
@@ -134,6 +138,10 @@
 | `4.3-07.07` | `gp-lite/engine/pages/player.template.html` + `gp-lite/player.html`（生成物） | `.timer-bar` 去 `border-bottom`；`.timer-do` / `.timer-do.go` / `.track-entry` 去描边去底色块，只留字色 |
 | `4.3-08.01` | `js/components/sheet-reader.js`、`js/components/styles/sheet-reader-styles.js`、`gp-lite/engine/pages/player.template.html` + `gp-lite/player.html`（生成物） | 删 `.gp-embed-bar` / `.gp-embed-title` / `#gpEmbedClose` / `gpEmbedTitleEl`；播放页 embed 下恢复 `#app-back` 并改发 `gs-gp-request-close`（新增 `closeGpEmbedFromPlayer()`），顶部安全区改走 `--shell-top-pad` |
 | `4.3-08.02` | `gp-lite/engine/pages/player.template.html` + `gp-lite/player.html`（生成物） | 删顶栏 `#timer` / `#timer-bar` DOM / 计时样式块 / `pageTimer` 全套 / `gs-gp-timer` 上报；`setLogSaveState()` 带时长（新增 `loggedDurationSec`）；`setMoreOpen(true)` 时刷一次文案 |
+| `4.3-06.02` | `js/components/styles/metronome-styles.js`、`js/components/tuner.js` | 选中态删 `background` 留 1px 框；无框菜单项只留字色 + ✓；按下态不再覆盖 `background`（测速钮保渐变） |
+| `4.3-06.03` | `js/components/styles/sheet-reader-styles.js` | 菜单项去底留字色；chip / 管理钮 / 角标 / 批量钮 / 拆分格 / 书签钮 / 计时条结束钮去底留框；卡片多选删 inset 与外发光 |
+| `4.3-06.04` | `js/components/practice-log.js`、`js/components/plan.js`、`css/layout.css`（`--t-*` 五色：浅色 L97 区、深色 L226 区两套，`www/` 是构建产物不手改） | 记录页筛选与按下态去底；三组分段切换改短杠；`--t-*` 五色降饱和（先出色卡） |
+| `4.3-06.05` | `js/components/settings.js`、`css/layout.css`、`js/components/app-dialog.js` | 三处 hover 浅底删除，只改字色 |
 
 ## 边界
 
@@ -404,6 +412,11 @@
 
 1. **阅读器计时条的「暂停 / 结束」本次判「留框」，与播放页不同**（播放页那两个已由 `4.3-07.07` 去了框）。原因：阅读器计时条同一行里还有带框的常态钮，单独把这两个去框会显得参差。若你希望两边完全一致，我就改成去框去底。
 2. **测速钮的「去底」不是变透明**：它的常态是 `linear-gradient` 渐变底，按下时被 `.28` 浅底整个盖掉。改法是把按下态只保留 `scale(.95)`、不再覆盖 `background`，渐变与 `--line-warm` 框都不动——这才是「填充去掉、描边保留」的正确解法。
+
+#### 立项拆分（2026-12-29）
+
+- 本清单按批拆进阶段任务表：`4.3-06.02`（批一 15 处）、`.03`（批二 13 处）、`.04`（批三 6 处）、`.05`（批四 3 处），逐批改、逐批验，不跨批顺手改。
+- 本轮只改文档，未动任何代码。
 
 ## 风险与回退
 
