@@ -17,7 +17,7 @@ import {
 import { TEMPLATES, findTpl, tplDesc } from '../services/plan/templates.js';
 import { listLibrary, addLibraryItem, updateLibraryItem, removeLibraryItem, ensureSeeded } from '../services/plan/library.js';
 import { loadPlans, savePlan, savePlanAsCurrent, removePlan, hasTemplate } from '../services/plan/store.js';
-import { createRun, currentEntry, elapsedSec, fmtClock, finishCurrent, skipCurrent, runProgress, saveRunState, loadRunState, clearRunState } from '../services/plan/run.js';
+import { createRun, currentEntry, elapsedSec, fmtClock, finishCurrent, skipCurrent, runProgress, saveRunState, loadRunState, clearRunState, isAutoScoreOn, setAutoScoreOn } from '../services/plan/run.js';
 import { isGpScore, isGpLiteScore, fileExtension } from '../services/score/score-format.js';
 
 // B1 绑谱：计划内打开 GP 时的抑制键（gp-lite 播放页同名读取，避免与计划执行台重复记账）
@@ -402,6 +402,18 @@ const planCSS = `
 .run-body .run-clock {
   margin-top: 22px; padding-top: 14px; width: 100%; text-align: right;
   border-top: 1px solid var(--line); font-size: 30px;
+}
+/* 4.3-04.01：执行台顶栏「自动开谱」开关——默认关（灰底灰字），开了换成 accent 描边与浅底。
+   放顶栏右侧、紧贴标题之后，不进中央信息区，320 宽也不挤行。 */
+.run-auto {
+  flex: 0 0 auto; margin-left: 8px; padding: 3px 9px; border-radius: var(--r-chip);
+  border: 1px solid var(--line-strong); background: transparent;
+  font-family: inherit; font-size: var(--fs-micro); font-weight: 600; line-height: 1.4;
+  color: var(--muted); cursor: pointer;
+}
+.run-auto[aria-pressed="true"] {
+  border-color: rgba(var(--primary-rgb), .42); color: var(--accent-text);
+  background: rgba(var(--primary-rgb), .12);
 }
 
 /* ============================================================
@@ -1151,10 +1163,14 @@ class GuitarPlan extends HTMLElement {
       </div>`;
     }
     const it = entry.item;
+    // 4.3-04.01：顶栏右侧「自动开谱」开关——计划里一条绑谱都没有就不出现，免得白占位置
+    const bindCount = run.items.filter((e) => e.item && e.item.refHash).length;
+    const autoOn = isAutoScoreOn();
     return `<div class="sub">
       <div class="sub-top">
         <button class="icon-btn" type="button" data-act="run-quit">${icon('chevronLeft', 20)}</button>
         <span class="sheet-title">${esc(run.planName)}</span>
+        ${bindCount ? `<button class="run-auto" type="button" data-act="run-auto" aria-pressed="${autoOn ? 'true' : 'false'}">自动开谱</button>` : ''}
       </div>
       <div class="center-body run-body">
         <div class="run-prog">${runProgress(run)} 条</div>
@@ -1889,6 +1905,14 @@ class GuitarPlan extends HTMLElement {
         if (entry && entry.item) await this.openItemScore(entry.item);
         return;
       }
+      case 'run-auto': {
+        // 4.3-04.01：只切开关 + 落盘；刚打开时当前条目若绑了谱，立刻把第一次也开掉
+        const on = !isAutoScoreOn();
+        setAutoScoreOn(on);
+        this.render();
+        if (on) this.maybeAutoOpenScore();
+        return;
+      }
       case 'run-quit':
         this.openDialog({ kind: 'run-quit' });
         return;
@@ -2169,6 +2193,23 @@ class GuitarPlan extends HTMLElement {
     });
   }
 
+  // 4.3-04.01：自动开谱。只在「新开一轮 / 换条目 / 开关刚打开」三处调用，
+  // 恢复态（回头继续练）不自动弹，免得刚进应用就被浮层挡住。
+  // 用 runId + index 记「这一条已经自动开过」，关浮层返回后不再重复打开、不闪。
+  maybeAutoOpenScore() {
+    const run = this.state.run;
+    if (!run || this.state.view !== 'run') return;
+    if (!isAutoScoreOn()) return;
+    const entry = currentEntry(run);
+    if (!entry || !entry.item || !entry.item.refHash) return;
+    const key = `${run.runId}:${run.index}`;
+    if (this._autoScoreKey === key) return;
+    this._autoScoreKey = key;
+    const item = entry.item;
+    // 让 render 先把这一条画出来，再开浮层（openItemScore 内有异步读书架）
+    setTimeout(() => { this.openItemScore(item); }, 0);
+  }
+
   async dialogItemDelete() {
     const d = this.state.dialog;
     if (!d) return;
@@ -2252,6 +2293,8 @@ class GuitarPlan extends HTMLElement {
     this.setViewLayer('plan-run', () => this.openDialog({ kind: 'run-quit' }));
     this.startTimer();
     this.render();
+    this._autoScoreKey = ''; // 新的一轮：第一条该自动开就自动开
+    this.maybeAutoOpenScore();
   }
 
   async runNext(skipped) {
@@ -2287,6 +2330,7 @@ class GuitarPlan extends HTMLElement {
     run.itemStartedAt = Date.now();
     this.persistRun();
     this.render();
+    this.maybeAutoOpenScore(); // 4.3-04.01：换到下一条，绑谱且开关开着就自动弹谱
   }
 
   endRun() {

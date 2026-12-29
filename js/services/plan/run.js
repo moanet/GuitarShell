@@ -124,6 +124,33 @@ export function isRunStateStale(state, expectedCount) {
 }
 
 // expectedCount 传当前计划的条目数时会把「条目增删」一并判掉；不传则只按时间与收工判
+// ============================================================
+// 自动开谱开关（4.3-04.01）：默认关，全局共用一份，不按计划各存
+// 只决定「进入绑谱条目时要不要自己弹浮层」，与执行态落盘（上面那段）互不干扰
+// ============================================================
+export const AUTO_SCORE_KEY = 'gs-plan-auto-score';
+
+export function isAutoScoreOn() {
+  const store = storage();
+  if (!store) return false;
+  try {
+    return store.getItem(AUTO_SCORE_KEY) === '1';
+  } catch (err) {
+    return false;
+  }
+}
+
+export function setAutoScoreOn(on) {
+  const store = storage();
+  if (!store) return false;
+  try {
+    store.setItem(AUTO_SCORE_KEY, on ? '1' : '0');
+    return true;
+  } catch (err) {
+    return false; // 配额满 / 隐私模式：开关状态不落盘，本次会话内仍可用
+  }
+}
+
 export function loadRunState(expectedCount) {
   const store = storage();
   if (!store) return null;
