@@ -1,6 +1,6 @@
 # CURRENT_TASK（阶段：0.4.3 · 执行台续跑 + GP 嵌入式无缝跳转）
 
-- **状态**：**`4.3-01`–`4.3-05` 五批全部完成（`0ea2257` / `0e17c86` / `37b0db6`+`e2d0f44` / `32c2112` / `8bde5bd`）；`4.3-05` 的 dev 包已经真机验收，第二轮反馈拆成新批 `4.3-07`（三项）并已改完、过门禁 + 探针 + 三视口回归，待出 dev 包复验；`4.3-06`（先普查后分批）未开始**。开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
+- **状态**：**`4.3-01`–`4.3-05` 五批全部完成（`0ea2257` / `0e17c86` / `37b0db6`+`e2d0f44` / `32c2112` / `8bde5bd`）；`4.3-07` 三项已改完（`743e064`+`677c6a8`）并经 dev 包 `20261229-1824` 真机复验，其中 `.04` / `.07` 通过、`.03` 通过；复验带回两条新问题，已拆成新批 `4.3-08`（浮层去重复标题栏 + 播放页计时并入「更多」）并已改完、过门禁 + 探针 + 三视口回归；`4.3-06`（先普查后分批）未开始**。开工前先读本档「边界」「明确不动」「回归与发布口径」，等我确认后再动代码。
 - **基线**：`0.4.2` / `versionCode 168`（已发布，tag `v0.4.2` → `e0a32bf`，Release `501178237`）；`dev` 头含 `a715d46`（探针落点）、`0fa0c60`（TASK §4.2 收口）；`npm test` **338**、`npm run check` 0 违规（72 个 JS 文件）、`regress:ui -- --serve` 0/0。
 - **目标版本**：`0.4.3` / `169`。本档只在 `dev` 累积，`package.json` / `build.gradle` 保持 `0.4.2` / `168` 不动；bump、合 `main`、打 tag、发 Release 一律等我说「发布」并完成本人真机验收（TASK §6.1）。
 - **上一档**：`0.4.2 · 记录页收口 + 计划↔谱面闭环`（`0.4.2 · A1`–`0.4.2 · F10` 全档验收通过并随版发布；该档为字母系列，已冻结不重编）；归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.2-dev-log-plan-sheet-A1-F10.md`。
@@ -18,6 +18,8 @@
 - `4.3-03` 观感与文档：计时浮条不压谱面（闭合 `0.4.2 · D2-6`）、执行台中央信息区排版（闭合 `0.4.2 · F3`，落点已指认）、TASK §4.1 三条过期状态清理。
 - `4.3-04` 绑谱跳转入口（闭合 `0.4.2 · B1-a`）：执行台「自动开谱」开关（默认关，方案乙已定），依赖 `4.3-01` + `4.3-02` 稳定后才做。
 - `4.3-05` 验收反馈修复（2026-12-29 真机反馈）：PDF / 图片阅读器返回来处、书架进 GP 回到完整播放页、浮层顶栏撤「完整播放页」一行改成「更多」里的一项、执行台字号上调与模块名去描边、开谱从底部改成条目名右侧角标、三处交互态只改文字色、计时浮条挪到播放页工具行下方（无底色 + 一条细线）。
+- `4.3-07` 二轮真机反馈：撤掉「完整播放页」出口（ESC 观感「GP 里套 GP」）、执行台文字左右内收 32px、播放页按钮去底色块与浮条细线。
+- `4.3-08` 三轮真机反馈：浮层撤掉多出来的那行标题栏（与直达播放页同构）、播放页计时并入「更多」的记录按钮、谱面页零计时 UI。
 - `4.3-06` 交互态观感统一：全工程「描边 + 浅底」普查出清单 → 按清单分批改成「只改文字色」。**先普查、后分批，不预设批次数。**
 
 **不做**
@@ -47,7 +49,8 @@
 | `4.3-04` | 绑谱跳转入口 | 1 | 「自动开谱」开关，默认关；依赖 01、02 稳定 | 已完成（`32c2112`） |
 | `4.3-05` | 验收反馈修复 | 7 | PDF 返回来处、书架进 GP 走整页、逃生入口进「更多」、执行台字号与开谱角标、三处交互态只改字色、计时浮条挪到工具行下 | 已完成（`8bde5bd`） |
 | `4.3-06` | 交互态观感统一 | 待定 | 全工程「描边 + 浅底」普查后分批改，先出清单 | 未开始 |
-| `4.3-07` | 二轮真机反馈 | 3 | 撤掉浮层「完整播放页」出口、执行台左右内收、播放页按钮去底色块与细线 | 已完成（待出 dev 包复验） |
+| `4.3-07` | 二轮真机反馈 | 3 | 撤掉浮层「完整播放页」出口、执行台左右内收、播放页按钮去底色块与细线 | 已完成（`743e064`，dev 包 `20261229-1824` 复验） |
+| `4.3-08` | 三轮真机反馈 | 2 | 浮层撤掉多出来的那行标题栏、播放页计时并入「更多」 | 已完成（待出 dev 包复验） |
 
 ## 阶段任务表
 
@@ -74,7 +77,9 @@
 | `4.3-06.01` | 「描边 + 浅底」交互态普查 | P2 | 把全工程带「一圈边框 + 填充底色」的交互态 / 选中态列成清单：版本 chip、设置 chip、记录页「合并」按钮、板块 5-chip、抽屉选中项、底栏 Tab 选中、播放页各选中态等；每条记「文件:行号 / 当前样式 / 所在视图 / 建议改法（只改字色 · 保留 · 需换形态）」。**只出清单不动代码** | 清单覆盖 `--r-chip` 全部使用点与 `rgba(var(--primary-rgb)` / `rgba(var(--accent-rgb)` 背景使用点；每条都有改法建议；交我过目后才分批动手 | 未开始 | 2026-12-29 · 4.3-03/04 真机验收反馈汇总 |
 | `4.3-07.03` | 撤掉浮层「完整播放页」出口 | P1 | 浮层内的谱面与「完整播放页」已是同一套界面，再留一个往外跳的入口反而像「GP 里套 GP」：删 `player.template.html` 的 `#embed-full-section` DOM、`.more-link` 样式、`__GS_GP_EMBED` 里那段发 `gs-gp-request-full` 的 JS；`sheet-reader.js` 同步删 `gs-gp-request-full` 分支与 `gpEmbedDirectUrl`（`openGpEmbed` 的 `directUrl` 只留作节点缺失时退回整页的兜底） | embed / 直达两种模式的「更多」面板里都搜不到「完整播放页」；`#embed-full-section` / `#embed-full` 在 DOM 中不存在；`gs-gp-request-full` 全仓 0 命中；浮层关闭、返回来处（执行台 / 书架）行为不变 | 已完成（待出 dev 包复验） | 2026-12-29 · 4.3-05 真机验收第 3 条 |
 | `4.3-07.04` | 执行台文字左右内收 | P2 | `.center-body.run-body` 左右内边距 24px → 32px，让条目名 / 要求文字离屏边留出安全距离（真机反馈「文字向中间收拢一点」） | 360 / 320 两档 `padding-left/right` 均为 32px；首行文字实际偏移 32px；320 下 `.run-req` 右缘距屏边 ≥ 28px；无横向溢出、换行不破音 | 已完成（待出 dev 包复验） | 2026-12-29 · 4.3-05 真机验收第 4 条 |
-| `4.3-07.07` | 播放页按钮去底色块、去细线 | P2 | 计时浮条：`.timer-bar` 去掉 `border-bottom`（整条纯文字）；`.timer-do`（暂停）与 `.timer-do.go`（结束记录）去描边、去填充底色，只留字色（结束记录 = `--accent-text` + 加粗），热区由 `::after` 外扩补足；工具行的「音轨」入口 `.track-entry` 同样去描边去底色，只留 accent 字色 | 嵌入模式与直达模式下 `.timer-bar` 的 `border-bottom-width = 0`、`background` 透明；`#timer-pause` / `#timer-end` / `#track-entry` 三者 `border-width = 0`、`background` 透明；结束记录与音轨入口字色仍为 accent，暂停键为正文色 | 已完成（待出 dev 包复验） | 2026-12-29 · 4.3-05 真机验收第 7 条 |
+| `4.3-07.07` | 播放页按钮去底色块、去细线 | P2 | 计时浮条：`.timer-bar` 去掉 `border-bottom`（整条纯文字）；`.timer-do`（暂停）与 `.timer-do.go`（结束记录）去描边、去填充底色，只留字色（结束记录 = `--accent-text` + 加粗），热区由 `::after` 外扩补足；工具行的「音轨」入口 `.track-entry` 同样去描边去底色，只留 accent 字色 | 嵌入模式与直达模式下 `.timer-bar` 的 `border-bottom-width = 0`、`background` 透明；`#timer-pause` / `#timer-end` / `#track-entry` 三者 `border-width = 0`、`background` 透明；结束记录与音轨入口字色仍为 accent，暂停键为正文色 | 已完成（`743e064`，dev 包 `20261229-1824` 复验通过。相关对象已由 `4.3-08.02` 整体撤掉，此条描述保留作历史依据） | 2026-12-29 · 4.3-05 真机验收第 7 条 |
+| `4.3-08.01` | 浮层撤掉重复标题栏 | P1 | 浮层比书架直达的完整播放页多出一行「关闭钮 + 谱名」：`js/components/sheet-reader.js` 删 `.gp-embed-bar` DOM（含 `#gpEmbedClose` / `#gpEmbedTitle`）、`gpEmbedTitleEl`、`openGpEmbed` 里的标题赋值、`#gpEmbedClose` 事件绑定；`js/components/styles/sheet-reader-styles.js` 删 `.gp-embed-bar` / `.gp-embed-title` 两条样式，iframe 直接铺满整屏。关闭入口改由播放页自己的返回钮承担：embed 下不再隐藏 `#app-back`，点击发 `gs-gp-request-close`（`closeGpEmbedFromPlayer()`），直达页仍是 `goBackToApp`；顶部安全区改由播放页 `--shell-top-pad` 的 `max(8px, env(safe-area-inset-top))` 承担 | 浮层内 `.gp-embed-bar` / `.gp-embed-title` / `#gpEmbedClose` 均不存在；iframe 高度 = 视口高（误差 ≤2px）、外层无内边距；embed 下 `#app-back` 可见、热区 ≥30px、标签含「关闭」，点它浮层关闭；直达页 `#app-back` 标签仍为「返回谱库」；浮层关闭后仍回原视图（执行台 / 阅读器） | 已完成（待出 dev 包复验） | 2026-12-29 · 4.3-07 dev 包真机验收第 2 条 |
+| `4.3-08.02` | 播放页计时并入「更多」 | P1 | 播放页原本有两套计时：顶栏「计时练习」→ 浮条 →「结束记录」写一条 practice log（`pageTimer`），「更多」里的「记录本次练习」也写一条（`practiceTimer`）——两者语义重叠，且浮条的暂停 / 继续易与播放暂停混淆。整体撤掉 `pageTimer`：删顶栏 `#timer` 入口、`#timer-bar` DOM、计时样式块、`pageTimer` 全套逻辑与 `gs-gp-timer` 上报；时长改由 `practiceTimer`（跟播放自动累计）统计，秒数只挂在「更多」里的记录按钮文案上（`记录本次练习 · m:ss` / `已记录本次 · m:ss` / `计划内 · 不重复记`），打开「更多」时刷一次；谱面页不再出现任何计时 UI | embed 与直达两种模式下 `#timer` / `#timer-bar` / `#timer-pause` / `#timer-end` / `#timer-clock` / `#timer-dot` 全不存在，页面文字里搜不到「计时 / 已暂停 / 计时中 / 结束记录」；「更多」里 `#log-save` 文案形如 `记录本次练习 · 0:00`；记录成功后变 `已记录本次 · m:ss` 且置灰；阅读器（PDF / 图片）的计时链路一行未动 | 已完成（待出 dev 包复验） | 2026-12-29 · 4.3-07 dev 包真机验收第 3 条 |
 
 ## 待办池（挂账，不占项号）
 
@@ -93,9 +98,10 @@
 6. **2026-12-29 · 批次编号改用「版本-批次.次序」数字体系**：废弃字母系列。理由：字母无语义（看到 `D2-5` 得先记 D2 是哪个批）、字母序不等于执行序（`G→H→J→I` 按字母读像 I 在前）、一档内曾并存两套前缀（`P5–P7` 与 `D1–D3` 事故）、下一档字母会与旧档撞名。数字体系恒可排序、自带版本、不耗尽；批名（执行台续跑 / GP 嵌入跳转…）承担语义，日常说话用批名。**0.4.2 及更早的字母编号冻结，不重编。**
 7. **2026-12-29 · 交互态一律「只改文字色」**：真机验收反馈「不要加一圈边框和填充底色，不好看，整个工程都需要改掉」。定为全局规范，落在本档口径 7 与 `4.3-05.06`（先改 0.4.3 新增三处）+ `4.3-06`（全工程普查分批）。**不再讨论「要不要描边」**，只在普查清单里逐处确认改法。
 8. **2026-12-29 · 浮层只属于计划内开谱**：书架直接点 GP 谱觉得「GP 里套 GP」观感别扭，改为回 `0.4.2` 整页直达；浮层顶栏的「完整播放页」一行也撤掉，改成播放页「更多」里的一项。落在 `4.3-05.02` / `.03`，口径见本档口径 8。**「更多」里那一项后来也撤了（见第 11 条）。**
-9. **2026-12-29 · 播放页计时保留、浮条挪位**：计时功能不删——计划内开谱本来已隐藏它，它唯一发挥场合是「书架里单独开一首谱练一会儿」，那时没有执行台。浮条改为放在播放页**工具行下方**，去底色、只留一条 1px 细线。落在 `4.3-05.07`。**那条细线后来也去掉（见第 11 条）。**
+9. **2026-12-29 · 播放页计时保留、浮条挪位**：计时功能不删——计划内开谱本来已隐藏它，它唯一发挥场合是「书架里单独开一首谱练一会儿」，那时没有执行台。浮条改为放在播放页**工具行下方**，去底色、只留一条 1px 细线。落在 `4.3-05.07`。**那条细线后来也去掉（见第 11 条）；整个浮条后来也撤掉、计时并入「更多」（见第 12 条），此条已作废。**
 10. **2026-12-29 · 验收反馈编号口径**：主键只有 `版本-批次.次序`；讨论期 `Q1`/`第 n 条` 只作临时脚手架，不进文档；反馈只作「来源」写进任务表「来源」列；批次归属看在哪一版修；已收口批次项号冻结；挂账进待办池不占项号。全文见 `TASK.md` 维护规则第 25 条，本档已按此加「来源」列。
 11. **2026-12-29 · 二轮真机反馈三条定案**：① 浮层与完整播放页已是同一套界面，任何往外跳的入口都不合理，「更多」里那一项整个撤掉（`4.3-07.03`）——**此前第 8 条「挪进更多」的做法作废**；② 执行台文字左右各留 32px 安全距（`4.3-07.04`，原 24px 贴边）；③ 播放页「暂停 / 结束记录 / 音轨」一律去底色块去描边、只靠字色，计时浮条下的 1px 细线也去掉（`4.3-07.07`）——**第 9 条「只留一条 1px 细线」作废**。三条同属口径 7「交互态只改文字色」，不再逐条确认。
+12. **2026-12-29 · 三轮真机反馈两条定案**：① 浮层比直达播放页多一行标题栏，观感与「同一套界面」相悖 → 外层那条整个撤掉，标题栏与关闭钮都用播放页自己的（`4.3-08.01`），顶部安全区由播放页 `--shell-top-pad` 承担；② 播放页两套计时（顶栏计时浮条 + 「更多」里的记录）语义重叠，浮条的暂停 / 继续与播放暂停易混 → **计时功能整体并入「更多」的「记录本次练习」**，秒数只在那一行显示，谱面页零计时 UI（`4.3-08.02`）。**第 9 条「播放页计时保留、浮条挪位」就此作废**；接受的代价是记的是「播放器真正播过的时长」而非练琴墙钟时长（不开播放一直 0:00，点击时提示满 1 分钟再记）。
 
 ## 本档口径
 
@@ -126,6 +132,8 @@
 | `4.3-07.03` | `gp-lite/engine/pages/player.template.html` + `gp-lite/player.html`（生成物）、`js/components/sheet-reader.js` | 删 `#embed-full-section` / `#embed-full` / `.more-link` 样式 / `__GS_GP_EMBED` 里发 `gs-gp-request-full` 的块；外层删同名消息分支与 `gpEmbedDirectUrl` |
 | `4.3-07.04` | `js/components/plan.js`（`.center-body.run-body`） | 左右内边距 24px → 32px |
 | `4.3-07.07` | `gp-lite/engine/pages/player.template.html` + `gp-lite/player.html`（生成物） | `.timer-bar` 去 `border-bottom`；`.timer-do` / `.timer-do.go` / `.track-entry` 去描边去底色块，只留字色 |
+| `4.3-08.01` | `js/components/sheet-reader.js`、`js/components/styles/sheet-reader-styles.js`、`gp-lite/engine/pages/player.template.html` + `gp-lite/player.html`（生成物） | 删 `.gp-embed-bar` / `.gp-embed-title` / `#gpEmbedClose` / `gpEmbedTitleEl`；播放页 embed 下恢复 `#app-back` 并改发 `gs-gp-request-close`（新增 `closeGpEmbedFromPlayer()`），顶部安全区改走 `--shell-top-pad` |
+| `4.3-08.02` | `gp-lite/engine/pages/player.template.html` + `gp-lite/player.html`（生成物） | 删顶栏 `#timer` / `#timer-bar` DOM / 计时样式块 / `pageTimer` 全套 / `gs-gp-timer` 上报；`setLogSaveState()` 带时长（新增 `loggedDurationSec`）；`setMoreOpen(true)` 时刷一次文案 |
 
 ## 边界
 
@@ -259,6 +267,31 @@
 - **门禁**：`npm run check` 通过（v0.4.2 / 72 个 JS 文件 / 规则 1–3 全 0，SW 缓存键 `h4de6ddaa → h0ef7ffa8` 随提交）；`npm test` **338/338**；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**（四组全跑）。
 - **异常**：无。回归脚本上一批的加固已生效，本轮首跑即全绿。
 - **留给真机**：`.timer-do` 去底色块后「暂停 / 结束记录」只剩文字（11px、`padding 4px 2px`），热区靠 `::after` 外扩到约 22px 高——是否够手指点按需真机确认；若偏小，下一批把 `::after` 上下扩到 `-14px`。
+- **真机复验结果（2026-12-29，dev 包 `GuitarShell-dev-20261229-1824-677c6a8.apk`）**：第 1 条（执行台内收）、第 4 条（音轨去底色）、第 5 条（热区）通过；`.03` 通过；`.07` 通过。带回两条新问题，拆成 `4.3-08`：浮层多一行标题栏（`.01`）、播放页计时与「更多」里的记录语义重叠（`.02`）。
+
+### `4.3-08` 三轮真机反馈（2026-12-29）
+
+- **来源**：`4.3-07` 的 dev 包（`677c6a8`）真机验收后带回——第 1/2/5 条通过（第 2 条「浮层多一行标题栏」判定为问题、第 3 条「计时器是否必要」展开成方案讨论），第 4 条通过。按 TASK 维护规则第 25 条，反馈仍只作「来源」写进任务表，不另立 `Q` 系列；本批两项沿用反馈序号 `.01` / `.02`。
+- **落点一 · 浮层去重复标题栏**（`4.3-08.01`）：
+  - 根因：外层 `.gp-embed` 自带一条 `.gp-embed-bar`（关闭钮 + `#gpEmbedTitle` 谱名），iframe 里的播放页又有自己的 `#topbar`（谱名 + 返回钮）——两层叠着，比书架直达的完整播放页多出一行。**该撤的是外层那条**：播放页 `#topbar h1` 本身就是谱名，两层同构才算「同一套界面」。
+  - `js/components/sheet-reader.js`：删 `.gp-embed-bar` 整段 DOM、`gpEmbedTitleEl` 变量、`openGpEmbed` 里的 `gpEmbedTitleEl.textContent = name || '谱面'`、`$('gpEmbedClose')` 事件绑定（`name` 参数保留不动两处调用签名，`directUrl` 仍作节点缺失兜底）。
+  - `js/components/styles/sheet-reader-styles.js`：删 `.gp-embed-bar` / `.gp-embed-title` 两条；`.gp-embed` 仍 `position:fixed; inset:0; flex column`，`.gp-embed-frame` 仍 `flex:1 1 auto; height:100%`，于是 iframe 直接铺满整屏。
+  - `gp-lite/engine/pages/player.template.html`（embed 分支）：删 `html[data-embed="1"] #app-back { display: none; }`，返回钮在 embed 下恢复显示；点击改为 `window.__GS_GP_EMBED ? closeGpEmbedFromPlayer() : goBackToApp()`。新函数 `closeGpEmbedFromPlayer()` 走 `leavingGpLite` 守卫 → `stopVoiceDemo()` → `stopPlayback('', {keepLine:false, suspend:true, saveSession:false})` → `resetPracticeSessionPosition()` → `__GS_GP_POST('gs-gp-request-close')`；embed 下把 `aria-label` / `title` 改成「关闭谱面返回」。原因：`goBackToApp()` 在 iframe 里只翻自身历史，退不出浮层。embed 下不做「等竖屏恢复最多 1.2 秒」的收尾——浮层只覆盖视口，转屏由外层决定。
+  - 顶部安全区：`html[data-embed="1"] .shell` 的 `--shell-top-pad` 由 `8px` 改为 `max(8px, env(safe-area-inset-top, 0px))`，`padding-bottom` 同理——外层没有标题栏后，避让状态栏的责任移到播放页自己身上。
+- **落点二 · 播放页计时并入「更多」**（`4.3-08.02`）：
+  - 根因：播放页**有两个按钮在做同一件事**——顶栏「计时练习」→ 浮条 →「结束记录」走 `pageTimer`（手动开停）写一条 practice log；「更多」里的「记录本次练习」走 `practiceTimer`（跟播放自动累计）也写一条。两套并存，浮条的「暂停 / 继续」还容易与播放的「暂停 / 继续」混淆。
+  - 删：顶栏 `#timer` 图标钮、`#timer-bar` 整段 DOM（`#timer-dot` / `#timer-clock` / `#timer-state` / `#timer-pause` / `#timer-end`）、计时样式块（`.timer-bar` 及其横屏紧凑档、`.timer-dot` / `.timer-clock` / `.timer-state` / `.timer-do` 全套）、`pageTimer` 全套逻辑（`READER_TIMER_KEY`、`readPageTimer` / `writePageTimer` / `pageTimerSecondsOf` / `fmtPageTimer` / `paintPageTimer` / `startPageTimerTick` / `stopPageTimerTick` / `persistPageTimer` / `syncPageTimer` / `placePageTimerBar` 及对应元素引用与三个 `onclick`）、`gs-gp-timer` 上报、`renderWindow` 之后的 `placePageTimerBar()` 重定位、折叠切换时的重定位与 `PLAN_RUN_LOCK` 那段 `syncPageTimer()`。
+  - 改：`setLogSaveState()` 带时长——计划内 `计划内 · 不重复记`；已记录 `已记录本次 · m:ss`；未记录 `记录本次练习 · m:ss`（`practiceDurationText()` 复用）。新增 `let loggedDurationSec`，`savePracticeRecordFromPage()` 成功时赋值；`setMoreOpen(true)` 打开面板那一刻补一次 `setLogSaveState()`（不做每秒重绘）。
+  - 不动：阅读器（PDF / 图片）的计时链路（`js/components/reader-log.js` + `gs-reader-timer-v1`）一行未改——那边没有播放器，「结束记录」直接 `dbService.addLog` 落库，是另一种用途。
+  - 代价（已与用户确认并接受）：合并后只能基于 `practiceTimer`，记的是「播放器真正播过的时长」而非练琴墙钟时长——不开播放一直 `0:00`，点击时提示「满 1 分钟后再记录」。
+- **连带修测试**：`gp-lite/engine/tests/sheet-s3-back.test.mjs` 原断言「`appBackBtn` 恒定直连 `goBackToApp`」随 `.01` 失效，改为「embed 下走 `closeGpEmbedFromPlayer` 并发 `gs-gp-request-close`、直达页仍走 `goBackToApp`」，并补 `closeGpEmbedFromPlayer` 体内三条断言。该文件是 CRLF，改动用 node 脚本按行精确替换（`D:\guitarshell-tmp\4.3-08\patch-s3-back.mjs`）。
+- **断言**（探针 `D:\guitarshell-tmp\4.3-08\probe-4.3-08.mjs`，CDP + 独立 Edge profile，360×900）：
+  - `.01` 浮层内 `.gp-embed-bar` / `.gp-embed-title` / `#gpEmbedClose` 全不存在；`.gp-embed` 无内边距、高度 = 视口 900，iframe 高度 = 900（误差 ≤2px）；embed 下 `#app-back` `display:flex`、热区 44px、标签「关闭谱面返回」，`click()` 后浮层 `hidden=true`；直达页标签仍为「返回谱库」。
+  - `.02` embed 与直达两种模式下 `#timer` / `#timer-bar` / `#timer-pause` / `#timer-end` / `#timer-clock` / `#timer-dot` 均不存在，页面可读文字里搜不到「计时 / 已暂停 / 计时中 / 结束记录」；「更多」里 `#log-save` 文案为 `记录本次练习 · 0:00`。
+  - 全段 `runtime-error 0`；截图 `host-before.png` / `embed-after-close.png`。
+- **门禁**：`npm run check` 通过（v0.4.2 / 72 个 JS 文件 / 规则 1–3 全 0，SW 缓存键 `h0ef7ffa8 → h5c3cb362` 随提交）；`npm test` **338/338**；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**（四组全跑）。
+- **异常**：① 首轮 `npm test` 338/338 中 1 条失败，即上述 `sheet-s3-back` 的旧断言，改断言后转绿；② 探针首跑报 `sleep is not defined`（页内表达式误用了 Node 侧的函数），换成 `setTimeout` 后 PASS。
+- **留给真机**：顶部安全区改由播放页 `--shell-top-pad` 承担，headless 无 `env(safe-area-inset-top)`，是否被状态栏压住只有真机能定；「记录本次练习 · 0:00」在完全没播放时仍可点（点后 toast 提示满 1 分钟），若希望直接置灰需另定。
 
 
 ## 风险与回退
