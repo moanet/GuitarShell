@@ -241,20 +241,22 @@
 ### 4.2 外部交接评审整改分档（2026-12-25 登记）
 
 > 来源：外部 AI 交接文档《GuitarShell 整改实施方案》（仅本机）。已逐条核对代码：**R5.1 是唯一确认的功能缺陷**，其余多为工程改进或产品决策。R1 协议未定，先空着（2026-12-25 用户明确）。任务书级文档统一放 `docs/plan/`（本地不入库），本表即索引。
-> 本表只放**未完成项**（规则 4）。已闭环 10 项证据：R5.1（`d931339` 数据链路 + `72a57e3` 板块刷新，真机验收 2026-12-25）、R5.3（`56c0943`，真机验收）、R4 + R6（`2331a1d`）、云同步失败原因可读（`c5f78f4` + `r37`，网页端验收）、R3（`1805cb0`）、R2（`c25a29f` CI 扩面 + `ecfe418` gs_016 跨平台）、R9（`be9c32f` CHANGELOG 三卷 + Issue 模板 + CONTRIBUTING）、R10（`4080a82` 三类 CSV 导出 + 弹层键盘可达性）；任务书按项号归档在 `docs/archive/0.4.X/`，改动记录在 `CHANGELOG.md`。
+> 本表只放**未完成项**（规则 4）。除下表两条外全部闭环（2026-12-29 复核）；主要证据：R5.1（`d931339` 数据链路 + `72a57e3` 板块刷新，真机验收 2026-12-25）、R5.3（`56c0943`，真机验收）、R4 + R6（`2331a1d`）、云同步失败原因可读（`c5f78f4` + `r37`，网页端验收）、R3（`1805cb0`）、R2（`c25a29f` CI 扩面 + `ecfe418` gs_016 跨平台）、R9（`be9c32f` CHANGELOG 三卷 + Issue 模板 + CONTRIBUTING）、R10（`4080a82` 三类 CSV 导出 + 弹层键盘可达性）；任务书按项号归档在 `docs/archive/0.4.X/`，改动记录在 `CHANGELOG.md`。
 
 | 档 | 项 | 状态 | 指针 |
 | --- | --- | --- | --- |
 | P1 | R5.2 上传前留云端上一版 `.prev`（默认按体积阈值启用，避免流量翻倍） | **搁置**（2026-12-26 拍板）：只有本人使用，暂不做；口径已定——不设界面开关，按固定阈值「云端备份 < 10 MB 才留 `.prev`」，多人使用或库变大再启用 | [storage-restore-safety-plan.md](docs/plan/storage-restore-safety-plan.md) §4 |
-| P2 | R7 拆分 `sheet-reader.js` / `metronome.js` | **已完成**（2026-12-27 收口，`dev` 头 `98b986f`）：`sheet-reader.js` 4063 → 1910 行、`metronome.js` 2589 → 1905 行（放宽口径 < 2000，原因见归档）；分 5 步纯搬移、每步 `check` / `test` / 四组回归全绿；调度器 / 拍点计算按拍板不再拆 | [component-split-plan.md](docs/plan/archive/component-split-plan.md) · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-comp-split-R7.md` |
-| P2 | R8 记录级合并同步 | **已完成**（2026-12-27 收口）：DB 升 v7 给 `logs` / `scores` 补稳定 `uid`（新记录时间戳式、历史记录按内容派生）、`merge-sync.js` 幂等合并纯函数（并集 / 同键取较新 / **只增改不传播删除**）、`dbService.mergeAll` 单事务写回、`backup.mergeBackup`、设置页「合并同步」按钮 + `cloudSync.merge()`；`npm test` 335、`check` 72 个 JS 文件 0 违规、`regress:ui` 连跑两次 0/0；真实坚果云端到端待真机验收 | [merge-sync-plan.md](docs/plan/archive/merge-sync-plan.md) · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-merge-sync-R8.md` |
 | 待定 | R1 补 LICENSE | **不补，行保留**（2026-12-27 拍板：不新增 LICENSE 文件、不改 `package.json` 的 `license` 字段，口径随时可重启） | 本表 |
-| P1 | R11 壳内导出后缀修正（R10 真机回归漏项） | **已完成**（2026-12-27）：`SaveBackupPlugin` 的 `MIME_TYPE` 原写死 `application/json`，导致 MediaStore 把 `xxx-logs.csv` 存成 `xxx-logs.csv.json`；改为 `resolveMime()` 按扩展名兜底（`.csv → text/csv`、`.txt/.md/.cho → text/plain`、其余 JSON），JS 侧 `saveFilesNative()` 逐个传 `mimeType`。真机导出四份恢复 `.csv` / `.txt`；Excel 直开待真机复验 | 本表 · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-export-mime-R11.md` |
-| P2 | R12 云同步卡片观感收口（滚动条形变 / 重复状态 / 上次失败） | **已完成**（2026-12-27）：`R12.1` 设置抽屉 `.body` 加 `scrollbar-gutter: stable` + 细滚动条（展开卡片不再变窄）、删 `cloudDetail` 只留 `cloudSyncState` 一处状态（失败原因含下一步并入）、删常驻「上次失败」后缀；`R12.2` 应用密码提示下沉到字段下方（强调色 + ⚠）、路径 / 通道进「高级」折叠、已记住密码时账号收成脱敏摘要 + 「更换」；`R12.3` 滚动条粗细回退到 `base-sheet` 全局档（与书架同规则）、状态行去框改纯文字、记住密码下提示整行删除、三处 `--line-soft` 淡分隔线。`gs_023` 191/191、`gs_015` 通过 | 本表 · 归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-cloud-card-R12.1.md` / `…-cloud-form-R12.2.md` / `…-cloud-polish-R12.3.md` |
 
-| P3 | R13 CI 注释与协作面收口小项（R7–R10 外部复核遗留，2026-12-27 讨论后登记） | **待收口，不排期**：①`ci.yml:104` 注释「17 支脚本」→「18 支」，并注明「PR 只跑 `browser-smoke` 3 支、`browser-full` 仅 push」为显式口径（现状本来就是该设计，非缺陷）；②可选补 `.github/ISSUE_TEMPLATE/feature_request.yml`（未开放外部需求前不做）。同批复核的 R7 行数（<2000 放宽口径已达标，1910 / 1906）与 R10 aria（表单在 `settings.js` 用 `<label for>` 关联，比 `aria-label` 更合规）**不改** | 本表 |
+**已闭环项收口（2026-12-29 复核，证据补全）**
 
-**当前在办**：无。整改项（R2 / R7 / R8 / R9 / R10 / R11 / R12.1 / R12.2 / R12.3）已全部收口并随 `0.4.1` 发布（2026-12-27），阶段汇总档归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.1-dev-remediation-R7-R10-R11-R12.md`，`CURRENT_TASK.md` 已重建为空闲入口；剩下只有 R5.2（搁置）、R1（已拍板不补、行保留）与 R13（P3 收口小项，用户 2026-12-27 说「以后收口时做」），均无排期。
+- **R7 拆分**：`sheet-reader.js` 4063 → **1968 行**、`metronome.js` 2589 → **1906 行**（按你定的 <2000 口径达标；调度器 / 拍点计算按拍板不再拆）；归档 `docs/archive/0.4.X/CURRENT_TASK-0.4.0-dev-comp-split-R7.md`。
+- **R8 记录级合并同步**：DB 升 v7 给 `logs` / `scores` 补稳定 `uid`（新记录时间戳式、历史按内容派生）、`merge-sync.js` 幂等合并（并集 / 同键取较新 / 只增改不传播删除）、`dbService.mergeAll` 单事务写回 + 设置页「合并同步」按钮；归档 `…-merge-sync-R8.md`。
+- **R11 壳内导出后缀**：`SaveBackupPlugin` 的 `MIME_TYPE` 原写死 `application/json`（MediaStore 会把 `xxx-logs.csv` 存成 `.csv.json`），改为 `resolveMime()` 按扩展名兜底（`.csv → text/csv`、`.txt/.md/.cho → text/plain`、其余 JSON），真机导出四份恢复 `.csv` / `.txt`；归档 `…-export-mime-R11.md`。
+- **R12.1–R12.3 云同步卡片**：设置抽屉 `scrollbar-gutter: stable` + 全局 4px 细滚动条（展开卡片不再变窄）、状态行单点（删 `cloudDetail` 只留 `cloudSyncState`，失败原因含下一步并入）、表单三段收口（密码提示下沉、路径 / 通道进「高级」、记住密码时账号收脱敏摘要）；归档 `…-cloud-card-R12.1.md` / `…-cloud-form-R12.2.md` / `…-cloud-polish-R12.3.md`。
+- **R13 CI 注释与协作面**：2026-12-29 复核归零——`ci.yml:104` 注释已是「18 支脚本」，105–108 行明写「PR 只跑 `browser-smoke` 3 支、`browser-full` 只在 push / 手动触发跑、不做改动路径过滤」；`feature_request.yml` 按你原话「未开放外部需求前不做」；R10 的 aria 落在 `settings.js` 的 `<label for>` 关联（29 处，比 `aria-label` 更合规），两项均复核后不改。
+
+**当前在办**：无。本表只剩 `R5.2`（搁置）与 `R1`（已拍板不补、行保留）两条未完成项，均无排期；`R1`–`R13` 其余全部闭环（最近一次 `R13` 复核见提交 `834843d`）。
 
 ### 暂未解 bug（暂缓挂起，不进当前排期）
 
