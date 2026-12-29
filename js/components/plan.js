@@ -391,30 +391,32 @@ const planCSS = `
    计时压底右对齐、上方一条全宽细线分开。只作用于 .run-body（执行台 / 收工页），
    随手练那一屏仍走 .center-body 的居中版，不受影响。 */
 .center-body.run-body { gap: 0; align-items: stretch; text-align: left; padding: 22px 24px; }
-.run-body .run-prog { letter-spacing: .06em; }
+.run-body .run-prog { letter-spacing: .06em; font-size: 12px; }
+/* 4.3-05.05：条目名与「开谱」角标同一行——角标贴右，条目名两行时也不被挤断 */
+.run-body .run-title-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
+.run-body .run-title-row .run-name { flex: 1 1 auto; min-width: 0; margin-top: 0; }
+.run-score-badge { flex: 0 0 auto; margin: -6px -8px 0 0; color: var(--primary); }
 .run-body .run-name { margin-top: 10px; font-size: 24px; line-height: 1.28; }
+/* 4.3-05.04 / .06：模块名回纯文字（去描边、去填充），字号整体上调一档 */
 .run-body .run-mod {
-  align-self: flex-start; margin-top: 12px; padding: 2px 8px; border-radius: var(--r-chip);
-  border: 1px solid var(--line-strong); font-size: var(--fs-micro); color: var(--muted);
+  align-self: flex-start; margin-top: 10px;
+  font-size: 12px; font-weight: 600; color: var(--muted);
 }
-.run-body .run-meta { margin-top: 10px; }
-.run-body .run-req { margin-top: 10px; max-width: none; }
+.run-body .run-meta { margin-top: 10px; font-size: 14px; }
+.run-body .run-req { margin-top: 10px; max-width: none; font-size: 14px; line-height: 1.6; }
 .run-body .run-clock {
   margin-top: 22px; padding-top: 14px; width: 100%; text-align: right;
   border-top: 1px solid var(--line); font-size: 30px;
 }
-/* 4.3-04.01：执行台顶栏「自动开谱」开关——默认关（灰底灰字），开了换成 accent 描边与浅底。
-   放顶栏右侧、紧贴标题之后，不进中央信息区，320 宽也不挤行。 */
+/* 4.3-04.01：执行台顶栏「自动开谱」开关。
+   4.3-05.06：按全局规范只用文字颜色表状态——关 = 灰字，开 = accent 字；不描边、不填底色。 */
 .run-auto {
-  flex: 0 0 auto; margin-left: 8px; padding: 3px 9px; border-radius: var(--r-chip);
-  border: 1px solid var(--line-strong); background: transparent;
-  font-family: inherit; font-size: var(--fs-micro); font-weight: 600; line-height: 1.4;
+  flex: 0 0 auto; margin-left: 8px; padding: 2px 0 2px 8px;
+  border: 0; background: none;
+  font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.4;
   color: var(--muted); cursor: pointer;
 }
-.run-auto[aria-pressed="true"] {
-  border-color: rgba(var(--primary-rgb), .42); color: var(--accent-text);
-  background: rgba(var(--primary-rgb), .12);
-}
+.run-auto[aria-pressed="true"] { color: var(--accent-text); }
 
 /* ============================================================
    内容库抽屉（底部弹层 90% / 最大 400 / 顶部圆角 18）
@@ -1174,7 +1176,10 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="center-body run-body">
         <div class="run-prog">${runProgress(run)} 条</div>
-        <div class="run-name">${esc(it.name)}</div>
+        <div class="run-title-row">
+          <div class="run-name">${esc(it.name)}</div>
+          ${it.refHash ? `<button class="icon-btn run-score-badge" type="button" data-act="run-score" aria-label="打开绑定乐谱" title="打开绑定乐谱">${icon('music', 18)}</button>` : ''}
+        </div>
         <div class="run-mod">${esc(modLabel(entry.modIndex, entry.modName))}</div>
         <div class="run-meta">${it.minutes}′${it.bpm ? ` · BPM ${esc(it.bpm)}` : ''}${it.must ? '' : ' · 选做'}</div>
         ${it.req ? `<div class="run-req">${esc(it.req)}</div>` : ''}
@@ -1182,7 +1187,6 @@ class GuitarPlan extends HTMLElement {
       </div>
       <div class="bottom">
         <button class="btn btn-main tone-ghost" type="button" data-act="run-skip">跳过</button>
-        ${it.refHash ? '<button class="btn btn-main tone-quiet" type="button" data-act="run-score" aria-label="打开绑定乐谱">开谱</button>' : ''}
         <button class="btn btn-main tone-solid" type="button" data-act="run-done">完成</button>
       </div>
     </div>`;

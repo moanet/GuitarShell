@@ -68,9 +68,6 @@ const readerHTML = `
         <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></span>
       </button>
       <span class="reader-title gp-embed-title" id="gpEmbedTitle"></span>
-      <button class="tool-btn" id="gpEmbedFull" type="button" aria-label="打开完整播放页">
-        <span class="tl">完整播放页</span>
-      </button>
     </div>
     <iframe id="gpEmbedFrame" class="gp-embed-frame" title="GP 谱面播放" allow="autoplay; fullscreen"></iframe>
   </div>
@@ -602,6 +599,9 @@ class SheetReader extends HTMLElement {
     const gpEmbedTitleEl = $('gpEmbedTitle');
     let gpEmbedDirectUrl = '';
     let gpEmbedReturnTab = '';
+    // 4.3-05.01：PDF / 图片走应用内阅读器（不是浮层），同样要记「从哪个视图进来的」，
+    // 返回时切回去——从执行台开就回执行台，从书架开就回书架。
+    let boundReturnTab = '';
 
     const tearDownGpEmbed = () => {
       if (!gpEmbed || gpEmbed.hidden) return false;
@@ -647,6 +647,12 @@ class SheetReader extends HTMLElement {
       if (!gpEmbed || gpEmbed.hidden || !gpEmbedFrame.contentWindow) return;
       if (event.source !== gpEmbedFrame.contentWindow) return;
       const data = event.data || {};
+      // 4.3-05.03：「完整播放页」不再是浮层顶栏那一行，改成播放页「更多」里的一项——
+      // 播放页发这条请求，外层整页打开直达 URL（执行态由 4.3-01 落盘保证回来能续）
+      if (data.type === 'gs-gp-request-full') {
+        if (gpEmbedDirectUrl) location.href = gpEmbedDirectUrl;
+        return;
+      }
       // 载入失败时播放页里没有「返回谱库」可点，由它请求外层关浮层并说明原因
       if (data.type === 'gs-gp-request-close') {
         closeGpEmbed({ toast: data.reason === 'load-failed' ? 'GP 谱面载入失败，已回到原页面' : '' });
@@ -657,12 +663,8 @@ class SheetReader extends HTMLElement {
     this._gpEmbedMsgOff = () => window.removeEventListener('message', onGpEmbedMessage);
 
     if ($('gpEmbedClose')) $('gpEmbedClose').addEventListener('click', () => closeGpEmbed());
-    if ($('gpEmbedFull')) {
-      $('gpEmbedFull').addEventListener('click', () => {
-        // 逃生入口：整页打开直达模式（会离开主文档，执行态由 4.3-01 的落盘保证回来能续）
-        if (gpEmbedDirectUrl) location.href = gpEmbedDirectUrl;
-      });
-    }
+    // 4.3-05.03：「完整播放页」入口已移到播放页「更多」面板（见上面 gs-gp-request-full 分支），
+    // 浮层顶栏只留「关闭 + 谱名」，不再出现「GP 里套 GP」那一行。
     const formChanged = (before, now) => {
       if (!before) return false;
       return Object.keys(before).some((key) => String(before[key] ?? '') !== String(now[key] ?? ''));
@@ -1655,6 +1657,8 @@ class SheetReader extends HTMLElement {
       // 打开谱面之前先落「最近阅读」时间（浮层不再卸载主文档，但这本书的阅读时间要照记）
       await touchScoreRead(scoreId);
       const direct = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
+      // 4.3-05.02：只有计划内开谱（keepPlanRun）要浮层；书架 / 阅读器内打开一律回完整播放页
+      if (!opts.keepPlanRun) { location.href = direct; return; }
       params.set('embed', '1');
       openGpEmbed(new URL(`gp-lite/player.html?${params.toString()}`, location.href).href, name, direct);
     };
@@ -1670,6 +1674,8 @@ class SheetReader extends HTMLElement {
       saveShelfSession();
       await touchScoreRead(id);
       const direct = new URL(`gp-lite/player.html?${params.toString()}`, location.href).href;
+      // 4.3-05.02：同上——计划内开谱才浮层，书架点谱回完整播放页
+      if (!opts.keepPlanRun) { location.href = direct; return; }
       params.set('embed', '1');
       openGpEmbed(new URL(`gp-lite/player.html?${params.toString()}`, location.href).href, score.name || '谱面', direct);
     };
@@ -1703,6 +1709,9 @@ class SheetReader extends HTMLElement {
           return;
         }
         if (score.fileBlob) {
+          // 4.3-05.01：记下来处再切「乐谱」Tab；closeReader 会把视图切回去
+          const fromView = document.querySelector('.view-section.active');
+          boundReturnTab = fromView ? fromView.id : '';
           const tab = document.querySelector('.tab-btn[data-target="view-reader"]');
           if (tab && !tab.classList.contains('active')) tab.click();
         }
@@ -1910,6 +1919,13 @@ class SheetReader extends HTMLElement {
       untrackLayer('bookmarks');
       untrackLayer('reader');
       this.closingReader = false;
+      // 4.3-05.01：计划内开 PDF / 图片，返回时切回原来那个视图（执行台），不是停在书架
+      const backView = boundReturnTab;
+      boundReturnTab = '';
+      if (backView && backView !== 'view-reader') {
+        const tab = document.querySelector(`.tab-btn[data-target="${backView}"]`);
+        if (tab && !tab.classList.contains('active')) tab.click();
+      }
     };
     this.closeReader = closeReader;
     btnBack.onclick = () => closeReader();

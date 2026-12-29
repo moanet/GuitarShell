@@ -294,7 +294,17 @@ async function freshLoad(w, h, theme) {
   await evalJs(CLEAN_FN);
   await sleep(300);
   await send('Page.reload', { ignoreCache: true });
-  await sleep(4800);
+  // 每轮 freshLoad 都清了浏览器缓存 + SW 换版要重新预缓存，首帧会比热缓存慢很多；
+  // 固定 sleep 会拍到半挂载状态（组件 shadowRoot 还没升级）→ 改成轮询关键组件就绪，超时兜底。
+  await sleep(1200);
+  {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 25000) {
+      const ready = await evalJs(`(()=>{const p=document.querySelector('guitar-plan');const s=document.querySelector('guitar-settings');const sr=s&&s.shadowRoot;return !!(p&&p.shadowRoot&&sr&&sr.querySelector('.mask'));})()`);
+      if (ready === true) break;
+      await sleep(300);
+    }
+  }
   await send('Page.removeScriptToEvaluateOnNewDocument', { identifier: add.identifier });
   await evalJs(HELPERS);
 }
@@ -314,7 +324,35 @@ async function readerToShelf() {
 
 // ---------- 计划板块专项（0.4.0 M1–M5）----------
 const PLAN_SR = "document.querySelector('guitar-plan').shadowRoot";
+// 重载后计划组件要等首帧渲染完才有 seg / 列表；SW 换版后首次冷加载会更慢，
+// 不等就点会在 null 上 .click() 抛错，整段断言全变 undefined（假红）。轮询到 3 个 seg 再继续。
+const waitPlanReady = async (timeout = 9000) => {
+  const t0 = Date.now();
+  let backTries = 0;
+  while (Date.now() - t0 < timeout) {
+    const n = await evalJs(`(()=>{const h=document.querySelector('guitar-plan');const sr=h&&h.shadowRoot;return sr?sr.querySelectorAll('[data-act="seg"]').length:0;})()`);
+    if (n === 3) return true;
+    // 落到详情 / 执行台等子页时首页三段不存在：点一次子页返回，最多两次
+    if (backTries < 2 && Date.now() - t0 > 1800) {
+      await evalJs(`(()=>{const h=document.querySelector('guitar-plan');const sr=h&&h.shadowRoot;const b=sr&&sr.querySelector('[data-act="back"]');if(b){b.click();return 1;}return 0;})()`);
+      backTries++;
+      await sleep(500);
+    }
+    await sleep(300);
+  }
+  return false;
+};
 const planAct = async (actExpr) => { await evalJs(`(()=>{const sr=${PLAN_SR};${actExpr};return 'ok';})()`); await sleep(420); };
+// 全局设置组件同理：冷加载时元素还没升级，panel.open 不是函数会抛 TypeError（假红）。
+const waitSettingsReady = async (timeout = 8000) => {
+  const t0 = Date.now();
+  while (Date.now() - t0 < timeout) {
+    const r = await evalJs(`(()=>{const el=document.querySelector('guitar-settings');return !!(el&&el.shadowRoot&&typeof el.open==='function'&&el.shadowRoot.querySelectorAll('[data-theme-pref]').length===4);})()`);
+    if (r === true) return true;
+    await sleep(300);
+  }
+  return false;
+};
 // 真实坐标点击（.click() 绕过命中测试，测不出遮罩层级问题）
 const tapAt = async (x, y) => {
   await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y, button: 'none', clickCount: 0 });
@@ -326,6 +364,7 @@ const tapAt = async (x, y) => {
 async function planSection(theme) {
   console.log('  -- 练习计划：三段 / 脏返回 / 只读详情 / 内容库 --');
   await clickTab('view-plan');
+  await waitPlanReady();
   const base = await evalJs(`(()=>{const sr=${PLAN_SR};const e=sr.querySelector('.lib-entry');return {segs:[...sr.querySelectorAll('.seg-btn')].map(b=>b.textContent.trim()),empty:!!sr.querySelector('.empty'),libH:e?e.getBoundingClientRect().height:0};})()`);
   ok(base.segs.length === 3 && base.segs.join('/') === '我的计划/预设计划/新建', `三段切换=${base.segs.join(' / ')}`);
   ok(base.empty, '我的计划默认为空（一行提示）');
@@ -625,6 +664,7 @@ for (const theme of ['deep', 'light']) {
 
   // ---------- 弹层 2：全局设置抽屉 + 外观胶囊（T4） ----------
   console.log(`  -- 弹层：全局设置抽屉 / 外观胶囊 --`);
+  await waitSettingsReady();
   await evalJs(`document.getElementById('btnGlobalSettings').click()`);
   await sleep(650);
   const set = await evalJs(`(()=>{const host=document.querySelector('guitar-settings');const sr=host&&host.shadowRoot;const mask=sr&&sr.querySelector('.mask');const cs=sr?[...sr.querySelectorAll('[data-theme-pref]')]:[];const enabled=cs.filter(c=>!c.disabled);return {host:!!host,show:mask?mask.classList.contains('show'):false,vis:mask?window.__uiReg.vis(mask):false,n:cs.length,enabled:enabled.length,active:(cs.find(c=>c.classList.contains('active'))||{}).dataset?.themePref||null};})()`);
@@ -638,8 +678,8 @@ for (const theme of ['deep', 'light']) {
     `外观触发值无框无底（border ${themeUi.selBorder}、bg ${themeUi.selBg}）`);
   ok(themeUi.menuHidden === false && themeUi.actBorder === 'rgba(0, 0, 0, 0)' && themeUi.actBg === 'rgba(0, 0, 0, 0)' && themeUi.actWeight === '400',
     `外观选中项无框无填充无字重差（border ${themeUi.actBorder}、bg ${themeUi.actBg}、weight ${themeUi.actWeight}）`);
-  ok(themeUi.ckOpacity === '1' && themeUi.otherCk.every((v) => v === '0'),
-    `外观选中唯一标记是对勾（选中 opacity ${themeUi.ckOpacity}，未选 ${themeUi.otherCk.join('/')}）`);
+  ok(themeUi.ckOpacity === '1' && (themeUi.otherCk || []).every((v) => v === '0'),
+    `外观选中唯一标记是对勾（选中 opacity ${themeUi.ckOpacity}，未选 ${(themeUi.otherCk || []).join('/')}）`);
   await evalJs(`(()=>{document.querySelector('guitar-settings').shadowRoot.getElementById('btnToggleAppearance').click();return 'ok';})()`);
   await sleep(350);
   await evalJs(`document.querySelector('guitar-settings').close()`);
@@ -702,6 +742,7 @@ for (const theme of ['deep', 'light']) {
   }
   // 计划板块在窄屏也要守「三 tab 都有内容库条 + 新建表单与计划卡同宽同缘」
   await clickTab('view-plan');
+  await waitPlanReady();
   const nar = {};
   for (const k of ['mine', 'tpl', 'new']) {
     await planAct(`sr.querySelector('[data-act="seg"][data-seg="${k}"]').click()`);

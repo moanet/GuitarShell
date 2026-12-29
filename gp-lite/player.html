@@ -493,6 +493,20 @@ html[data-theme="light"] {
     align-items: center;
     justify-content: center;
   }
+  /* 4.3-05.03：embed 模式专用的「完整播放页」入口——只改文字颜色，不描边、不填底色 */
+  .more-link {
+    flex: none;
+    border: 0;
+    background: none;
+    padding: 8px 0;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--primary);
+    text-align: left;
+    cursor: pointer;
+  }
+  .more-link:active { opacity: .7; }
   .icon-btn {
     flex: none;
     display: inline-flex;
@@ -1595,10 +1609,12 @@ html[data-theme="light"] {
     .cp-sheet { max-width: 100%; padding: 10px 18px 42px; }
   }
 
-  /* B2：单段计时浮条——顶栏下方一行胶囊，与阅读器同款；只占一行高度，不盖谱面 */
-  /* 4.3-03.01：改回**顶栏正下方的一整行淡底条**并回到文档流——D2 的悬浮方案会浮在谱面右上角
-     压住音符（真机反馈 D2-6「悬浮条当着谱面了」）。现在计时中只是让下面几行整体下移一行，
-     与谱面、音符零重叠；计时不跑时带 hidden 属性，不占任何高度。 */
+  /* B2：单段计时浮条——一行胶囊，与阅读器同款；只占一行高度，不盖谱面 */
+  /* 4.3-03.01：改回**一整行并回到文档流**——D2 的悬浮方案会浮在谱面右上角压住音符
+     （真机反馈 D2-6「悬浮条当着谱面了」）。计时中只是让下面几行整体下移一行，
+     与谱面、音符零重叠；计时不跑时带 hidden 属性，不占任何高度。
+     4.3-05.07：位置再往下挪一格——从「顶栏正下方」移到「工具行下方」，
+     去掉底色（真机反馈：不要填充块，加一圈底色/边框不好看），只留一条 1px 细线分隔。 */
   .timer-bar {
     position: static;
     flex: none;
@@ -1613,7 +1629,7 @@ html[data-theme="light"] {
     border: 0;
     border-bottom: 1px solid var(--line);
     border-radius: 0;
-    background: rgba(var(--accent-rgb), .07);
+    background: none;
     white-space: nowrap;
   }
   /* 横屏矮视口再收一档（高度紧张），仍是整行不悬浮——竖条方案会挡住工具行右端按钮，已否掉 */
@@ -1682,14 +1698,6 @@ html[data-theme="light"] {
     <input id="file" type="file" accept=".gtm,.cho,.chordpro,.pro,.txt,.gp,.gpx,text/plain,application/octet-stream" hidden>
   </header>
 
-  <div class="timer-bar" id="timer-bar" hidden>
-    <span class="timer-dot" id="timer-dot" aria-hidden="true"></span>
-    <span class="timer-clock" id="timer-clock">00:00</span>
-    <span class="timer-state" id="timer-state">计时中</span>
-    <button class="timer-do" id="timer-pause" type="button">暂停</button>
-    <button class="timer-do go" id="timer-end" type="button">结束记录</button>
-  </div>
-
   <div class="meta" id="meta">
     <div class="meta-chip meta-bpm" id="meta-bpm" role="group" aria-label="练习速度">
       <span id="meta-bpm-text">84 BPM</span>
@@ -1726,6 +1734,15 @@ html[data-theme="light"] {
     </div>
     <span class="status" id="status">就绪</span>
     <button class="ghost-btn" id="transport-toggle" type="button" aria-label="展开控制条" title="展开控制条"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+  </div>
+
+  <!-- 4.3-05.07：计时浮条挪到工具行下方（原在顶栏正下方），无底色、只留一条细线 -->
+  <div class="timer-bar" id="timer-bar" hidden>
+    <span class="timer-dot" id="timer-dot" aria-hidden="true"></span>
+    <span class="timer-clock" id="timer-clock">00:00</span>
+    <span class="timer-state" id="timer-state">计时中</span>
+    <button class="timer-do" id="timer-pause" type="button">暂停</button>
+    <button class="timer-do go" id="timer-end" type="button">结束记录</button>
   </div>
 
   <div class="viewer" id="viewer">
@@ -1790,6 +1807,10 @@ html[data-theme="light"] {
   <div class="more-section">
     <span class="more-label">记录</span>
     <button class="ghost-btn" id="log-save" type="button">记录本次练习</button>
+  </div>
+  <div class="more-section" id="embed-full-section" hidden>
+    <span class="more-label">窗口</span>
+    <button class="more-link" id="embed-full" type="button">完整播放页</button>
   </div>
   <div class="more-section">
     <a class="open-btn" id="edit" href="editor.html">编辑</a>
@@ -14815,6 +14836,19 @@ moreCloseBtn.addEventListener('click', () => setMoreOpen(false));
 moreMask?.addEventListener('click', () => setMoreOpen(false));
 pairMask?.addEventListener('click', () => setPairPanelOpen(false));
 enableSheetDrag(morePanel, moreMask, () => setMoreOpen(false));
+// 4.3-05.03：「完整播放页」入口只在嵌入模式出现——直达页自己就是完整页，没有这一项。
+// 点它收起「更多」并发一条请求，外层收到后整页打开直达 URL（执行态由主程序落盘保证续跑）。
+if (window.__GS_GP_EMBED) {
+  const embedFullSection = $('embed-full-section');
+  const embedFullBtn = $('embed-full');
+  if (embedFullSection) embedFullSection.hidden = false;
+  if (embedFullBtn) {
+    embedFullBtn.addEventListener('click', () => {
+      setMoreOpen(false);
+      if (window.__GS_GP_POST) window.__GS_GP_POST('gs-gp-request-full');
+    });
+  }
+}
 trackEntry?.addEventListener('click', (event) => {
   event.stopPropagation();
   setPairPanelOpen(!pairEntry);
