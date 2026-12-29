@@ -40,7 +40,7 @@
 | 批 | 批名 | 项数 | 一句话 | 状态 |
 | --- | --- | --- | --- | --- |
 | `4.3-01` | 执行台续跑 | 3 | 练到第 2 条切谱，回来还是第 2 条、计时不重来 | 已完成（`0ea2257`） |
-| `4.3-02` | GP 嵌入跳转 | 4 | 主文档不卸载；保留完整播放页直达入口做逃生 | 未开始 |
+| `4.3-02` | GP 嵌入跳转 | 4 | 主文档不卸载；保留完整播放页直达入口做逃生 | 已完成（`0e17c86`） |
 | `4.3-03` | 观感与文档 | 3 | 浮条不压谱面 + 执行台信息排版 + TASK 状态回写 | 未开始 |
 | `4.3-04` | 绑谱跳转入口 | 1 | 「自动开谱」开关，默认关；依赖 01、02 稳定 | 未开始 |
 
@@ -51,10 +51,10 @@
 | `4.3-01.01` | 执行态落盘与恢复 | P1 | 实装 `js/services/plan/run.js` 里预留的 `saveRunState()` / `loadRunState()`（`RUN_STATE_KEY = 'gs-plan-run'`）：序列化 `{runId, planId, planName, items, index, startedAt, itemStartedAt, done, savedAt}`；`js/components/plan.js` 在四个落点写：`startRun` 新建、每条 `runNext` / 跳过、计时 tick（≤ 1 次/5s 节流）、页面隐藏与卸载（`visibilitychange` / `beforeunload`），离开执行台视图时也补一次；应用启动进计划视图或回到执行台时检测未结束态并恢复（含计时继续走） | 计划 1–3、第 2 条绑 PDF：执行台 → 开谱 → 阅读器返回，读 `2 / 3`、计时连续、当前条目正确；GP 整页路径同样读 `2 / 3`；杀进程后重开应用 → 执行台回到原条目且计时补上退出期间时长；恢复后 `done` 数组与记录页落库条数一致，不重复写 | 已完成（`0ea2257`） |
 | `4.3-01.02` | 序号与进度恢复口径 | P2 | `runProgress()` 保持「1 起算」（`0.4.2 · E1` 已修，勿回退）；恢复后的分母取 `run.items.length`、分子取 `run.index + 1` 并封顶；空执行态返回 `0 / 0` 不抛错 | 站第 1 条 `1 / 3`、第 2 条 `2 / 3`、末条 `3 / 3`；恢复态与新建态两路径同口径；补单测（新建 → 跳序 → 恢复 → 序列化往返） | 已完成（`0ea2257`） |
 | `4.3-01.03` | 过期执行态清理 | P2 | `loadRunState()` 读到的态若 `savedAt` 超过 24h、或该计划条目数已变（条目增删）、或 `done.length >= items.length`（已收工），一律丢弃并清键，不弹「恢复上次」 | 三种过期场景各造一次：重开应用不进执行台、键被清、无残留 toast；正常态（24h 内、条目数一致）仍恢复 | 已完成（`0ea2257`） |
-| `4.3-02.01` | 播放页 `?embed=1` 双模式 | P1 | 在 `gp-lite/engine/pages/player.template.html` 加 embed 分支（经 `npm run build:gp-lite` 重新生成 `gp-lite/player.html`）：`embed=1` 时隐藏自带返回顶栏与「返回书架」入口、尺寸跟随容器（去掉整页 100vh 锁定）、`postMessage` 上报 `{type:'gs-gp-ready'}` / `{type:'gs-gp-request-close'}` / `{type:'gs-gp-timer', ms}`；非 embed（现网直达 URL）行为一行不变 | 同一条 GP 谱：`player.html?scoreId=x` 直达仍全屏可用、顶栏与返回照旧；`?scoreId=x&embed=1` 时无返回栏、容器尺寸自适应、`postMessage` 三类消息可被外层收到；两种模式解析出的谱面内容（小节数 / 轨数）一致 | 未开始 |
-| `4.3-02.02` | 阅读器与执行台改用浮层嵌入 | P1 | `js/components/sheet-reader.js:1570 / 1583` 两处 `location.href` 改为打开浮层（`<div class="gp-embed">` + `<iframe>`，同源加载 `gp-lite/player.html?…&embed=1`）；浮层内保留「打开完整播放页」（走原直达 URL）作为逃生入口；PDF 路径不动（本来就是应用内打开） | 从执行台点「开谱」/ 书架点谱 → 浮层展开、主文档不卸载、执行台计时与条目位置在后台连续；浮层关闭后执行台读 `2 / 3` 且计时无跳变；「打开完整播放页」能进直达模式；PDF 走原路径行为不变 | 未开始 |
-| `4.3-02.03` | 返回贯通（浮层关闭 / 硬件返回 / BackGuard） | P1 | 浮层内「关闭」、Android 硬件返回、`BackGuard` 三路都先关浮层再退出视图；关浮层时向 iframe 派 `postMessage` 让其停音频与计时（复用 `gs-plan-run-v1` 抑制口径），避免后台继续出声 | 浮层打开时按硬件返回 → 只关浮层、应用不退出、执行台仍在；连按两次返回 → 第二次才退到计划列表；关浮层后 3 秒内无残留音频（计时不上涨）；`BackGuard` 拦截次数与实际返回层级一致 | 未开始 |
-| `4.3-02.04` | 嵌入模式回归 | P1 | 覆盖横竖屏切换、双指缩放、滚动嵌套、虚拟键盘弹出、长按选择、浮层内「更多」面板展开；`gs_016` / `gs_029` / `gs_030` 三支脚本补 embed 分支断言或确认不受影响 | 360×900 与 320×720 深 / 浅四组 0 failure / 0 runtime-error；900×360 横屏浮层内谱面不被裁、末行贴底；真机横竖屏切换后浮层不黑屏、不丢谱；双轨指针不因嵌入而新增丢失 | 未开始 |
+| `4.3-02.01` | 播放页 `?embed=1` 双模式 | P1 | 在 `gp-lite/engine/pages/player.template.html` 加 embed 分支（经 `npm run build:gp-lite` 重新生成 `gp-lite/player.html`）：`embed=1` 时隐藏自带返回顶栏与「返回书架」入口、尺寸跟随容器（去掉整页 100vh 锁定）、`postMessage` 上报 `{type:'gs-gp-ready'}` / `{type:'gs-gp-request-close'}` / `{type:'gs-gp-timer', ms}`；非 embed（现网直达 URL）行为一行不变 | 同一条 GP 谱：`player.html?scoreId=x` 直达仍全屏可用、顶栏与返回照旧；`?scoreId=x&embed=1` 时无返回栏、容器尺寸自适应、`postMessage` 三类消息可被外层收到；两种模式解析出的谱面内容（小节数 / 轨数）一致 | 已完成（`0e17c86`） |
+| `4.3-02.02` | 阅读器与执行台改用浮层嵌入 | P1 | `js/components/sheet-reader.js:1570 / 1583` 两处 `location.href` 改为打开浮层（`<div class="gp-embed">` + `<iframe>`，同源加载 `gp-lite/player.html?…&embed=1`）；浮层内保留「打开完整播放页」（走原直达 URL）作为逃生入口；PDF 路径不动（本来就是应用内打开） | 从执行台点「开谱」/ 书架点谱 → 浮层展开、主文档不卸载、执行台计时与条目位置在后台连续；浮层关闭后执行台读 `2 / 3` 且计时无跳变；「打开完整播放页」能进直达模式；PDF 走原路径行为不变 | 已完成（`0e17c86`） |
+| `4.3-02.03` | 返回贯通（浮层关闭 / 硬件返回 / BackGuard） | P1 | 浮层内「关闭」、Android 硬件返回、`BackGuard` 三路都先关浮层再退出视图；关浮层时向 iframe 派 `postMessage` 让其停音频与计时（复用 `gs-plan-run-v1` 抑制口径），避免后台继续出声 | 浮层打开时按硬件返回 → 只关浮层、应用不退出、执行台仍在；连按两次返回 → 第二次才退到计划列表；关浮层后 3 秒内无残留音频（计时不上涨）；`BackGuard` 拦截次数与实际返回层级一致 | 已完成（`0e17c86`，返回键两段式待真机验） |
+| `4.3-02.04` | 嵌入模式回归 | P1 | 覆盖横竖屏切换、双指缩放、滚动嵌套、虚拟键盘弹出、长按选择、浮层内「更多」面板展开；`gs_016` / `gs_029` / `gs_030` 三支脚本补 embed 分支断言或确认不受影响 | 360×900 与 320×720 深 / 浅四组 0 failure / 0 runtime-error；900×360 横屏浮层内谱面不被裁、末行贴底；真机横竖屏切换后浮层不黑屏、不丢谱；双轨指针不因嵌入而新增丢失 | 已完成（`0e17c86`，真机横竖屏项待验收） |
 | `4.3-03.01` | 计时浮条不压谱面 | P3 | `gp-lite` 播放页计时浮条（`0.4.2 · D2` 已改为脱离文档流的悬浮层）从「谱面右上」移到不遮挡内容的位置：优先顶栏正下方整行淡底浮条，横屏矮视口时收成右侧竖条；不改计时数据链路 | 360×900 计时中浮条不与谱面任意音符重叠（取三处代表小节坐标比对）；横屏 720×320 浮条不压谱表、不挡工具钮；暂停 / 结束 / 折叠 / 横竖屏切换后位置仍正确；`npm run check` 与两组回归不红 | 未开始 |
 | `4.3-03.02` | 执行台中央信息区排版 | P3 | 落点已指认（原 `0.4.2 · F3`）：计划开始后屏幕中间那组文字——`1 / 5 条` 进度、`模块一 新模块` 模块名、条目名、`时长 / 速度`、计时。现状「简单又拥挤、没美感」，本批只做排版：定主次（条目名主标题 / 进度与计时次之 / 模块名与时长速度作辅助）、加行距与分隔与留白、统一对齐基线；**不改信息种类、不加新字段、不动数据链路**。开工先出 2–3 版排版稿供你选 | 360×900 与 320×720 各截改前 / 改后对照（存 `D:\guitarshell-tmp\4.3-03\`）；五项信息一项不缺、分行不挤、主次一眼可分；条目名在 320 宽不溢出换行、计时数字不因排版变化而抖动；执行台跳条目 / 暂停 / 结束流程回归照旧 | 未开始 |
 | `4.3-03.03` | TASK §4.1 三条过期状态清理 | P3 | §4.1 表 #4（绑谱条目跳转）/ #9（GP-lite 计划内抑制自记）/ #10（谱面 / 播放页开始计时入口）三条已随 0.4.2 落地（`0.4.2 · B1` / `0.4.2 · B2` / `0.4.2 · D1`），把「暂缓」改为「已完成 + hash」，锚点列改成「已撤锚」或保留说明 | 三条状态与 `CHANGELOG.md` 的 0.4.2 段对得上；`grep RESERVED` 结果与表一致；表内不留「暂缓」字样 | 未开始 |
@@ -126,6 +126,18 @@
 - **过期与降级**：三判据（>24h / 条目数变 / 已收工）命中即清键、不弹提示；坏 JSON、空结构同样清；`localStorage` 不可用或配额满时静默降级。
 - **门禁**：`npm run check` 通过（v0.4.2 / 72 个 JS 文件 / 规则 1–3 全 0）；`npm test` **337/337**（新增 `tests/plan-run-state.test.mjs` 11 项）；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**（360×900 与 320×720 × 深 / 浅四组全跑）。
 - **异常**：无。
+
+### `4.3-02` GP 嵌入式无缝跳转（`0e17c86`，2026-12-29）
+
+- **落点一 · 播放页双模式**（`gp-lite/engine/pages/player.template.html`，经 `npm run build:gp-lite` 重建 `player.html` 751,469 字节 / 31 模块）：`</style>` 前加 embed CSS 三块（`html[data-embed="1"] body{height:100%}`、`.shell{height:100%;max-width:none;--shell-top-pad:8px}`、`#app-back{display:none}`）；`<body>` 后立即执行脚本读 `?embed=1` → 设 `window.__GS_GP_EMBED` / `data-embed="1"` / `window.__GS_GP_POST()` 并发 `gs-gp-ready`；载入失败分支发 `gs-gp-request-close{reason:'load-failed'}`；`paintPageTimer()` 末尾发 `gs-gp-timer{ms,running}`。**非 embed 路径由 `if (!embed) return;` 单一守卫挡住，零改动。**
+- **落点二 · 阅读器浮层**（`js/components/sheet-reader.js` + `styles/sheet-reader-styles.js`）：新增 `<div class="gp-embed" id="gpEmbed" hidden>` + `<iframe id="gpEmbedFrame">`（顶栏 = 关闭钮 / 谱名 / 「完整播放页」逃生入口）；`openGpEmbed(embedUrl, name, directUrl)` 同时算出带 `embed=1` 的嵌入 URL 与不带 embed 的直达 URL；`openGpLiteDraft` / `openGpLiteRecord` 两处 `location.href` 换成 `openGpEmbed`；`window` 收 `gs-gp-request-close` 自动关浮层并提示；层注册 `trackLayer('gp-embed', …, {blocksNavigation:true})`，关闭走 `closeGpEmbed()`（清 `about:blank` → 整页销毁即停音频，故不需另发停音频消息）；`disconnectedCallback` 收浮层与消息监听。
+- **落点三 · 执行台不再切 Tab 丢视图**：`openBoundScore` 改成 GP 先判格式、GP 走浮层就不再把主视图切到乐谱 Tab；浮层因挂在阅读器 shadow DOM 里必须宿主可见才渲染，改由 `openGpEmbed` 临时切到「乐谱」Tab 并在关浮层时切回原 Tab（执行台 `state.view='run'` 全程未动）。
+- **与任务书原文的两处差异（如实记）**：① 任务书写「隐藏自带返回顶栏」，实际**只隐藏 `#app-back` 返回钮**，保留 `#topbar` 的标题、计时钮、更多钮（整条顶栏隐藏会丢两个有用入口）；② 任务书写「关浮层时向 iframe 派 `postMessage` 停音频」，实际用**清空 iframe src**取代——整页销毁比发消息更彻底，且少一条长期维护的消息通道。
+- **关键断言**（本地 headless 端到端，探针 `D:\guitarshell-tmp\4.3-02\probe-gp-embed.mjs`）：开谱前执行台 `2 / 3 条`；开谱后主文档存活标记仍在（`alive-1`，**未整页跳转**）、iframe `src` 带 `embed=1`、iframe 内 `data-embed="1"`、自带返回钮 `display:none`、谱面壳高 708、9 个 svg；点关闭 → 浮层隐藏、`src=about:blank`、**自动切回 `view-plan`、`view='run'`、仍读 `2 / 3 条`、计时 `00:02` 继续走**；runtime-error 0。
+- **横屏断言**（探针 `D:\guitarshell-tmp\4.3-02\probe-gp-embed-landscape.mjs`，900×360）：iframe 视口 900×316、谱面壳 900×316 贴底、`overflowX/Y = 0/0`、浮层内「更多」面板 `aria-expanded=true` 且 560×292 落在视口内。
+- **门禁**：`npm run check` 通过（SW 缓存键自动回填 `he8d749d5`）；`npm test` **337/337**；`npm run regress:ui -- --serve` **0 failure / 0 runtime-error**（360×900 与 320×720 × 深 / 浅四组全跑）；`gs_016` **58/58**、`gs_029` 360/deep 通过、`gs_030` 360/deep 通过。
+- **留给真机（未在本地验）**：硬件返回两段式（第一次关浮层、第二次退计划列表）、横竖屏切换不黑屏、浮层内双指缩放、同一条 GP 直达页与浮层内小节数肉眼比对。
+- **异常**：无。临时产物 `D:\guitarshell-tmp\4.3-01\` 与 `D:\guitarshell-tmp\4.3-02\`（探针 + 独立 Edge profile）保留到本档收尾一并删除。
 
 
 ## 风险与回退
