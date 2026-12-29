@@ -63,12 +63,6 @@ function writeShelfViewPref(mode) {
 
 const readerHTML = `
   <div class="gp-embed" id="gpEmbed" hidden>
-    <div class="gp-embed-bar">
-      <button class="tool-btn icon-only" id="gpEmbedClose" type="button" aria-label="关闭谱面返回">
-        <span class="ti" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg></span>
-      </button>
-      <span class="reader-title gp-embed-title" id="gpEmbedTitle"></span>
-    </div>
     <iframe id="gpEmbedFrame" class="gp-embed-frame" title="GP 谱面播放" allow="autoplay; fullscreen"></iframe>
   </div>
 
@@ -594,9 +588,10 @@ class SheetReader extends HTMLElement {
     // 目的：GP 播放页不再用 location.href 整页跳转——主文档一卸载，执行台内存态就丢，
     // 回来还得从第 1 条重开。改成同源 iframe 浮层后主文档不卸载，关闭即回原视图；
     // 直达 URL 只在本函数里做「节点缺失时退回整页」的兜底，不再挂给任何按钮。
+    // 4.3-08.01：浮层自带的那条标题栏（关闭钮 + 谱名）已撤掉——iframe 铺满整屏，
+    // 顶栏与关闭钮都用播放页自己的（它在 embed 模式下把返回钮改成「关闭浮层」）。
     const gpEmbed = $('gpEmbed');
     const gpEmbedFrame = $('gpEmbedFrame');
-    const gpEmbedTitleEl = $('gpEmbedTitle');
     let gpEmbedReturnTab = '';
     // 4.3-05.01：PDF / 图片走应用内阅读器（不是浮层），同样要记「从哪个视图进来的」，
     // 返回时切回去——从执行台开就回执行台，从书架开就回书架。
@@ -634,7 +629,8 @@ class SheetReader extends HTMLElement {
         const tab = document.querySelector('.tab-btn[data-target="view-reader"]');
         if (tab && !tab.classList.contains('active')) tab.click();
       }
-      gpEmbedTitleEl.textContent = name || '谱面';
+      // 4.3-08.01：谱名不再由外层显示（浮层没有标题栏了），播放页顶栏 h1 自己就是谱名；
+      // name 参数保留只为兼容两处调用签名。
       gpEmbed.hidden = false;
       gpEmbedFrame.src = embedUrl;
       trackLayer('gp-embed', () => { closeGpEmbed(); }, { blocksNavigation: true });
@@ -650,13 +646,13 @@ class SheetReader extends HTMLElement {
       if (data.type === 'gs-gp-request-close') {
         closeGpEmbed({ toast: data.reason === 'load-failed' ? 'GP 谱面载入失败，已回到原页面' : '' });
       }
-      // gs-gp-ready / gs-gp-timer 只作存在性信号：计时账仍归执行台 / 阅读器，不在这里消费
+      // gs-gp-ready 只作存在性信号；4.3-08.02 起播放页不再自带计时，gs-gp-timer 已随计时浮条删除，
+      // 计时账仍归执行台 / 阅读器，不在这里消费
     };
     window.addEventListener('message', onGpEmbedMessage);
     this._gpEmbedMsgOff = () => window.removeEventListener('message', onGpEmbedMessage);
 
-    if ($('gpEmbedClose')) $('gpEmbedClose').addEventListener('click', () => closeGpEmbed());
-    // 4.3-07.03：浮层顶栏只有「关闭 + 谱名」，浮层内也没有往外跳的出口。
+    // 4.3-08.01：浮层没有自己的顶栏了，关闭键就是播放页顶栏那颗返回钮（它发 gs-gp-request-close）。
     const formChanged = (before, now) => {
       if (!before) return false;
       return Object.keys(before).some((key) => String(before[key] ?? '') !== String(now[key] ?? ''));

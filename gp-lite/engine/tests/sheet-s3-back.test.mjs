@@ -34,7 +34,17 @@ test('返回按钮常显，浏览器独立页也能看到', () => {
 });
 
 test('按钮与 gs-back-request 走同一个返回函数', () => {
-  assert.match(template, /appBackBtn\.addEventListener\('click', goBackToApp\)/);
+  // 4.3-08.01：浮层不再自带标题栏，embed 模式下这颗返回钮改发 gs-gp-request-close
+  // 请外层关浮层（在 iframe 里 goBackToApp 只会翻自身历史，退不出浮层）；
+  // 直达页 / 浏览器独立页仍走原来的 goBackToApp。
+  assert.match(
+    template,
+    /appBackBtn\.addEventListener\('click', \(\) => \{[\s\S]*?__GS_GP_EMBED[\s\S]*?closeGpEmbedFromPlayer\(\)[\s\S]*?goBackToApp\(\)/
+  );
+  const embedClose = functionSource('closeGpEmbedFromPlayer');
+  assert.match(embedClose, /stopPlayback\(/);
+  assert.match(embedClose, /resetPracticeSessionPosition\(/);
+  assert.match(embedClose, /__GS_GP_POST\('gs-gp-request-close'/);
   // U5：返回键优先关浮层，栈空后再回到 App
   assert.match(
     template,
