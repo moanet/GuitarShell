@@ -1596,24 +1596,31 @@ html[data-theme="light"] {
   }
 
   /* B2：单段计时浮条——顶栏下方一行胶囊，与阅读器同款；只占一行高度，不盖谱面 */
-  /* D2：计时浮条改成悬浮层——浮在谱面右上角（宽度随内容、不横跨整行），不再占文档流，
-     计时中也不压缩 #viewer（原占 31px）。top 由 placePageTimerBar() 按 #viewer 顶端精确写入。 */
+  /* 4.3-03.01：改回**顶栏正下方的一整行淡底条**并回到文档流——D2 的悬浮方案会浮在谱面右上角
+     压住音符（真机反馈 D2-6「悬浮条当着谱面了」）。现在计时中只是让下面几行整体下移一行，
+     与谱面、音符零重叠；计时不跑时带 hidden 属性，不占任何高度。 */
   .timer-bar {
-    position: absolute;
-    z-index: 35;
-    top: calc(var(--shell-top-pad) + 50px);
-    right: var(--shell-pad-x);
-    left: auto;
-    max-width: calc(100% - var(--shell-pad-x) * 2);
+    position: static;
+    flex: none;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: none;
+    margin: 0;
     display: none;
     align-items: center;
     gap: 8px;
-    padding: 5px 10px 6px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface-raised);
-    box-shadow: 0 8px 24px var(--shadow-color);
+    padding: 4px var(--shell-pad-x) 5px;
+    border: 0;
+    border-bottom: 1px solid var(--line);
+    border-radius: 0;
+    background: rgba(var(--accent-rgb), .07);
     white-space: nowrap;
+  }
+  /* 横屏矮视口再收一档（高度紧张），仍是整行不悬浮——竖条方案会挡住工具行右端按钮，已否掉 */
+  @media (orientation: landscape) and (max-height: 480px) {
+    .timer-bar { gap: 6px; padding: 1px var(--shell-pad-x) 2px; }
+    .timer-clock { font-size: 12px; }
+    .timer-do { padding: 2px 8px; font-size: 10px; }
   }
   .timer-bar[hidden] { display: none; }
   .timer-bar.show { display: flex; }
@@ -15352,16 +15359,9 @@ const timerOpenBtn = $('timer');
 let pageTimer = readPageTimer();
 let pageTimerTick = 0;
 
-// D2：浮条改成悬浮层后要跟着 #viewer 顶端走（竖屏展开 / 折叠、横竖屏切换都会变）
-function placePageTimerBar() {
-  if (!timerBarEl || timerBarEl.hidden) return;
-  const shellEl = document.querySelector('.shell');
-  const viewerEl = $('viewer');
-  if (!shellEl || !viewerEl) return;
-  const shellRect = shellEl.getBoundingClientRect();
-  const viewerRect = viewerEl.getBoundingClientRect();
-  timerBarEl.style.top = `${Math.round(viewerRect.top - shellRect.top + 4)}px`;
-}
+// 4.3-03.01：浮条已改回顶栏正下方的整行（文档流），位置与高度全由 CSS 决定，
+// 不再按 #viewer 顶端写 top。函数保留为布局变化后的兜底刷新点，当前无工作要做。
+function placePageTimerBar() { /* 位置由 CSS 决定 */ }
 window.addEventListener('resize', placePageTimerBar);
 window.addEventListener('orientationchange', placePageTimerBar);
 
