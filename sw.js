@@ -1,9 +1,9 @@
 // 改版本时两处同步：这里 + js/services/app/version.js（SW 是 classic script，无法 import）
-const APP_VERSION = '0.4.2';
+const APP_VERSION = '0.4.3';
 
 // 缓存键 = 版本 + 内容哈希：同版本内任何进缓存清单的文件改动都会自动换键，不再手写 rNN。
 // CACHE_HASH 由 scripts/check.mjs 按 ASSETS_TO_CACHE 实算回填（scripts/cache-hash.mjs），勿手改。
-const CACHE_HASH = 'h9fefc8a2';
+const CACHE_HASH = 'ha0ae161c';
 const CACHE_NAME = 'guitar-shell-v' + APP_VERSION + '-' + CACHE_HASH;
 
 const ASSETS_TO_CACHE = [
