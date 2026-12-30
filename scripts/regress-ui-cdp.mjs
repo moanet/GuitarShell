@@ -517,16 +517,22 @@ async function planSection(theme) {
   ok(!folded.bodyInCard && folded.h >= 42 && folded.h <= 48, `模块收拢为一行（${folded.name} / ${folded.sum}，高 ${folded.h}，其余展开 ${folded.bodies} 张）`);
   await planAct(`sr.querySelector('[data-act="back"]').click()`);
 
-  // 随手练：结束按钮任何时刻可点（曾经 render 时冻结 disabled，tick 只刷时钟 → 只能暂停后才点得动）
+  // 随手练（4.3-10）：先选内容 → 选中立即计时；结束按钮任何时刻可点
   await planAct(`sr.querySelector('.quick-card').click()`);
-  const quick0 = await evalJs(`(()=>{const sr=${PLAN_SR};const f=sr.querySelector('[data-act="quick-finish"]');return {fin:!!f,disabled:f?f.disabled:null};})()`);
-  ok(quick0.fin && quick0.disabled === false, `随手练「结束」0 秒也可点（disabled=${quick0.disabled}）`);
-  await planAct(`sr.querySelector('[data-act="quick-run"]').click()`);
-  const quick1 = await evalJs(`(()=>{const sr=${PLAN_SR};const f=sr.querySelector('[data-act="quick-finish"]');const p=sr.querySelector('[data-act="quick-pause"]');const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
+  let pickerReady = false;
+  for (let i = 0; i < 20 && !pickerReady; i++) {
+    pickerReady = await evalJs(`(()=>{const sr=${PLAN_SR};return !!sr.querySelector('.qp-group .qp-row');})()`);
+    if (!pickerReady) await sleep(150);
+  }
+  const pick = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;if(!pickerReadyValue(sr))return {missing:true};const groups=[...sr.querySelectorAll('.qp-title')].map(e=>e.textContent.trim());return {groups,view:h.state.view,rows:sr.querySelectorAll('.qp-row').length};function pickerReadyValue(sr){return !!sr.querySelector('.qp-group .qp-row');}})()`);
+  ok(pick.view === 'quick-pick' && pick.groups.join('/') === '最近练过/我的内容库/选乐谱' && pick.rows >= 1, `随手练先进选内容页：${pick.groups.join(' / ')}（${pick.rows} 行）`);
+  await planAct(`sr.querySelector('.qp-row[data-kind="lib"]').click()`);
+  const quick0 = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;const f=sr.querySelector('[data-act="quick-finish"]');const p=sr.querySelector('[data-act="quick-pause"]');const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
     const danger=hex2rgb(getComputedStyle(document.documentElement).getPropertyValue('--danger'));
-    return {disabled:f?f.disabled:null,pauseBg:p?getComputedStyle(p).backgroundColor:null,dangerRgb:danger};})()`);
-  ok(quick1.disabled === false, `随手练运行中「结束」仍可点（disabled=${quick1.disabled}）`);
-  ok(quick1.pauseBg === quick1.dangerRgb, `随手练「暂停」为 danger 实心（${quick1.pauseBg}）`);
+    return {view:h.state.view,running:!!h.state.quick.running,content:h.state.quick.content,title:sr.querySelector('.sheet-title')?sr.querySelector('.sheet-title').textContent.trim():'',fin:!!f,disabled:f?f.disabled:null,pauseBg:p?getComputedStyle(p).backgroundColor:null,dangerRgb:danger};})()`);
+  ok(quick0.view === 'quick' && quick0.running && quick0.content && quick0.content.name && quick0.title.indexOf(quick0.content.name) >= 0, `选中内容立即进计时并显示内容名（${quick0.title}，running=${quick0.running}）`);
+  ok(quick0.fin && quick0.disabled === false, `随手练运行中「结束」仍可点（disabled=${quick0.disabled}）`);
+  ok(quick0.pauseBg === quick0.dangerRgb, `随手练「暂停」为 danger 实心（${quick0.pauseBg}）`);
   await planAct(`sr.querySelector('[data-act="quick-back"]').click()`);
 
   // 内容库抽屉：五类型方块标签，仅选中显实心
