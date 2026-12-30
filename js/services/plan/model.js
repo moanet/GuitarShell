@@ -94,6 +94,10 @@ export const metaOf = (plan) => `${plan.modules.length} 模块 · ${countItems(p
 
 export const moduleSum = (mod) => (mod.items || []).reduce((acc, it) => acc + (Number(it.minutes) || 0), 0);
 
+// 计划预算合计：只累加 budget > 0 的模块；0 / 缺省预算的模块不参与「已分配 / 总时长」比对
+export const planBudget = (plan) => (plan && plan.modules ? plan.modules : [])
+  .reduce((acc, m) => acc + (Number(m && m.budget) > 0 ? Number(m.budget) : 0), 0);
+
 export const moduleSummary = (mod) => (mod.budget > 0
   ? `${(mod.items || []).length} 条 · ${moduleSum(mod)} / ${mod.budget} 分`
   : `${(mod.items || []).length} 条 · ${moduleSum(mod)} 分`);

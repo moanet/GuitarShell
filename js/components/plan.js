@@ -12,7 +12,7 @@ import { showToast } from '../services/ui/toast.js';
 import { dbService } from '../services/storage/db.js';
 import {
   TYPES, TYPE_KEYS, modLabel, mkItem, mkModule, mkPlan, clone,
-  metaOf, moduleSummary, moduleOver, countItems, clamp5
+  metaOf, moduleSummary, moduleOver, countItems, clamp5, sumMin, planBudget
 } from '../services/plan/model.js';
 import { TEMPLATES, findTpl, tplDesc } from '../services/plan/templates.js';
 import { listLibrary, addLibraryItem, updateLibraryItem, removeLibraryItem, ensureSeeded } from '../services/plan/library.js';
@@ -329,6 +329,34 @@ const planCSS = `
   color: var(--muted); font-size: var(--fs-sub); font-weight: 600;
 }
 
+/* 准备台：复用模块卡与条目行骨架，去掉折叠箭头 / 编辑钮，条目右侧换成分钟步进 */
+.prep-mod-head { padding: 0 12px; }
+.prep-item { padding-right: 4px; }
+.prep-step { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; }
+.prep-step-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--ctl-h-chip); height: var(--ctl-h-chip); padding: 0; border: 0; border-radius: var(--r-chip);
+  background: transparent; color: var(--txt); font-family: inherit;
+  font-size: var(--fs-main); font-weight: 600; line-height: 1;
+}
+.prep-step-btn:active { color: var(--primary); }
+.prep-step-btn:disabled { color: var(--muted-soft); }
+.prep-min {
+  flex: 0 0 auto; min-width: 34px; text-align: center;
+  font-size: var(--fs-aux); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.prep-foot {
+  flex: 0 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+  background: var(--bg0);
+}
+.prep-sum {
+  text-align: center; font-size: var(--fs-aux); font-weight: 600; color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.prep-warn { margin-top: 4px; text-align: center; font-size: var(--fs-aux); font-weight: 600; color: var(--accent-text); }
+.prep-warn.over { color: var(--danger); }
+.prep-foot .bottom { padding: 8px 0 0; }
+
 /* 底栏 */
 .addmod-bar {
   flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px;
@@ -557,6 +585,8 @@ class GuitarPlan extends HTMLElement {
       dirty: false,
       nameEdit: false,
       detail: null,
+      prepare: null,
+      prepareFrom: '',
       sheet: null,
       dialog: null,
       folded: {},
@@ -625,6 +655,8 @@ class GuitarPlan extends HTMLElement {
     Object.assign(this.state, {
       view: 'home',
       detail: null,
+      prepare: null,
+      prepareFrom: '',
       draft: null,
       dirty: false,
       dialog: null,
@@ -660,6 +692,7 @@ class GuitarPlan extends HTMLElement {
     if (st.view === 'home') html = this.homeHTML();
     else if (st.view === 'edit') html = this.subHTML(true);
     else if (st.view === 'detail') html = this.subHTML(false);
+    else if (st.view === 'prepare') html = this.prepareHTML();
     else if (st.view === 'quick') html = this.quickHTML();
     else if (st.view === 'run') html = this.runHTML();
     if (st.sheet) html += this.sheetHTML();
@@ -763,7 +796,7 @@ class GuitarPlan extends HTMLElement {
   // ============================================================
   bindItemDrag() {
     if (this._dragOff) { try { this._dragOff(); } catch (err) { /* 忽略 */ } this._dragOff = null; }
-    if (this.state.view !== 'edit') return;
+    if (this.state.view !== 'edit' && this.state.view !== 'prepare') return;
     const scroll = this.wrap.querySelector('.sub-scroll');
     let drag = null;   // { row, pointerId, startY, startX, lastY, active, timer }
     let raf = 0;
@@ -894,6 +927,8 @@ class GuitarPlan extends HTMLElement {
       if (!row) return;
       // 行内的「谱」标记是独立按钮，交给它自己的跳转
       if (target.closest('[data-act="item-score"]')) return;
+      // 准备台分钟步进钮：点按只改分钟，不参与长按 / 拖拽
+      if (target.closest('.prep-step')) return;
       const grip = target.closest('.it-grip');
       if (!grip && event.pointerType === 'mouse') return;   // 鼠标只认抓手，行其余部位照旧是点击
       this._dragPopped = false;
@@ -923,9 +958,9 @@ class GuitarPlan extends HTMLElement {
     };
   }
 
-  // 松手：按各卡片的 DOM 顺序重排 mod.items（同一份 draft 内，跨模块一并处理）
+  // 松手：按各卡片的 DOM 顺序重排 mod.items（编辑页改 draft，准备台只改 prepare 副本）
   commitDragOrder() {
-    const plan = this.state.draft;
+    const plan = this.state.view === 'prepare' ? this.state.prepare : this.state.draft;
     if (!plan) return;
     const map = new Map();
     for (const m of plan.modules || []) for (const it of (m.items || [])) map.set(it.id, it);
@@ -942,7 +977,7 @@ class GuitarPlan extends HTMLElement {
       moved = true;
     }
     if (!moved) return;
-    this.state.dirty = true;
+    if (this.state.view === 'edit') this.state.dirty = true;
     this.render();
     showToast('已调整条目顺序');
   }
@@ -1113,6 +1148,57 @@ class GuitarPlan extends HTMLElement {
       <span class="it-right">
         <span class="it-meta">${Number(item.minutes) || 0}′</span>
         ${item.bpm ? `<span class="it-bpm">${esc(item.bpm)}</span>` : ''}
+      </span>
+    </div>`;
+  }
+
+  // ---------- 准备台（4.3-09） ----------
+  prepareHTML() {
+    const plan = this.state.prepare;
+    if (!plan) return '<div class="sub"></div>';
+    const mods = (plan.modules || []).map((mod, index) => {
+      const items = (mod.items || []).map((it) => this.prepareItemRow(it, mod.id)).join('');
+      return `<div class="mod-card prep-mod-card">
+        <div class="mod-head prep-mod-head" data-id="${mod.id}">
+          <span class="mod-name">${esc(modLabel(index, mod.name))}</span>
+          <span class="mod-sum${moduleOver(mod) ? ' over' : ''}">${moduleSummary(mod)}</span>
+        </div>
+        <div class="mod-body"><div class="items">${items}</div></div>
+      </div>`;
+    }).join('');
+    const x = sumMin(plan);
+    const y = planBudget(plan);
+    const sumText = y > 0 ? `已分配 ${x} 分 / 总时长 ${y} 分` : `已分配 ${x} 分`;
+    const warn = y > 0 && x !== y
+      ? (x > y ? `已超出总时长 ${x - y} 分` : `还差 ${y - x} 分`)
+      : '';
+    return `<div class="sub">
+      <div class="sub-top">
+        <button class="icon-btn" type="button" data-act="prep-back">${icon('chevronLeft', 20)}</button>
+        <span class="sheet-title">${esc(plan.name)}</span>
+      </div>
+      <div class="sub-scroll">${mods || '<div class="empty">这份计划还没有模块</div>'}</div>
+      <div class="prep-foot">
+        <div class="prep-sum">${sumText}</div>
+        ${warn ? `<div class="prep-warn${x > y ? ' over' : ''}">${warn}</div>` : ''}
+        <div class="bottom single">
+          <button class="btn btn-main tone-go solo" type="button" data-act="prep-start">开始练习</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  prepareItemRow(item, moduleId) {
+    const typeCls = TYPE_KEYS.includes(item.type) ? ` t-${item.type}` : '';
+    const minutes = Number(item.minutes) || 0;
+    return `<div class="item prep-item" data-id="${item.id}" data-mod="${moduleId}">
+      <span class="it-grip" data-act="item-grip" data-id="${item.id}" aria-hidden="true">${icon('grip', 16)}</span>
+      <span class="dot${typeCls}"></span>
+      <span class="it-name">${esc(item.name)}</span>
+      <span class="prep-step">
+        <button class="prep-step-btn" type="button" data-act="prep-min-down" data-id="${item.id}" data-mod="${moduleId}" aria-label="减少 5 分钟"${minutes <= 5 ? ' disabled' : ''}>−</button>
+        <span class="prep-min">${minutes}′</span>
+        <button class="prep-step-btn" type="button" data-act="prep-min-up" data-id="${item.id}" data-mod="${moduleId}" aria-label="增加 5 分钟"${minutes >= 120 ? ' disabled' : ''}>+</button>
       </span>
     </div>`;
   }
@@ -1529,6 +1615,8 @@ class GuitarPlan extends HTMLElement {
   goHome() {
     this.state.view = 'home';
     this.state.detail = null;
+    this.state.prepare = null;
+    this.state.prepareFrom = '';
     this.dropViewLayer();
     this.stopTimer();
     this.render();
@@ -1558,6 +1646,22 @@ class GuitarPlan extends HTMLElement {
     this.state.view = 'detail';
     this.state.folded = {};
     this.setViewLayer('plan-detail', () => this.goHome());
+    this.render();
+  }
+
+  // 准备台退出：不弹「放弃」，回进准备台之前的视图（详情 / 编辑原路返回）
+  backFromPrepare() {
+    const st = this.state;
+    const from = st.prepareFrom;
+    st.prepare = null;
+    st.prepareFrom = '';
+    if (from === 'edit') {
+      st.view = 'edit';
+      this.setViewLayer('plan-edit', () => this.backFromEdit());
+    } else {
+      st.view = 'detail';
+      this.setViewLayer('plan-detail', () => this.goHome());
+    }
     this.render();
   }
 
@@ -1652,6 +1756,29 @@ class GuitarPlan extends HTMLElement {
       case 'start':
         await this.startFromCurrentView();
         return;
+
+      // ---------- 准备台（4.3-09） ----------
+      case 'prep-back':
+        this.backFromPrepare();
+        return;
+      case 'prep-start': {
+        const plan = st.prepare;
+        if (!plan) return;
+        this.startRun(plan);
+        return;
+      }
+      case 'prep-min-up':
+      case 'prep-min-down': {
+        const plan = st.prepare;
+        const mods = plan ? (plan.modules || []) : [];
+        const mod = mods.find((m) => m.id === hit.getAttribute('data-mod'));
+        const item = mod ? (mod.items || []).find((it) => it.id === id) : null;
+        if (!item) return;
+        const delta = act === 'prep-min-up' ? 5 : -5;
+        item.minutes = clamp5((Number(item.minutes) || 0) + delta);
+        this.render();
+        return;
+      }
 
       // ---------- 模块 ----------
       case 'fold': {
@@ -2285,14 +2412,22 @@ class GuitarPlan extends HTMLElement {
 
   async startFromCurrentView() {
     const st = this.state;
+    const from = st.view === 'detail' ? 'detail' : 'edit';
     const plan = st.view === 'detail' ? st.detail : st.draft;
     if (!plan) return;
     if (countItems(plan) === 0) { showToast('还没有条目，先加一条再开始'); return; }
     if (st.view === 'edit') await this.saveDraft({ silent: true });
-    this.startRun(plan);
+    // 4.3-09.01：先停在准备台调顺序 / 分钟，副本退出即丢、不回写计划
+    st.prepare = clone(plan);
+    st.prepareFrom = from;
+    st.view = 'prepare';
+    this.setViewLayer('plan-prepare', () => this.backFromPrepare());
+    this.render();
   }
 
   startRun(plan) {
+    this.state.prepare = null;
+    this.state.prepareFrom = '';
     this.state.run = createRun(plan);
     this.state.view = 'run';
     this.persistRun(); // 4.3-01.01：新建即落盘，之后跳谱 / 切后台都有底
