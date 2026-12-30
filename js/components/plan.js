@@ -1,7 +1,7 @@
 // ==========================================
 // js/components/plan.js
 // 练习计划板块（0.4.0）：<guitar-plan>
-// 视图：home（我的计划 / 预设计划 / 新建三段） · edit · detail（只读） · prepare · quick-pick · quick · run
+// 视图：home（我的计划 / 预设计划 / 新建三段） · edit · detail（只读） · quick-pick · quick · run
 // 浮层：sheet（内容库底部弹层） · dialog（条目编辑 / 模块设置 / 脏返回 / 删除确认）
 // 口径：UI 全部走 docs/Standard/UI_DESIGN_SPEC.md 的尺寸与 token，不照 lab 原型散值
 // ==========================================
@@ -12,7 +12,7 @@ import { showToast } from '../services/ui/toast.js';
 import { dbService } from '../services/storage/db.js';
 import {
   TYPES, TYPE_KEYS, modLabel, mkItem, mkModule, mkPlan, clone,
-  metaOf, moduleSummary, moduleOver, countItems, clamp5, sumMin, planBudget
+  metaOf, moduleSummary, moduleOver, countItems, clamp5
 } from '../services/plan/model.js';
 import { TEMPLATES, findTpl, tplDesc } from '../services/plan/templates.js';
 import { listLibrary, addLibraryItem, updateLibraryItem, removeLibraryItem, ensureSeeded } from '../services/plan/library.js';
@@ -329,34 +329,6 @@ const planCSS = `
   color: var(--muted); font-size: var(--fs-sub); font-weight: 600;
 }
 
-/* 准备台：复用模块卡与条目行骨架，去掉折叠箭头 / 编辑钮，条目右侧换成分钟步进 */
-.prep-mod-head { padding: 0 12px; }
-.prep-item { padding-right: 4px; }
-.prep-step { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 2px; }
-.prep-step-btn {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: var(--ctl-h-chip); height: var(--ctl-h-chip); padding: 0; border: 0; border-radius: var(--r-chip);
-  background: transparent; color: var(--txt); font-family: inherit;
-  font-size: var(--fs-main); font-weight: 600; line-height: 1;
-}
-.prep-step-btn:active { color: var(--primary); }
-.prep-step-btn:disabled { color: var(--muted-soft); }
-.prep-min {
-  flex: 0 0 auto; min-width: 34px; text-align: center;
-  font-size: var(--fs-aux); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums;
-}
-.prep-foot {
-  flex: 0 0 auto; padding: 8px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: var(--bg0);
-}
-.prep-sum {
-  text-align: center; font-size: var(--fs-aux); font-weight: 600; color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-.prep-warn { margin-top: 4px; text-align: center; font-size: var(--fs-aux); font-weight: 600; color: var(--accent-text); }
-.prep-warn.over { color: var(--danger); }
-.prep-foot .bottom { padding: 8px 0 0; }
-
 /* 底栏 */
 .addmod-bar {
   flex: 0 0 auto; display: flex; align-items: center; justify-content: center; gap: 4px;
@@ -403,7 +375,7 @@ const planCSS = `
 /* ============================================================
    随手练 / 执行台
    ============================================================ */
-/* 4.3-10.01：随手练选内容页——三组来源，内容库 / 乐谱组内纵向滚动 */
+/* 4.3-10.01：随手练选内容页——最近练过 / 我的内容库两组，内容库组内纵向滚动 */
 .qp-scroll {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: 16px;
@@ -416,18 +388,21 @@ const planCSS = `
   background: var(--bg1); overflow: hidden;
 }
 .qp-list-scroll { max-height: 216px; overflow-y: auto; }
+.qp-row-wrap { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.qp-row-wrap:last-child { border-bottom: 0; }
 .qp-row {
-  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 48px;
-  padding: 0 12px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0;
+  flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 48px;
+  padding: 0 12px; border: 0; border-radius: 0;
   background: transparent; color: var(--txt); font-family: inherit; text-align: left;
 }
-.qp-row:last-child { border-bottom: 0; }
 .qp-row:active { background: var(--surface-sunken); }
 .qp-name {
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: var(--fs-sub); font-weight: 600;
 }
 .qp-go { flex: 0 0 auto; display: inline-flex; color: var(--muted-soft); }
+.qp-score { margin-right: 10px; }
+.qp-score-badge { flex: 0 0 auto; margin: 0; color: var(--primary); }
 .qp-empty {
   margin: 0; padding: 18px 12px; text-align: center;
   border: 1px dashed var(--line-strong); border-radius: var(--r-card);
@@ -616,8 +591,6 @@ class GuitarPlan extends HTMLElement {
       dirty: false,
       nameEdit: false,
       detail: null,
-      prepare: null,
-      prepareFrom: '',
       sheet: null,
       dialog: null,
       folded: {},
@@ -687,8 +660,6 @@ class GuitarPlan extends HTMLElement {
     Object.assign(this.state, {
       view: 'home',
       detail: null,
-      prepare: null,
-      prepareFrom: '',
       draft: null,
       dirty: false,
       dialog: null,
@@ -725,7 +696,6 @@ class GuitarPlan extends HTMLElement {
     if (st.view === 'home') html = this.homeHTML();
     else if (st.view === 'edit') html = this.subHTML(true);
     else if (st.view === 'detail') html = this.subHTML(false);
-    else if (st.view === 'prepare') html = this.prepareHTML();
     else if (st.view === 'quick-pick') html = this.quickPickHTML();
     else if (st.view === 'quick') html = this.quickHTML();
     else if (st.view === 'run') html = this.runHTML();
@@ -830,7 +800,7 @@ class GuitarPlan extends HTMLElement {
   // ============================================================
   bindItemDrag() {
     if (this._dragOff) { try { this._dragOff(); } catch (err) { /* 忽略 */ } this._dragOff = null; }
-    if (this.state.view !== 'edit' && this.state.view !== 'prepare') return;
+    if (this.state.view !== 'edit') return;
     const scroll = this.wrap.querySelector('.sub-scroll');
     let drag = null;   // { row, pointerId, startY, startX, lastY, active, timer }
     let raf = 0;
@@ -961,8 +931,6 @@ class GuitarPlan extends HTMLElement {
       if (!row) return;
       // 行内的「谱」标记是独立按钮，交给它自己的跳转
       if (target.closest('[data-act="item-score"]')) return;
-      // 准备台分钟步进钮：点按只改分钟，不参与长按 / 拖拽
-      if (target.closest('.prep-step')) return;
       const grip = target.closest('.it-grip');
       if (!grip && event.pointerType === 'mouse') return;   // 鼠标只认抓手，行其余部位照旧是点击
       this._dragPopped = false;
@@ -992,9 +960,9 @@ class GuitarPlan extends HTMLElement {
     };
   }
 
-  // 松手：按各卡片的 DOM 顺序重排 mod.items（编辑页改 draft，准备台只改 prepare 副本）
+  // 松手：按各卡片的 DOM 顺序重排 mod.items（同一份 draft 内，跨模块一并处理）
   commitDragOrder() {
-    const plan = this.state.view === 'prepare' ? this.state.prepare : this.state.draft;
+    const plan = this.state.draft;
     if (!plan) return;
     const map = new Map();
     for (const m of plan.modules || []) for (const it of (m.items || [])) map.set(it.id, it);
@@ -1011,7 +979,7 @@ class GuitarPlan extends HTMLElement {
       moved = true;
     }
     if (!moved) return;
-    if (this.state.view === 'edit') this.state.dirty = true;
+    this.state.dirty = true;
     this.render();
     showToast('已调整条目顺序');
   }
@@ -1186,61 +1154,10 @@ class GuitarPlan extends HTMLElement {
     </div>`;
   }
 
-  // ---------- 准备台（4.3-09） ----------
-  prepareHTML() {
-    const plan = this.state.prepare;
-    if (!plan) return '<div class="sub"></div>';
-    const mods = (plan.modules || []).map((mod, index) => {
-      const items = (mod.items || []).map((it) => this.prepareItemRow(it, mod.id)).join('');
-      return `<div class="mod-card prep-mod-card">
-        <div class="mod-head prep-mod-head" data-id="${mod.id}">
-          <span class="mod-name">${esc(modLabel(index, mod.name))}</span>
-          <span class="mod-sum${moduleOver(mod) ? ' over' : ''}">${moduleSummary(mod)}</span>
-        </div>
-        <div class="mod-body"><div class="items">${items}</div></div>
-      </div>`;
-    }).join('');
-    const x = sumMin(plan);
-    const y = planBudget(plan);
-    const sumText = y > 0 ? `已分配 ${x} 分 / 总时长 ${y} 分` : `已分配 ${x} 分`;
-    const warn = y > 0 && x !== y
-      ? (x > y ? `已超出总时长 ${x - y} 分` : `还差 ${y - x} 分`)
-      : '';
-    return `<div class="sub">
-      <div class="sub-top">
-        <button class="icon-btn" type="button" data-act="prep-back">${icon('chevronLeft', 20)}</button>
-        <span class="sheet-title">${esc(plan.name)}</span>
-      </div>
-      <div class="sub-scroll">${mods || '<div class="empty">这份计划还没有模块</div>'}</div>
-      <div class="prep-foot">
-        <div class="prep-sum">${sumText}</div>
-        ${warn ? `<div class="prep-warn${x > y ? ' over' : ''}">${warn}</div>` : ''}
-        <div class="bottom single">
-          <button class="btn btn-main tone-go solo" type="button" data-act="prep-start">开始练习</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  prepareItemRow(item, moduleId) {
-    const typeCls = TYPE_KEYS.includes(item.type) ? ` t-${item.type}` : '';
-    const minutes = Number(item.minutes) || 0;
-    return `<div class="item prep-item" data-id="${item.id}" data-mod="${moduleId}">
-      <span class="it-grip" data-act="item-grip" data-id="${item.id}" aria-hidden="true">${icon('grip', 16)}</span>
-      <span class="dot${typeCls}"></span>
-      <span class="it-name">${esc(item.name)}</span>
-      <span class="prep-step">
-        <button class="prep-step-btn" type="button" data-act="prep-min-down" data-id="${item.id}" data-mod="${moduleId}" aria-label="减少 5 分钟"${minutes <= 5 ? ' disabled' : ''}>−</button>
-        <span class="prep-min">${minutes}′</span>
-        <button class="prep-step-btn" type="button" data-act="prep-min-up" data-id="${item.id}" data-mod="${moduleId}" aria-label="增加 5 分钟"${minutes >= 120 ? ' disabled' : ''}>+</button>
-      </span>
-    </div>`;
-  }
-
   // ---------- 随手练 ----------
-  // 4.3-10.01：先选练什么，再进计时；最近练过 / 我的内容库 / 选乐谱三组只读现有库
+  // 4.3-10.01：先选练什么，再进计时；最近练过 / 我的内容库两组只读现有库
   quickPickHTML() {
-    const qp = this.state.quickPick || { recent: [], lib: [], scores: [], loading: true };
+    const qp = this.state.quickPick || { recent: [], lib: [], loading: true };
     if (qp.loading) {
       return `<div class="sub">
         <div class="sub-top">
@@ -1250,23 +1167,26 @@ class GuitarPlan extends HTMLElement {
         <div class="qp-scroll"><div class="qp-empty">正在读取…</div></div>
       </div>`;
     }
-    const row = (kind, idx, name, type) => {
+    const row = (kind, idx, name, type, scoreHash) => {
       const typeCls = TYPE_KEYS.includes(type) ? ` t-${type}` : '';
-      return `<button class="qp-row" type="button" data-act="quick-pick-item" data-kind="${kind}" data-idx="${idx}">
-        <span class="dot${typeCls}"></span>
-        <span class="qp-name">${esc(name)}</span>
-        <span class="qp-go">${icon('chevronRight', 16)}</span>
-      </button>`;
+      const scoreBtn = scoreHash
+        ? `<button class="it-score qp-score" type="button" data-act="quick-pick-score" data-kind="${kind}" data-idx="${idx}" aria-label="打开绑定乐谱" title="打开绑定乐谱">谱</button>`
+        : '';
+      return `<div class="qp-row-wrap">
+        <button class="qp-row" type="button" data-act="quick-pick-item" data-kind="${kind}" data-idx="${idx}">
+          <span class="dot${typeCls}"></span>
+          <span class="qp-name">${esc(name)}</span>
+          <span class="qp-go">${icon('chevronRight', 16)}</span>
+        </button>
+        ${scoreBtn}
+      </div>`;
     };
     const recent = qp.recent.length
-      ? qp.recent.map((it, idx) => row('recent', idx, it.name, it.type)).join('')
+      ? qp.recent.map((it, idx) => row('recent', idx, it.name, it.type, '')).join('')
       : '<div class="qp-empty">还没有练习记录</div>';
     const lib = qp.lib.length
-      ? qp.lib.map((it, idx) => row('lib', idx, it.name, it.type)).join('')
+      ? qp.lib.map((it, idx) => row('lib', idx, it.name, it.type, it.refHash)).join('')
       : '<div class="qp-empty">内容库还没有条目</div>';
-    const scores = qp.scores.length
-      ? qp.scores.map((s, idx) => row('score', idx, s.name, '')).join('')
-      : '<div class="qp-empty">书架还没有乐谱</div>';
     return `<div class="sub">
       <div class="sub-top">
         <button class="icon-btn" type="button" data-act="quick-pick-back">${icon('chevronLeft', 20)}</button>
@@ -1281,10 +1201,6 @@ class GuitarPlan extends HTMLElement {
           <div class="qp-title">我的内容库</div>
           <div class="qp-list qp-list-scroll">${lib}</div>
         </div>
-        <div class="qp-group">
-          <div class="qp-title">选乐谱</div>
-          <div class="qp-list qp-list-scroll">${scores}</div>
-        </div>
       </div>
     </div>`;
   }
@@ -1296,10 +1212,14 @@ class GuitarPlan extends HTMLElement {
       ? `<button class="btn btn-main tone-danger" type="button" data-act="quick-pause">${icon('pause', 18)}暂停</button>`
       : `<button class="btn btn-main tone-go" type="button" data-act="quick-run">${icon('play', 18)}${sec > 0 ? '继续' : '开始'}</button>`;
     const picked = q.content && q.content.name ? `随手练 · ${q.content.name}` : '随手练';
+    const scoreBadge = q.content && q.content.refHash
+      ? `<button class="icon-btn run-score-badge qp-score-badge" type="button" data-act="quick-score" aria-label="打开绑定乐谱" title="打开绑定乐谱">${icon('music', 18)}</button>`
+      : '';
     return `<div class="sub">
       <div class="sub-top">
         <button class="icon-btn" type="button" data-act="quick-back">${icon('chevronLeft', 20)}</button>
         <span class="sheet-title" title="${esc(picked)}">${esc(picked)}</span>
+        ${scoreBadge}
       </div>
       <div class="center-body">
         <div class="big-clock" data-clock>${fmtClock(sec)}</div>
@@ -1701,8 +1621,6 @@ class GuitarPlan extends HTMLElement {
   goHome() {
     this.state.view = 'home';
     this.state.detail = null;
-    this.state.prepare = null;
-    this.state.prepareFrom = '';
     this.state.quickPick = null;
     this.dropViewLayer();
     this.stopTimer();
@@ -1736,22 +1654,6 @@ class GuitarPlan extends HTMLElement {
     this.render();
   }
 
-  // 准备台退出：不弹「放弃」，回进准备台之前的视图（详情 / 编辑原路返回）
-  backFromPrepare() {
-    const st = this.state;
-    const from = st.prepareFrom;
-    st.prepare = null;
-    st.prepareFrom = '';
-    if (from === 'edit') {
-      st.view = 'edit';
-      this.setViewLayer('plan-edit', () => this.backFromEdit());
-    } else {
-      st.view = 'detail';
-      this.setViewLayer('plan-detail', () => this.goHome());
-    }
-    this.render();
-  }
-
   // ============================================================
   // 动作
   // ============================================================
@@ -1778,20 +1680,34 @@ class GuitarPlan extends HTMLElement {
         const kind = hit.getAttribute('data-kind');
         const idx = Number(hit.getAttribute('data-idx'));
         const qp = st.quickPick || {};
-        const raw = kind === 'recent' ? (qp.recent || [])[idx]
-          : (kind === 'lib' ? (qp.lib || [])[idx] : (qp.scores || [])[idx]);
+        const raw = kind === 'recent' ? (qp.recent || [])[idx] : (qp.lib || [])[idx];
         if (!raw) return;
         const content = kind === 'lib'
-          ? { name: raw.name, type: raw.type, itemId: raw.id }
-          : (kind === 'score'
-            ? { name: raw.name, scoreId: raw.id }
-            : { name: raw.name, ...(raw.type ? { type: raw.type } : {}) });
+          ? {
+            name: raw.name, type: raw.type, itemId: raw.id,
+            ...(raw.refHash ? {
+              refHash: raw.refHash, bindKind: raw.bindKind || '', bindName: raw.bindName || '',
+              page: raw.page || null, gpRange: raw.gpRange || null
+            } : {})
+          }
+          : { name: raw.name, ...(raw.type ? { type: raw.type } : {}) };
         st.quick = { running: true, base: 0, startedAt: Date.now(), content };
         st.quickPick = null;
         st.view = 'quick';
         this.setViewLayer('plan-quick', () => this.closeQuick());
         this.startTimer();
         this.render();
+        return;
+      }
+      case 'quick-pick-score': {
+        const idx = Number(hit.getAttribute('data-idx'));
+        const raw = ((st.quickPick || {}).lib || [])[idx];
+        if (raw && raw.refHash) await this.openItemScore(raw);
+        return;
+      }
+      case 'quick-score': {
+        const content = st.quick && st.quick.content;
+        if (content && content.refHash) await this.openItemScore(content);
         return;
       }
       case 'open-plan': {
@@ -1862,29 +1778,6 @@ class GuitarPlan extends HTMLElement {
       case 'start':
         await this.startFromCurrentView();
         return;
-
-      // ---------- 准备台（4.3-09） ----------
-      case 'prep-back':
-        this.backFromPrepare();
-        return;
-      case 'prep-start': {
-        const plan = st.prepare;
-        if (!plan) return;
-        this.startRun(plan);
-        return;
-      }
-      case 'prep-min-up':
-      case 'prep-min-down': {
-        const plan = st.prepare;
-        const mods = plan ? (plan.modules || []) : [];
-        const mod = mods.find((m) => m.id === hit.getAttribute('data-mod'));
-        const item = mod ? (mod.items || []).find((it) => it.id === id) : null;
-        if (!item) return;
-        const delta = act === 'prep-min-up' ? 5 : -5;
-        item.minutes = clamp5((Number(item.minutes) || 0) + delta);
-        this.render();
-        return;
-      }
 
       // ---------- 模块 ----------
       case 'fold': {
@@ -2414,7 +2307,7 @@ class GuitarPlan extends HTMLElement {
     try {
       localStorage.setItem(PLAN_RUN_KEY, JSON.stringify({
         planId: planId || '',
-        itemId: item.id,
+        itemId: item.id || item.itemId || '',
         scoreRef: item.refHash,
         at: Date.now()
       }));
@@ -2518,22 +2411,14 @@ class GuitarPlan extends HTMLElement {
 
   async startFromCurrentView() {
     const st = this.state;
-    const from = st.view === 'detail' ? 'detail' : 'edit';
     const plan = st.view === 'detail' ? st.detail : st.draft;
     if (!plan) return;
     if (countItems(plan) === 0) { showToast('还没有条目，先加一条再开始'); return; }
     if (st.view === 'edit') await this.saveDraft({ silent: true });
-    // 4.3-09.01：先停在准备台调顺序 / 分钟，副本退出即丢、不回写计划
-    st.prepare = clone(plan);
-    st.prepareFrom = from;
-    st.view = 'prepare';
-    this.setViewLayer('plan-prepare', () => this.backFromPrepare());
-    this.render();
+    this.startRun(plan);
   }
 
   startRun(plan) {
-    this.state.prepare = null;
-    this.state.prepareFrom = '';
     this.state.run = createRun(plan);
     this.state.view = 'run';
     this.persistRun(); // 4.3-01.01：新建即落盘，之后跳谱 / 切后台都有底
@@ -2600,16 +2485,15 @@ class GuitarPlan extends HTMLElement {
   async openQuickPick() {
     const st = this.state;
     st.quick = { running: false, base: 0, startedAt: 0, content: null };
-    st.quickPick = { recent: [], lib: [], scores: [], loading: true };
+    st.quickPick = { recent: [], lib: [], loading: true };
     st.view = 'quick-pick';
     this.setViewLayer('plan-quick-pick', () => this.backFromQuickPick());
     this.render();
-    let logs = [], lib = [], scores = [];
+    let logs = [], lib = [];
     try {
-      [logs, lib, scores] = await Promise.all([
+      [logs, lib] = await Promise.all([
         dbService.getAllLogs().catch((err) => { console.error('读取练习记录失败', err); return []; }),
-        dbService.getAllPlanLib().catch((err) => { console.error('读取内容库失败', err); return []; }),
-        dbService.getAllScores().catch((err) => { console.error('读取书架乐谱失败', err); return []; })
+        dbService.getAllPlanLib().catch((err) => { console.error('读取内容库失败', err); return []; })
       ]);
     } catch (err) {
       console.error('读取随手练内容失败', err);
@@ -2626,7 +2510,7 @@ class GuitarPlan extends HTMLElement {
       if (recent.length >= 5) break;
     }
     if (st.view !== 'quick-pick') return;
-    st.quickPick = { recent, lib: lib || [], scores: scores || [], loading: false };
+    st.quickPick = { recent, lib: lib || [], loading: false };
     this.render();
   }
 

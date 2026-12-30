@@ -525,7 +525,7 @@ async function planSection(theme) {
     if (!pickerReady) await sleep(150);
   }
   const pick = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;if(!pickerReadyValue(sr))return {missing:true};const groups=[...sr.querySelectorAll('.qp-title')].map(e=>e.textContent.trim());return {groups,view:h.state.view,rows:sr.querySelectorAll('.qp-row').length};function pickerReadyValue(sr){return !!sr.querySelector('.qp-group .qp-row');}})()`);
-  ok(pick.view === 'quick-pick' && pick.groups.join('/') === '最近练过/我的内容库/选乐谱' && pick.rows >= 1, `随手练先进选内容页：${pick.groups.join(' / ')}（${pick.rows} 行）`);
+  ok(pick.view === 'quick-pick' && pick.groups.join('/') === '最近练过/我的内容库' && pick.rows >= 1, `随手练先进选内容页：${pick.groups.join(' / ')}（${pick.rows} 行）`);
   await planAct(`sr.querySelector('.qp-row[data-kind="lib"]').click()`);
   const quick0 = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;const f=sr.querySelector('[data-act="quick-finish"]');const p=sr.querySelector('[data-act="quick-pause"]');const hex2rgb=(h)=>{const m=String(h||'').trim().match(/^#?([0-9a-f]{6})$/i);if(!m)return null;const n=parseInt(m[1],16);return 'rgb(' + (n>>16&255) + ', ' + (n>>8&255) + ', ' + (n&255) + ')';};
     const danger=hex2rgb(getComputedStyle(document.documentElement).getPropertyValue('--danger'));
