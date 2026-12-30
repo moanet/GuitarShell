@@ -534,6 +534,26 @@ async function planSection(theme) {
   ok(quick0.fin && quick0.disabled === false, `随手练运行中「结束」仍可点（disabled=${quick0.disabled}）`);
   ok(quick0.pauseBg === quick0.dangerRgb, `随手练「暂停」为 danger 实心（${quick0.pauseBg}）`);
   await planAct(`sr.querySelector('[data-act="quick-back"]').click()`);
+  let quickExitDlg = null;
+  for (let i = 0; i < 20 && !quickExitDlg; i++) {
+    quickExitDlg = await evalJs(`(()=>{const h=document.querySelector('guitar-plan');const d=document.querySelector('guitar-app-dialog');const dr=d&&d.shadowRoot;const t=dr&&dr.querySelector('#dlgTitle');const m=dr&&dr.querySelector('#dlgMessage');if(!t||!m)return null;return {title:t.textContent.trim(),msg:m.textContent.trim(),view:h?h.state.view:''};})()`);
+    if (!quickExitDlg) await sleep(120);
+  }
+  ok(quickExitDlg && quickExitDlg.title === '退出随手练？' && quickExitDlg.msg.includes('不会记入') && quickExitDlg.view === 'quick',
+    `随手练返回先弹退出确认（${JSON.stringify(quickExitDlg)}）`);
+  await planAct(`(()=>{const d=document.querySelector('guitar-app-dialog');const dr=d&&d.shadowRoot;if(dr)dr.querySelector('#dlgCancel').click();})()`);
+  await sleep(350);
+  const quickAfterCancel = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;return {view:h.state.view,content:!!(h.state.quick&&h.state.quick.content)};})()`);
+  ok(quickAfterCancel.view === 'quick' && quickAfterCancel.content, `取消退出仍留在随手练计时页（${JSON.stringify(quickAfterCancel)}）`);
+  await planAct(`sr.querySelector('[data-act="quick-back"]').click()`);
+  for (let i = 0; i < 20; i++) {
+    const ready = await evalJs(`(()=>{const d=document.querySelector('guitar-app-dialog');const dr=d&&d.shadowRoot;return !!(dr&&dr.querySelector('#dlgConfirm'));})()`);
+    if (ready) break;
+    await sleep(120);
+  }
+  await planAct(`(()=>{const d=document.querySelector('guitar-app-dialog');const dr=d&&d.shadowRoot;if(dr)dr.querySelector('#dlgConfirm').click();})()`);
+  const quickExit = await evalJs(`(()=>{const sr=${PLAN_SR};const h=sr.host;return {view:h.state.view,content:h.state.quick&&h.state.quick.content,running:!!(h.state.quick&&h.state.quick.running)};})()`);
+  ok(quickExit.view === 'home' && !quickExit.content && !quickExit.running, `确认退出回首页并清空随手练（${JSON.stringify(quickExit)}）`);
 
   // 内容库抽屉：五类型方块标签，仅选中显实心
   await planAct(`sr.querySelector('[data-act="seg"][data-seg="mine"]').click()`);

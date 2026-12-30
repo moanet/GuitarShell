@@ -9,6 +9,7 @@ import { adoptBase } from '../ui/base-sheet.js';
 import { icon } from '../services/ui/icons.js';
 import { registerLayer } from '../services/ui/ui-layer.js';
 import { showToast } from '../services/ui/toast.js';
+import { showConfirm } from './app-dialog.js';
 import { dbService } from '../services/storage/db.js';
 import {
   TYPES, TYPE_KEYS, modLabel, mkItem, mkModule, mkPlan, clone,
@@ -375,24 +376,25 @@ const planCSS = `
 /* ============================================================
    随手练 / 执行台
    ============================================================ */
-/* 4.3-10.01：随手练选内容页——最近练过 / 我的内容库两组，内容库组内纵向滚动 */
+/* 4.3-10.01：随手练选内容页——最近练过 / 我的内容库两组；内容库卡片撑满剩余页高、组内滚动 */
 .qp-scroll {
   flex: 1 1 auto; min-height: 0; overflow-y: auto;
   display: flex; flex-direction: column; gap: 16px;
   padding: 8px 16px 16px;
 }
-.qp-group { display: flex; flex-direction: column; min-height: 0; }
+.qp-group { display: flex; flex-direction: column; min-height: 0; flex: 0 0 auto; }
+.qp-group-fill { flex: 1 1 auto; min-height: 0; }
 .qp-title { margin: 0 4px 6px; font-size: var(--fs-aux); font-weight: 600; color: var(--muted); }
 .qp-list {
   border: 1px solid var(--line-strong); border-radius: var(--r-card);
   background: var(--bg1); overflow: hidden;
 }
-.qp-list-scroll { max-height: 216px; overflow-y: auto; }
+.qp-list-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
 .qp-row-wrap { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 .qp-row-wrap:last-child { border-bottom: 0; }
 .qp-row {
   flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 48px;
-  padding: 0 12px; border: 0; border-radius: 0;
+  padding: 0 4px 0 12px; border: 0; border-radius: 0;
   background: transparent; color: var(--txt); font-family: inherit; text-align: left;
 }
 .qp-row:active { background: var(--surface-sunken); }
@@ -400,8 +402,12 @@ const planCSS = `
   flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-size: var(--fs-sub); font-weight: 600;
 }
-.qp-go { flex: 0 0 auto; display: inline-flex; color: var(--muted-soft); }
-.qp-score { margin-right: 10px; }
+.qp-go {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; align-self: stretch;
+  min-width: 32px; padding: 0 12px 0 4px; border: 0; background: transparent;
+  color: var(--muted-soft);
+}
+.qp-score { margin: 0 2px 0 0; }
 .qp-score-badge { flex: 0 0 auto; margin: 0; color: var(--primary); }
 .qp-empty {
   margin: 0; padding: 18px 12px; text-align: center;
@@ -431,7 +437,7 @@ const planCSS = `
 /* 4.3-05.05：条目名与「开谱」角标同一行——角标贴右，条目名两行时也不被挤断 */
 .run-body .run-title-row { display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
 .run-body .run-title-row .run-name { flex: 1 1 auto; min-width: 0; margin-top: 0; }
-.run-score-badge { flex: 0 0 auto; margin: -6px -8px 0 0; color: var(--primary); }
+.run-score-badge { flex: 0 0 auto; margin: -6px 0 0 0; color: var(--primary); }
 .run-body .run-name { margin-top: 10px; font-size: 24px; line-height: 1.28; }
 /* 4.3-05.04 / .06：模块名回纯文字（去描边、去填充），字号整体上调一档 */
 .run-body .run-mod {
@@ -1176,13 +1182,13 @@ class GuitarPlan extends HTMLElement {
         <button class="qp-row" type="button" data-act="quick-pick-item" data-kind="${kind}" data-idx="${idx}">
           <span class="dot${typeCls}"></span>
           <span class="qp-name">${esc(name)}</span>
-          <span class="qp-go">${icon('chevronRight', 16)}</span>
         </button>
         ${scoreBtn}
+        <button class="qp-go" type="button" data-act="quick-pick-item" data-kind="${kind}" data-idx="${idx}" aria-label="选择${esc(name)}">${icon('chevronRight', 16)}</button>
       </div>`;
     };
     const recent = qp.recent.length
-      ? qp.recent.map((it, idx) => row('recent', idx, it.name, it.type, '')).join('')
+      ? qp.recent.map((it, idx) => row('recent', idx, it.name, it.type, it.refHash)).join('')
       : '<div class="qp-empty">还没有练习记录</div>';
     const lib = qp.lib.length
       ? qp.lib.map((it, idx) => row('lib', idx, it.name, it.type, it.refHash)).join('')
@@ -1197,7 +1203,7 @@ class GuitarPlan extends HTMLElement {
           <div class="qp-title">最近练过</div>
           <div class="qp-list">${recent}</div>
         </div>
-        <div class="qp-group">
+        <div class="qp-group qp-group-fill">
           <div class="qp-title">我的内容库</div>
           <div class="qp-list qp-list-scroll">${lib}</div>
         </div>
@@ -1213,7 +1219,7 @@ class GuitarPlan extends HTMLElement {
       : `<button class="btn btn-main tone-go" type="button" data-act="quick-run">${icon('play', 18)}${sec > 0 ? '继续' : '开始'}</button>`;
     const picked = q.content && q.content.name ? `随手练 · ${q.content.name}` : '随手练';
     const scoreBadge = q.content && q.content.refHash
-      ? `<button class="icon-btn run-score-badge qp-score-badge" type="button" data-act="quick-score" aria-label="打开绑定乐谱" title="打开绑定乐谱">${icon('music', 18)}</button>`
+      ? `<button class="it-score qp-score-badge" type="button" data-act="quick-score" aria-label="打开绑定乐谱" title="打开绑定乐谱">谱</button>`
       : '';
     return `<div class="sub">
       <div class="sub-top">
@@ -1272,7 +1278,7 @@ class GuitarPlan extends HTMLElement {
         <div class="run-prog">${runProgress(run)} 条</div>
         <div class="run-title-row">
           <div class="run-name">${esc(it.name)}</div>
-          ${it.refHash ? `<button class="icon-btn run-score-badge" type="button" data-act="run-score" aria-label="打开绑定乐谱" title="打开绑定乐谱">${icon('music', 18)}</button>` : ''}
+          ${it.refHash ? `<button class="it-score run-score-badge" type="button" data-act="run-score" aria-label="打开绑定乐谱" title="打开绑定乐谱">谱</button>` : ''}
         </div>
         <div class="run-mod">${esc(modLabel(entry.modIndex, entry.modName))}</div>
         <div class="run-meta">${it.minutes}′${it.bpm ? ` · BPM ${esc(it.bpm)}` : ''}${it.must ? '' : ' · 选做'}</div>
@@ -1682,26 +1688,28 @@ class GuitarPlan extends HTMLElement {
         const qp = st.quickPick || {};
         const raw = kind === 'recent' ? (qp.recent || [])[idx] : (qp.lib || [])[idx];
         if (!raw) return;
-        const content = kind === 'lib'
-          ? {
-            name: raw.name, type: raw.type, itemId: raw.id,
-            ...(raw.refHash ? {
-              refHash: raw.refHash, bindKind: raw.bindKind || '', bindName: raw.bindName || '',
-              page: raw.page || null, gpRange: raw.gpRange || null
-            } : {})
-          }
-          : { name: raw.name, ...(raw.type ? { type: raw.type } : {}) };
+        const content = {
+          name: raw.name,
+          ...(raw.type ? { type: raw.type } : {}),
+          ...(raw.itemId ? { itemId: raw.itemId } : {}),
+          ...(raw.refHash ? {
+            refHash: raw.refHash, bindKind: raw.bindKind || '', bindName: raw.bindName || '',
+            page: raw.page || null, gpRange: raw.gpRange || null
+          } : {})
+        };
         st.quick = { running: true, base: 0, startedAt: Date.now(), content };
         st.quickPick = null;
         st.view = 'quick';
-        this.setViewLayer('plan-quick', () => this.closeQuick());
+        this.setViewLayer('plan-quick', () => this.confirmCloseQuick());
         this.startTimer();
         this.render();
         return;
       }
       case 'quick-pick-score': {
+        const kind = hit.getAttribute('data-kind');
         const idx = Number(hit.getAttribute('data-idx'));
-        const raw = ((st.quickPick || {}).lib || [])[idx];
+        const qp = st.quickPick || {};
+        const raw = kind === 'recent' ? (qp.recent || [])[idx] : (qp.lib || [])[idx];
         if (raw && raw.refHash) await this.openItemScore(raw);
         return;
       }
@@ -2073,7 +2081,7 @@ class GuitarPlan extends HTMLElement {
         await this.finishQuick();
         return;
       case 'quick-back':
-        this.closeQuick();
+        await this.confirmCloseQuick();
         return;
       default:
     }
@@ -2498,6 +2506,17 @@ class GuitarPlan extends HTMLElement {
     } catch (err) {
       console.error('读取随手练内容失败', err);
     }
+    const libList = lib || [];
+    const libById = new Map();
+    const libByName = new Map();
+    for (const it of libList) {
+      if (!it) continue;
+      if (it.id) libById.set(it.id, it);
+      if (it.name) {
+        const prev = libByName.get(it.name);
+        if (!prev || (it.refHash && !prev.refHash)) libByName.set(it.name, it);
+      }
+    }
     const recent = [];
     const seen = new Set();
     for (const log of (logs || [])) {
@@ -2506,17 +2525,46 @@ class GuitarPlan extends HTMLElement {
       seen.add(name);
       const item = { name };
       if (log.type) item.type = log.type;
+      // 最近练过里若对应内容库的绑谱条目，也带出绑定信息（谱入口 / 选中后计时页可开谱）
+      const master = (log.itemId && libById.get(log.itemId)) || libByName.get(name);
+      if (master && master.refHash) {
+        item.itemId = master.id || '';
+        item.refHash = master.refHash;
+        item.bindKind = master.bindKind || '';
+        item.bindName = master.bindName || '';
+        item.page = master.page || null;
+        item.gpRange = master.gpRange || null;
+      }
       recent.push(item);
       if (recent.length >= 5) break;
     }
     if (st.view !== 'quick-pick') return;
-    st.quickPick = { recent, lib: lib || [], loading: false };
+    st.quickPick = { recent, lib: libList, loading: false };
     this.render();
   }
 
   backFromQuickPick() {
     this.state.quickPick = null;
     this.goHome();
+  }
+
+  async confirmCloseQuick() {
+    if (this.state.view !== 'quick' || this.state.quickExitConfirm) return;
+    this.state.quickExitConfirm = true;
+    let ok = false;
+    try {
+      ok = await showConfirm({
+        title: '退出随手练？',
+        message: '退出后本次计时不会记入练习记录。',
+        cancelText: '继续练',
+        confirmText: '退出',
+        danger: true
+      });
+    } finally {
+      this.state.quickExitConfirm = false;
+    }
+    if (!ok || this.state.view !== 'quick') return;
+    this.closeQuick();
   }
 
   closeQuick() {
